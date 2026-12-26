@@ -11,14 +11,17 @@ const n = Number(process.argv[2] || 5),
   speed = Number(process.argv[3] || 2) as Config['speed']
 const arg = process.argv[4] || 'mix',
   offset = Number(process.argv[5] || 0),
-  seats = Number(process.argv[6] || 4)
+  seats = Number(process.argv[6] || 4),
+  player = process.argv[7]
+const companies = FACTIONS.map((f, i) => ({ name: f.name, i })).filter((f) => !player || f.name === player)
 if (
   (!(arg in SCENARIOS) && arg !== 'mix') ||
   ![1, 2, 3].includes(speed) ||
   !SEAT_COUNTS.includes(seats) ||
+  !companies.length ||
   n < 1
 )
-  throw Error('worlds speed mix|scenario offset seats')
+  throw Error('worlds speed mix|scenario offset seats [玩家公司名]')
 const routes: (Route | undefined)[] = [...ROUTE_KEYS, undefined]
 const scenarios = Object.keys(SCENARIOS) as Scenario[]
 const columns = (v: number[]) =>
@@ -41,12 +44,12 @@ const tops = FACTIONS.map(() => new Set<number>()),
   distinct = FACTIONS.map(() => new Set<number>())
 let varies = 0,
   split = 0
-for (const [f] of FACTIONS.entries())
+for (const { name, i: f } of companies)
   for (let i = offset; i < n + offset; i++) {
     const sc = arg === 'mix' ? (i + f) % scenarios.length : scenarios.indexOf(arg as Scenario)
     const initial = newMatch(
       { scenario: scenarios[sc], seed: 'matchup-' + f + '-' + i, speed, seats, difficulty: 'normal' },
-      [{ name: FACTIONS[f].name, faction: f, bot: true }]
+      [{ name, faction: f, bot: !player }]
     )
     const scores = routes.map((route, j) => {
       let g = initial
@@ -69,6 +72,14 @@ for (const [f] of FACTIONS.entries())
         byScenario[sc][j] += credit
         outcomes[j] += credit
       }
+      if (player)
+        console.log(
+          initial.config.seed,
+          route || 'dynamic',
+          g.finish.shared.map((k) => g.companies[k].name).join(' / '),
+          g.finish.victory,
+          yearOf(g)
+        )
       return { won, total: score(g, g.companies[0]) }
     })
     const winning = scores.some((s) => s.won)
@@ -85,7 +96,7 @@ for (const [f] of FACTIONS.entries())
       tops[f].add(j)
     }
   }
-const worlds = FACTIONS.length * n
+const worlds = companies.length * n
 console.log(
   JSON.stringify({
     speed,
@@ -107,5 +118,5 @@ console.log(
   })
 )
 console.table(
-  FACTIONS.map((f, i) => ({ name: f.name, worlds: n, ...columns(wins[i]), bestRoutes: tops[i].size }))
+  companies.map(({ name, i }) => ({ name, worlds: n, ...columns(wins[i]), bestRoutes: tops[i].size }))
 )
