@@ -41,6 +41,9 @@ function config(raw: Config) {
   check(
     raw &&
       [1, 2, 3].includes(raw.speed) &&
+      (raw.golden === undefined ||
+        raw.golden === false ||
+        (raw.golden === true && raw.speed === 1 && !raw.origins)) &&
       ['easy', 'normal', 'hard'].includes(raw.difficulty) &&
       typeof raw.scenario === 'string' &&
       Object.hasOwn(SCENARIOS, raw.scenario) &&
@@ -52,6 +55,7 @@ function config(raw: Config) {
   return {
     seed,
     ...(raw.origins === true ? { origins: true } : {}),
+    ...(raw.golden === true ? { golden: true } : {}),
     ...(raw.grace ? { grace: raw.grace } : {}),
     speed: raw.speed,
     scenario: raw.scenario,
@@ -96,6 +100,11 @@ export class Rooms {
         const room: Room = JSON.parse(readFileSync(file, 'utf8'))
         check(room.game?.version === 1 && room.code === code, '联机存档版本不兼容')
         room.deadline = undefined
+        // 更新后的规则若使某席计划失效，退回该席重新规划，其他席的密封计划不变。
+        const game = room.game!
+        room.seats.forEach((seat, id) => {
+          if (seat.plan && preview(game, id, seat.plan).error) seat.plan = undefined
+        })
         this.rooms.set(code, room)
       }
     }

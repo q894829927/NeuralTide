@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef, Component, type ReactNode } from 'react'
 import {
@@ -56,6 +57,7 @@ import './ui/panels.css'
 import './ui/mobile.css'
 import './ui/trade.css'
 import './ui/training.css'
+import './ui/decisions.css'
 const desktop = window.desktop
 function fullscreen() {
   if (desktop) return desktop.fullscreen()
@@ -173,7 +175,7 @@ function Title({
       </div>
       <div className="title-foot mono">
         <span>
-          <i className="led" /> NEURAL TIDE　/　1.0.0
+          <i className="led" /> NEURAL TIDE　/　{version}
         </span>
         <span>海湾科技园　·　起点</span>
       </div>
@@ -191,6 +193,7 @@ function App() {
   const [prefs, set] = useState(() => load('settings', DEFAULT_PREFS))
   const [slots, setSlots] = useState(saves),
     [replace, ask] = useState(-1)
+  const [resume, setResume] = useState<{ slot: number; count: number; reason: string }>()
   const [solo, setSolo] = useState<Match | null>(null),
     [orders, setOrders] = useState<Action[]>([])
   const [lesson, setLesson] = useState<Lesson>()
@@ -237,6 +240,7 @@ function App() {
     setProfile(undefined)
     setArchiveYear(undefined)
     ask(-1)
+    setResume(undefined)
     net.setError('')
   }
   function openArchive(f?: number, y?: number) {
@@ -303,11 +307,11 @@ function App() {
     if (overlay === 'load') {
       if (!s) return
       const previewResult = preview(s.game, s.game.handoff?.seat ?? 0, s.orders)
-      if (previewResult.error) {
-        setIssue('这份存档的计划无法恢复。')
+      if (previewResult.error && resume?.slot !== i) {
+        setResume({ slot: i, count: previewResult.rows.length, reason: previewResult.error })
         return
       }
-      enter(s.game, s.orders)
+      enter(s.game, previewResult.error ? s.orders.slice(0, previewResult.rows.length) : s.orders)
       return
     }
     if (!game) return
@@ -525,6 +529,14 @@ function App() {
                               minute: '2-digit',
                             })}
                           </small>
+                          {resume?.slot === i && (
+                            <small className="amber">
+                              第 {resume.count + 1} 步 · {resume.reason}。
+                              {resume.count
+                                ? '再次点击从前 ' + resume.count + ' 步继续。'
+                                : '再次点击从本轮开始时继续。'}
+                            </small>
+                          )}
                         </div>
                       </>
                     ) : (

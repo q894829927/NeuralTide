@@ -1,9 +1,16 @@
 import { BriefcaseBusiness, Check, ChevronRight, CodeXml, Globe2, Network, Users } from 'lucide-react'
 import { COLORS,FACTIONS,SECTORS,LICENSE } from '../game/catalog'
 import { SCALE, forecast } from '../game/economy'
-import { availableProgram,communityJobs,proposal,SERVICES,serviceKeys } from '../game/programs'
-import type { Company,Model,Service,CommunityJob } from '../game/types'
-import { turnLabel } from '../game/history'
+import {
+  availableProgram,
+  communityJobs,
+  proposal,
+  SERVICES,
+  serviceKeys,
+  openRewards,
+} from '../game/programs'
+import type { Company, Model, Service, CommunityJob } from '../game/types'
+import { turnLabel, yearsSince } from '../game/history'
 import { Act, Jump, useGame } from './game'
 import { Brand, CompanyLabel, mark, money,n1,signed, SectorName, Section } from './common'
 import './programs.css'
@@ -58,7 +65,7 @@ export function Programs(){
   <div className="stack">
     <section className="panel stack">
       <div className="spread"><h3>本轮计划</h3><strong className="mint">{active?money(SERVICES[active.service].cost):'0M'} / 轮</strong></div>
-      {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {SERVICES[active.service].title}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区选用 +6':g.turn-active.start>=g.config.speed?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
+      {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {SERVICES[active.service].title}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区选用 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
       {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
       <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
       <small>同时执行一项，变更不占行动。本轮生效，费用计入维护费。更新同渠道产品可延续，换渠道或下架后自动停止。</small>
@@ -100,13 +107,14 @@ function Job({job}:{job:CommunityJob}){
 }
 export function Projects(){
  const {g,me}=useGame()
+ const { community, research } = openRewards(me)
  const recent=[...(g.community||[])].reverse().slice(0,12)
  const jobs=g.finish?[]:communityJobs(g)
  return <div className="market-grid program-page">
    <div className="stack">
     <section className="panel stack tight">
-      <div className="spread"><h3 className="inline"><Globe2 className="mint" size={19}/> 开发者项目</h3><span className="pill mint">入选 +1 科研</span></div>
-      <p>开发小组每轮各选一个开源模型。优先考虑任务表现、效率和版本新旧，同分抽签。新开放的权重从下轮起参选。</p>
+      <div className="spread"><h3 className="inline"><Globe2 className="mint" size={19}/> 开发者项目</h3><span className="pill mint">科研 +{research} · 生态 +{community}</span></div>
+      <p>开发小组每轮各选一个开源模型。优先考虑任务表现、效率和版本新旧，同分抽签。新开放的权重从下轮起参选。每 4 次社区采用折算 1 次工程衍生，累计 12 次获得「开发者之选」。</p>
       <div className="spread">
        <Jump to="market" tab="programs">开源维护 +6 分</Jump><Jump to="business" tab="community">开发者日 +3 分</Jump>
       </div>

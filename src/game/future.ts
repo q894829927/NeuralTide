@@ -1,5 +1,6 @@
 import type { Company, Decision, Match, Model } from './types'
-import { AGI_STAGE, HISTORY, LAST_REAL, yearOf } from './history'
+import { AGI_STAGE, HISTORY, LAST_REAL } from './history'
+import { auditLine } from './products'
 import { round, rng } from './math'
 
 // 逐年开会，议题同时影响赛道热度。
@@ -154,8 +155,11 @@ export function trialInfo(g: Match, c: Company, test: number, m?: Model) {
   return { value, required, reason }
 }
 export function auditInfo(g: Match, c: Company, m?: Model) {
-  const required = Math.round(27 + (yearOf(g) - 2012) * 1.45),
-    cost = 8 + (m?.size || 0) * 2
+  const required = auditLine(g)
+  const previous = m && c.retired.findLast((x) => x.sector === m.sector)
+  const renewal = !!(previous?.certified && c.faction === 4)
+  const privateAudit = c.faction === 20 && m?.license === 'private'
+  const cost = (8 + (m?.size || 0) * 2) * (renewal || privateAudit ? 0.5 : 1)
   const reason = !m
     ? '请选择在售模型'
     : m.certified
@@ -165,5 +169,5 @@ export function auditInfo(g: Match, c: Company, m?: Model) {
         : c.cash < cost
           ? '资金不足 ' + cost + 'M'
           : ''
-  return { required, cost, reason }
+  return { required, cost, reason, renewal, privateAudit }
 }

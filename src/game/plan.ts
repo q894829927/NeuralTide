@@ -1,16 +1,19 @@
+import { promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
+import {openSeats,recruitReason} from './recruitment'
+import { frozen } from './review'
 import {SERVICES,programReason,reconcile} from './programs'
 import { ORIGINS, originStep } from './origins'
 import { cardReason, canSell, cardTerms, cardUses, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, GPUS } from './gpu'
-import {MOVES, statementReason, estranged, hostileOrder} from './relations'
+import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
 import { CLOUD_RATES, idleCompute } from './cloud'
 import { AGI_STAGE, lengthOf } from './history'
 import { CITIES, cityOffer } from './cities'
 import { TRIALS, trialInfo, TRIAL_COST, auditInfo } from './future'
 import { financeOffer, era, FORMATS, FRONTS, transitionalFree } from './industry'
 import { DOSSIERS } from './dossiers'
-import { TECH, techInfo, PAPERS, paperInfo } from './research'
+import { TECH, techInfo, PAPERS, paperInfo, knows } from './research'
 import { clamp, round, safeName, sum } from './math'
-import { effects, buildModel, openBases, METHODS, ARCH, toolOk, projectReason, projectCost } from './economy'
+import { effects, buildModel, openBases, METHODS, ARCH, toolOk, projectReason, projectFee } from './economy'
 import { SECTORS, ROUTES, ROUTE_KEYS, RULES, POLICIES, PACTS, TALENTS, LICENSE } from './catalog'
 import { DECISIONS } from './world'
 import type { Match, Company, Plan, Action, Design, Tender, Model } from './types'
@@ -20,8 +23,43 @@ export const MAX_ORDERS = 18
 export const TENURE = 5
 export const LEASE = 3
 export const METRIC = { consult: 13, study: 10, studyCost: 7, meetup: 9, promo: 7 }
-const FREE = new Set(['program','quote','withdraw','price', 'retire', 'accept', 'propose', 'vote', 'choice'])
-export const actionCost = (a: Action, g?: Match) => (FREE.has(a.kind) || (a.kind==='statement'&&a.move!=='denounce') || (g && transitionalFree(g, a)) ? 0 : 1)
+const FREE = new Set([
+  'pricing',
+  'routing',
+  'retain',
+  'program',
+  'quote',
+  'withdraw',
+  'price',
+  'retire',
+  'accept',
+  'propose',
+  'vote',
+  'choice',
+])
+export function actionCost(a: Action, g?: Match, c?: Company) {
+  if (FREE.has(a.kind) || (g && transitionalFree(g, a))) return 0
+  if (a.kind === 'statement' && (a.move !== 'denounce' || (g && c && dispute(g, c.id, a.to)))) return 0
+  if (c && g) {
+    if (
+      a.kind === 'promote' &&
+      c.faction === 0 &&
+      c.models.some((m) => m.sector === a.sector && m.released === g.turn && m.license === 'api')
+    )
+      return 0
+    if (a.kind === 'trial' && c.faction === 1 && c.proofs.length === 0) return 0
+    if (
+      a.kind === 'release' &&
+      c.faction === 2 &&
+      c.models.some((m) => m.sector === a.sector && m.released <= g.turn - 2)
+    )
+      return 0
+    if (a.kind === 'host' && c.faction === 6 && c.models.some((m) => m.license === 'private')) return 0
+    if (a.kind === 'publishArchive' && c.faction === 15) return 0
+    if (a.kind === 'center' && c.faction === 25 && c.models.some((m) => m.sector === 0)) return 0
+  }
+  return 1
+}
 const legalInt = (i: number, min: number, max: number) => Number.isInteger(i) && i >= min && i <= max
 const validKey = (s: string, o: object) => typeof s === 'string' && Object.hasOwn(o, s)
 export const activePacts = (g: Match, id: number) => g.pacts.filter((p) => p.from === id || p.to === id)
@@ -29,7 +67,8 @@ export function tenderScore(g: Match, c: Company, o: Tender, discount: number) {
   const m = c.models.find((m) => m.sector === o.sector)
   const value = m
     ? round(
-        m.quality +
+        ratedQuality(m) -
+          (g.turn - (c.lastPenalty ?? -10) <= 3 ? 6 : 0) +
           (m.license === o.bonus ? 6 : 0) +
           (m.certified ? 3 : 0) +
           c.rep * 0.095 +
@@ -42,7 +81,11 @@ export function tenderScore(g: Match, c: Company, o: Tender, discount: number) {
     m,
     value,
     reward,
-    reason: !m ? '需要' + SECTORS[o.sector].short + '模型' : m.quality < o.threshold ? '模型未达标' : '',
+    reason: !m
+      ? '需要' + SECTORS[o.sector].short + '模型'
+      : ratedQuality(m) < o.threshold
+        ? '模型未达标'
+        : '',
   }
 }
 function designError(g: Match, c: Company, d: Design): string {
@@ -58,10 +101,11 @@ function designError(g: Match, c: Company, d: Design): string {
   if (
     !Array.isArray(d.data) ||
     d.data.length !== 4 ||
-    !d.data.every((n) => legalInt(n, 0, 8)) ||
-    sum(d.data) !== 8
+    !d.data.every((n) => legalInt(n, 0, 11)) ||
+    sum(d.data) < 8 ||
+    sum(d.data) > 8 + feedback(g, c).available
   )
-    return '请分配全部 8 份数据'
+    return '需分配 8 份基础数据，可追加 ' + feedback(g, c).available + ' 份'
   if (
     !ARCH.some((x) => x.id === d.arch && toolOk(x, c)) ||
     !METHODS.some((x) => x.id === d.method && toolOk(x, c))
@@ -75,11 +119,13 @@ function apply(g: Match, p: Plan, a: Action) {
   const c = p.me,
     cash = c.cash,
     science = c.science,
-    ap = actionCost(a, g)
+    ap = actionCost(a, g, c)
   const done = p.rows.map((r) => r.action)
   const has = (key: Action['kind']) => done.some((o) => o.kind === key)
   if (p.rows.length >= MAX_ORDERS) return '计划已满'
   if (p.ap < ap) return '行动点已用完'
+  if (frozen(g, c) && ['bid', 'tender', 'recruit', 'city', 'project'].includes(a.kind))
+    return '紧急融资后暂停一轮'
   if (g.turn + 1 >= lengthOf(g)) {
     if (a.kind==='supply'||a.kind==='quote'||a.kind==='buyCard')return '已到最后一轮，新订单来不及交付'
     if (a.kind==='propose')return '已到最后一轮，对方来不及答复'
@@ -87,7 +133,21 @@ function apply(g: Match, p: Plan, a: Action) {
   const b = effects(g, c)
   let label = '',
     cost = 0
-  if (!['research', 'launch', 'price', 'bid', 'tender', 'release', 'promote'].includes(a.kind) && has(a.kind))
+  if (
+    ![
+      'research',
+      'launch',
+      'price',
+      'pricing',
+      'routing',
+      'retain',
+      'bid',
+      'tender',
+      'release',
+      'promote',
+    ].includes(a.kind) &&
+    has(a.kind)
+  )
     return '每回合限一次'
   switch (a.kind) {
     case 'research': {
@@ -113,7 +173,17 @@ function apply(g: Match, p: Plan, a: Action) {
       if (done.some((o) => o.kind === 'city' && g.cities[o.index].sector === d.sector))
         return '该模型已经申请设立分部'
       if (done.some((o) => o.kind === 'launch' && o.design.sector === d.sector)) return '同赛道每轮只能发布一款'
-      if (done.some((o) => (o.kind === 'price' || o.kind === 'release') && o.sector === d.sector))
+      if (
+        done.some(
+          (o) =>
+            (o.kind === 'price' ||
+              o.kind === 'release' ||
+              o.kind === 'pricing' ||
+              o.kind === 'routing' ||
+              o.kind === 'promote') &&
+            o.sector === d.sector
+        )
+      )
         return '该赛道已调整旧版本，请先撤销'
       if (done.some((o) => o.kind === 'tender' && g.env.tenders[o.id].sector === d.sector))
         return '该模型已投标，请先撤销投标'
@@ -213,6 +283,35 @@ function apply(g: Match, p: Plan, a: Action) {
       c.rep = clamp(c.rep + 2, 0, 100)
       break
     }
+    case 'center': {
+      const reason=centerReason(g,c,a.option)
+      if(reason)return reason
+      cost=CENTER_PRICE
+      label=(c.center?'改建':'建设')+CENTERS[a.option].name
+      c.center=a.option
+      c.centerTurn=g.turn
+      break
+    }
+    case 'pricing':
+    case 'routing':{
+      const m=c.models.find(m=>m.sector===a.sector)
+      if(!m)return '请先发布对应模型'
+      if(done.some(o=>o.kind===a.kind&&'sector' in o&&o.sector===a.sector))return '该赛道已安排此行动'
+      if(a.kind==='pricing'){
+        if(!validKey(a.policy,PRICING))return '无效的报价策略'
+        if((m.pricing??'manual')===a.policy)return '报价策略未改变'
+        m.pricing=a.policy
+        label=m.name+' · '+PRICING[a.policy]
+      }else{
+        if(typeof a.dual!=='boolean'||!!m.dual===a.dual)return '请选择新的服务方式'
+        if(!knows(c,'3.2'))return '先研究模型蒸馏'
+        if(m.size===0)return '微型模型已是最低档'
+        if(done.some(o=>o.kind==='tender'&&g.env.tenders[o.id].sector===a.sector))return '本轮已投标'
+        m.dual=a.dual
+        label=m.name+(a.dual?' · 蒸馏双档':' · 恢复单档')
+      }
+      break
+    }
     case 'price':
     case 'release':
     case 'promote': {
@@ -222,7 +321,7 @@ function apply(g: Match, p: Plan, a: Action) {
         return '该赛道已安排此行动'
       if (a.kind === 'price') {
         if (!legalInt(a.value, 3, 28)) return '价格应在 3 至 28 之间'
-        if (a.value === m.price) return '报价未改变'
+        if (a.value === m.price && (!m.pricing || m.pricing === 'manual')) return '报价未改变'
         if (a.value < m.price) c.cuts++
         m.price = a.value
         label = m.name + ' 调价至 ¥' + m.price
@@ -241,6 +340,11 @@ function apply(g: Match, p: Plan, a: Action) {
         cost = METRIC.promo
         c.campaigns[a.sector] = g.turn + 3
         label = '推广 ' + SECTORS[a.sector].name
+        const linked = promotionPartner(c, a.sector)
+        if (linked !== undefined) {
+          c.campaigns[linked] = g.turn + 3
+          label += '与' + SECTORS[linked].name
+        }
       }
       break
     }
@@ -351,10 +455,26 @@ function apply(g: Match, p: Plan, a: Action) {
       label = '举办开发者日'
       c.rep = clamp(c.rep + 2, 0, 100)
       break
+    case 'recruit':{
+      const reason=recruitReason(g,c,a.talent,a.amount)
+      if(reason)return reason
+      if(done.some(x=>x.kind==='bid'&&x.which==='talent'))return '每轮可竞聘一名专家'
+      cost=a.amount
+      label='提前竞聘 '+TALENTS[a.talent].name
+      break
+    }
+    case 'retain':{
+      const offer=g.recruiting?.find(o=>o.owner===c.id&&o.talent===a.talent)
+      if(!offer||done.some(x=>x.kind==='retain'&&x.talent===a.talent))return '没有待答复的竞聘'
+      cost=offer.amount
+      label='同价续约 '+TALENTS[a.talent].name
+      break
+    }
     case 'bid': {
       if (done.some((o) => o.kind === 'bid' && o.which === a.which)) return '同类竞价每轮限一次'
       if (a.which === 'talent') {
-        if (!g.env.talent.includes(a.target) || c.team.length >= 3) return '人选不可用或团队已满'
+        if (has('recruit')) return '每轮可竞聘一名专家'
+        if (!g.env.talent.includes(a.target) || openSeats(g, c) <= 0) return '人选不可用或团队已满'
         const who = TALENTS[a.target]
         if (!legalInt(a.amount, who.base, 60)) return '签约金超出范围'
         label = '竞聘 ' + who.name
@@ -392,7 +512,14 @@ function apply(g: Match, p: Plan, a: Action) {
       if (activePacts(g, c.id).length >= 2 || activePacts(g, a.to).length >= 2) return '合作席位已满'
       if (activePacts(g, c.id).some((o) => o.from === a.to || o.to === a.to)) return '双方已在合作'
       if (done.some((o) => o.kind === 'accept' && o.from === a.to)) return '已接受该公司邀请'
-      label = '邀请 ' + g.companies[a.to].name + ' · ' + PACTS[a.deal].name
+      if (a.bonus !== undefined && ![0, 6, 12].includes(a.bonus)) return '签约金须为 0、6 或 12M'
+      cost = a.bonus ?? 0
+      label =
+        '邀请 ' +
+        g.companies[a.to].name +
+        ' · ' +
+        PACTS[a.deal].name +
+        (cost ? ' · 签约金 ' + cost + 'M' : '')
       break
     }
     case 'accept': {
@@ -447,7 +574,9 @@ function apply(g: Match, p: Plan, a: Action) {
       c.science -= 6
       break
     case 'createStandard':
-      if (c.standard !== -1 || has('join')) return '当前已有技术标准'
+      if (c.standard === c.id || has('join')) return '当前已发起或加入标准'
+      if (c.standard !== -1 && !g.industry.standards.find((s) => s.founder === c.standard)?.terms)
+        return '本时代已接入新标准'
       if (
         !validKey(a.family, FORMATS) ||
         typeof a.name !== 'string' ||
@@ -480,8 +609,8 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!ROUTE_KEYS.includes(a.path)) return '未找到这一工程'
       const reason = projectReason(g, c, a.path)
       if (reason) return reason
-      cost = projectCost[a.path]
-      label = '建造 ' + ROUTES[a.path].project
+      cost = projectFee(g, c, a.path)
+      label = (c.project[a.path] ? '二期验收 · ' : '开建 ') + ROUTES[a.path].project
       c.project[a.path]++
       break
     }
@@ -540,13 +669,15 @@ export function preview(g: Match, id: number, actions: Action[]): Plan {
       break
     }
   }
+  if (!p.error && me.models.some((m) => m.pricing && m.pricing !== 'manual'))
+    applyPricing(g, p, effects(g, me))
   return p
 }
 export function queue(actions: Action[], a: Action) {
   const keep = actions.filter(
     (old) =>
       !(
-        (a.kind === 'price' && old.kind === 'price' && a.sector === old.sector) ||
+        ((a.kind === 'price'||a.kind==='pricing'||a.kind==='routing') && old.kind===a.kind && 'sector' in old && a.sector===old.sector) ||
         (['policy', 'vote', 'choice', 'propose', 'accept','statement','quote','program'].includes(a.kind) && old.kind === a.kind)
       )
   )

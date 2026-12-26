@@ -377,10 +377,17 @@ export function frontGoal(g: Match) {
   const target = Math.round(
     (([13.9, 16.8, 17.4, 12.2, 25, 19.6, 20.5][idx] || 9) + hurdle) * speed * participation + 2
   )
+  // 大幅超出常规进度的行业可以抢先换代。显示和结算统一看下轮的年份。
+  const normal = base - 1
+  const earliest = normal - (idx >= 4 ? 3 : idx === 3 ? 1 : 0)
+  const ahead = Math.max(0, normal - yearOf({ ...g, turn: g.turn + 1 }))
+  const required = Math.ceil(target * (1 + Math.min(ahead, normal - earliest) * 0.22))
   return {
-    target,
+    target: required,
+    normalTarget: target,
+    normal,
     base,
-    earliest: base - 1,
+    earliest,
     latest: idx === AGI_STAGE - 1 ? END_YEAR : base + 1,
     offset: idx * 3,
   }
@@ -396,7 +403,7 @@ export const standardFor = (g: Match, c: Company) =>
 export const members = (g: Match, s: Standard) => g.companies.filter((c) => c.standard === s.founder)
 export function formatNetwork(g: Match, c: Company, lic: License) {
   const standard = standardFor(g, c)
-  const legacy = g.industry.waves.filter((w) => w.standard?.family === lic).length * 0.06
+  const legacy = g.industry.waves.filter((w) => w.standard?.family === lic && !w.standard.terms).length * 0.06
   if (!standard || standard.family !== lic) return legacy
   return legacy + 0.1 + Math.min(0.33, standard.strength * 0.0033)
 }
@@ -410,7 +417,11 @@ export function financeOffer(g: Match, c: Company) {
       : c.nextRaise > g.turn
         ? '冷静期还剩 ' + (c.nextRaise - g.turn) + ' 轮'
         : ''
-  return { cash, share: market.share, reason }
+  return {
+    cash,
+    share: market.share,
+    reason: reason || (c.equity + market.share > 90 ? '创始团队需保留 10% 股权' : ''),
+  }
 }
 export const pivotReady = (g: Match) => g.turn === g.industry.start
 export const transitionalFree = (g: Match, a: Action) => a.kind === 'policy' && pivotReady(g)
@@ -460,9 +471,10 @@ function settleStandards(g: Match, plans: Plan[]) {
     const c = g.companies[s.founder],
       others = users.filter((x) => x.id !== s.founder).length
     if (c) {
-      if (s.family === 'open') c.eco = round(c.eco + others * 0.75)
-      if (s.family === 'private') c.market = round(c.market + others * 0.75)
-      if (s.strength >= 25) c.tech = round(c.tech + 0.6)
+      const bonus = others * (s.terms ? 0.38 : 0.75)
+      if (s.family === 'open') c.eco = round(c.eco + bonus)
+      if (s.family === 'private') c.market = round(c.market + bonus)
+      if (s.strength >= 25) c.tech = round(c.tech + (s.terms ? 0.3 : 0.6))
     }
   }
 }
@@ -531,12 +543,17 @@ function race(g: Match, plans: Plan[]) {
   const ids = standard ? members(g, standard).map((c) => c.id) : []
   if (standard) {
     const leader = g.companies[standard.founder]
-    leader.rep = clamp(leader.rep + 3, 0, 100)
+    const retained = !!standard.terms
+    leader.rep = clamp(leader.rep + (retained ? 1 : 3), 0, 100)
     const path = standard.family === 'open' ? 'eco' : standard.family === 'private' ? 'market' : 'tech'
-    leader[path] = round(leader[path] + 5)
-    leader.civic = round(leader.civic + 2)
+    leader[path] = round(leader[path] + (retained ? 2 : 5))
+    leader.civic = round(leader.civic + (retained ? 1 : 2))
     const line =
-      leader.name + ' 的「' + standard.name + '」成为行业标准。' + FORMATS[standard.family].legacy + '。'
+      leader.name +
+      ' 的「' +
+      standard.name +
+      (retained ? '」延续为行业标准。' : '」成为行业标准。' + FORMATS[standard.family].legacy + '。') +
+      '成员保留，影响力减半。'
     log(g, '标准确立', line, leader.id)
     announce(g, line, 'info')
   }
@@ -551,9 +568,18 @@ function race(g: Match, plans: Plan[]) {
   })
   w.race = w.race.map((row) => row.map(() => 0))
   w.start = g.turn + 1
-  w.standards = []
+  w.standards = standard
+    ? [
+        {
+          ...standard,
+          terms: (standard.terms ?? 0) + 1,
+          strength: round(standard.strength * 0.5),
+          installed: round(standard.installed * 0.5),
+        },
+      ]
+    : []
   for (const c of g.companies) {
-    c.standard = -1
+    if (c.standard !== standard?.founder) c.standard = -1
     c.science += pioneer === c.id ? 2 : 6
   }
   return true

@@ -1,7 +1,8 @@
 import { build } from 'esbuild'
-import { mkdir, copyFile, cp, writeFile } from 'node:fs/promises'
+import { mkdir, copyFile, cp, readFile, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 import pngToIco from 'png-to-ico'
+const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const site = 'dist/site'
 await mkdir(site, { recursive: true })
 await cp('public', site, { recursive: true })
@@ -40,7 +41,7 @@ await Promise.all([
   copyFile('desktop/preload.cjs', 'dist/preload.cjs'),
   writeFile(
     'dist/package.json',
-    JSON.stringify({ name: 'neural-tide', productName: '智潮纪元', version: '1.0.0', main: 'main.cjs' })
+    JSON.stringify({ name: 'neural-tide', productName: '智潮纪元', version, main: 'main.cjs' })
   ),
 ])
 console.log('智潮纪元 · 游戏和对战主机构建完成')

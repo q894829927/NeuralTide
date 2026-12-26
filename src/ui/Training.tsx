@@ -273,7 +273,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
       return {
         step: 4,
         title: '董事会来信',
-        text: '本轮有一项免费决策。选好后再结束回合。',
+        text: '本轮董事会决策免行动。选好后再结束回合。',
         label: '查看决策',
         next: () => open('choice'),
         target: '.world-strip .news',

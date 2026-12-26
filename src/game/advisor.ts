@@ -11,6 +11,7 @@ import {
   METHODS,
   toolOk,
 } from './economy'
+import { feedback, riskFor } from './products'
 import { customers, weightedAccuracy } from './demand'
 import { maxBy, range, sum, clamp, round } from './math'
 import { yearOf } from './history'
@@ -68,7 +69,8 @@ export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[]
     const budget = Math.min(c.cash, Math.max(8, c.cash * goal.budget - reserve))
     const weights = sector.weights.map((v, k) => (n === 1 ? v * 0.22 + SECTORS[i].weights[k] * 0.78 : v))
     const data: Quad = [0, 0, 0, 0]
-    for (let j = 0; j < 8; j++) {
+    const count = 8 + (n === 0 ? 0 : feedback(g, c).available)
+    for (let j = 0; j < count; j++) {
       const slot = maxBy(
         [0, 1, 2, 3],
         (k) => weights[k === 3 ? 4 : k] * (Math.sqrt(1 + data[k]) - Math.sqrt(data[k]))
@@ -102,8 +104,9 @@ export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[]
                   : n === 1
                     ? m.quality * 0.78 + fit * 0.22 - m.cost * 0.024 + profit * 0.025
                     : share * 65 + fit * 0.28 + Math.min(0, profit) * 1.1 - m.cost * 0.17 + profit * 0.1
-              if (value > best) {
-                best = value
+              const score = value - riskFor(g, c, m) * 0.07
+              if (score > best) {
+                best = score
                 chosen = { ...candidate, price, license }
               }
             }

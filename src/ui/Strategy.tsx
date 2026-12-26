@@ -7,6 +7,7 @@ import {
   GitFork,
   Check,
   CheckCircle2,
+  Circle,
   Trophy,
   Award,
   FlaskConical,
@@ -48,14 +49,16 @@ import { Trials } from './Frontier'
 import { Heritage } from './Origins'
 import { testsComplete } from '../game/future'
 import { yearEntry } from '../game/future'
-import { ERAS, turnLabel, lengthOf, AGI_STAGE } from '../game/history'
+import { ERAS, turnLabel, lengthOf, AGI_STAGE, yearOf } from '../game/history'
 import {
   goals,
   score,
   ranking,
   projectRivals,
   projectReason,
-  projectCost,
+  projectFee,
+  regularWindow,
+  fastTarget,
   projectWindow,
   finishedStage,
   shareOf,
@@ -77,12 +80,14 @@ import {
 import type { License } from '../game/types'
 import { sum, safeName, maxBy } from '../game/math'
 import { DOSSIERS } from '../game/dossiers'
+import { ReviewStatus } from './Goals'
+import { counterPlay, frozen } from '../game/review'
 
 export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
 function Fronts() {
   const { g, me, open, go, plan } = useGame(),
     i = era(g)
-  const { target, earliest, latest, base, offset } = frontGoal(g)
+  const { target, normal, normalTarget, earliest, latest, base, offset } = frontGoal(g)
   return (
     <>
       <div className="ages">
@@ -102,7 +107,7 @@ function Fronts() {
               title={e.text}
             >
               <span>
-                {j === 0 ? '2012' : w ? 2012 + Math.floor(w.turn / g.config.speed) : '约 ' + e.year}
+                {j === 0 ? '2012' : w ? yearOf({ config: g.config, turn: w.turn }) : '约 ' + e.year}
               </span>
               <b>
                 {j === 0
@@ -128,6 +133,12 @@ function Fronts() {
                 {i === AGI_STAGE - 1
                   ? '最早 ' + earliest + ' 年。三项公开试验通过、任一方向达标才会进入 AGI 时代。'
                   : '三条方向独立竞争。最早 ' + earliest + ' 年、最晚 ' + latest + ' 年变革。'}
+                {normal > earliest && (
+                  <>
+                    {' '}
+                    常规进度 {normalTarget}，比 {normal} 年每提前一年多需 22%，本轮目标 {target}。
+                  </>
+                )}
               </p>
             </div>
             {i === AGI_STAGE - 1 ? (
@@ -193,7 +204,7 @@ function Fronts() {
                   </div>
                   <div className="front-rewards">
                     <p>
-                      <strong>提前一年</strong>
+                      <strong>科研 −6%</strong>
                       {f.branches.map((b) => BRANCHES[b]).join('、')}
                     </p>
                     <p>
@@ -263,7 +274,7 @@ function StandardBoard() {
         采用同一标准的公司共享网络效应。订单越多，兼容该标准的产品越受欢迎。
         {endEra
           ? '这是最后一个时代，标准仍提供网络收益。'
-          : '下一次变革时，影响力达到 18 的最强标准将长期改变行业。'}
+          : '变革时，影响力达到 18 的最强标准保留成员，带着一半影响力进入下个时代。'}
       </p>
       <div className="market-grid">
         <div className="stack">
@@ -277,7 +288,9 @@ function StandardBoard() {
                     <div className="feature-title">
                       <Brand f={c.faction} />
                       <div>
-                        <h3>{s.name}</h3>
+                        <h3>
+                          {s.name} {!!s.terms && <span className="pill mint">在位 · {s.terms} 代</span>}
+                        </h3>
                         <small>
                           {c.name} · {FORMATS[s.family].name}
                         </small>
@@ -323,7 +336,7 @@ function StandardBoard() {
           )}
         </div>
         <div className="stack">
-          {me.standard === -1 ? (
+          {me.standard === -1 || (!!own?.terms && me.standard !== me.id) ? (
             <section className="panel stack">
               <h3>发起新标准</h3>
               <label className="field">
@@ -340,7 +353,10 @@ function StandardBoard() {
                 ])}
               />
               <p>{FORMATS[family].desc}</p>
-              <small>确立后，{FORMATS[family].legacy}。发起者本时代不可迁移。</small>
+              <small>
+                {own ? '发起后退出在位标准。' : ''}首次确立后，{FORMATS[family].legacy}
+                。发起者须留在自己的标准中。
+              </small>
               <Act a={{ kind: 'createStandard', family, name: safeName(name, 26) }} primary>
                 发起协议　6M
               </Act>
@@ -348,13 +364,18 @@ function StandardBoard() {
           ) : (
             <div className="note">
               <h4>技术标准已选定</h4>
-              <p>每个时代只能发起一次标准。时代变革会重开标准竞争，原有的行业成果永久保留。</p>
+              <p>
+                {me.id === me.standard
+                  ? '发起者须留在自己的标准中，争取吸引更多公司加入。'
+                  : '可迁入其他标准。若当前标准胜出，下一时代也可发起新标准。'}
+              </p>
             </div>
           )}
           <Section title="规则与收益">
             <p>
               本轮影响力 = 上轮 × 52% + 当前兼容订单占比 ×
-              48%。其他许可产品只计入四分之一订单。确立时发起者获得 3 声誉和对应路线 5 分。
+              48%。其他许可订单按四分之一计算。首次胜出，发起者声誉 +3、路线 +5、治理 +2。连任改为
+              +1、+2、+1，同一标准的 6% 吸引力只计一次。
             </p>
             <Jump to="market">查看许可与市场</Jump>
           </Section>
@@ -475,7 +496,9 @@ export function Treasury() {
               )}
             </div>
             <small className={isLoss ? 'danger' : ''}>
-              期末资金为负时<span className="cash-extra">触发紧急融资，</span>补至 22M，声誉 −8，综合分 −25。
+              {frozen(g, me)
+                ? '紧急融资期 · 本轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'
+                : '期末为负补至 22M，出让最多 10% 股权，声誉 −8，综合分 −25。下轮停建胜利工程，暂停竞拍、竞聘、投标和分部申请。'}
             </small>
           </>
         )}
@@ -580,7 +603,7 @@ export function Chronicle({ short = false }: { short?: boolean }) {
       )}
       {g.industry.waves.map((w, i) => {
         const f = FRONTS[w.id],
-          year = 2012 + Math.floor(w.turn / g.config.speed),
+          year = yearOf({ config: g.config, turn: w.turn }),
           date = ERAS[i + 1].year
         return (
           <div key={i} className="wave-row">
@@ -608,7 +631,8 @@ export function Chronicle({ short = false }: { short?: boolean }) {
               )}
               {w.standard && (
                 <small className="amber">
-                  {w.standard.name} 成为行业标准 · {FORMATS[w.standard.family].legacy}
+                  {w.standard.name}{' '}
+                  {w.standard.terms ? '连任行业标准' : '成为行业标准 · ' + FORMATS[w.standard.family].legacy}
                 </small>
               )}
               {!short && (
@@ -854,8 +878,8 @@ function VictoryPaths() {
     <>
       <div className="spread">
         <p>
-          本局按 {g.companies.length} 家公司和 {lengthOf(g)} 回合设定门槛。工程分两轮建设，率先完工即胜出。AGI
-          时代全线开放，商业、生态与治理最迟于 2033 年开放。
+          本局 {g.companies.length} 家公司，{lengthOf(g)} 轮。2028 年起，超额达标可加价 50%
+          提前开建一期。先通过二期验收者胜出。
         </p>
         <Jump to="industry" tab="trials">
           AGI 试验 {testsComplete(g)} / 3
@@ -866,14 +890,18 @@ function VictoryPaths() {
           const r = ROUTES[k],
             I = pathIcons[k],
             achieved = finishedStage(me, k),
-            ready = me[k] >= t[k]
+            opened = projectWindow(g, k, me),
+            stage = me.project[k]
           const lead = maxBy(g.companies, (c) => c[k])!
           return (
             <section key={k} className="panel path-card stack" style={mark(r.color)}>
               <div className="path-banner">
                 <I size={30} />
                 <div>
-                  <small>{r.name}胜利</small>
+                  <small>
+                    {r.name}胜利 ·{' '}
+                    {stage === 2 ? (g.finish ? '已完工' : '待验收') : stage === 1 ? '一期' : '筹备'}
+                  </small>
                   <h3>{r.project}</h3>
                 </div>
               </div>
@@ -881,36 +909,36 @@ function VictoryPaths() {
                 <b className="display color">
                   {me[k]} <small>/ {t[k]}</small>
                 </b>
-                <em className="pill">{Math.floor((me[k] / t[k]) * 100)}%</em>
+                <em className="pill">{Math.round((me[k] / t[k]) * 1000) / 10}%</em>
               </div>
               <Bar value={me[k]} max={t[k]} />
-              <p>{r.desc}</p>
               <div className="stack tight path-tasks">
-                <div className={ready ? 'met' : ''}>
-                  <CheckCircle2 size={15} />
-                  路线分达到 {t[k]}
-                </div>
                 <div className={achieved ? 'met' : ''}>
-                  <CheckCircle2 size={15} />
-                  {r.need}
+                  {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                  {achieved ? '前置成就已完成' : r.need}
                 </div>
-                <div className={projectWindow(g, k) ? 'met' : ''}>
-                  <CheckCircle2 size={15} />
-                  {k === 'tech' ? '进入 AGI 时代' : '进入 AGI 时代或到 2033 年'}
+                <div className={opened ? 'met' : ''}>
+                  {opened ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                  {regularWindow(g, k)
+                    ? '常规立项已开放'
+                    : me.project[k]
+                      ? '已提前立项'
+                      : (k === 'tech' ? 'AGI 时代' : 'AGI 时代或 2033 年') +
+                        '，或从 2028 年起达到 ' +
+                        fastTarget(g, k) +
+                        ' 分'}
                 </div>
               </div>
-              <div className="spread fine">
-                <span>工程阶段</span>
-                <strong>{me.project[k]} / 2</strong>
-              </div>
-              <div className="stages">
-                {[1, 2].map((x) => (
-                  <i key={x} className={me.project[k] >= x ? 'made' : ''} />
-                ))}
-              </div>
-              <Act primary a={{ kind: 'project', path: k }}>
-                推进工程　{projectCost[k]}M
-              </Act>
+              {stage < 2 && !g.finish ? (
+                <Act primary a={{ kind: 'project', path: k }}>
+                  {stage ? '申请验收' : regularWindow(g, k) ? '开建一期' : '提前立项'}　{projectFee(g, me, k)}
+                  M
+                </Act>
+              ) : (
+                <strong className="color">
+                  {stage === 2 ? (g.finish ? '已通过验收' : '已申请本轮验收') : '工程 ' + stage + ' / 2'}
+                </strong>
+              )}
               <div className="spread goal-foot">
                 <small>
                   领先　{lead.name} · {lead[k]}
@@ -922,6 +950,10 @@ function VictoryPaths() {
                   </button>
                 )}
               </div>
+              <ReviewStatus path={k} />
+              {rivals.some((x) => x.k === k && x.started) && (
+                <small className="amber">{counterPlay[k]}</small>
+              )}
               {rivals
                 .filter((x) => x.k === k)
                 .map(({ c, started }) => (
@@ -941,8 +973,8 @@ function VictoryPaths() {
           </button>
         </div>
         <p>
-          同时完工时按综合分、声誉、资金依次决胜。到 2035
-          年结束仍无人完工，同样按此排名决胜。最强路线贡献最大，声誉、现金及里程碑也会影响最终得分。
+          验收时须保有前置成就，期末资金不能为负。未通过则保留一期，退回二期费用的八成（取整）。
+          同轮通过先比完工路线的达成百分比，再比综合分、声誉、资金。2035 年末无人完工，从综合分开始比较。
         </p>
       </section>
     </>
@@ -953,7 +985,7 @@ export function Victory() {
     tab = view.tab || 'paths'
 
   return (
-    <div className="page">
+    <div className="page victory-page">
       <Head icon={Trophy} name="胜局" en="LEGACY">
         <Tabs
           items={[

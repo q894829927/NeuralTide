@@ -1,3 +1,4 @@
+import { openRewards } from '../game/programs'
 import { OPENING_ECO } from '../game/origins'
 import { CARD_TARGET } from '../game/gpu'
 import { useState } from 'react'
@@ -9,13 +10,16 @@ import {
   goals,
   projectWindow,
   projectCost,
-  projectReason,
+  projectFee,
+  regularWindow,
+  fastTarget,
   prerequisites,
   finishedStage,
   type Requirement,
 } from '../game/economy'
 import { trialInfo, TRIALS } from '../game/future'
-import { lengthOf } from '../game/history'
+import { lengthOf, yearOf } from '../game/history'
+import { reviewText, review } from '../game/review'
 import { maxBy, round } from '../game/math'
 import type { Route } from '../game/types'
 
@@ -24,9 +28,23 @@ const sources: Record<Route, string> = {
   tech: '研究技术可得 5 分以上，全球首研再加 2 分，同期首研再加 1 分。刷新行业评测纪录加 2.5 分，主导变革或通过一项 AGI 试验加 5 分。试验后还可开展前沿研究。',
   market:
     '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。每批显卡卖给同行 +4.5，卖给外部客户 +3.3。',
-  eco: '开源用户规模每轮贡献分数。公开权重最多得 2 分，同行基于它训练一次可再得 0.7 分。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
+  eco: '开源用户规模每轮贡献分数。公开权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
   civic:
     '独立认证可得 4 分，认证产品的实际客户每轮继续贡献。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、可信技术与通用试验也有贡献。',
+}
+export function ReviewStatus({ path }: { path: Route }) {
+  const { g, me } = useGame()
+  const state = review(g, me, path)
+  const previous = !g.finish && (path === 'market' || path === 'eco')
+  return (
+    <div className="review-status">
+      <b>二期验收</b>
+      <p>{reviewText(g, path)}。</p>
+      <small className={state.met ? 'mint' : 'amber'}>
+        {previous ? '上轮' : '当前'} · {state.detail}
+      </small>
+    </div>
+  )
 }
 export function GoalStrip() {
   const { g, me, inspect, focusPath: key } = useGame()
@@ -44,8 +62,9 @@ export function GoalStrip() {
   const route = ROUTES[key],
     need = goals(g)[key],
     items = prerequisites(me, key)
-  const next = finishedStage(me,key)?null:
-    items[0].current < items[0].goal
+  const next = finishedStage(me, key)
+    ? null
+    : items[0].current < items[0].goal
       ? items[0]
       : items.slice(1).some((t) => t.current >= t.goal)
         ? null
@@ -55,9 +74,11 @@ export function GoalStrip() {
     : me[key] < need
       ? '路线分还差 ' + n1(need - me[key])
       : me.project[key] === 2
-        ? '已安排完工'
-        : !projectWindow(g, key)
-          ? '等待工程开放'
+        ? '等待二期验收'
+        : !projectWindow(g, key, me)
+          ? yearOf(g) < 2028
+            ? '2028 年起可提前立项'
+            : '提前立项还差 ' + n1(fastTarget(g, key) - me[key]) + ' 分'
           : '工程进度 ' + me.project[key] + ' / 2'
   return (
     <button className="goal-strip" onClick={() => inspect(key)} style={mark(route.color)}>
@@ -79,18 +100,18 @@ export function GoalStrip() {
   )
 }
 export function GoalGuide({ initial, close }: { initial: Route; close: () => void }) {
-  const { g, me, focusPath, track, go, open } = useGame()
+  const { g, me, focusPath, track, go, open, can } = useGame()
   const [key, select] = useState<Route>(initial)
   const target = goals(g)[key],
     remaining = round(Math.max(0, target - me[key]))
   const r = ROUTES[key],
-    fee = projectCost[key],
+    fee = projectFee(g, me, key),
     tasks = prerequisites(me, key)
   const leader = maxBy(g.companies, (c) => c[key])!,
     stage = me.project[key],
     left = lengthOf(g) - g.turn
-  const available = projectWindow(g, key),
-    reason = projectReason(g, me, key)
+  const early = stage === 0 && !regularWindow(g, key)
+  const reason = can({ kind: 'project', path: key })
   const finishable = left >= 2 - g.companies[me.id].project[key]
   const last = me.history.at(-1),
     old = me.history.at(-2)
@@ -175,7 +196,11 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
               {leader.name} 领跑 · {leader[key]}
             </small>
           </div>
-          <p>{sources[key]}</p>
+          <p>
+            {sources[key]}
+            {key === 'eco' &&
+              `每次同行衍生 +${openRewards(me).peer}，每次社区采用 +${openRewards(me).community}。`}
+          </p>
         </div>
         <div className="stack tight">
           <div className="spread">
@@ -184,11 +209,20 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
               {finishedStage(me, key) ? '已达成' : '追赶中'}
             </span>
           </div>
-          {key==='market'&&<div className="inset stack tight">
-            <div className="spread"><b>显卡供应商</b><b className={(me.sold||0)>=CARD_TARGET?'mint':''}>{me.sold||0} / {CARD_TARGET} 批</b></div>
-            <span>卖出 {CARD_TARGET} 批显卡，可直接满足前置成就。也可按下方要求经营模型。</span>
-            <button className="link" onClick={()=>go('resources','cards')}>显卡市场 <ArrowRight size={14}/></button>
-          </div>}
+          {key === 'market' && (
+            <div className="inset stack tight">
+              <div className="spread">
+                <b>显卡供应商</b>
+                <b className={(me.sold || 0) >= CARD_TARGET ? 'mint' : ''}>
+                  {me.sold || 0} / {CARD_TARGET} 批
+                </b>
+              </div>
+              <span>卖出 {CARD_TARGET} 批显卡，可直接满足前置成就。也可按下方要求经营模型。</span>
+              <button className="link" onClick={() => go('resources', 'cards')}>
+                显卡市场 <ArrowRight size={14} />
+              </button>
+            </div>
+          )}
           {tasks.map((t, i) => {
             const done = t.current >= t.goal
             return (
@@ -212,20 +246,30 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
         <div className="note stack tight">
           <div className="spread">
             <b>胜利工程 · {stage} / 2</b>
-            <b className="amber">还需 {fee * (2 - stage)}M</b>
+            <b className="amber">
+              {early
+                ? '两期合计 · 常规 ' + projectCost[key] * 2 + 'M / 提前 ' + (fee + projectCost[key]) + 'M'
+                : '还需 ' + (2 - stage) * projectCost[key] + 'M'}
+            </b>
           </div>
           <p>
-            {available
-              ? '工程已开放。'
-              : key === 'tech'
-                ? '进入 AGI 时代后开放。'
-                : '进入 AGI 时代或 2033 年后开放。'}
-            每轮最多建一期，每期花费 {fee}M 和 1 行动。
+            {early && (
+              <>
+                2028 年起达成前置成就和 {fastTarget(g, key)} 分可提前开工，一期 {fee}M，二期{' '}
+                {projectCost[key]}M。{key === 'tech' ? '进入 AGI 时代' : '进入 AGI 时代或到 2033 年'}
+                开放常规立项。
+              </>
+            )}
+            常规每期 {projectCost[key]}M，消耗 1 行动，每轮限一期。
           </p>
+          <ReviewStatus path={key} />
+          <p>结算时须保持前置成就，期末资金至少为 0。未通过则保留一期，退还二期费用的八成（取整）。</p>
           {!finishable ? (
             <p className="amber">剩余 {left} 轮，来不及完成这项工程。可以争取综合分。</p>
           ) : stage === 2 ? (
-            <p className="mint">本轮已安排完工，等待行业结算。</p>
+            <p className="mint">已申请验收，等待本轮结算。</p>
+          ) : stage === 1 && !g.companies[me.id].project[key] ? (
+            <p className="mint">本轮已安排一期，最快下轮申请验收。</p>
           ) : !reason ? (
             <button className="primary" onClick={() => go('victory')}>
               前往建设 <ArrowRight size={16} />
@@ -236,7 +280,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
             </small>
           )}
         </div>
-        <small>追踪后在计划栏查看进度，随时可免费切换。</small>
+        <small>追踪后在计划栏查看进度，随时可以切换路线。</small>
       </div>
     </Modal>
   )

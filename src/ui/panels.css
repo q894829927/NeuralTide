@@ -818,19 +818,6 @@
 .path-tasks .met {
   color: var(--mint);
 }
-.stages {
-  display: flex;
-  gap: 6px;
-}
-.stages i {
-  flex: 1;
-  height: 8px;
-  background: #06151d;
-  border-radius: 3px;
-}
-.stages .made {
-  background: var(--mark);
-}
 .rank-table {
   border-radius: 8px;
   overflow: auto;

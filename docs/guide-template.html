@@ -76,8 +76,11 @@ button{color:var(--mint)}
 table{border-collapse:collapse;width:100%;text-align:left}
 th,td{border-bottom:1px solid var(--edge);padding:12px 14px}
 thead th{font-size:.9em;color:#c3d6df;background:var(--panel)}
-td:nth-child(2){font:bold 1.15em Consolas,monospace}
-td:last-child{color:#ffd791}
+#win th:first-child{width:16%}
+#win td:nth-child(2),#win td:nth-child(4){white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+#win td small{font-weight:400}
+#win td:nth-child(3){width:26%}
+#win td:last-child{color:#ffd791}
 details{margin-top:20px}
 summary{color:var(--mint);cursor:pointer;font-weight:700}
 .ages{display:grid;grid-template-columns:1fr 1fr;gap:14px 32px;margin-top:14px}
@@ -90,7 +93,17 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
  #worlds label:first-child{grid-column:1 / -1}#worlds select,#worlds input{width:100%}
  .worlds dt{padding-right:12px}.worlds.split{gap:26px}
  .cases{row-gap:0}.firm{padding-top:10px}.firms{gap:28px}
- .start{padding:16px 18px}th,td{padding:9px 6px;font-size:.88em}thead th:nth-child(1){width:28%}thead th:nth-child(3){width:41%}
+ .start{padding:16px 18px}
+ #win table,#win tbody{display:block}
+ #win thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #win tr{display:grid;padding:12px 14px;margin-bottom:14px;background:var(--panel);border-radius:8px}
+ #win th:first-child,#win td:nth-child(3){width:auto}
+ #win th,#win td{padding:7px 0}
+ #win td{display:grid;grid-template-columns:5.3em 1fr;gap:.35em;font-size:.94em}
+ #win td:nth-child(2),#win td:nth-child(4){grid-template-columns:5.3em minmax(3em,auto) 1fr;align-items:baseline}
+ #win td::before{content:attr(data-label);color:var(--sub);font-weight:400}#win td:last-child{border:0}
+ #win th small{display:inline;margin-left:1em}
+ #win .choices{flex-wrap:wrap}
  nav .frame{gap:18px}.frame{width:92%}header{background-position:62% center}
  .choices label{font-size:.9em;gap:6px}.choices select{padding:6px}
 }
@@ -126,7 +139,7 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
 </style>
 </head>
 <body>
-<header><div class="frame"><div class="tag">NEURAL TIDE　 /　 1.0</div><h1>智潮<span>纪元</span></h1><p>开局指南与公司对照</p></div></header>
+<header><div class="frame"><div class="tag">NEURAL TIDE　 /　 @@VERSION@@</div><h1>智潮<span>纪元</span></h1><p>开局指南与公司对照</p></div></header>
 <nav><div class="frame"><a href="#start">第一局</a><a href="#online">八人联机</a><a href="#firms">对照公司</a><a href="#win">查胜利门槛</a><a href="#seeds">比较种子</a><a href="#lookup">查研究条件</a><a href="#industry">改变产业</a><a href="#history">史料与参考</a></div></nav>
 <main class="frame">
 <section id="start">
@@ -138,7 +151,7 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
  <div class="start"><h3>第一轮的三个行动</h3>
   <ol><li>去<b>研究院</b>研究序列编码，看看它强化了哪些能力。</li>
   <li>在<b>模型工坊</b>选择搜索助手。用「按需配方」查看精简上线和冲击评测的差价，确认训练并发布。</li>
-  <li>看资金预估。选一个能补短板的专家竞聘，或投资下一个研究项目。免费决策和调价可一并安排。</li></ol>
+  <li>看资金预估。选一个能补短板的专家竞聘，或投资下一个研究项目。从顶部「本轮待办」处理邀请、议案和董事会决策，调价免行动。</li></ol>
  </div></div>
  <p>提交前可以撤销。三项行动会按先后顺序生效，撤回研究前要先撤回依赖它的发布。各公司同时结算，预测利润按对手上轮的公开产品估算，实际结果会随同轮竞争而变。</p>
  <h3>从一段产业史接手</h3>
@@ -150,6 +163,7 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
 </section>
 <section id="online">
  <h2><i>02</i>让八位玩家坐进同一个房间</h2>
+ <p><b>联机推荐「黄金时代」</b>　2020 年开场，每家公司已有十项基础技术、三级集群和一款大型产品。前八年每年一轮，2028 年起每半年一轮，2035 年末收官，共 24 轮。开局就能去市场看竞争对手，决定要抢客户还是扩充算力。</p>
  <div class="split"><div>
   <h3>房主</h3><ol>
   <li>选择「多人联机 → 创建房间」，把总席位设成 8，含自己。选好节奏、计时方式后建立房间。</li>
@@ -177,12 +191,14 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
 <section id="win">
  <div class="line"><h2><i>04</i>按席位与节奏查看胜利门槛</h2>
   <div class="choices"><label>公司数<select id="seats">@@SEATS@@</select></label>
-  <label>经营回合<select id="speed"><option value="1">24 轮</option><option value="2" selected>48 轮</option><option value="3">72 轮</option></select></label></div>
+  <label>节奏<select id="speed"><option value="1">快速 · 24 轮</option><option value="2" selected>标准 · 48 轮</option><option value="3">长局 · 72 轮</option><option value="4">黄金时代 · 24 轮</option></select></label></div>
  </div>
  <p>路线分和成就都达标后，需要分两轮建设同一项工程，每轮最多一期，每期消耗一个行动。门槛在开局时固定。电脑和真人都计入公司数，序章不计入经营回合。</p>
- <div class="table"><table aria-live="polite"><thead><tr><th>路线与工程</th><th>路线分</th><th>必需成就</th><th>每期费用</th></tr></thead><tbody>@@VICTORY@@</tbody></table></div>
- <p>打开「胜局 → 胜利路线 → 规划」可以追踪进度。进入 AGI 时代后四条工程全部开放。即使行业未达到 AGI，商业、生态、治理工程也会在 2033 年开放。技术工程必须进入 AGI 时代。</p>
- <p>最先完工的公司获胜。同轮有多家完工，先比综合分，再看声誉和现金。三项都相同则并列。若至 2035 年末无人完工，所有公司按上述次序评出<b>综合胜利</b>。声誉、现金、其余路线积累和工程进度都会影响综合分，紧急融资和股权稀释会扣分。</p>
+ <div class="table"><table aria-live="polite"><thead><tr><th>路线与工程</th><th>路线分</th><th>前置成就</th><th>每期费用</th><th>二期验收</th></tr></thead><tbody>@@VICTORY@@</tbody></table></div>
+ <p><b>何时开工</b>　从「胜局 → 胜利路线 → 规划」追踪成就。进入 AGI 时代后可按常规分数开工，商业、生态、治理最晚于 2033 年开放。2028 年起，达成前置成就和表中提前分数的公司，可以多付五成费用抢先建一期。二期按原价申请，无需再等。</p>
+ <p><b>争夺最后一轮</b>　同行建完一期，待办里会列出验收要求。对方走技术路线时，如果你让在售模型的评测领先对方超过 3 分，就能推迟对方的验收。结算后资金为负、前置失效或未通过验收，都保留一期，退回二期费用的八成，向下取整。</p>
+ <p><b>同轮决胜</b>　率先通过验收的公司获胜。同轮通过时，先比完工路线得分占门槛的百分比，精确到 0.1%。再依次比综合分、声誉和现金。全部相同则并列。到 2035 年末无人通过，按综合分、声誉、现金评出综合胜利。</p>
+ <p>在综合分中，声誉、现金、里程碑和在建工程都能加分。紧急融资和出让股权会扣分。</p>
 </section>
 <section id="seeds">
  <h2><i>05</i>同一家公司，两个不同的开局</h2>
@@ -216,9 +232,9 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
    <li><b>2013 年</b>　研究序列编码。从图文对齐的语言指标进入工坊，发布默认的搜索助手，再扩建研究所。语言达到 66。查看两项纪录，视觉来自 OpenAI Vision，语言来自 OpenAI Chat。</li>
    <li><b>2014 年</b>　在「研究院 → 科研设施」投入 7M 做专项实验，再研究空洞卷积、扩建研究所。</li>
    <li><b>2015 年</b>　做专项实验，研究特征金字塔。点击顶栏可用资金，承接技术咨询，补充 13M。</li>
-   <li><b>2016 年</b>　做专项实验，用 22 科研研究去噪扩散，余下 19 科研。此时图文对齐已符合常规前置。开局就有热点折扣，在售的搜索助手又触发了启发，科研消耗从 22 降至 15，最后一次行动就能完成研究。</li>
+   <li><b>2016 年</b>　做专项实验，此时有 37 科研。用 20 科研研究去噪扩散，余下 17 科研。此时图文对齐已符合常规前置。开局就有热点折扣，在售的搜索助手又触发了启发，再加上变革方向的折扣，图文对齐只需 14 科研，最后一次行动就能完成研究。</li>
   </ol>
-  <p>每轮按顺序安排这三个行动，再结束回合。重玩时，试着把第二次扩建换成其他行动，看看第五轮能否凑够 37 科研。</p>
+  <p>每轮按顺序安排这三个行动，再结束回合。重玩时，试着把第二次扩建换成其他行动，看看第五轮能否凑够两项研究所需的科研。</p>
   <button type="button" id="study-demo">查看这局的开局研究路线</button>
  </details>
  <form class="lookup-controls" id="study">
@@ -244,24 +260,30 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
  <div class="split">
   <div><h3>研究、模型与市场</h3>
    <p>每局从 65 项技术中选出 50 项，分成五条路线。其中 8 个位置采用备选技术，另抽出 12 项热点，研究费用减少 15%。前两阶打基础，第三阶起还看模型成绩、设施或经营记录。点选「全览」可以查看十阶路线。技术一经研究，当轮即可用于训练。旧产品要重新训练才能获得新能力。</p>
-   <p>模型有四种规模、十四种架构、十种方法。分配八份数据时先减后加。通用评测决定合同门槛与技术纪录，客户匹配则随采购者改变。降价前先检查该产品的服务成本。</p>
-   <p>「模型谱系」可复制旧配方、沿用底座和追溯衍生作品。公开旧版后，新版可以继续私有部署。对手下一轮起可以使用公开权重，衍生作品会给原作者带来生态分。</p></div>
+   <p>四种规模、十五种架构、十种方法可供搭配。每款模型有 8 份基础数据。在售产品累计用户达到 80 万、320 万各多 1 份，标准局和长局门槛分别乘 2 和 3。联合研究、自主实验室各多 1 份。百度的搜索助手上轮有用户时再多 1 份。当轮新品共用最多 3 份额外数据。</p>
+   <p>大型、旗舰模型可信不足，或在泡沫期发布，会显示事故率。出事故扣 5 声誉，各赛道品牌各降 6。提高可信或同轮通过认证可降低风险。</p>
+   <p>在「市场」选自动定价，可跟随中位价、溢价 15%、保留两成按量毛利或比最低价少 1 元。托管按上轮同行报价计算，手动价只覆盖当轮。学会模型蒸馏后，标准及以上规模的模型可启用双档，按量服务成本降 30%，服务评测与客户匹配各降 3 分。</p>
+   <p>每次结算先留住上轮客户的 8%。连续私有部署再留 16%，持续使用同一兼容标准再留 7%。Microsoft 的企业办公和科研编程另保留 12%。其余客户重新选择。</p>
+   <p>「模型谱系」可复制旧配方、沿用底座和追溯衍生作品。公开旧版后，新版可以继续私有部署。对手下一轮起可以使用公开权重，衍生作品会给原作者带来生态分。每次社区采用获得 1 科研和 0.5 生态，Hugging Face 获 2 科研和 0.6 生态。累计 4 次折算 1 次衍生成就，12 次获得「开发者之选」。</p></div>
   <div><h3>资金、资源与城市</h3>
-   <p>点击资金查看本轮预计收支。营业利润与现金净变化不同，训练、扩建和竞标还会消耗现金。未中标的密封出价会退回。现金不足可接技术咨询或融资。</p>
+   <p>点击资金查看本轮预计收支。营业利润与现金净变化不同，训练、扩建和竞标还会消耗现金。未中标的密封出价会退回。现金不足可接技术咨询或融资。期末资金为负会触发紧急融资，现金补至 22M，声誉 −8，综合分 −25，出让 10% 股权，外部持股最多 90%。下轮暂停竞拍、提前竞聘、投标、分部申请和胜利工程。</p>
    <p>在售服务按上轮用量占用推理容量。临时训练高峰可短租，长期繁忙可以扩建。把闲置容量挂牌出售能赚到对手的钱，也会降低他们的训练成本。</p>
-   <p>城市与分部由世界种子布置。2016、2021、2026 年各开放一个分部名额。用在售产品和预算竞标，相邻自有分部或合作伙伴会强化分部效果。租期届满可再次竞争。</p></div>
+   <p>城市与分部由世界种子布置。2016、2021、2026 年各开放一个分部名额。用在售产品和预算竞标，相邻自有分部或合作伙伴会强化分部效果。租期届满可再次竞争。</p>
+   <p>第五次变革或掌握八阶技术后，花 34M 建设自主实验室、算力中心或评测中心，分别偏重科研、服务成本和产品安全。每轮维护费 4M，三轮后可付费改建。</p></div>
   <div><h3>时代与标准</h3>
-   <p>科研、产品、用户、标准和专项攻关都能推动变革。打开「产业」查看本轮领先方向。发起标准能收取授权费，加入对手的标准也能借用已有的客户网络。</p>
-   <p>第六次变革后，各公司可以分别提交实际产品参加跨域迁移、长程自主、可信协作三项试验。全行业完成三项试验且攻关达标，最早在 2031 年进入 AGI 时代。</p></div>
+   <p>科研、产品、用户、标准和专项攻关都能推动变革。打开「产业」查看本轮领先方向。发起 API 标准能收取授权费，加入对手的标准也能借用已有的客户网络。每次变革的胜出标准保留成员和一半影响力，连任奖励降低。其他成员可另立标准。变革对应的研究分支节省 6% 科研。</p>
+   <p>第六次变革后，各公司可以分别提交实际产品参加跨域迁移、长程自主、可信协作三项试验。全行业完成三项试验且攻关达标，最早在 2028 年进入 AGI 时代。第四次变革起可以抢先突破，第五次起最多抢先三年，每提早一年额外需要 22% 进度。</p></div>
   <div><h3>卖显卡还是自己用</h3>
    <p>英伟达从第一轮起就能在「资源 → 显卡市场」委托芯片厂生产显卡。自用能增加算力，公开报价能回笼资金。也可以定向供货给友好公司，帮它赶上下一场发布。</p>
    <p>看看对手离胜利工程还有多远。给技术领先者供货也会加速对方的研究。缺少买家时，可以先降低报价，再观察同行的扩建需求。</p></div>
   <div><h3>在合作和竞争之间选择</h3>
-   <p>到「商务」里提议联合研究、共享集群或联合分销。双方谈妥后，一起享受科研、算力或销售收益。与掌握目标技术的友好公司交流，还能节省科研点。</p>
-   <p>在「商务 → 外交」中可以宣布友好、公开谴责、撕毁合作或和解。宣布友好后的 6 轮可共享研究折扣，争端会中断双方合作和显卡交易 4 轮。</p></div>
+   <p>到「商务」里提议联合研究、共享集群或联合分销。双方谈妥后，一起享受科研、算力或销售收益。可随邀请预付 6M 或 12M 签约金。签约后款项交给对方，落空则退回。共享集群的付款方还可优先购买对方公开出售的显卡。</p>
+   <p>在「商务 → 外交」中可以宣布友好、公开谴责、撕毁合作或和解。宣布友好后，6 轮内研究对方已掌握的技术可节省 15% 科研。若降价至少 2 元、低于伙伴上轮报价、己方份额上升且对方下降至少 4 个百分点，就会破坏友好，声誉 −4。手动、托管和换代报价都计入。</p>
+   <p>有依据的谴责免行动，对方声誉 −2，随后三轮投标 −6，争端持续四轮。无依据谴责花 1 行动，自己声誉 −3。议会可能提出「算力普惠基金」，由四级及以上集群每轮缴 4M 补贴小公司。「前沿模型审查」会让可信不足的旗舰多花 12M 训练费。</p>
+   <p>同行专家合约剩余一至两轮时，可在资源页提前竞聘。起价是原签约底价加 8M，需预留一个岗位。最高报价胜出，原公司下轮可同价留人，免行动。新合约为期五轮。</p></div>
   <div><h3>怎样判断落后在哪里</h3>
    <p>「胜局 → 行业排名」下方可以选择一家对手。点击折线或拖动时间轴，查看当时的营业利润、用户份额、路线分差和重大事件。</p>
-   <p>如果领先者开始建设工程，留意回合简报。预算足够时要给第二期留出一个行动。预计无法率先完工，可以争取同轮完工后按综合分决胜。</p>
+   <p>打开「本轮待办」看工程警报、竞聘报价、合作和供货邀请。若两家公司即将同轮完工，比较各自的路线达成比例，再决定是继续提高分数，还是设法打破对手的验收条件。</p>
    <p class="note"><kbd>1</kbd> 至 <kbd>8</kbd> 切换场所　<kbd>Ctrl + Z</kbd> 撤销　<kbd>Esc</kbd> 返回　<kbd>?</kbd> 经营手册　<kbd>F11</kbd> 全屏</p></div>
  </div>
 </section>
@@ -275,7 +297,7 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
   <p>产品迭代和公司成长参考两款经营游戏。本作围绕权重、对手衍生、渠道授权和推理费用设计取舍。<a href="https://www.greenheartgames.com/app/game-dev-tycoon/" target="_blank" rel="noreferrer">Game Dev Tycoon 介绍</a> · <a href="https://softwareinc.coredumping.com/about/" target="_blank" rel="noreferrer">Software Inc. 介绍</a></p>
  </details>
 </section>
-<footer>智潮纪元 · NEURAL TIDE　/　1.0.0　·　单机与局域网对战　·　Windows x64<br>史料链接在联网后可打开。游戏、指南和公司对照均使用本地资源。配有交互音效。</footer>
+<footer>智潮纪元 · NEURAL TIDE　/　@@VERSION@@　·　单机与局域网对战　·　Windows x64<br>史料链接在联网后可打开。游戏、指南和公司对照均使用本地资源。配有交互音效。</footer>
 </main>
 <script>
 const profiles=@@PROFILES@@

@@ -1,4 +1,6 @@
-import { programRate, programFee, programAppeal } from './programs'
+import { frozen } from './review'
+import { CENTER_UPKEEP, auditLine, unitRate, invoiceRate, retainedShare } from './products'
+import { programFee, programAppeal } from './programs'
 import { suggestedName } from './modelNames'
 import type { Effect, Five, Match, Company, Sale, Model, Route, Design, Quad, License } from './types'
 import { installed, cardUpkeep, cardBonus, CARD_TARGET } from './gpu'
@@ -9,7 +11,7 @@ import { customers, weightedAccuracy, audienceFit } from './demand'
 import { DOSSIERS } from './dossiers'
 import { FACTIONS, TALENTS, SECTORS, POLICIES, PACTS, SCENARIOS, RULES, ROUTE_KEYS } from './catalog'
 import { TECH, knows, PAPERS } from './research'
-import { yearOf, AGI_STAGE, END_YEAR } from './history'
+import { yearOf, yearsSince, AGI_STAGE, END_YEAR } from './history'
 import { NEWS, barAt } from './world'
 import { sum, round, clamp, range, maxBy } from './math'
 export function effects(g: Match, c: Company) {
@@ -21,6 +23,24 @@ export function effects(g: Match, c: Company) {
     ...c.team.map((t) => TALENTS[t.talent].perk),
     ...g.pacts.filter((p) => p.from === c.id || p.to === c.id).map((p) => PACTS[p.deal].perk),
   ]
+  if (c.center === 'lab') bonuses.push({ lab: 4 })
+  if (c.center === 'grid') bonuses.push({ extraGpu: 10, serve: 0.1 })
+  if (c.center === 'review') bonuses.push({ stat: [0, 0, 0, 0, 6], tender: 3 })
+  if (g.rule === 'balance') {
+    // 期初集群决定征缴，避免同轮扩建顺序改变其他公司的预算。
+    const small = g.companies.filter((x) => x.cluster < 3).map((x) => x.id)
+    const index = small.indexOf(c.id)
+    const pool = 40 * (g.companies.length - small.length)
+    if (small.length && pool)
+      bonuses.push({
+        grant:
+          index < 0
+            ? -4
+            : (Math.floor(pool / small.length) +
+                Number((index + g.turn) % small.length < pool % small.length)) /
+              10,
+      })
+  }
   const local: Five = [1, 1, 1, 1, 1]
   for (const site of g.cities)
     if (site.owner === c.id) {
@@ -45,9 +65,10 @@ export function effects(g: Match, c: Company) {
     7 + c.cluster * 4 + installed(c) + add('extraGpu') + sum(c.leased.map((x) => x.units))
   const reserved = Math.min(infrastructure - 2, g.env.inference[c.id])
   const supply = infrastructure - reserved
-  const upkeep = 5 + c.cluster * 2 + c.labLevel * 2 + cardUpkeep(c) + programFee(c)
+  const upkeep =
+    5 + c.cluster * 2 + c.labLevel * 2 + cardUpkeep(c) + programFee(c) + (c.center ? CENTER_UPKEEP : 0)
   const salary = sum(c.team.map((t) => TALENTS[t.talent].salary))
-  const grant = 8 + phaseInfo(g).grant + add('grant'),
+  const grant = round(8 + phaseInfo(g).grant + add('grant')),
     lab = 6 + 2 * c.labLevel + add('lab')
   const train = clamp(1 - add('train'), 0.44, 1.8),
     serve = clamp(1 - add('serve') - cardBonus(c), 0.35, 2)
@@ -56,6 +77,7 @@ export function effects(g: Match, c: Company) {
     stat,
     local,
     program: c.program,
+    faction: c.faction,
     supply,
     reserved,
     upkeep,
@@ -87,6 +109,14 @@ type Tool = {
 }
 export const ARCH: Tool[] = [
   { id: 'mlp', name: '多层感知机', stat: [3, 3, 3, 4, 3], load: 0, desc: '通用基础架构，轻量省钱' },
+  {
+    id: 'trust',
+    name: '概率图模型',
+    tech: '4.0',
+    stat: [0, 2, 4, 1, 12],
+    load: 1,
+    desc: '可追溯的判断过程，适合企业审校',
+  },
   { id: 'cnn', name: '卷积网络', tech: '0.0', stat: [14, 0, 1, 4, 1], load: 1, desc: '擅长图像识别' },
   { id: 'rnn', name: '循环网络', tech: '1.0', stat: [0, 14, 2, 1, 2], load: 1, desc: '适合序列数据' },
   {
@@ -241,7 +271,9 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
   const a = ARCH.find((x) => x.id === d.arch)!,
     method = METHODS.find((x) => x.id === d.method)!
   const base = d.base ? openBases(g, c).find((m) => m.id === d.base) : undefined
-  const compute = Math.max(1, NEED[d.size] + a.load + method.load - (base ? 3 : 0))
+  const search = !!base && c.faction === 23 && base.owner !== c.id
+  const distill = !!base && c.faction === 5 && d.method === 'lite' && d.size <= 1
+  const compute = Math.max(1, NEED[d.size] + a.load + method.load - (base ? 3 : 0) - (search ? 1 : 0))
   const extra = Math.max(0, compute - Math.max(0, fx.supply - used))
   const cost =
     Math.max(
@@ -257,7 +289,8 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     const corpus = i === 3 ? 0 : Math.sqrt(data[i]) * 6
     let value = n + expertise + corpus
     // 衍生权重可以弥合一部分能力差距，代价是难以超越原作的技术上限。
-    if (base) value += Math.max(0, base.stat[i] - value) * 0.44 - (i === 3 ? 0 : 2)
+    if (base) value += Math.max(0, base.stat[i] - value) * 0.44 - (i === 3 || distill ? 0 : 2)
+    if (search && d.method !== 'rag' && (i === 1 || i === 4)) value += 4
     return clamp(Math.round(value), 1, 120)
   }) as Five
   const quality = round(sum(stat.map((v, i) => SECTORS[d.sector].weights[i] * v)) / 100)
@@ -283,7 +316,7 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     stat,
     quality,
     unit,
-    cost,
+    cost: cost + (g.rule === 'review' && d.size === 3 && stat[4] < auditLine(g) ? 12 : 0),
     compute,
     reach: 0,
     margin: 0,
@@ -327,9 +360,9 @@ export function template(
 }
 export function modelAppeal(g: Match, c: Company, m: Model, b = effects(g, c)) {
   const sector = customers(g)[m.sector]
-  const age = (g.turn - m.released) / g.config.speed
+  const age = yearsSince(g, m.released)
   const price = m.price / sector.price
-  const perf = (weightedAccuracy(g, m.sector, m.stat) - barAt(yearOf(g))) * 0.066
+  const perf = (weightedAccuracy(g, m.sector, m.stat) - (m.dual ? 3 : 0) - barAt(yearOf(g))) * 0.066
   const promo = c.campaigns[m.sector] > g.turn ? 0.48 : 0
   const brand = Math.min(0.34, c.brand[m.sector] * 0.012)
   const support = (c.rep - 20) * 0.006 + b.trade
@@ -363,7 +396,7 @@ export function modelAppeal(g: Match, c: Company, m: Model, b = effects(g, c)) {
   return appeal * b.local[m.sector]
 }
 export function serviceRate(m: Model, b: Bonuses) {
-  return m.unit * b.serve * (m.license === 'private' ? 0.5 : 1)
+  return unitRate(m, b)
 }
 // 每个在线版本都需要监控、机房与支持。私有客户分担一部分维护。
 export function operatingFee(g: Match, m: Model) {
@@ -372,14 +405,10 @@ export function operatingFee(g: Match, m: Model) {
   )
 }
 export function priceRate(m: Model, b: Bonuses) {
-  return (
-    m.price *
-    programRate(b.program, m) *
-    (m.license === 'open' ? 0.62 : m.license === 'private' ? 1.12 + b.license : 1)
-  )
+  return m.price * invoiceRate(b, m, b)
 }
 // 市场的外部选项始终有权重。竞争者空缺时，也不会白送整片市场。
-export function clearMarkets(g: Match, companies = g.companies) {
+export function clearMarkets(g: Match, companies = g.companies, old = g) {
   const out: Sale[][] = companies.map(() => [])
   const perks = companies.map((c) => effects(g, c))
   for (let i = 0; i < 5; i++) {
@@ -388,14 +417,17 @@ export function clearMarkets(g: Match, companies = g.companies) {
     )
     const weights = items.map((x) => modelAppeal(g, x.c, x.m, x.b))
     const total = sum(weights) + 0.7 + 0.24 * companies.length
+    const retained = items.map(({ c, m }) => retainedShare(old, c, m))
+    const openPool = 1 - sum(retained)
     for (let j = 0; j < items.length; j++) {
       const { c, m, b } = items[j],
-        share = weights[j] / total,
+        share = retained[j] + (openPool * weights[j]) / total,
         units = round(g.env.demand[i] * share)
       const rate = 0.065 / (1 + 0.055 * (yearOf(g) - 2012))
       const revenue = round(units * priceRate(m, b) * rate)
       const service = round(units * serviceRate(m, b) * rate + operatingFee(g, m))
-      const load = round((units * serviceRate(m, b)) / 36)
+      const local = c.faction === 19 && (m.size === 0 || m.arch === 'edge')
+      const load = round(((units * serviceRate(m, b)) / 36) * (local ? 0.35 : 1))
       out[c.id].push({
         id: m.id,
         owner: c.id,
@@ -429,33 +461,38 @@ export function forecast(g: Match, c: Company) {
 }
 export const shareOf = (c: Company) => c.history.at(-1)?.share || 0
 // 小局可独占更多首研和合同，大局更易找到伙伴和衍生用户。门槛在开局确定，整局固定。
+// 按双人、四人、六人、八人给出路线目标，奇数席位取相邻均值。
+// 行依次为快速、标准、长局、黄金时代。
 const TARGETS: Record<Route, number[][]> = {
-  // 每档按双人、四人、六人、八人给出基准，奇数席位取相邻均值。
   tech: [
-    [315, 262, 235, 230],
-    [517, 468, 422, 402],
-    [544, 514, 475, 460],
+    [315, 262, 236, 227],
+    [517, 468, 423, 398],
+    [544, 514, 476, 449],
+    [334, 294, 266, 263],
   ],
   market: [
-    [130, 126, 132, 132],
-    [271, 267, 273, 271],
-    [442, 442, 440, 434],
+    [134, 127, 129, 129],
+    [283, 278, 282, 280],
+    [468, 464, 459, 456],
+    [138, 128, 132, 130],
   ],
   eco: [
-    [209, 216, 216, 217],
-    [353, 366, 363, 369],
-    [498, 506, 500, 496],
+    [206, 216, 217, 221],
+    [355, 372, 372, 379],
+    [499, 512, 510, 512],
+    [191, 193, 193, 192],
   ],
   civic: [
-    [168, 171, 167, 162],
-    [273, 294, 297, 292],
-    [375, 410, 412, 405],
+    [159, 164, 162, 165],
+    [257, 278, 280, 279],
+    [355, 390, 392, 388],
+    [157, 161, 159, 156],
   ],
 }
 export function goals(g: Match): Record<Route, number> {
-  const { speed, seats } = g.config
+  const { speed, seats, golden } = g.config
   function value(route: Route) {
-    const levels = TARGETS[route][speed - 1],
+    const levels = TARGETS[route][golden ? 3 : speed - 1],
       j = (seats - 2) / 2
     return Math.round((levels[Math.floor(j)] + levels[Math.ceil(j)]) / 2)
   }
@@ -502,7 +539,12 @@ export function prerequisites(c: Company, path: Route): Requirement[] {
       return [
         { key: 'open', label: '开源覆盖赛道', current: new Set(c.opened.map((m) => m.sector)).size, goal: 3 },
         { key: 'meetups', label: '举办开发者日', current: c.meetups, goal: 3 },
-        { key: 'forks', label: '同行衍生次数', current: c.forks, goal: 3 },
+        {
+          key: 'forks',
+          label: '衍生次数（含社区折算）',
+          current: c.forks + Math.floor((c.communityForks ?? 0) / 4),
+          goal: 3,
+        },
       ]
     case 'civic':
       return [
@@ -517,15 +559,40 @@ export function finishedStage(c: Company, path: Route) {
   const [first, ...other] = prerequisites(c, path)
   return first.current >= first.goal && other.some((item) => item.current >= item.goal)
 }
-export function projectWindow(g: Match, path: Route) {
-  return era(g) >= AGI_STAGE || (path !== 'tech' && yearOf(g) >= END_YEAR - 2)
+export const regularWindow = (g: Match, path: Route) =>
+  era(g) >= AGI_STAGE || (path !== 'tech' && yearOf(g) >= END_YEAR - 2)
+export function fastTarget(g: Match, path: Route) {
+  const premium =
+    { tech: 6, market: 14, eco: 8, civic: 9 }[path] +
+    (g.config.speed === 1 ? 3 : g.config.speed === 3 ? -2 : 0)
+  return Math.ceil((goals(g)[path] * (100 + premium)) / 100)
+}
+export function projectWindow(g: Match, path: Route, c?: Company) {
+  return (
+    regularWindow(g, path) ||
+    (!!c && (c.project[path] > 0 || (yearOf(g) >= 2028 && c[path] >= fastTarget(g, path))))
+  )
+}
+export function projectFee(g: Match, c: Company, path: Route) {
+  return Math.ceil(projectCost[path] * (!c.project[path] && !regularWindow(g, path) ? 1.5 : 1))
+}
+export const projectRatio = (g: Match, c: Company) => {
+  const k = ROUTE_KEYS.find((path) => c.project[path] === 2)
+  return k ? Math.round((1000 * c[k]) / goals(g)[k]) / 10 : 0
 }
 export function projectReason(g: Match, c: Company, path: Route) {
   if (c.project[path] >= 2) return '已落成'
-  if (!projectWindow(g, path)) return path === 'tech' ? 'AGI 时代开放' : 'AGI 时代或 2033 年开放'
+  if (frozen(g, c)) return '紧急融资后暂停建设一轮'
+  if (!projectWindow(g, path, c))
+    return yearOf(g) >= 2028
+      ? '提前开工需 ' + fastTarget(g, path) + ' 分'
+      : path === 'tech'
+        ? 'AGI 时代或 2028 年起提前立项'
+        : '2033 年、AGI 时代或提前立项'
   if (c[path] < goals(g)[path]) return '路线进度不足'
   if (!finishedStage(c, path)) return '尚缺前置成就'
-  if (c.cash < projectCost[path]) return '需要 ' + projectCost[path] + 'M'
+  const fee = projectFee(g, c, path)
+  if (c.cash < fee) return '需要 ' + fee + 'M'
   return ''
 }
 export function scoreParts(g: Match, c: Company) {
@@ -551,6 +618,7 @@ export const ranking = (g: Match) =>
   [...g.companies].sort(
     (a, b) =>
       Number(!!g.finish?.shared.includes(b.id)) - Number(!!g.finish?.shared.includes(a.id)) ||
+      projectRatio(g, b) - projectRatio(g, a) ||
       score(g, b) - score(g, a) ||
       b.rep - a.rep ||
       b.cash - a.cash ||
@@ -563,7 +631,7 @@ export function projectRivals(g: Match, id: number) {
     .filter((c) => c.id !== id)
     .flatMap((c) =>
       ROUTE_KEYS.filter(
-        (k) => c.project[k] === 1 || (projectWindow(g, k) && finishedStage(c, k) && c[k] >= goals(g)[k])
+        (k) => c.project[k] === 1 || (projectWindow(g, k, c) && finishedStage(c, k) && c[k] >= goals(g)[k])
       ).map((k) => ({ c, k, started: c.project[k] === 1 }))
     )
     .sort((a, b) => Number(b.started) - Number(a.started) || score(g, b.c) - score(g, a.c))

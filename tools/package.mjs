@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(project)
 if (process.platform !== 'win32') throw Error('请在 Windows 上构建桌面包')
+const appVersion = JSON.parse(await readFile('package.json', 'utf8')).version + '.0'
 const version = '44.4.3',
   name = '智潮纪元'
 const out = path.resolve(process.argv[2] || 'release/NeuralTide')
@@ -64,8 +65,8 @@ if (!existsSync(exe)) {
   })
   const target = path.join(out, 'electron.exe')
   await rcedit(target, {
-    'file-version': '1.0.0.0',
-    'product-version': '1.0.0.0',
+    'file-version': appVersion,
+    'product-version': appVersion,
     icon: path.resolve('dist/site/icon.ico'),
     'version-string': {
       CompanyName: 'Neural Tide',

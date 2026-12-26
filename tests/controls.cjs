@@ -49,7 +49,10 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await nav(5, 1)
         const other = a.from ?? a.to
         const el = l('.business-page .cols.two>.panel').nth(other > id ? other - 1 : other)
-        if (a.kind === 'propose') await select(el.locator('select'), a.deal)
+        if (a.kind === 'propose') {
+          await select(el.getByLabel(/合作方式/), a.deal)
+          await select(el.getByLabel(/附带签约金/), a.bonus ?? 0)
+        }
         await btn(a.kind === 'accept' ? /接受邀请/ : /发起合作/, el)
         break
       }
@@ -197,6 +200,29 @@ module.exports = function controls(p, id, shot = async () => {}) {
           /下架/,
           l('.market-page section>.stack').nth(me.models.findIndex((x) => x.sector === a.sector))
         )
+        break
+      case 'center':
+        await nav(3)
+        await c('[data-center="' + a.option + '"] .act')
+        break
+      case 'recruit': {
+        await nav(3, 1)
+        const el = l('[data-recruit="' + a.talent + '"]')
+        const base = Number(await el.locator('.numeric strong').innerText())
+        for (let i = base; i < a.amount; i++) await el.locator('.numeric button').last().click()
+        await el.locator('.act').click()
+        break
+      }
+      case 'retain':
+        await nav(3, 1)
+        await c('[data-retain="' + a.talent + '"] .act')
+        break
+      case 'pricing':
+      case 'routing':
+        await nav(4)
+        await l('.sector-rail button').nth(a.sector).click()
+        if (a.kind === 'pricing') await select('.price-settings select', a.policy)
+        else await c('.routing-choice .act')
         break
       case 'bid': {
         await nav(3, a.which === 'compute' ? 0 : 1)

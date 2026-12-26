@@ -1,5 +1,5 @@
 import type { Company, Match, Design } from './types'
-import { LAST_REAL, yearOf } from './history'
+import { LAST_REAL, yearOf, turnsPerYear } from './history'
 import { FACTIONS } from './catalog'
 
 // 按产品系列维护候选；小数 .5 表示下半年。赛道可用于偏好排序，型号不参与能力计算。
@@ -107,7 +107,8 @@ function suffix(s:string,piece:string){
  return brief.substring(0,limit).replace(/[-·. ]+$/,'')+piece
 }
 function modelDate(g:Match){
- const year=yearOf(g),speed=g.config.speed
+ const year = yearOf(g),
+   speed = turnsPerYear(g)
  return year+(speed===1 || (g.turn%speed+1)*2>speed?0.5:0)
 }
 // 从公司自己的产品历史中去重，包括先前下架的版本和本轮已排入的计划。
@@ -119,7 +120,8 @@ export function suggestNames(g:Match,c:Company,d:Brief) {
  const rating=([t,,s,n]:Edition)=> (time-t)*3+(s===sector?-1.9:0)+(n===undefined?0.2:Math.abs(n-size)*1.25)
  const names=candidates.slice().reverse().sort((a,b)=>rating(a)-rating(b)).map(x=>x[1])
  const lab=LABS[f]
- const date=String(year).slice(-2)+String(12*(g.turn%g.config.speed+1)/g.config.speed).padStart(2,'0')
+ const date =
+   String(year).slice(-2) + String((12 * ((g.turn % turnsPerYear(g)) + 1)) / turnsPerYear(g)).padStart(2, '0')
  const suffixTier=[' Mini','',' Pro',' Max'][size]
  const base=zh(lab)?lab+'·'+cnRole[sector]:lab+' '+role[sector]
  const early=suffix(base,suffixTier)

@@ -51,6 +51,8 @@ import {
 } from '../game/economy'
 import { turnLabel, yearOf } from '../game/history'
 import { barAt } from '../game/world'
+import { priceWarning } from '../game/relations'
+import { auditLine, feedback, riskFor } from '../game/products'
 function Radar({ stat, weights, previous }: { stat: Five; weights: Five; previous?: Five }) {
   const pt = (i: number, r: number) => [
     150 + Math.sin((i * 2 * Math.PI) / 5) * r,
@@ -240,7 +242,14 @@ export function Studio() {
   const estimate = forecast(g, { ...me, models: [...me.models.filter((m) => m.sector !== d.sector), model] })
   const one = estimate.sales.find((s) => s.sector === d.sector)!
   const diff = round(estimate.profit - fx.profit),
-    free = 8 - sum(d.data)
+    pool = feedback(g, me),
+    allocated = sum(d.data),
+    free = 8 + pool.available - allocated,
+    risk = riskFor(g, me, model),
+    line = auditLine(g),
+    warning = priceWarning(g, me.id, model.sector, model.price),
+    surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line,
+    borrowed = d.base && bases.some((x) => x.id === d.base && x.owner !== me.id)
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
   const tab = view.tab === 'library' ? 'library' : view.tab === 'versions' ? 'versions' : 'editor'
   function launch() {
@@ -400,12 +409,36 @@ export function Studio() {
                 </div>
               </div>
               <div className="stack tight">
-                <div className="spread">
+                <div className="spread mix-summary">
                   <b>数据配比</b>
-                  <small className={free ? 'amber' : ''}>
-                    {free ? '剩余 ' + free + ' 份，请全部分配' : '共 8 份 · 先减后加'}
+                  {!pool.lab && !pool.shared && !pool.search && !pool.spent && (
+                    <small className="feedback-hint">
+                      在售累计 {pool.reach}万
+                      {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + '万' : ''} ·
+                      额外 +{pool.feedback}
+                    </small>
+                  )}
+                  <small className={allocated < 8 || free < 0 ? 'amber' : ''}>
+                    {allocated < 8
+                      ? '还需分配 ' + (8 - allocated) + ' 份'
+                      : free < 0
+                        ? '请减去 ' + -free + ' 份'
+                        : free
+                          ? '可再加 ' + free + ' 份 · 也可留给其他模型'
+                          : '已分配 ' + allocated + ' 份 · 先减后加'}
                   </small>
                 </div>
+                {!!(pool.lab || pool.shared || pool.search || pool.spent) && (
+                  <small className="feedback-hint">
+                    基础 8 份 · 可加 {pool.available} 份{' · '}在售累计 {pool.reach}万
+                    {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + '万' : ''}
+                    {pool.feedback > 0 ? '（+' + pool.feedback + '）' : ''}
+                    {pool.search ? ' · 搜索反馈 +1' : ''}
+                    {pool.shared ? ' · 联合研究 +1' : ''}
+                    {pool.lab ? ' · 实验室 +1' : ''}
+                    {pool.spent ? ' · 已用 ' + pool.spent : ''}
+                  </small>
+                )}
                 <div className="allocation">
                   {d.data.map((x, i) => (
                     <span key={i} style={{ flex: x, background: COLORS[[0, 1, 2, 4][i]] }} />
@@ -421,7 +454,7 @@ export function Studio() {
                       <Numeric
                         value={d.data[i]}
                         label={x}
-                        max={d.data[i] + free}
+                        max={d.data[i] + Math.max(0, free)}
                         set={(v) => {
                           const data: Quad = [...d.data]
                           data[i] = v
@@ -434,7 +467,13 @@ export function Studio() {
               </div>
               <Field
                 label="复用底座"
-                extra={d.base ? <span className="mint">减 3 算力，基础费用 ×0.76</span> : undefined}
+                extra={
+                  d.base ? (
+                    <span className="mint">
+                      减 {borrowed && me.faction === 23 ? 4 : 3} 算力，基础费用 ×0.76
+                    </span>
+                  ) : undefined
+                }
                 value={d.base || ''}
                 options={[
                   ['', '从零训练'],
@@ -504,6 +543,25 @@ export function Studio() {
                 })}
               </div>
               <p className="fine">{LICENSE[d.license].note}</p>
+              {model.size >= 2 && (
+                <div className={'launch-risk' + (risk ? ' at-risk' : '')}>
+                  <div className="spread">
+                    <b>事故率 {risk}%</b>
+                    <span>
+                      可信 {model.stat[4]} · 认证线 {line}
+                    </span>
+                  </div>
+                  {risk > 0 && (
+                    <small>
+                      {model.stat[4] < line ? '增配审校数据，提高可信。' : ''}
+                      {g.industry.phase === 'bubble' ? '泡沫期风险增加。' : ''}同轮认证可免事故。事故会扣 5
+                      声誉和各赛道 6 品牌。
+                    </small>
+                  )}
+                  {surcharge && <small>前沿审查 · 训练费已含 12M 附加费</small>}
+                  {me.faction === 4 && old?.certified && <small>换代复审费减半</small>}
+                </div>
+              )}
               <div className="price-line">
                 <span>
                   报价 <b>¥{d.price}</b>
@@ -518,6 +576,7 @@ export function Studio() {
                 />
                 <small>参考 ¥{sector.price}</small>
               </div>
+              {warning && <p className="fine amber">{warning}</p>}
               <div className="estimate stack tight">
                 <div className="spread">
                   <span>训练算力</span>

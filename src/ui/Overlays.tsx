@@ -163,7 +163,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <button className="tile-btn" onClick={() => open('choice')}>
                 <FileText />
                 <span>
-                  还有免费决策<small>{d.title}</small>
+                  董事会待决<small>{d.title}</small>
                 </span>
                 <ChevronRight />
               </button>
@@ -310,7 +310,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
       return !d ? null : (
         <Modal
           title={d.title}
-          superTitle={d.year ? d.year + ' 年　/　董事会决策' : '董事会来信　/　免费决策'}
+          superTitle={d.year ? d.year + ' 年　/　董事会决策' : '董事会来信　/　免行动'}
           close={close}
           wide="medium"
         >
@@ -498,7 +498,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                   <b className="amber">
                     {danger.c.name} 距{ROUTES[danger.k].name}胜利只差一期
                   </b>
-                  <small>查看工程进度。同轮完工将按综合分决胜。</small>
+                  <small>查看工程进度。同轮通过验收先比完工路线的达成百分比。</small>
                 </span>
                 <ChevronRight size={18} />
               </button>
@@ -592,6 +592,8 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                     ['工资与维护', -r.salary - r.upkeep],
                     ['标准授权与股息', r.royalty - r.dividends],
                     ['行动净额', -r.spend],
+                    ...(r.transfers ? [['签约金预留与收回', r.transfers]] : []),
+                    ...(r.emergency ? [['紧急融资', r.emergency]] : []),
                     ['招标入账', r.orders],
                     ['算力供货净收入', r.hosting],
                     ['显卡销售与回收', r.hardware || 0],
@@ -737,7 +739,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                   <strong>{score(g, comparison)}</strong>
                 </div>
                 <small>
-                  合计按未取整分值求和后四舍五入。工程优先，只有同轮完工或无人完工时才比较综合分、声誉和资金。
+                  合计按未取整分值求和后四舍五入。同轮通过验收先比完工路线达成百分比，再比综合分、声誉、资金。无人完工时从综合分开始比较。
                 </small>
               </div>
             ) : (

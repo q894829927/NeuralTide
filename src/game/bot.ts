@@ -1,22 +1,27 @@
+import { feedback, centerReady, CENTER_PRICE, riskFor, ratedQuality } from './products'
+import { review, brokenPromise, sanctioned } from './review'
+import { reserveBid } from './recruitment'
 import { recommendProgram } from './programs'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, PactKind, Plan, Policy, Route, Style } from './types'
 import { dealerPlan, hardwarePlans, factory } from './gpu'
-import { diplomaticOrder, estranged, attitude, hostileOrder } from './relations'
+import { diplomaticOrder, estranged, attitude, hostileOrder, friendly } from './relations'
 import { originOrder } from './origins'
 import { ADJACENT, linked, offices, cityLimit, cityOffer, investmentCost } from './cities'
 import { idleCompute, cloudRate } from './cloud'
-import { preview, queue, tenderScore, activePacts } from './plan'
+import { AP, MAX_ORDERS, preview, queue, tenderScore, activePacts } from './plan'
 import { ROUTE_KEYS, FACTIONS, SECTORS, TALENTS } from './catalog'
 import { TECH, techInfo, researchRecords, knows, slotId, PAPERS, paperInfo } from './research'
 import {
   template,
+  forecast,
   buildModel,
   effects,
   openBases,
   projectReason,
   goals,
   projectCost,
+  projectFee,
   projectWindow,
   finishedStage,
   leadingRoute,
@@ -25,7 +30,7 @@ import {
   serviceRate,
 } from './economy'
 import { TRIALS, trialInfo, auditInfo } from './future'
-import { yearOf, lengthOf, AGI_STAGE } from './history'
+import { yearOf, yearsSince, lengthOf, AGI_STAGE } from './history'
 import { DECISIONS, barAt } from './world'
 import { customers } from './demand'
 import { DOSSIERS } from './dossiers'
@@ -105,10 +110,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
     const count = market.filter((m) => m.sector === i).length
     const overlap = sectorBranch[i]
     const productGap = own
-      ? (bar - own.quality) * 0.055 +
-        ((g.turn - own.released) / g.config.speed) * 0.26 -
-        2.2 -
-        (own.certified ? 0.55 : 0)
+      ? (bar - own.quality) * 0.055 + yearsSince(g, own.released) * 0.26 - 2.2 - (own.certified ? 0.55 : 0)
       : 0
     const demand = g.env.demand[i] / (4 * g.config.seats + 5)
     return (
@@ -139,6 +141,17 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
           ? 1
           : 0
   const d = template(g, c, sector, scale, p.used, license)
+  const data = feedback(g, c).available
+  if (data > 0) {
+    const priority = customers(g)[sector].buyer.priority
+    const slot = priority === 3 ? sectorBranch[sector] : priority
+    const part = slot === 4 ? 3 : slot
+    d.data[part] += data
+    if (d.size >= 2 && part !== 3 && riskFor(g, c, buildModel(g, c, d, p.used, b))) {
+      d.data[part] -= data
+      d.data[3] += data
+    }
+  }
   const bases = openBases(g, c)
   const base = maxBy(bases, (x) => sum(x.stat.map((v, i) => v * SECTORS[sector].weights[i])))
   const baseModel = buildModel(g, c, d, p.used, b)
@@ -205,16 +218,25 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
         : share
           ? ['open', 'fund', 'trade']
           : ['trade', 'audit', 'energy']
+    if (c.cluster < 3) prefs.unshift('balance')
+    if (guard || c.models.some((m) => m.certified && m.size === 3)) prefs.unshift('review')
     if (g.industry.risk >= 70 && (guard || c.equity > 16 || c.cash > 60)) prefs.unshift('buffer')
     list.push({
       kind: 'vote',
       value: prefs.find((k) => g.env.ballot.includes(k)) || pick(g.env.ballot, random),
     })
   }
+  for (const o of g.recruiting ?? [])
+    if (
+      o.owner === c.id &&
+      c.cash >= o.amount + 18 &&
+      (c.cash >= 90 || (TALENTS[o.talent].perk.lab && invent) || random() < 0.5)
+    )
+      list.push({ kind: 'retain', talent: o.talent })
   const outgoing = dealerPlan(g, c)
   if (outgoing) list.push(outgoing)
   const statement = diplomaticOrder(g, c.id)
-  if (statement && (!high || statement.move !== 'denounce' || c.project[route] === 0)) list.push(statement)
+  if (statement) list.push(statement)
   const allows = (other: number) => !estranged(g, c.id, other) && !list.some((a) => hostileOrder(a, other))
   const offers = g.offers.filter(
     (o) => o.to === c.id && allows(o.from) && attitude(g, c.id, o.from).value >= -2
@@ -227,6 +249,7 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
     offers,
     (o) =>
       (desired === o.deal ? 1.3 : 0) +
+      (o.bonus ?? 0) / 8 +
       (borders.has(o.from) ? 0.9 : 0) +
       random() -
       0.001 * score(g, g.companies[o.from])
@@ -253,7 +276,13 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
         attitude(g, c.id, o.id).value * 0.12 -
         0.0008 * score(g, o)
     )
-    if (to) list.push({ kind: 'propose', to: to.id, deal: desired })
+    if (to)
+      list.push({
+        kind: 'propose',
+        to: to.id,
+        deal: desired,
+        ...(desired === 'cloud' && to.stock && c.cash > 55 ? { bonus: 6 } : {}),
+      })
   }
   return list
 }
@@ -284,6 +313,15 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     const next = queue(orders, a),
       test = preview(g, id, next)
     if (test.error) return false
+    // 现金吃紧时先估算本轮营业结果，避免用完行动才发现还得融资。
+    if (
+      !easy &&
+      test.me.cash < 18 &&
+      test.me.cash < p.me.cash &&
+      test.ap === 0 &&
+      test.me.cash + forecast(g, test.me).profit < 1
+    )
+      return false
     orders = next
     p = test
     return true
@@ -291,7 +329,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
   for (const a of administrative(g, start, route, random)) submit(a)
   const n = easy && random() < 0.72 ? 2 : 3
   const used = (k: Action['kind']) => orders.some((a) => a.kind === k)
-  for (let step = 0; step < n && p.ap; step++) {
+  for (let step = 0; step < MAX_ORDERS && p.ap > AP - n; step++) {
     const choices: Candidate[] = []
     const c = p.me,
       b = effects(g, c)
@@ -300,10 +338,71 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     const target = goals(g)
     for (const path of ROUTE_KEYS) {
       if (c.project[path] > start.project[path] || (fixed && fixed !== path)) continue
-      if (!projectReason(g, c, path)) option({ kind: 'project', path }, 100 + c.project[path] * 15)
+      if (projectReason(g, c, path)) continue
+      if (c.project[path] === 1) {
+        if (path === 'civic' && (c.rep < 40 || sanctioned(g, c) || brokenPromise(g, c))) continue
+        if (path === 'tech' && !review(g, c, path).met && p.ap > 1 && !used('launch')) continue
+      }
+      option({ kind: 'project', path }, 100 + c.project[path] * 15)
     }
-    const almost = projectWindow(g, route) && c[route] >= target[route] * 0.91
-    const reserve = almost ? projectCost[route] * (2 - c.project[route]) : 6
+    const almost = projectWindow(g, route, c) && c[route] >= target[route] * 0.91
+    const reserve = almost
+      ? c.project[route] === 2
+        ? 4
+        : projectFee(g, c, route) + projectCost[route] * (1 - c.project[route])
+      : 6
+    const sprint = tech && c.project.tech === 1 && !review(g, c, 'tech').met
+    const contest = g.companies.some((x) => x.id !== id && x.project.tech === 1)
+    if ((sprint || contest) && !used('launch') && c.cash > 20) {
+      const top = Math.max(...g.companies.flatMap((x) => x.models.map(ratedQuality)), 0)
+      const candidates = range(5).flatMap((sector) => {
+        const d = template(g, c, sector, 3, p.used, eco ? 'open' : licenseFor(sector))
+        const extra = feedback(g, c).available
+        d.data[sectorBranch[sector] === 4 ? 3 : sectorBranch[sector]] += extra
+        const m = buildModel(g, c, d, p.used, b)
+        return m.cost + reserve <= c.cash && m.quality >= top + (sprint ? -3 : 1) ? [{ m, d }] : []
+      })
+      const best = maxBy(candidates, (x) => x.m.quality)
+      if (best) option({ kind: 'launch', design: best.d }, sprint ? 40 : 13)
+    }
+    if (
+      !used('center') &&
+      !c.center &&
+      left >= 4 &&
+      centerReady(g, c) &&
+      c.cash > CENTER_PRICE + reserve + 22
+    )
+      option(
+        { kind: 'center', option: tech || eco ? 'lab' : guard ? 'review' : 'grid' },
+        c.cash > 110 ? 11.4 : 8.5
+      )
+    if (
+      !used('recruit') &&
+      left >= 4 &&
+      c.team.length < 3 &&
+      c.cash > reserve + 33 &&
+      !g.recruiting?.some((x) => x.bidder === id)
+    ) {
+      const candidates = g.companies
+        .filter((x) => x.id !== id && !friendly(g, c.id, x.id))
+        .flatMap((o) => o.team.filter((t) => t.end <= g.turn + 2))
+      const best = maxBy(
+        candidates,
+        (t) =>
+          Number(TALENTS[t.talent].perk.lab ?? 0) * Number(tech) +
+          Number(TALENTS[t.talent].perk.tender ?? 0) * Number(guard || sales) +
+          Number(TALENTS[t.talent].perk.open ?? 0) * 10 * Number(eco)
+      )
+      if (best && rng(g.config.seed + '/head/' + g.turn + '/' + id)() < 0.28)
+        option(
+          {
+            kind: 'recruit',
+            talent: best.talent,
+            amount: reserveBid(best.talent) + Math.floor(random() * 6),
+          },
+          9.7
+        )
+    }
     const need = c.cash < Math.max(17, reserve)
     if (!used('finance') && !financeOffer(g, c).reason && left > 1)
       option(
@@ -358,6 +457,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
           option(
             { kind: 'audit', sector: m.sector },
             (guard ? 10.2 : 6.1) +
+              (m.released === g.turn && riskFor(g, c, m) > 0 ? 4 : 0) +
               (novel ? 0.9 : 0) +
               (customers(g)[m.sector].buyer.priority === 4 ? 0.75 : 0)
           )
@@ -440,9 +540,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       if (design) {
         const own = c.models.find((m) => m.sector === design.sector),
           m = buildModel(g, c, design, p.used, b)
-        const freshness = own
-          ? (m.quality - own.quality) * 0.18 + ((g.turn - own.released) / g.config.speed) * 0.67
-          : 0
+        const freshness = own ? (m.quality - own.quality) * 0.18 + yearsSince(g, own.released) * 0.67 : 0
         const urgency = !c.count
           ? 20
           : !own
@@ -508,14 +606,15 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       if (available >= 5 && demand > 1) {
         const cap = contract.units ? contract.ceiling : 90
         const pressure = supply > demand * 0.8
-        const rate = cap === 60 || (cap === 75 && pressure) ? 60 : cap === 75 || pressure ? 75 : 90
+        const rate =
+          cap === 60 || (pressure && (cap === 75 || c.faction === 21)) ? 60 : cap === 75 || pressure ? 75 : 90
         const est = Math.min(available, demand / (1 + supply / 16)) * cloudRate(g, rate).net
         if (est > 7 || (platform && c.cash < 36))
           option(
             { kind: 'host', units: available, rate },
             Math.min(10.5, 2.3 + est * 0.36) +
               (sales ? 0.7 : 0) +
-              (platform ? (c.faction === 21 ? 1.5 : c.cash < 110 ? 0.9 : 0) : 0)
+              (platform ? (c.faction === 21 ? 2.0 : c.cash < 110 ? 0.9 : 0) : 0)
           )
       }
     }
@@ -572,16 +671,16 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
           (favored ? 8 : 7.2) + (years >= frontGoal(g).earliest ? 1.5 : 0)
         )
       }
-      if (c.standard < 0 && c.count > 0) {
+      if ((c.standard < 0 || (c.standard !== c.id && standardFor(g, c)?.terms)) && c.models.length > 0) {
         const mode: License = eco ? 'open' : sales || guard ? 'private' : 'api'
         const family = c.models.some((x) => x.license === mode) ? mode : c.models.at(-1)!.license
         const available = maxBy(
           g.industry.standards.filter((s) => s.family === family),
           (s) => s.strength
         )
-        if (available)
+        if (available && available.founder !== c.standard)
           option({ kind: 'join', founder: available.founder }, 9.5 + (available.strength > 18 ? 1 : 0))
-        if (c.cash >= 12)
+        if (c.cash >= 12 && (!available || c.standard < 0))
           option(
             { kind: 'createStandard', family, name: FACTIONS[c.faction].models + '规范 ' + (era(g) + 1) },
             available ? 6.9 : 9.6
@@ -615,10 +714,30 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
             (m.license === 'open' ? 0.12 : 0))
       )
       const min = Math.ceil((serviceRate(m, b) * m.price) / priceRate(m, b))
-      const value = clamp(Math.max(min + 1, price), 3, 28)
+      const war = g.companies.some(
+        (x) =>
+          x.id !== id &&
+          !friendly(g, id, x.id) &&
+          x.project.market === 1 &&
+          x.models.some((y) => y.sector === m.sector)
+      )
+      const floor = g.companies.some(
+        (x) => x.id !== id && friendly(g, id, x.id) && x.models.some((y) => y.sector === m.sector)
+      )
+        ? m.price - 1
+        : 3
+      const value = clamp(Math.max(floor, min + 1, price - (war ? 2 : 0)), 3, 28)
       if (value !== m.price) submit({ kind: 'price', sector: m.sector, value })
     }
   }
+  if (!easy && !tech && knows(p.me, '3.2'))
+    for (const m of p.me.models) {
+      if (m.dual || m.size === 0 || m.released === g.turn || m.unit < 3.5 || m.quality < barAt(years) + 6)
+        continue
+      const recent = p.me.sales.find((s) => s.id === m.id)
+      if (recent && recent.service > 4 && recent.service > recent.revenue * 0.32)
+        submit({ kind: 'routing', sector: m.sector, dual: true })
+    }
   const ops = recommendProgram(g, p.me, route)
   if (ops) submit(ops)
   return orders

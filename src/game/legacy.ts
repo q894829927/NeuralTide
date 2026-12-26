@@ -1,6 +1,6 @@
 import type { Match, Config, Victory, Player } from './types'
 import { ROUTE_KEYS, ROUTES } from './catalog'
-import { ranking, score, shareOf } from './economy'
+import { projectRatio, ranking, score, shareOf } from './economy'
 import { FRONTS } from './industry'
 import { turnLabel } from './history'
 import { stars } from './episodes'
@@ -42,6 +42,18 @@ export function ending(g: Match) {
   const second = (built.length ? built : order)[1],
     top = score(g, win),
     next = score(g, second)
+  if (built.length && projectRatio(g, win) !== projectRatio(g, second))
+    return (
+      prefix +
+      win.name +
+      ' 的工程路线达到门槛的 ' +
+      projectRatio(g, win) +
+      '%，领先' +
+      second.name +
+      ' 的 ' +
+      projectRatio(g, second) +
+      '%。'
+    )
   if (next !== top)
     return prefix + win.name + ' 以 ' + top + ' 分胜出，领先' + second.name + ' ' + (top - next) + ' 分。'
   if (win.rep !== second.rep)

@@ -1,7 +1,7 @@
 import type {Action, Company, Match, Plan, Position, Relationship, Statement} from './types'
 import {lengthOf} from './history'
 import {SECTORS} from './catalog'
-import {maxBy,rng,shuffled} from './math'
+import { maxBy, rng, round, shuffled } from './math'
 
 export const FRIEND_TURNS = 6, CONFLICT_TURNS = 4, FRIEND_LIMIT = 2
 export const MOVES:Record<Position,string> = {
@@ -57,6 +57,30 @@ export function hostileOrder(a:Action,other:number){
  return a.kind==='statement'&&a.to===other&&(a.move==='sever'||a.move==='denounce')
 }
 
+function undercutRivals(g: Match, id: number, sector: number, value: number) {
+  const former = g.companies[id].models.find((m) => m.sector === sector)
+  if (!former || former.price - value < 2) return []
+  return g.companies.filter(
+    (c) =>
+      c.id !== id &&
+      c.models.some((m) => m.sector === sector && m.price > value) &&
+      c.sales.some((s) => s.sector === sector && s.share >= 4)
+  )
+}
+
+export function priceWarning(g: Match, id: number, sector: number, value: number) {
+  if (g.finish) return ''
+  const names = undercutRivals(g, id, sector, value)
+    .filter((c) => friendly(g, id, c.id))
+    .map((c) => c.name)
+  if (!names.length) return ''
+  return (
+    '报价低于 ' +
+    names.join('、') +
+    '。若你的份额上升，对方下降至少 4 个百分点，双方将结束友好与合作。每违约一次，你失去 4 点声誉。'
+  )
+}
+
 // 按上轮快照核查争议，避免先结算的一方人为制造当回合的谴责理由。
 export function settleRelations(g:Match,old:Match,plans:Plan[]){
  const t=g.turn
@@ -88,18 +112,35 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
  // 双方都在售、对手实际降价且夺走了市场份额，才构成可公开说明的降价争议。
  for(const p of plans){
   const id=p.me.id
-  for(const {action:a} of p.rows){
-   if(a.kind!=='price')continue
-   const former=old.companies[id].models.find(m=>m.sector===a.sector)
-   if(!former||former.price-a.value<2)continue
-   for(const rival of old.companies){
-    const prior=rival.sales.find(s=>s.sector===a.sector)
-    const next=g.companies[rival.id].sales.find(s=>s.sector===a.sector)
-    const price=rival.models.find(m=>m.sector===a.sector)?.price
-    if(rival.id===id||!prior||!next||!price||price<=a.value||prior.share-next.share<4)continue
+  for(const model of p.me.models){
+   const {sector,price}=model
+   const before=old.companies[id].sales.find(s=>s.sector===sector)
+   const after=p.me.sales.find(s=>s.sector===sector)
+   if(!before||!after||after.share<=before.share)continue
+   for(const rival of undercutRivals(old,id,sector,price)){
+    const prior=rival.sales.find(s=>s.sector===sector)!
+    const next=g.companies[rival.id].sales.find(s=>s.sector===sector)
+    if(!next||round(prior.share-next.share)<4)continue
     const r=edge(id,rival.id)
     if(r.status==='conflict'||(r.grievance&&r.grievance.reason==='撕毁协议'))continue
-    r.grievance={by:id,turn:t,reason:SECTORS[a.sector].short+'降价抢客'}
+    const reason = SECTORS[sector].short + '降价抢客'
+    if (r.status === 'friend' && !orders.some((o) => o.from === id && hostileOrder(o, rival.id))) {
+      r.status = 'neutral'
+      r.until = 0
+      p.me.rep -= 4
+      p.me.lastBreach = t
+      g.pacts = g.pacts.filter(
+        (o) => !((o.from === id && o.to === rival.id) || (o.from === rival.id && o.to === id))
+      )
+      broadcast(
+        id,
+        rival.id,
+        '友好破裂',
+        p.me.name + ' 在' + reason + '，与 ' + rival.name + ' 结束友好与合作，声誉 −4。',
+        false
+      )
+    }
+    r.grievance = { by: id, turn: t, reason }
    }
   }
  }
@@ -111,6 +152,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
    if(r.status!=='conflict'){r.status='neutral';r.until=0}
    r.grievance={by:i,turn:t,reason:'撕毁协议'}
    c.rep-=4
+   c.lastBreach = t
    broadcast(i,j,'撕毁协议',c.name+' 提前终止与 '+other.name+' 的协议，自身声誉 −4。',false)
   }
   if(a.move!=='denounce')continue
@@ -121,7 +163,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
    if(!protectedRep(g,other)){
     other.rep-=2
     other.lastPenalty=t
-    result=other.name+' 声誉 −2。'
+    result = other.name + ' 声誉 −2，接下来 3 轮投标评分 −6。'
    }else result='近期已受谴责，声誉不再扣减。'
   }else{
    c.rep-=3
@@ -208,7 +250,13 @@ export function diplomaticOrder(g:Match,id:number):Statement|undefined{
  }
  if(!censureWait(g,me)&&me.models.length>=2){
   const rival=others.find(c=>dispute(g,id,c.id)&&!estranged(g,id,c.id)&&!hasPromise(g,id,c.id)&&!protectedRep(g,c))
-  if(rival&&random()<(dispute(g,id,rival.id)==='撕毁协议'?0.82:0.14))return request(rival.id,'denounce')
+  if (
+    rival &&
+    (rival.project.civic === 1 ||
+      rival.project.eco === 1 ||
+      random() < (dispute(g, id, rival.id) === '撕毁协议' ? 0.82 : 0.18))
+  )
+    return request(rival.id, 'denounce')
  }
  for(const c of others){
   const r=relation(g,id,c.id)

@@ -3,7 +3,7 @@ import { phaseInfo, sectorMultiplier } from './industry'
 import { CASES } from './dossiers'
 import { yearEntry, FUTURE } from './future'
 import { rng, pick, shuffled, range, clamp, round, sum } from './math'
-import { yearOf, eraAt, lengthOf } from './history'
+import { yearOf, eraAt, lengthOf, firstTurnOf } from './history'
 import { gridPressure, inferenceReserve, publicDemand } from './cloud'
 import { SECTORS, TALENTS, RULES } from './catalog'
 export const NEWS: News[] = [
@@ -266,14 +266,22 @@ export function createRound(g: Match): Round {
     })
   const ballot = isCongress(g)
     ? shuffled(
-        Object.keys(RULES).filter((k) => k !== g.rule),
+        Object.keys(RULES).filter((k) => k !== g.rule && k !== 'balance' && k !== 'review'),
         random
       ).slice(0, 3)
     : []
   const trigger = speed === 1 ? 2 : speed === 2 ? 3 : 4
-  const historic = t % speed === 0 ? DECISIONS.findIndex((o) => o.year === year) : -1
+  const historic = t === firstTurnOf(g, year) ? DECISIONS.findIndex((o) => o.year === year) : -1
   if (ballot.length && g.industry.risk >= 60 && g.rule !== 'buffer' && !ballot.includes('buffer'))
     ballot[2] = 'buffer'
+  if (ballot.length && year >= 2022) {
+    const large = g.companies.filter((c) => c.cluster >= 3).length
+    const pressure = g.companies.some(
+      (c) => c.models.some((m) => m.size === 3 && !m.certified) || c.incidents
+    )
+    if (large && large < seats && g.rule !== 'balance') ballot[0] = 'balance'
+    if (pressure && g.rule !== 'review') ballot[1] = 'review'
+  }
   const decision =
     historic >= 0
       ? historic

@@ -1,0 +1,224 @@
+.inbox-bell {
+  position: relative;
+  overflow: visible;
+}
+.inbox-bell span {
+  position: absolute;
+  top: -2px;
+  right: -1px;
+  background: var(--amber);
+  color: var(--ink);
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 10px;
+  font: 700 11px/17px var(--sans);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.inbox-panel .inset {
+  padding: 15px;
+}
+.inbox-panel h4,
+.centers h4 {
+  color: var(--mint);
+}
+.inbox-panel .urgent {
+  border-left: 3px solid var(--orange);
+}
+.inbox-panel .urgent h4 {
+  color: var(--amber);
+}
+.inbox-choices {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+}
+.inbox-choices .act {
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  padding: 12px;
+}
+.inbox-choices small {
+  line-height: 1.6;
+  color: var(--soft);
+}
+.price-settings,
+.review-status {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.review-status {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.path-card .review-status p {
+  min-height: 0;
+  line-height: 1.55;
+}
+.review-status small,
+.feedback-hint,
+.launch-risk small {
+  line-height: 1.5;
+  font-size: 12px;
+}
+.mix-summary {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.mix-summary .feedback-hint {
+  margin-right: auto;
+}
+@media (min-width: 851px) and (max-height: 835px) {
+  .studio .studio-body .launch-risk {
+    padding: 4px 7px;
+    gap: 1px;
+  }
+  .studio .studio-summary:has(.launch-risk) .preview-chart .radar {
+    height: 108px;
+  }
+  .studio .studio-editor select {
+    min-height: 30px;
+    padding-block: 4px;
+  }
+  .studio .studio-editor > .brief-fit {
+    padding-block: 5px;
+  }
+}
+.routing-choice,
+.launch-risk {
+  padding: 9px 12px;
+  background: var(--bg);
+  border-radius: 6px;
+}
+.launch-risk {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.launch-risk b {
+  color: var(--mint);
+}
+.launch-risk.at-risk b {
+  color: var(--amber);
+}
+.centers .act,
+.talent-moves .act {
+  margin-top: auto;
+  white-space: normal;
+}
+@media (max-width: 620px) {
+  .inbox-choices,
+  .talent-moves .cols.two,
+  .centers .cols.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inbox-choices .act {
+    padding: 9px 12px;
+    gap: 2px;
+  }
+  .inbox-panel .inset {
+    padding: 12px;
+  }
+}
+
+.victory-page .path-card {
+  gap: 10px;
+}
+.victory-page .path-tasks {
+  flex: none;
+  min-height: 8em;
+  gap: 6px;
+  line-height: 1.5;
+  padding-top: 8px;
+}
+.path-tasks svg {
+  flex: none;
+}
+.path-tasks > div {
+  align-items: flex-start;
+}
+.path-tasks > div svg {
+  margin-top: 2px;
+}
+.victory-page .goal-foot {
+  font-size: 13px;
+  gap: 5px;
+}
+.victory-page .path-card > small {
+  min-height: 0;
+}
+.path-card .review-status {
+  padding-top: 8px;
+}
+.path-card .review-status b {
+  color: var(--mark);
+}
+.path-card .review-status p {
+  line-height: 1.55;
+}
+@media (min-width: 1201px) and (max-height: 880px) {
+  .page.victory-page {
+    padding-block: 10px;
+    gap: 9px;
+  }
+  .victory-page .path-card {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  .victory-page .goal-foot .link {
+    padding-block: 1px;
+    min-height: 25px;
+  }
+  .victory-page .path-tasks {
+    min-height: 8.65em;
+  }
+  .victory-page .review-status {
+    gap: 2px;
+  }
+}
+@media (max-width: 1200px) {
+  .victory-page .path-tasks {
+    min-height: 0;
+  }
+}
+@media (min-width: 851px) {
+  .price-editor .price-settings {
+    gap: 6px;
+  }
+  .price-editor .routing-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .price-editor .routing-choice .spread {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+  .price-editor .routing-choice button {
+    padding-inline: 8px;
+  }
+  .market-page .price-editor {
+    gap: 10px;
+  }
+}
+@media (min-width: 851px) and (max-height: 744px) {
+  .market-page .price-editor {
+    gap: 7px;
+  }
+  .price-editor .price-settings {
+    padding-top: 6px;
+  }
+  .studio:has(.studio-body) .mix-summary > small {
+    font-size: 12px;
+  }
+  .toast {
+    bottom: auto;
+    top: 8px;
+    padding-block: 9px;
+  }
+}

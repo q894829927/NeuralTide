@@ -1,0 +1,257 @@
+// 独立 Chromium 配置读档，所有操作经正式控件提交。
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const { pathToFileURL } = require('node:url')
+const { chromium } = require('playwright-core')
+const { newMatch, resolve } = require('../src/game/engine.ts')
+const { createRound } = require('../src/game/world.ts')
+const { FACTIONS, STANDARD } = require('../src/game/catalog.ts')
+const { fastTarget, projectFee } = require('../src/game/economy.ts')
+const { feedback } = require('../src/game/products.ts')
+const { preview } = require('../src/game/plan.ts')
+const { reserveBid } = require('../src/game/recruitment.ts')
+const { yearOf } = require('../src/game/history.ts')
+const key = 'neural-tide:v1:save-0'
+
+function middle() {
+  let g = newMatch(
+    { ...STANDARD, golden: true, speed: 1, seed: 'harbor', seats: 4 },
+    [0, 3, 1, 4].map((faction, i) => ({ name: FACTIONS[faction].name, faction, bot: i !== 0 }))
+  )
+  while (g.turn < 9)
+    g = resolve(
+      g,
+      g.companies.map(() => [])
+    )
+  const [me, nvidia, deepmind] = g.companies
+  me.cash = 660
+  me.science = 122
+  me.rep = 60
+  me.techs.push(
+    g.available.find((t) => t.startsWith('3.2')),
+    g.available.find((t) => t.startsWith('1.7'))
+  )
+  me.models[0].reach = 340
+  me.models[0].price = 17
+  me.team = [{ talent: 0, end: g.turn + 1 }]
+  me.votes = 3
+  me.sectorsAudited = [1, 3, 4]
+  me.civic = fastTarget(g, 'civic')
+  deepmind.project.tech = 1
+  deepmind.team = [{ talent: 2, end: g.turn + 2 }]
+  nvidia.stock = { generation: 1, use: 'training', to: 0, cost: 15, quantity: 1, price: 21, turn: g.turn - 1 }
+  g.offers = [{ from: 1, to: 0, deal: 'cloud', bonus: 6, end: g.turn + 1 }]
+  g.recruiting = [{ talent: 0, owner: 0, bidder: 3, amount: reserveBid(0), turn: g.turn - 1 }]
+  g.relations = [
+    { a: 0, b: 2, until: 0, status: 'neutral', pending: { kind: 'friend', from: 2, turn: g.turn - 1 } },
+  ]
+  g.env = createRound(g)
+  g.env.decision = 0
+  g.env.ballot = ['balance', 'review', 'buffer']
+  g.industry.phase = 'bubble'
+  return g
+}
+
+async function run() {
+  const browser = await chromium.launch({
+    channel: process.env.NT_CHANNEL || 'chrome',
+    headless: true,
+    args: ['--disable-gpu'],
+  })
+  try {
+    const p = await browser.newPage({
+      locale: 'zh-CN',
+      viewport: { width: 1280, height: 692 },
+      reducedMotion: 'reduce',
+    })
+    const errors = []
+    p.on('pageerror', (err) => {
+      errors.push(err)
+      console.error(err.message)
+    })
+    p.setDefaultTimeout(12000)
+    const l = (s) => p.locator(s)
+    const btn = (name) => p.getByRole('button', { name, exact: typeof name === 'string' }).first()
+    const get = () => p.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+    const save = async (game, orders = []) => {
+      await p.evaluate(
+        ({ key, game, orders }) =>
+          localStorage.setItem(key, JSON.stringify({ at: Date.now(), slot: 0, game, orders })),
+        { key, game, orders }
+      )
+      await p.reload()
+      await btn('继续经营').click()
+      await l('.save-slot').first().click()
+    }
+    const nav = async (name) => l('[data-page="' + name + '"]').click()
+    const shot = async (name) => {
+      await p.evaluate(() => document.fonts.ready)
+      if (process.env.NT_SHOTS)
+        await p.screenshot({
+          path: path.join(process.env.NT_SHOTS, 'strategy-' + name + '.png'),
+          animations: 'disabled',
+        })
+    }
+    const fit = async (selector, label) => {
+      const overflow = await l(selector)
+        .first()
+        .evaluate((el) =>
+          Math.max(document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth)
+        )
+      assert.ok(overflow <= 1, label + ' 横向超出 ' + overflow + 'px')
+    }
+    await p.goto(pathToFileURL(path.join(__dirname, '../dist/site/index.html')).href)
+    await btn('单人游戏').click()
+    await p.getByLabel(/游戏节奏/).selectOption('4')
+    await shot('golden')
+    await l('.setup-footer .primary').click()
+    await l('.campus').waitFor()
+    const start = (await get()).game
+    assert.equal(yearOf(start), 2020)
+    assert.equal(start.companies[0].models.length, 1)
+    assert.equal(start.companies[0].techs.length, 10)
+    const g = middle()
+    await save(g)
+    await l('.campus').waitFor()
+    const box = l('.inbox-panel')
+    await l('.inbox-bell').click()
+    await box.waitFor()
+    assert.match(await box.innerText(), /一期完成/)
+    assert.match(await box.innerText(), /优先购买/)
+    await shot('inbox')
+    await box.getByRole('button', { name: /同价留任/ }).click()
+    await box.locator('.inbox-choices').first().locator('.act:enabled').first().click()
+    await box.locator('.inbox-choices .act').first().click()
+    await box.getByRole('button', { name: /接受邀请/ }).click()
+    await box.getByRole('button', { name: /同意提议/ }).click()
+    await box.getByRole('button', { name: /购入一批/ }).click()
+    assert.deepEqual(
+      (await get()).orders.map((o) => o.kind),
+      ['choice', 'retain', 'vote', 'accept', 'statement', 'buyCard']
+    )
+    assert.equal(preview(g, 0, (await get()).orders).ap, 2)
+    await btn('返回计划').click()
+    await save(g)
+    await nav('market')
+    await l('.sector-rail button').nth(g.companies[0].models[0].sector).click()
+    const select = l('.price-settings select')
+    await select.selectOption('median')
+    assert.equal((await get()).orders.at(-1).policy, 'median')
+    await select.selectOption('manual')
+    assert.equal((await get()).orders.length, 0)
+    await select.selectOption('premium')
+    await btn(/启用蒸馏双档/).click()
+    assert.equal((await get()).orders.at(-1).dual, true)
+    await shot('price')
+    await btn(/撤销服务调整/).click()
+    await l('input[aria-label="调整报价"]').press('End')
+    await btn(/确认调价/).click()
+    assert.equal((await get()).orders.at(-1).value, 28)
+    assert.match(await l('.price-settings').innerText(), /下轮恢复/)
+    await nav('resources')
+    await l('[data-center="lab"] .act').click()
+    assert.equal((await get()).orders.at(-1).option, 'lab')
+    await l('.page-head .tabs button').nth(1).click()
+    await l('[data-recruit="2"] .numeric button').last().click()
+    await l('[data-recruit="2"] .act').click()
+    assert.equal((await get()).orders.at(-1).amount, reserveBid(2) + 1)
+    await nav('model')
+    await l('.sector-rail button').nth(0).click()
+    await l('.sizes button').last().click()
+    const add = l('.mix-grid>div').first().locator('button').last()
+    for (let n = 0; n < 3; n++) await add.click()
+    assert.ok(await add.isDisabled())
+    assert.match(await l('.launch-risk').innerText(), /事故率/)
+    assert.match(await l('.feedback-hint').innerText(), /实验室/)
+    await shot('studio')
+    await l('button.launch').click()
+    const placed = await get()
+    assert.equal(
+      placed.orders.at(-1).design.data.reduce((a, b) => a + b),
+      11
+    )
+    const plan = preview(g, 0, placed.orders)
+    assert.equal(feedback(g, plan.me).available, 0)
+    assert.ok(!plan.error)
+    await p.reload()
+    await btn('继续经营').click()
+    await l('.save-slot').first().click()
+    await l('.campus').waitFor()
+    assert.deepEqual((await get()).orders, placed.orders)
+    await save(g)
+    await nav('victory')
+    await shot('paths')
+    const civic = l('.path-card').nth(3)
+    assert.match(await civic.innerText(), /声誉至少 45/)
+    assert.ok(
+      (await civic.locator('.act').innerText()).includes(projectFee(g, g.companies[0], 'civic') + 'M')
+    )
+    await civic.locator('.goal-foot button').click()
+    assert.match(await l('dialog').innerText(), /常规 72M \/ 提前 90M/)
+    await p.keyboard.press('Escape')
+    await civic.locator('.act').click()
+    assert.equal((await get()).orders.at(-1).path, 'civic')
+    await civic.locator('.goal-foot button').click()
+    assert.match(await l('dialog').innerText(), /八成/)
+    assert.match(await l('dialog').innerText(), /本轮已安排一期/)
+    await p.keyboard.press('Escape')
+    for (const [width, height] of [
+      [1536, 864],
+      [1280, 692],
+      [920, 626],
+      [812, 375],
+      [390, 844],
+      [375, 812],
+      [320, 568],
+    ]) {
+      await p.setViewportSize({ width, height })
+      await fit('.hud', '顶栏 ' + width)
+      await l('.inbox-bell').click()
+      await fit('dialog .modal-content', '待办 ' + width)
+      if (width === 390 || width === 320) await shot('inbox-' + width)
+      await p.keyboard.press('Escape')
+      for (const [name, selector] of [
+        ['victory', '.path-cards'],
+        ['resources', '.centers'],
+        ['market', '.market-page'],
+        ['model', '.model-page'],
+      ]) {
+        await nav(name)
+        await fit(selector, name + ' ' + width)
+        if (width === 390 || width === 1280) await shot(name + '-' + width)
+      }
+    }
+    await p.setViewportSize({ width: 1280, height: 692 })
+    const priceWar = structuredClone(g)
+    const teammate = priceWar.companies[1]
+    const sector = priceWar.companies[0].models[0].sector
+    Object.assign(teammate.models[0], { sector, price: 12 })
+    Object.assign(teammate.sales[0], { sector, share: 18 })
+    priceWar.relations.push({ a: 0, b: 1, until: g.turn + 3, status: 'friend' })
+    await save(priceWar)
+    await nav('market')
+    await l('.sector-rail button').nth(sector).click()
+    await l('input[aria-label="调整报价"]').press('Home')
+    assert.match(await l('.price-editor').innerText(), /每违约一次/)
+    await btn(/确认调价/).click()
+    await nav('victory')
+    await l('.inbox-bell').click()
+    await box.getByRole('button', { name: /检查报价/ }).click()
+    await l('.price-editor').waitFor()
+    assert.equal(await l('input[aria-label="调整报价"]').inputValue(), '3')
+    await save(g, [{ kind: 'consult' }, { kind: 'project', path: 'market' }])
+    assert.match(await l('.save-slot').first().innerText(), /第 2 步/)
+    assert.equal((await get()).orders.length, 2)
+    await l('.save-slot').first().click()
+    await l('.campus').waitFor()
+    assert.deepEqual((await get()).orders, [{ kind: 'consult' }])
+    assert.deepEqual(errors, [])
+    console.log('黄金开局、待办、托管和手动调价、蒸馏、竞聘、共享数据、提前立项、旧计划恢复与 7 种视口通过')
+  } finally {
+    await browser.close()
+  }
+}
+run().catch((err) => {
+  console.error(err)
+  process.exitCode = 1
+})

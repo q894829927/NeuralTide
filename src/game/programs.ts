@@ -1,6 +1,6 @@
 import type { Action, Company, CommunityJob, CommunityWin, Match, Model, Plan, Program, Route, Service } from './types'
 import {FACTIONS,SECTORS} from './catalog'
-import {yearOf} from './history'
+import { yearOf, yearsSince } from './history'
 import {maxBy,range,round,rng,shuffled,pick} from './math'
 import {weightedAccuracy} from './demand'
 
@@ -38,7 +38,7 @@ export function programRate(o:Program|undefined,m:Model){
 export function programAppeal(g:Match,c:Company,m:Model){
  const a=applies(c.program,m)
  if(!a)return 0
- const continuity=Math.min(1, (g.turn-c.program!.start)/g.config.speed)
+ const continuity = Math.min(1, yearsSince(g, c.program!.start))
  if(a==='free')return 0.68+0.27*continuity
  if(a==='priority')return -0.12+Math.min(0.4,m.stat[4]/190)+(m.certified?0.18:0)+0.09*continuity
  return 0.1
@@ -61,8 +61,8 @@ export function communityJobs(g:Match):CommunityJob[]{
 export function fitProject(g:Match,c:Company,m:Model,job:CommunityJob,meet:boolean){
  if(m.sector!==job.sector)return
  const supported=c.program?.service==='support'&&c.program.sector===job.sector
- if(m.size>job.limit+Number(supported))return
- const age=(g.turn-m.released)/g.config.speed
+ if (m.size > job.limit + Number(supported) + Number(c.faction === 7 && m.size === 1)) return
+ const age = yearsSince(g, m.released)
  const usefulness=weightedAccuracy(g,job.sector,m.stat)*(1-job.weight)+m.stat[3]*job.weight
  const value=round(usefulness-Math.min(20,age*2.4)+Number(supported)*6+Number(meet)*3)
  return {value,model:m,supported}
@@ -71,6 +71,11 @@ export function proposal(g:Match,c:Company,job:CommunityJob,meet=false){
  const choices=g.companies[c.id].opened.flatMap(m=>fitProject(g,c,m,job,meet)??[])
  return maxBy(choices,x=>x.value)
 }
+export const openRewards = (c: Company) =>
+  c.faction === 15
+    ? { peer: 0.8, community: 0.6, research: 2, peerResearch: 1 }
+    : { peer: 0.7, community: 0.5, research: 1, peerResearch: 0 }
+
 export function settleCommunity(g:Match,old:Match,plans:Plan[]){
  const jobs=communityJobs(old)
  if(!jobs.length)return
@@ -85,10 +90,20 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   const c=g.companies[model.owner]
   current.push({...job,turn:g.turn,model:model.id,owner:c.id,value})
   c.communityForks=(c.communityForks||0)+1
-  c.science+=1
-  const r=g.reports[c.id]
-  r.science++
-  r.lines.push({kind:'good',text:job.name+' 采用 '+model.name+'，社区衍生 +1，科研 +1。'})
+  const { community, research } = openRewards(c)
+  c.eco = round(c.eco + community)
+  c.science += research
+  const r = g.reports[c.id]
+  r.science += research
+  if (c.communityForks >= 12 && !c.medals.includes('开发者之选')) {
+    c.medals.push('开发者之选')
+    r.lines.push({ kind: 'star', text: '里程碑 · 开发者之选' })
+  }
+  r.lines.push({
+    kind: 'good',
+    text:
+      job.name + ' 采用 ' + model.name + '，社区衍生 +1，生态 +' + community + '，科研 +' + research + '。',
+  })
  }
  if(current.length)g.community=[...(old.community||[]),...current].slice(-40)
 }
@@ -96,8 +111,8 @@ export function recommendProgram(g:Match,c:Company,route:Route):Action|undefined
  if(yearOf(g)<2016)return
  const active=c.program
  if(c.cash<18)return active?{kind:'program',service:'off',sector:active.sector}:undefined
- if(active&&g.turn-active.start<g.config.speed)return
- const pickOne=rng(g.config.seed+'/product/'+Math.floor(g.turn/g.config.speed)+'/'+c.id)
+ if (active && yearsSince(g, active.start) < 1) return
+ const pickOne = rng(g.config.seed + '/product/' + (yearOf(g) - 2012) + '/' + c.id)
  const opportunities=communityJobs(g)
  const offers=c.models.flatMap(m=>{
    const mode=availableProgram(c,m.sector)

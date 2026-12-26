@@ -1,4 +1,7 @@
 import { CLOUD_RATES, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
+import { AdvancedCenters, TalentMoves } from './Facilities'
+import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from '../game/products'
+import { knows } from '../game/research'
 import { Certificate } from './Frontier'
 import { Cities } from './Cities'
 import { useState } from 'react'
@@ -36,11 +39,11 @@ import {
   Trend,
 } from './common'
 import { Programs, Projects } from './Programs'
-import { availableProgram, SERVICES } from '../game/programs'
+import { availableProgram, SERVICES, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, vendors } from '../game/gpu'
-import { estranged, friendly, incoming } from '../game/relations'
+import { estranged, friendly, incoming, priceWarning } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
 import { TENURE, LEASE, tenderScore, activePacts } from '../game/plan'
 import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE } from '../game/economy'
@@ -48,7 +51,7 @@ import { customers, weightedAccuracy } from '../game/demand'
 import { phaseInfo } from '../game/industry'
 import { range, round, sum } from '../game/math'
 import { turnLabel } from '../game/history'
-import type { Model, PactKind, Tender, Company, Sale } from '../game/types'
+import type { Model, PactKind, Tender, Company, Sale, Pricing } from '../game/types'
 
 function Auction({ idx }: { idx?: number }) {
   const { g, plan } = useGame()
@@ -297,6 +300,7 @@ export function Resources() {
               </p>
             </div>
           </div>
+          <AdvancedCenters />
           <div className="cols three resource-cards">
             <Section
               title={
@@ -427,6 +431,7 @@ export function Resources() {
           ) : (
             <Empty title="人才池暂时为空" detail="目前所有候选人都在任职，合约到期后会重新进入市场。" />
           )}
+          <TalentMoves />
           {me.team.length > 0 && (
             <Section title="在职专家">
               {me.team.map((x) => (
@@ -525,6 +530,61 @@ function SectorHistory({ sector }: { sector: number }) {
     </section>
   )
 }
+function PricingPolicy({ m }: { m: Model }) {
+  const { g, me, fx, orders, can, submit, undo, original, locked } = useGame()
+  const policy = m.pricing || 'manual'
+  const pending = orders.findIndex((o) => o.kind === 'pricing' && o.sector === m.sector)
+  const initial = original.models.find((x) => x.id === m.id)?.pricing ?? 'manual'
+  const revert = (k: Pricing) => pending >= 0 && k === initial
+  const switchRoute = orders.findIndex((o) => o.kind === 'routing' && o.sector === m.sector)
+  const manual = orders.some((a) => a.kind === 'price' && a.sector === m.sector)
+  const keep = round(retainedShare(g, me, m) * 100)
+  const dual = m.dual ?? false
+  return (
+    <div className="stack tight price-settings">
+      <Field
+        label="自动定价"
+        value={policy}
+        disabled={locked}
+        options={(Object.keys(PRICING) as Pricing[]).map((k) => [
+          k,
+          PRICING[k] + (k === 'manual' ? '' : ' · ¥' + quoteFor(g, me, m, fx, k)),
+          k !== policy && !revert(k) && !!can({ kind: 'pricing', policy: k, sector: m.sector }),
+        ])}
+        set={(k) => (revert(k) ? undo(pending) : submit({ kind: 'pricing', policy: k, sector: m.sector }))}
+      />
+      <small>
+        {manual && policy !== 'manual'
+          ? '本轮按手动价结算，下轮恢复托管。'
+          : policy === 'manual'
+            ? '托管可跟随上轮同行价，手动报价可覆盖当轮。'
+            : '托管参考上轮公开报价，尽量覆盖按量成本，最高 ¥28。'}
+        {keep > 0 ? ' 续约保留 ' + keep + '% 赛道份额。' : ''}
+      </small>
+      {m.size > 0 &&
+        (knows(me, '3.2') ? (
+          <div className="inset stack tight routing-choice">
+            <div className="spread">
+              <b>{dual ? '蒸馏双档' : '标准单档'}</b>
+              <span>服务评测 {ratedQuality(m)}</span>
+            </div>
+            <small>双档由小模型接手简单任务，服务成本 −30%，服务评测与客户匹配 −3 分。</small>
+            {switchRoute >= 0 ? (
+              <button className="minor" disabled={locked} onClick={() => undo(switchRoute)}>
+                撤销服务调整
+              </button>
+            ) : (
+              <Act small a={{ kind: 'routing', sector: m.sector, dual: !dual }}>
+                {dual ? '恢复标准单档' : '启用蒸馏双档'}
+              </Act>
+            )}
+          </div>
+        ) : (
+          <small>研究「模型蒸馏」可开通双档服务。</small>
+        ))}
+    </div>
+  )
+}
 function PriceEditor({ m }: { m: Model }) {
   const { g, me, fx, submit, can, lesson, teach, orders, original } = useGame()
   const [val, set] = useState(m.price)
@@ -536,6 +596,7 @@ function PriceEditor({ m }: { m: Model }) {
     !orders.some((a) => a.kind === 'price' && a.sector === m.sector)
   const [tested, tried] = useState(false)
   const copy = { ...m, price: val }
+  const warning = priceWarning(g, me.id, m.sector, val)
   const pred = g.finish
     ? fx
     : forecast(g, { ...me, models: me.models.map((o) => (o.id === m.id ? copy : o)) })
@@ -553,6 +614,7 @@ function PriceEditor({ m }: { m: Model }) {
         </div>
         <strong className="display">¥{val}</strong>
       </div>
+      {!practicing && <PricingPolicy m={m} />}
       <div className="price-line">
         <small>¥3</small>
         <input
@@ -577,6 +639,7 @@ function PriceEditor({ m }: { m: Model }) {
           恢复报价
         </button>
       </div>
+      {warning && <p className="fine amber">{warning}</p>}
       <div className="cols two">
         <div className="inset">
           <small>{g.finish ? '末轮客户份额' : '客户份额预估'}</small>
@@ -605,7 +668,7 @@ function PriceEditor({ m }: { m: Model }) {
         disabled={!!invalid || val === m.price}
         onClick={() => submit({ kind: 'price', sector: m.sector, value: val })}
       >
-        确认调价　·　免费
+        确认调价　·　免行动
       </button>
       {practicing && (
         <button
@@ -619,7 +682,10 @@ function PriceEditor({ m }: { m: Model }) {
           {tested ? '沿用原价 ¥' + m.price : '拖动滑块试算后，可沿用原价'}
         </button>
       )}
-      <Act a={{ kind: 'promote', sector: m.sector }}>推广三轮　7M</Act>
+      {practicing && <PricingPolicy m={m} />}
+      <Act a={{ kind: 'promote', sector: m.sector }}>
+        {promotionPartner(me, m.sector) !== undefined ? '创意与办公同步推广三轮' : '推广三轮'}　7M
+      </Act>
       {m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
       <Certificate m={m} />
       <p className="fine">开源后客户可下载权重，托管收入为报价的 62%。发布后不能撤回已公开的权重。</p>
@@ -649,7 +715,8 @@ function ProductRow({ c, m, s }: { c: Company; m: Model; s?: Sale }) {
       </span>
       <span>
         <small>匹配 / 评测</small>
-        {weightedAccuracy(g, m.sector, m.stat)} / {m.quality}
+        {round(weightedAccuracy(g, m.sector, m.stat) - (m.dual ? 3 : 0))} / {ratedQuality(m)}
+        {m.dual ? ' 双档' : ''}
       </span>
       <span className="mint">
         <small>{g.finish ? '末轮份额' : '上轮份额'}</small>
@@ -861,7 +928,7 @@ function Contract({ t }: { t: Tender }) {
   const [off, setOff] = useState(0)
   const result = tenderScore(g, me, t, off)
   const others = g.companies.filter(
-    (c) => c.id !== me.id && c.models.some((m) => m.sector === t.sector && m.quality >= t.threshold)
+    (c) => c.id !== me.id && c.models.some((m) => m.sector === t.sector && ratedQuality(m) >= t.threshold)
   )
   return (
     <section className="panel contract stack">
@@ -887,7 +954,7 @@ function Contract({ t }: { t: Tender }) {
         <div className="spread">
           <span className="fine">通用评测</span>
           <strong className={result.reason ? 'amber' : 'mint'}>
-            {result.m?.quality || '—'} / {t.threshold}
+            {result.m ? ratedQuality(result.m) : '—'} / {t.threshold}
           </strong>
         </div>
         <div className="spread">
@@ -923,6 +990,7 @@ function Contract({ t }: { t: Tender }) {
 function Partner({ c }: { c: Company }) {
   const { g, me, orders } = useGame()
   const [deal, set] = useState<PactKind>('research')
+  const [bonus, setBonus] = useState(0)
   const current = activePacts(g, me.id).find((p) => p.to === c.id || p.from === c.id),
     offer = g.offers.find((p) => p.to === me.id && p.from === c.id)
   return (
@@ -946,6 +1014,12 @@ function Partner({ c }: { c: Company }) {
             {PACTS[current.deal].name} · 剩余 {current.end - g.turn} 轮
           </h4>
           <p>{PACTS[current.deal].desc}</p>
+          {!!current.bonus && (
+            <small>
+              签约金 {current.bonus}M
+              {current.deal === 'cloud' ? ' · ' + g.companies[current.from].name + ' 优先购卡' : ''}
+            </small>
+          )}
         </div>
       ) : (
         <>
@@ -956,6 +1030,11 @@ function Partner({ c }: { c: Company }) {
                   {c.name} 邀你{PACTS[offer.deal].name}
                 </h4>
                 <p>{PACTS[offer.deal].desc}</p>
+                {!!offer.bonus && (
+                  <b className="mint">
+                    接受后收取 {offer.bonus}M 签约金{offer.deal === 'cloud' ? '，向对方优先供卡' : ''}
+                  </b>
+                )}
               </div>
               {orders.some((x) => x.kind === 'accept' && x.from === c.id) ? (
                 <span className="mint">已接受 · 待结算</span>
@@ -976,10 +1055,26 @@ function Partner({ c }: { c: Company }) {
                 options={Object.entries(PACTS).map(([k, x]) => [k as PactKind, x.name])}
               />
               <p>{PACTS[deal].desc}，为期 3 轮。</p>
+              <Field
+                label="附带签约金"
+                value={bonus}
+                set={setBonus}
+                options={[
+                  [0, '不附加资金'],
+                  [6, '支付 6M'],
+                  [12, '支付 12M'],
+                ]}
+              />
+              {!!bonus && (
+                <small>
+                  本轮预留，对方接受后支付，未签约退回。
+                  {deal === 'cloud' ? '共享期间，你购买对方公开显卡的优先级高于友好公司。' : ''}
+                </small>
+              )}
               {orders.some((x) => x.kind === 'propose' && x.to === c.id) ? (
                 <span className="mint">邀请已列入计划</span>
               ) : (
-                <Act a={{ kind: 'propose', deal, to: c.id }}>发起合作</Act>
+                <Act a={{ kind: 'propose', deal, to: c.id, ...(bonus ? { bonus } : {}) }}>发起合作</Act>
               )}
             </>
           )}
@@ -1022,6 +1117,7 @@ export function Business() {
       ) : tab === 'tenders' ? (
         <>
           <div className="spread">
+            {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">有效谴责生效中，投标评分 −6。</p>}
             <p>每轮投标一份，胜者获合同收入和 5 商业分，下一轮须交付。落标获得 2 科研。</p>
             <button className="link nowrap" onClick={() => open('finance')}>
               技术咨询 <ArrowRight size={14} />
@@ -1097,8 +1193,8 @@ export function Business() {
             <Section title="开源竞争">
               <div className="stack">
                 <p>
-                  公开后，同业能从下一轮开始复用权重。每衍生一款，作者获 0.7 生态与 0.5
-                  声誉。你的开源模型仍可收取托管费用。
+                  公开后，同行下轮起可复用权重。每衍生一款，你获得 {openRewards(me).peer} 生态、 0.5 声誉
+                  {openRewards(me).peerResearch > 0 && '、1 科研'}。你的开源模型仍可收取托管费用。
                 </p>
                 <Jump to="market" tab="projects">
                   查看开发者项目

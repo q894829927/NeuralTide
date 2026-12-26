@@ -4,4 +4,8 @@ release/
 saves/
 net-test-*/
 .env
+.env.*
+!.env.example
+玩家数据/
+联机存档/
 *.log

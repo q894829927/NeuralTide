@@ -58,9 +58,11 @@ import { vendors, cardName } from '../game/gpu'
 import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
+import { InboxButton, InboxPanel } from './Inbox'
+import { counterPlay, reviewText } from '../game/review'
 import { preview, queue, AP } from '../game/plan'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
-import { yearOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
+import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
 import { forecast, goals, ranking, projectReason, projectRivals } from '../game/economy'
@@ -297,6 +299,7 @@ function Header() {
         ))}
       </div>
       <div className="top-actions">
+        <InboxButton />
         {net ? (
           <button
             className="icon-btn online-btn"
@@ -373,7 +376,7 @@ function tips({ g, me, fx, orders, plan, go, open }: GameUI): Advice[] {
     add(
       rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '冲刺' : '达标'),
       rival.started
-        ? '「' + ROUTES[rival.k].project + '」仅差一期，本轮可能决胜。'
+        ? '距验收还差一期。' + counterPlay[rival.k]
         : '已可筹建「' + ROUTES[rival.k].project + '」。',
       () => go('victory'),
       true
@@ -382,12 +385,14 @@ function tips({ g, me, fx, orders, plan, go, open }: GameUI): Advice[] {
   if (pendingProject && !has('project'))
     add(
       '可建造' + ROUTES[pendingProject].project,
-      '还需 ' + (2 - me.project[pendingProject]) + ' 轮，抢先完工可获胜。',
+      (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') +
+        reviewText(g, pendingProject) +
+        '。',
       () => go('victory'),
       true
     )
   if (g.env.decision >= 0 && !has('choice'))
-    add(DECISIONS[g.env.decision].title, '免费决策 · 仅限本回合', () => open('choice'), true)
+    add(DECISIONS[g.env.decision].title, '免行动 · 仅限本回合', () => open('choice'), true)
   if (g.env.ballot.length && !has('vote'))
     add('产业议会正在投票', '影响整个行业的下期规则。', () => open('congress'), true)
   const invitation = incoming(g, me.id)
@@ -448,7 +453,7 @@ function tips({ g, me, fx, orders, plan, go, open }: GameUI): Advice[] {
   if (me.pivot < 0 && company.ready(me))
     add('可进行战略转型', '永久选择一项公司专长。', () => open('profile'))
   if (!has('city') && yearOf(g) >= 2016 && g.cities.some((s) => !cityOffer(g, me, s, 0).reason)) {
-    const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn % g.config.speed === 0
+    const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn === firstTurnOf(g, yearOf(g))
     if (fresh || me.cash > 120)
       add('可设立城市分部', '用在售产品竞标，连接自有分部或伙伴。', () => go('business', 'cities'))
   }
@@ -491,7 +496,7 @@ function Coach() {
     if (!plan.ap) {
       if (g.env.decision >= 0 && !ordered('choice'))
         return {
-          hint: '行动用完了。还有一次免费的董事会选择，结算前都能改。',
+          hint: '行动用完了。董事会决策免行动，结算前都能改。',
           label: '看看选择',
           click: () => open('choice'),
         }
@@ -536,7 +541,9 @@ function Coach() {
         return { hint: '试试竞聘一位能加强主业的专家。签约金现在预留，落选会退款。' }
       if (!ordered('bid') && !me.team.length)
         return {
-          hint: '产品已入计划。试着竞聘专家，也可用剩余行动继续研究。',
+          hint: g.config.golden
+            ? '主力产品已上市。查看本轮待办，或为团队竞聘一名专家。'
+            : '产品已入计划。试着竞聘专家，也可用剩余行动继续研究。',
           label: '看看候选人',
           click: path('resources', 'team'),
         }
@@ -562,7 +569,7 @@ function Coach() {
         }
       if (!ordered('price') && !ordered('promote') && !ordered('audit') && !ordered('launch')) {
         if (here('market') && view.tab !== 'portfolio')
-          return { hint: '拖动报价比较份额与利润。调价免费，确定后再决定要不要推广或认证。' }
+          return { hint: '拖动报价比较份额与利润。调价免行动，确定后再决定要不要推广或认证。' }
         return {
           hint: '首轮已结算。查看' + product.name + '的客户与竞争者，试试调整价格。',
           label: '查看定价',
@@ -874,6 +881,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     net?.room?.state.code,
     g.config.seed,
     g.config.scenario,
+    ...(g.config.golden ? ['golden'] : []),
     g.config.speed,
     g.companies.map((c) => c.faction),
     ...(g.handoff ? [g.handoff.year, g.handoff.mode] : []),
@@ -1001,7 +1009,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     history((old) => old.concat([orders]))
     hardSet(next)
     play(a.kind === 'launch' ? 'launch' : a.kind === 'research' ? 'research' : 'place')
-    if (overlay && !['session', 'report'].includes(overlay)) open('')
+    if (overlay && !['session', 'report', 'inbox'].includes(overlay)) open('')
     const after = preview(g, id, next),
       row = after.rows.find((r) => r.action === a)
     notify((row?.label || '行动') + ' 已加入计划　·　剩余 ' + after.ap + ' 行动')
@@ -1147,7 +1155,9 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
             <Orders mobile />
           </Modal>
         )}
-        {overlay === 'debrief' ? (
+        {overlay === 'inbox' ? (
+          <InboxPanel close={() => open('')} />
+        ) : overlay === 'debrief' ? (
           <LessonResult close={() => open('')} />
         ) : overlay === 'episode' ? (
           <EpisodeReport close={() => open('')} />

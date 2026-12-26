@@ -171,7 +171,7 @@ export function Setup({
             <span className="divider" />
             <strong>{online ? '创建联机房间' : replay ? '重开对局 · ' + replay.config.seed : '创立公司'}</strong>
           </div>
-          <div className="mono">{config.origins ? '1956' : '2012'} → AGI</div>
+          <div className="mono">{config.golden ? '2020': config.origins ? '1956' : '2012'} → AGI</div>
         </header>
         <div className="scroll setup-scroll">
           <div className="setup-body">
@@ -289,7 +289,7 @@ export function Setup({
                 <input
                   type="checkbox"
                   checked={!!config.origins}
-                  onChange={(e) => update('origins', e.target.checked)}
+                  onChange={(e) => setConfig({...config,origins:e.target.checked,golden:false})}
                 />
                 <span>
                   加入科研序章 · 1956–2009 <small>额外 6 轮</small>
@@ -304,10 +304,10 @@ export function Setup({
                 />
               )}
               <Field
-                label="游戏节奏 · 2012 至 2035 年"
-                value={config.speed}
-                options={([1, 2, 3] as const).map((v) => [v, SPEED[v]])}
-                set={(v) => update('speed', v)}
+                label={config.golden?'游戏节奏 · 2020–2035 · 三级集群、十项技术、一款产品':online?'游戏节奏 · 联机推荐黄金时代':'游戏节奏 · 2012 至 2035 年'}
+                value={config.golden?4:config.speed}
+                options={[[1,SPEED[1]],[2,SPEED[2]],[3,SPEED[3]],[4,'黄金时代 · 24 轮'+(online?'（联机推荐）':'')]]}
+                set={(v) => setConfig({...config,golden:v===4,speed:(v===4?1:v) as Config['speed'],origins:v===4?false:config.origins})}
               />
               <Field
                 label="产业环境"
@@ -344,7 +344,7 @@ export function Setup({
         <footer className="setup-footer">
           <div className="flow setup-quick">
             {!online && (
-              <button className="minor" onClick={() => setConfig({ ...config, speed: 1, difficulty: 'easy' })}>
+              <button className="minor" onClick={() => setConfig({ ...config,golden:false, speed: 1, difficulty: 'easy' })}>
                 <BookOpen size={16} />
                 新手推荐 · 快速新锐
               </button>
@@ -656,7 +656,7 @@ export function Lobby({ net }: { net: Net }) {
               <h2>{SCENARIOS[s.config.scenario].name}</h2>
               <p>
                 {s.config.origins ? '科研序章 +6 轮　' : ''}
-                {SPEED[s.config.speed]} · {DIFFICULTY[s.config.difficulty]}难度
+                {s.config.golden?'黄金时代 2020–2035 · 24 轮':SPEED[s.config.speed]} · {DIFFICULTY[s.config.difficulty]}难度
               </p>
               <small>
                 种子　{s.config.seed}　·　{timeText(s.config.grace || 0)}

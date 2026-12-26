@@ -7,7 +7,8 @@ const { chromium, _electron } = require('playwright-core')
 const { serve } = require('../dist/host.cjs')
 const jsQR = require('jsqr'),
   sharp = require('sharp')
-const lan = !!process.env.NT_LAN
+const lan = !!process.env.NT_LAN,
+  golden = !!process.env.NT_GOLDEN
 const exe = process.argv[2],
   root = path.join(__dirname, '../dist/site')
 const data = fs.mkdtempSync(path.join(process.env.NT_TEMP || os.tmpdir(), 'neural-8player-'))
@@ -43,7 +44,7 @@ async function fullGame(pages, file, initial) {
   const paths = ['tech', 'market', 'civic', 'market', 'eco', 'civic', 'tech', 'eco']
   let g = initial
   let count = initial.companies.length
-  const kinds = new Set(['research'])
+  const kinds = new Set([golden ? 'consult' : 'research'])
   while (!g.finish) {
     const plans = g.companies.map((c) => botOrders(g, c.id, paths[c.id]))
     const expected = JSON.parse(JSON.stringify(resolve(g, plans)))
@@ -174,14 +175,20 @@ async function tradeGame(pages, file, initial) {
   await ui[3].nav(3, 3)
   await vendor.locator('.gpu-heading button').nth(1).click()
   await snap(vendor, 'supply')
-  await turn({ 3: [say('friend', 0), { kind: 'propose', to: 0, deal: 'research' }, stock(0)] })
+  await turn({
+    0: [{ kind: 'propose', to: 3, deal: 'cloud', bonus: 6 }],
+    3: [say('friend', 0), stock(0)],
+  })
+  assert.equal(g.reports[0].transfers, -6)
   assert.equal(g.companies[3].stock.to, 0)
   await ui[0].nav(3, 3)
   await snap(host, 'deal')
   await ui[7].nav(3, 3)
   await ui[7].c('[data-vendor="3"]')
   assert.equal(await mobile.locator('.equipment .buy-card').count(), 0)
-  await turn({ 0: [buy(), say('agree', 3), { kind: 'accept', from: 3 }] })
+  await turn({ 0: [buy(), say('agree', 3)], 3: [{ kind: 'accept', from: 0 }] })
+  assert.equal(g.pacts[0].bonus, 6)
+  assert.equal(g.reports[3].transfers, 6)
   assert(friendly(g, 0, 3))
   assert.equal(g.pacts.length, 1)
   assert.equal(g.companies[3].sold, 1)
@@ -217,7 +224,7 @@ async function tradeGame(pages, file, initial) {
   assert.equal(g.companies[3].stock.to, 1)
   await turn({ 3: [{ kind: 'withdraw' }] })
   assert.equal(g.companies[3].stock, undefined)
-  console.log('定向供货、同价优先、机位、撕毁协议、谴责、和解、改价与回收通过')
+  console.log('签约金、共享集群、定向供货、同价优先、机位、撕毁协议、谴责、和解、改价与回收通过')
 }
 async function run() {
   const browser = await chromium.launch({
@@ -267,7 +274,7 @@ async function run() {
     await btn(h, '多人联机')
     await btn(h, /创建房间/)
     await h.locator('.setup-right select').first().selectOption('8')
-    if (process.env.NT_FULL) await h.getByLabel(/游戏节奏/).selectOption('1')
+    if (golden || process.env.NT_FULL) await h.getByLabel(/游戏节奏/).selectOption(golden ? '4' : '1')
     await h.getByLabel(/联机计时/).selectOption('120')
     await h.locator('.setup-body .mono').last().fill('EIGHT')
     await btn(h, '建立房间')
@@ -311,8 +318,13 @@ async function run() {
     console.log('八端分别入席，手机席位与主机已交换消息', order)
     for (const [i, p] of pages.entries()) {
       await p.bringToFront()
-      await p.locator('.point-0').press('Enter')
-      await p.locator('.tech-actions .primary').press('Enter')
+      if (golden) {
+        await p.locator('.metric-0').first().press('Enter')
+        await p.getByRole('button', { name: /承接技术咨询/ }).press('Enter')
+      } else {
+        await p.locator('.point-0').press('Enter')
+        await p.locator('.tech-actions .primary').press('Enter')
+      }
       await p.locator('.end-turn').press('Enter')
       await p.getByRole('button', { name: '确认提交' }).press('Enter')
       if (i < 7) await h.getByRole('button', { name: new RegExp('撤回.*' + (i + 1) + '/8') }).waitFor()
@@ -347,7 +359,9 @@ async function run() {
     assert.equal(saved.game.turn, 1)
     assert.equal(saved.config.grace, 120)
     assert.equal(saved.deadline, undefined)
-    assert.equal(saved.game.companies.filter((c) => !c.bot && c.techs.length === 1).length, 8)
+    assert.equal(!!saved.config.golden, golden)
+    assert.equal(saved.game.companies.filter((c) => !c.bot && c.techs.length === (golden ? 10 : 1)).length, 8)
+    if (golden) assert.ok(saved.game.companies.every((c) => c.cluster === 2 && c.models.length === 1))
     if (process.env.NT_TRADE) await tradeGame(pages, file, saved.game)
     else if (process.env.NT_FULL) await fullGame(pages, file, saved.game)
     assert.deepEqual(errors, [])

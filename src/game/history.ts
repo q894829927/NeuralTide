@@ -106,18 +106,41 @@ export const LAST_REAL = 2026
 export const END_YEAR = 2035
 export const AGI_STAGE = ERAS.length - 1
 export const eraAt = (year: number) => ERAS.findLastIndex((e) => year >= e.year)
-export const yearOf = (g: { turn: number; config: { speed: number } }) =>
-  g.turn < 0 ? EARLY_YEARS[g.turn + EARLY_YEARS.length] : 2012 + Math.floor(g.turn / g.config.speed)
-export const turnLabel = (g: { turn: number; config: { speed: number } }, t = g.turn) => {
-  if (t < 0) return EARLY_YEARS[t + EARLY_YEARS.length] + ' 年 · 科研序章'
-  const { speed } = g.config
+type Calendar = { config: { speed: number; golden?: boolean } }
+// 黄金时代前八年逐年经营，2028 年起每半年结算，合计二十四轮。
+export const turnsPerYear = (g: Calendar & { turn: number }) =>
+  g.config.golden ? (g.turn < 8 ? 1 : 2) : g.config.speed
+// 2028 年开始按半年计时。模型寿命、专项计划和分部租期按历年计算。
+export function yearsSince(g: Calendar & { turn: number }, start: number) {
+  if (!g.config.golden) return (g.turn - start) / g.config.speed
+  const elapsed = (t: number) => (t < 8 ? t : 8 + (t - 8) / 2)
+  return elapsed(g.turn) - elapsed(start)
+}
+export function yearsAfter(g: Calendar, turn: number, years: number) {
+  const end = turn + years
+  if (!g.config.golden) return turn + years * g.config.speed
+  if (turn >= 8) return turn + years * 2
+  return end <= 8 ? end : 8 + (end - 8) * 2
+}
+export const yearOf = (g: Calendar & { turn: number }) =>
+  g.config.golden
+    ? g.turn < 8
+      ? 2020 + g.turn
+      : 2028 + Math.floor((g.turn - 8) / 2)
+    : g.turn < 0
+      ? EARLY_YEARS[g.turn + EARLY_YEARS.length]
+      : 2012 + Math.floor(g.turn / g.config.speed)
+export const firstTurnOf = (g: Calendar, year: number) =>
+  g.config.golden ? (year < 2028 ? year - 2020 : 8 + 2 * (year - 2028)) : (year - 2012) * g.config.speed
+export const turnLabel = (g: Calendar & { turn: number }, t = g.turn) => {
+  if (t < 0 && !g.config.golden) return EARLY_YEARS[t + EARLY_YEARS.length] + ' 年 · 科研序章'
+  const speed = turnsPerYear({ config: g.config, turn: t })
   return (
-    2012 +
-    Math.floor(t / speed) +
+    yearOf({ config: g.config, turn: t }) +
     ' 年' +
     (speed === 1 ? '' : speed === 2 ? ['上半年', '下半年'][t % 2] : ['初', '中', '末'][t % 3])
   )
 }
-export const lengthOf = (g: { config: { speed: number } }) => (END_YEAR - 2012 + 1) * g.config.speed
+export const lengthOf = (g: Calendar) => firstTurnOf(g, END_YEAR + 1)
 export const campusAt = (year: number, stage = 0) =>
   stage === AGI_STAGE ? 4 : year > LAST_REAL ? 3 : year >= 2022 ? 2 : year >= 2017 ? 1 : 0

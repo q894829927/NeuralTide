@@ -10,6 +10,7 @@ export type Page =
 export type Overlay =
   | ''
   | 'debrief'
+  | 'inbox'
   | 'episode'
   | 'goal'
   | 'finance'
@@ -93,7 +94,7 @@ export function Act({
   reason?: boolean
   className?: string
 }) {
-  const { can, submit, g } = useGame(),
+  const { can, submit, g, me } = useGame(),
     error = can(a)
   return (
     <button
@@ -112,12 +113,12 @@ export function Act({
           {children}
           {cost && (
             <span className="ap-cost">
-              {actionCost(a, g) ? (
+              {actionCost(a, g, me) ? (
                 <>
                   <Zap size={13} fill="currentColor" />1
                 </>
               ) : (
-                '免费'
+                '免行动'
               )}
             </span>
           )}

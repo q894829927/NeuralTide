@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { WebSocket } from 'ws'
-import { mkdtempSync, rmSync, realpathSync, lstatSync } from 'node:fs'
+import { mkdtempSync, rmSync, realpathSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { serve } from '../server/host'
 import type { Command, RoomSnapshot, ServerMessage } from '../src/protocol'
@@ -62,7 +62,7 @@ async function client(url: string) {
     room: (p?: (x: RoomSnapshot) => boolean) => next('room', p),
   }
 }
-test('两台客户端、秘密提交、断线重连、主机重启、托管与终局', async () => {
+for(const golden of [false,true])test((golden?'黄金时代':'快速局')+' · 两台客户端、秘密提交、断线重连、主机重启、托管与终局', async () => {
   const root = resolve('dist/site'),
     tmp = realpathSync(process.env.NT_TESTS || process.cwd())
   const data = mkdtempSync(join(tmp, 'net-test-'))
@@ -73,7 +73,7 @@ test('两台客户端、秘密提交、断线重连、主机重启、托管与�
     one.send({
       type: 'create',
       name: '北方',
-      config: { ...STANDARD, seed: 'net-loop', speed: 1, seats: 3 },
+      config: { ...STANDARD, seed: 'net-loop', speed: 1, seats: 3, golden },
       faction: 0,
     })
     const t1 = await one.next('token')
@@ -98,12 +98,18 @@ test('两台客户端、秘密提交、断线重连、主机重启、托管与�
     one.send({ type: 'submit', turn: 0, orders: [{ kind: 'expand' }] })
     const hidden = await two.room((s) => s.state.submitted.length === 1)
     assert.equal(hidden.mine, undefined)
-    assert.equal(hidden.state.game!.companies[0].cluster, 0)
+    assert.equal(hidden.state.game!.companies[0].cluster, golden ? 2 : 0)
     one.send({ type: 'withdraw', turn: 0 })
     await two.room((s) => !s.state.submitted.length)
     two.send({ type: 'chat', text: '一起研究？' })
     assert.equal((await one.room((s) => !!s.state.chat.length)).state.chat[0].text, '一起研究？')
-    two.send({ type: 'submit', turn: 0, orders: [{ kind: 'research', tech: '0.0' }] })
+    two.send({
+      type: 'submit',
+      turn: 0,
+      orders: golden
+        ? [{ kind: 'pricing', sector: b.state.game!.companies[1].models[0].sector, policy: 'premium' }]
+        : [{ kind: 'research', tech: '0.0' }],
+    })
     await one.room((s) => s.state.submitted.includes(1))
     two.socket.close()
     await one.room((s) => !s.state.members[1].online)
@@ -116,7 +122,10 @@ test('两台客户端、秘密提交、断线重连、主机重启、托管与�
     await tx.next('error')
     tx.send({ type: 'resume', code, token: t2.token })
     const restored = await tx.room()
-    assert.deepEqual(restored.state.game?.companies[1].techs, ['0.0'])
+    if (golden) {
+      assert.equal(restored.state.game?.companies[1].models[0].pricing, 'premium')
+      assert.equal(restored.state.game?.companies[1].techs.length, 10)
+    } else assert.deepEqual(restored.state.game?.companies[1].techs, ['0.0'])
     tx.socket.close()
     await one.room((s) => s.state.game?.turn === 1 && !s.state.members[1].online)
     one.send({ type: 'delegate', id: 1, enabled: true })
@@ -125,15 +134,28 @@ test('两台客户端、秘密提交、断线重连、主机重启、托管与�
     const previous = (await one.room((s) => s.state.game?.turn === 2)).state.game!
     one.socket.close()
     await h.close()
+    // 同一旧房间里有一份合法计划、一份不再有效的计划。恢复时按席位重新核验。
+    const file = join(data, code + '.json')
+    const disk = JSON.parse(readFileSync(file, 'utf8'))
+    disk.seats[0].plan = [{ kind: 'consult' }]
+    disk.seats[1].plan = [{ kind: 'project', path: 'market' }]
+    disk.seats[1].auto = false
+    writeFileSync(file, JSON.stringify(disk))
     h = await serve({ root, port: 0, data })
     const c = await client(h.url),
       d = await client(h.url)
     c.send({ type: 'resume', code, token: t1.token })
     d.send({ type: 'resume', code, token: t2.token })
-    let game = (await c.room((s) => s.state.members[1].online)).state.game!
+    const reload = await c.room((s) => s.state.members[1].online)
+    let game = reload.state.game!
     assert.deepEqual(game, previous)
-    d.send({ type: 'delegate', id: 1, enabled: false })
-    await c.room((s) => !s.state.members[1].auto)
+    assert.deepEqual(reload.mine, [{ kind: 'consult' }])
+    assert.deepEqual(reload.state.submitted, [0])
+    const peer = await d.room()
+    assert.equal(peer.mine, undefined)
+    assert.deepEqual(peer.state.submitted, [0])
+    c.send({ type: 'withdraw', turn: game.turn })
+    await d.room((s) => !s.state.submitted.length)
     while (!game.finish) {
       const t = game.turn
       c.send({ type: 'submit', turn: t, orders: botOrders(game, 0) })

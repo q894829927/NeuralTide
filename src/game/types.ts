@@ -11,6 +11,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard'
 export type Style = 'invent' | 'sell' | 'share' | 'adapt' | 'guard'
 export type Config = {
   origins?: boolean
+  golden?: boolean
   grace?: number
   seed: string
   speed: 1 | 2 | 3
@@ -91,7 +92,12 @@ export type Design = {
   price: number
   base?: string
 }
+export type Pricing = 'manual' | 'median' | 'premium' | 'margin' | 'undercut'
+export type Center = 'lab' | 'grid' | 'review'
 export type Model = Design & {
+  pricing?: Pricing
+  dual?: boolean
+  incident?: boolean
   id: string
   owner: number
   released: number
@@ -138,6 +144,7 @@ export type Standard = {
   installed: number
   strength: number
   established: number
+  terms?: number
 }
 export type Wave = {
   id: number
@@ -244,6 +251,11 @@ export type Company = Player & {
   brand: number[]
   history: RecordLine[]
   rescued: number
+  freezeUntil?: number
+  lastBreach?: number
+  incidents?: number
+  center?: Center
+  centerTurn?: number
   medals: string[]
   pivot: number
   standard: number
@@ -265,6 +277,7 @@ export type Tender = {
 }
 export type City = { index: number; sector: number; type: number; owner: number; end: number }
 export type Bid = { kind: 'bid'; which: 'talent' | 'compute'; target: number; amount: number }
+export type Recruitment = { talent: number; owner: number; bidder: number; amount: number; turn: number }
 export type Action =
   | { kind: 'origin'; index: number }
   | { kind: 'research'; tech: string }
@@ -282,13 +295,18 @@ export type Action =
   | { kind: 'trial'; test: number; sector: number }
   | {kind:'program';sector:number;service:Service|'off'}
   | { kind: 'price'; sector: number; value: number }
+  | { kind: 'pricing'; sector: number; policy: Pricing }
+  | { kind: 'routing'; sector: number; dual: boolean }
+  | { kind: 'center'; option: Center }
+  | { kind: 'recruit'; talent: number; amount: number }
+  | { kind: 'retain'; talent: number }
   | { kind: 'release'; sector: number }
   | { kind: 'publishArchive'; model: string }
   | { kind: 'promote'; sector: number }
   | { kind: 'policy'; value: Policy }
   | { kind: 'expand' | 'lab' | 'study' | 'consult' | 'meetup' | 'lease' }
   | { kind: 'tender'; id: number; discount: number }
-  | { kind: 'propose'; to: number; deal: PactKind }
+  | { kind: 'propose'; to: number; deal: PactKind; bonus?: number }
   | { kind: 'accept'; from: number }
   | { kind: 'vote'; value: string }
   | { kind: 'choice'; index: number }
@@ -299,7 +317,7 @@ export type Action =
   | { kind: 'createStandard'; family: StandardFamily; name: string }
   | { kind: 'join'; founder: number }
   | Bid
-export type Pact = { from: number; to: number; deal: PactKind; end: number }
+export type Pact = { from: number; to: number; deal: PactKind; end: number; bonus?: number }
 export type News = {
   title: string
   text: string
@@ -355,6 +373,8 @@ export type Ledger = {
   profit: number
   orders: number
   spend: number
+  transfers?: number
+  emergency?: number
   bids: number
   delta: number
   science: number
@@ -381,6 +401,7 @@ export type Match = {
   pacts: Pact[]
   offers: Pact[]
   relations?: Relationship[]
+  recruiting?: Recruitment[]
   community?:CommunityWin[]
   trades?: CardTrade[]
   cities: City[]

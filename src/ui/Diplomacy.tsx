@@ -96,9 +96,9 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  </div>:<>
  {friendly(g,me.id,id)?<div className="note">
  <b className="inline mint"><Handshake size={16}/> 优先购卡 · 共享研究</b>
- <p>研究伙伴已掌握的技术时额外减免 15%。双方同价买卡时优先向对方供货。</p>
+ <p>研究伙伴已掌握的技术时额外减免 15%。双方同价买卡时优先向对方供货。降价至少 ¥2、低于伙伴报价并使其份额流失至少 4 个百分点，会终止友好与合作，声誉 −4。</p>
  </div>:!request&&<div className="stack tight">
- <p>对方同意后，6 轮内优先购卡，研究对方已掌握的技术可额外节省 15% 科研。</p>
+ <p>对方同意后，6 轮内优先购卡，研究对方已掌握的技术可额外节省 15% 科研。向伙伴降价抢客将视为违约，声誉 −4。</p>
  {act('friend','提议宣布友好',true)}
  </div>}
  <div className="flow">
@@ -107,7 +107,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  </div>
  <div className="boundary stack tight">
  <h4 className="inline"><AlertTriangle size={15}/> 公开谴责</h4>
- <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方刚受到谴责，本轮免于重复扣分。':'对方声誉 −2。'):'没有违约或降价抢客记录。无依据谴责会让你声誉 −3，对方不扣分。'}</p>
+ <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方刚受到谴责，本轮免于重复扣分。':'免行动，对方声誉 −2，接下来 3 轮投标 −6，治理验收受阻。'):'没有违约或降价抢客记录。无依据谴责会让你声誉 −3，对方不扣分。'}</p>
  <small>暂停往来 4 轮。{promise?'会同时撕毁协议，另扣自身 4 声誉。':''}本轮已下的显卡订单照常履行。</small>
  <div className="flow">
  {censureWait(g,me)?<small>还有 {censureWait(g,me)} 轮才能再次谴责。</small>:act('denounce','公开谴责')}

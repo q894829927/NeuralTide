@@ -1,7 +1,7 @@
 const path = require('node:path'),
   root = path.resolve(__dirname, '..')
 const { chromium } = require('playwright-core')
-const [W, H, prefix = 'desk', set = 'all'] = process.argv.slice(2)
+const [W = '1280', H = '720', prefix = 'desk', set = 'all'] = process.argv.slice(2)
 ;(async () => {
   const browser = await chromium.launch({
     channel: process.env.NT_CHANNEL || 'chrome',

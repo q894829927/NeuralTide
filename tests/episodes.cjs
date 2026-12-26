@@ -189,7 +189,8 @@ async function play() {
         assert.equal(restored.orders.find((o) => o.kind === 'launch').design.sector, 3)
       }
       await el('.end-turn').click()
-      if (j > 1) await btn('确认结束')
+      const confirm = p.getByRole('button', { name: '确认结束' })
+      if (await confirm.isVisible()) await confirm.click()
       if (j < 5) {
         await el('dialog.report-modal').waitFor()
         await el('.modal-actions .primary').click()

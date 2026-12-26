@@ -254,7 +254,9 @@ test('标准被采用并固化，成员获得兼容增益', () => {
   while (!era(g)) g = pass(g)
   assert.equal(g.industry.waves[0].standard?.name, '公共权重')
   assert.deepEqual(g.industry.waves[0].members, [0, 1])
-  assert.equal(g.companies[0].standard, -1)
+  assert.equal(g.companies[0].standard, 0)
+  assert.equal(g.industry.standards[0].terms, 1)
+  assert.ok(g.industry.standards[0].strength < g.industry.waves[0].share)
 })
 test('跨线技术可跳过前置但不会赠送，模型配方可负担且可验证', () => {
   const g = toYear(init('交叉'), 2019),
@@ -572,9 +574,10 @@ test('七、八人单人局可由不重复的公司补满，目标数值有限�
     }
   for (const seats of [0, 1, 2.5, 9]) assert.throws(() => newMatch({ ...STANDARD, seed: 'cap', seats }, []))
 })
-test('同一轮建成治理工程时，综合分决胜，领先数与胜者一致', () => {
+test('同一轮建成治理工程且路线达标率相同时，综合分决胜，领先数与胜者一致', () => {
   const g = toYear(init('同轮'), 2033)
   for (const c of g.companies) {
+    c.rep = 55
     c.civic = goals(g).civic + 3
     c.deals = 4
     c.sectorsAudited = [0, 1, 2]

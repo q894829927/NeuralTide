@@ -1,10 +1,11 @@
 import { newMatch, resolve } from '../src/game/engine'
 import { botOrders, focus } from '../src/game/bot'
-import { goals, score, finishedStage } from '../src/game/economy'
+import { goals, score, finishedStage, regularWindow } from '../src/game/economy'
 import { FACTIONS, ROUTE_KEYS, SCENARIOS } from '../src/game/catalog'
-import type { Config, Scenario, Route } from '../src/game/types'
+import type { Action, Config, Match, Scenario, Route } from '../src/game/types'
 import { ADJACENT, connected } from '../src/game/cities'
-import { yearOf, AGI_STAGE } from '../src/game/history'
+import { yearOf, turnLabel, AGI_STAGE } from '../src/game/history'
+import { preview } from '../src/game/plan'
 import { round, rng, shuffled, sum } from '../src/game/math'
 
 const n = Number(process.argv[2] || 30),
@@ -12,7 +13,9 @@ const n = Number(process.argv[2] || 30),
 const first = Number(process.env.FROM || 0),
   fixed = process.argv.includes('fixed')
 const seats = Number(process.argv[5] || 4),
-  origins = process.argv.includes('origins')
+  origins = process.argv.includes('origins'),
+  golden = process.argv.includes('golden'),
+  explain = process.argv.includes('explain')
 if (fixed && seats !== 4) throw Error('强制路线对照需要四个席位')
 let size = 0
 const scenarios = Object.keys(SCENARIOS) as Scenario[]
@@ -29,11 +32,66 @@ let cities = 0,
   changes = 0,
   changed = 0
 const stamps = new Set<string>()
+const projects = {
+  first: {} as Record<number, number>,
+  early: 0,
+  reviews: 0,
+  blocked: 0,
+  multiple: 0,
+  nextTurn: 0,
+  emergencyWins: 0,
+}
+let reversible = 0,
+  decisive = 0
+
+// 保留全桌其余行动，只撤去对手的一步。同一项验收可有多种撤法，汇总时只记一次。
+function replayReview(before: Match, after: Match, plans: Action[][], id: number, path: Route) {
+  const winners = (g: Match) => g.finish?.shared.map((k) => g.companies[k].name) ?? []
+  let passed = false,
+    won = false
+  for (const [rival, list] of plans.entries()) {
+    if (rival === id) continue
+    for (const [index, action] of list.entries()) {
+      const rest = list.filter((_, j) => j !== index)
+      if (preview(before, rival, rest).error) continue
+      const alternative = resolve(
+        before,
+        plans.map((v, j) => (j === rival ? rest : v))
+      )
+      if (alternative.companies[id].project[path] !== 2) continue
+      passed = true
+      if (alternative.finish?.shared.includes(id) && !after.finish?.shared.includes(id)) won = true
+      console.log(
+        JSON.stringify({
+          seed: before.config.seed,
+          speed,
+          seats,
+          turn: turnLabel(before),
+          applicant: before.companies[id].name,
+          path,
+          rival: before.companies[rival].name,
+          removed: action.kind,
+          index: index + 1,
+          actual: after.reports[id].lines.find((l) => l.text.includes('验收未通过'))?.text,
+          replay: alternative.reports[id].lines.find((l) => l.text.includes('通过验收'))?.text,
+          actualWinners: winners(after),
+          replayWinners: winners(alternative),
+        })
+      )
+    }
+  }
+  if (passed) reversible++
+  if (won) decisive++
+}
+
+let firmsIn2028 = 0,
+  allMaxed = 0,
+  tenth = 0
 for (let i = first; i < n + first; i++) {
   const seed = 'replay-' + i,
     sc = scenarios[i % scenarios.length]
   const intent = shuffled(ROUTE_KEYS, rng(seed + '/intent'))
-  let g = newMatch({ origins, scenario: sc, seed, speed, seats, difficulty: 'normal' }, [])
+  let g = newMatch({ origins, golden, scenario: sc, seed, speed, seats, difficulty: 'normal' }, [])
   while (g.turn < 0)
     g = resolve(
       g,
@@ -41,6 +99,7 @@ for (let i = first; i < n + first; i++) {
     )
   const strategies = g.companies.map(() => [] as Route[]),
     initial = g.companies.map((c) => c.style)
+  let launchTurn = -1
   while (!g.finish) {
     const plans = g.companies.map((c, j) => {
       const route = fixed ? intent[j] : focus(g, c),
@@ -54,7 +113,45 @@ for (let i = first; i < n + first; i++) {
       .map((a) => a.index)
     cities += applications.length
     contests += applications.length - new Set(applications).size
+    const year = yearOf(g)
+    if (year === 2028 && yearOf({ config: g.config, turn: g.turn - 1 }) < year) {
+      for (const c of g.companies) {
+        firmsIn2028++
+        const top = c.techs.some((t) => t.split('.')[1] === '9')
+        if (top) tenth++
+        if (
+          top &&
+          c.cluster >= 5 &&
+          c.labLevel >= 4 &&
+          c.team.length === 3 &&
+          g.cities.filter((x) => x.owner === c.id).length >= 3 &&
+          c.cards?.length === 2 &&
+          c.pivot >= 0
+        )
+          allMaxed++
+      }
+    }
+    const previous = g
     g = resolve(g, plans)
+    plans.forEach((orders, id) => {
+      for (const a of orders) {
+        if (a.kind !== 'project') continue
+        if (launchTurn < 0) {
+          launchTurn = previous.turn
+          projects.first[year] = (projects.first[year] ?? 0) + 1
+        }
+        const c = g.companies[id],
+          old = previous.companies[id]
+        if (old.project[a.path] === 1) {
+          projects.reviews++
+          if (c.project[a.path] === 1) {
+            projects.blocked++
+            if (explain) replayReview(previous, g, plans, id, a.path)
+          }
+          if (c.rescued > old.rescued && c.project[a.path] === 2) projects.emergencyWins++
+        } else if (!regularWindow(previous, a.path)) projects.early++
+      }
+    })
     for (const site of g.cities)
       if (site.owner >= 0)
         for (const j of ADJACENT[site.index]) {
@@ -64,9 +161,11 @@ for (let i = first; i < n + first; i++) {
           }
         }
   }
+  if (g.companies.filter((c) => ROUTE_KEYS.some((k) => c.project[k] === 2)).length > 1) projects.multiple++
+  if (g.finish.victory !== 'score' && g.turn === launchTurn + 1) projects.nextTurn++
   size = Math.max(size, JSON.stringify(g).length)
   const when = g.industry.waves[AGI_STAGE - 1]
-  const year = when ? 2012 + Math.floor(when.turn / speed) : '未进入'
+  const year = when ? yearOf({ turn: when.turn, config: g.config }) : '未进入'
   calendar[year] = (calendar[year] || 0) + 1
   results[g.finish.victory] = (results[g.finish.victory] || 0) + 1
   const timeline = g.industry.waves.map((w) => w.id % 3).join('')
@@ -138,7 +237,25 @@ console.log(
   changes,
   stamps.size
 )
-console.log(JSON.stringify({ results, calendar, seats, maxSaveChars: size, cities, contests, links, alliances }))
+console.log(
+  JSON.stringify({
+    results,
+    calendar,
+    seats,
+    golden,
+    origins,
+    projects,
+    ...(explain ? { reversible, decisive } : {}),
+    firmsIn2028,
+    tenth,
+    allMaxed,
+    maxSaveChars: size,
+    cities,
+    contests,
+    links,
+    alliances,
+  })
+)
 console.log('分组 N 胜率% 年 过桥 技术 商业 生态 治理 试验 前置% 强项% 资金 利润 综合 发布数')
 console.log('全部', rows(all))
 for (const k of ['route', 'sc', 'style', 'f']) {

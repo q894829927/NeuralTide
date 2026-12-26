@@ -7,7 +7,9 @@ import { FACTIONS, ROUTE_KEYS, ROUTES, SEAT_COUNTS, STANDARD } from '../src/game
 import { DOSSIERS } from '../src/game/dossiers'
 import { ORIGINS } from '../src/game/origins'
 import { EARLY_YEARS, HISTORY } from '../src/game/history'
-import { goals, projectCost } from '../src/game/economy'
+import { fastTarget, goals, projectCost, projectFee } from '../src/game/economy'
+import { reviewText } from '../src/game/review'
+import { version } from '../package.json'
 import { newMatch } from '../src/game/engine'
 
 const path = process.argv[2] || 'docs'
@@ -17,11 +19,20 @@ const profiles = FACTIONS.map((f, i) => {
   const { theme, facts, lesson, risk, trigger, choices } = DOSSIERS[i]
   return { ...f, theme, facts, lesson, risk, trigger, choices }
 })
-const all: Record<string, ReturnType<typeof goals>> = {}
+const all: Record<string, Record<string, number | string>> = {}
+const opening = newMatch({ ...STANDARD, seats: 4, seed: 'guide' }, [])
 for (const seats of SEAT_COUNTS)
-  for (const speed of [1, 2, 3] as const) {
-    const g = newMatch({ ...STANDARD, speed, seed: 'guide', seats }, [])
-    all[seats + '-' + speed] = goals(g)
+  for (const mode of [1, 2, 3, 4] as const) {
+    const g = newMatch(
+      { ...STANDARD, speed: mode === 4 ? 1 : mode, golden: mode === 4, seed: 'guide', seats },
+      []
+    )
+    const data: Record<string, number | string> = goals(g)
+    for (const k of ROUTE_KEYS) {
+      data[k + '-early'] = fastTarget(g, k)
+      data[k + '-review'] = reviewText(g, k)
+    }
+    all[seats + '-' + mode] = data
   }
 const references = [
   ...ORIGINS.map((o, i) => [EARLY_YEARS[i], o.title, o.fact, o.source]),
@@ -30,6 +41,7 @@ const references = [
 const options = FACTIONS.map((f, i) => '<option value="' + i + '">' + f.name + '</option>').join('')
 const t = readFileSync('docs/guide-template.html', 'utf8')
 const pages: Record<string, string> = {
+  VERSION: version,
   HARBOR: harbor,
   REF_COUNT: String(references.length),
   WORLD_JS: buildSync({
@@ -50,7 +62,14 @@ const pages: Record<string, string> = {
   ).join(''),
   VICTORY: ROUTE_KEYS.map((k) => {
     const r = ROUTES[k]
-    return `<tr><th style="color:${r.color}">${r.name}<small>${r.project}</small></th><td id="${k}">${all['4-2'][k]}</td><td>${r.need}</td><td>${projectCost[k]}M</td></tr>`
+    const data = all['4-2']
+    return `<tr>
+      <th scope="row" style="color:${r.color}">${r.name}<small>${r.project}</small></th>
+      <td data-label="路线分"><b id="${k}">${data[k]}</b><small>提前 <b id="${k}-early">${data[k + '-early']}</b></small></td>
+      <td data-label="前置成就">${r.need}</td>
+      <td data-label="每期费用">${projectCost[k]}M<small>抢先开工 ${projectFee(opening, opening.companies[0], k)}M</small></td>
+      <td data-label="二期验收" id="${k}-review">${data[k + '-review']}</td>
+    </tr>`
   }).join(''),
   EPISODES: EPISODES.map((x) => `<li><b>${x.year} · ${FACTIONS[x.roster[0]].name}</b>${x.title}</li>`).join(
     ''

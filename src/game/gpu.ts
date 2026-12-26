@@ -60,7 +60,7 @@ export function buyersMarket(g:Match,turn=g.turn) {
  const r=rng(g.config.seed+'/hardware/'+turn)
  const client=pick(['大学计算中心','城市交通研究所','数字影棚','云服务商','机器人实验室','独立游戏团队'],r)
  const use:CardUse=pick(cardUses,r)
- const year=2012+Math.floor(turn/g.config.speed)
+ const year = yearOf({ config: g.config, turn })
  const gen=generation(year)
  const quantity=1+Math.floor(r()*(g.config.seats>=5?3:2))
  const budget=Math.round(GPUS[gen].price*(0.91+r()*0.32))
@@ -123,7 +123,14 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
   }
  }
  for(const [vendor,lot] of inventory){
-  const priority=(id:number)=>id===vendor?0:vendor>=0&&friendly(old,id,vendor)?2:1
+  const priority = (id: number) =>
+    id === vendor
+      ? 0
+      : old.pacts.some((p) => p.deal === 'cloud' && p.bonus && p.from === id && p.to === vendor)
+        ? 3
+        : vendor >= 0 && friendly(old, id, vendor)
+          ? 2
+          : 1
   const requests=rows.filter(o=>o.vendor===vendor).sort((a,b)=>priority(b.buyer)-priority(a.buyer))
   for(const {buyer,slot} of requests){
    const c=g.companies[buyer]

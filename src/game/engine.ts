@@ -1,6 +1,6 @@
 import type { Action, Bid, Company, Config, Match, Player, Ledger, Plan, Pact, SectorSnapshot } from './types'
 import { rng, shuffled, range, round, sum, clamp, maxBy, safeName } from './math'
-import {settleCommunity,SERVICES} from './programs'
+import { settleCommunity, openRewards, SERVICES } from './programs'
 import {clearCards} from './gpu'
 import {settleRelations, estranged, hostileOrder} from './relations'
 import { FACTIONS, SEAT_COUNTS, TALENTS, SECTORS, PACTS, RULES, ROUTES, ROUTE_KEYS, SCENARIOS } from './catalog'
@@ -11,11 +11,24 @@ import { advanceEpisode } from './episodes'
 import { CITIES, CITY_YEARS, cityLayout, cityOffer, BRANCHES as OFFICE_TYPES } from './cities'
 import { TRIALS } from './future'
 import { DOSSIERS } from './dossiers'
-import { yearOf, eraAt, lengthOf, ERAS } from './history'
+import { yearOf, eraAt, lengthOf, ERAS, firstTurnOf, yearsAfter } from './history'
 import { createRound, barAt } from './world'
 import { paths, TECH, PAPERS } from './research'
 import { preview, tenderScore, TENURE, LEASE, activePacts } from './plan'
-import { effects, ranking, score, clearMarkets, goals } from './economy'
+import { settleRecruitment } from './recruitment'
+import { settleRisk } from './products'
+import { review, reviewText } from './review'
+import {
+  effects,
+  ranking,
+  score,
+  clearMarkets,
+  goals,
+  projectRatio,
+  finishedStage,
+  buildModel,
+  template,
+} from './economy'
 
 function company(config: Config, p: Player, id: number): Company {
   const f = FACTIONS[p.faction]
@@ -81,6 +94,8 @@ function company(config: Config, p: Player, id: number): Company {
 export function newMatch(config: Config, players: Player[]): Match {
   if (
     ![1, 2, 3].includes(config.speed) ||
+    (config.golden !== undefined &&
+      (typeof config.golden !== 'boolean' || (config.golden && (config.speed !== 1 || config.origins)))) ||
     !SEAT_COUNTS.includes(config.seats) ||
     !config.seed ||
     !Object.hasOwn(SCENARIOS, config.scenario)
@@ -133,15 +148,61 @@ export function newMatch(config: Config, players: Player[]): Match {
     reports: [],
   }
   g.env = createRound(g)
+  if (config.golden) goldenStart(g)
   if (config.origins) {
     g.origins = startOrigins(companies.length)
     g.turn = -ORIGINS.length
   }
   return g
 }
+function goldenStart(g: Match) {
+  const roll = rng(g.config.seed + '/gold')
+  g.industry.waves = [2015, 2018].map((year, i) => ({
+    id: i * 3 + Math.floor(roll() * 3),
+    turn: firstTurnOf(g, year),
+    pioneer: -1,
+    progress: 0,
+    share: 0,
+    members: [],
+  }))
+  const common = g.available.filter((id) => TECH[id].level < 2)
+  for (const id of common) g.founders[id] = g.companies.map((c) => c.id)
+  for (const c of g.companies) {
+    c.cluster = 2
+    c.labLevel = 1
+    c.science += 12
+    c.cash += 25
+    c.techs = common.slice()
+    const sector = FACTIONS[c.faction].sector
+    const license = c.style === 'share' ? 'open' : sector === 3 || sector === 0 ? 'private' : 'api'
+    const m = buildModel(g, c, template(g, c, sector, 2, 0, license))
+    m.released = -1
+    c.models = [m]
+    c.count = 1
+    c.best = m.quality
+    if (license === 'open') {
+      c.opened = [{ ...m }]
+      c.openCount = 1
+    }
+  }
+  g.env = createRound(g)
+  record(g, '黄金时代', '2020 年，十项基础技术普及。各家公司带着主力产品进入新一轮竞争。')
+}
 function ledger(g: Match, p: Plan): Ledger {
+  const deposits = p.rows.filter((r) => r.action.kind === 'propose' || r.action.kind === 'recruit')
+  const transfers = round(sum(deposits.map((r) => r.cash)))
   const spend = round(
-    sum(p.rows.filter((r) => r.action.kind !== 'bid' && r.action.kind !== 'city' && r.action.kind !== 'buyCard').map((r) => -r.cash))
+    sum(
+      p.rows
+        .filter(
+          (r) =>
+            r.action.kind !== 'bid' &&
+            r.action.kind !== 'city' &&
+            r.action.kind !== 'buyCard' &&
+            !deposits.includes(r)
+        )
+        .map((r) => -r.cash)
+    )
   )
   return {
     turn: g.turn,
@@ -158,6 +219,7 @@ function ledger(g: Match, p: Plan): Ledger {
     profit: 0,
     orders: 0,
     spend,
+    transfers,
     bids: 0,
     delta: 0,
     science: 0,
@@ -264,10 +326,18 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
         const owner = cs.find((o) => o.id !== c.id && o.opened.some((v) => v.id === m.base))
         if (owner) {
           owner.forks++
-          owner.eco += 0.7
+          const { peer, peerResearch } = openRewards(owner)
+          owner.eco += peer
+          owner.science += peerResearch
+          g.reports[owner.id].science += peerResearch
           owner.rep += 0.5
           c.licensed++
-          note(g, owner, c.name + ' 采用你的权重，生态 +0.7', 'good')
+          note(
+            g,
+            owner,
+            c.name + ' 采用你的权重，生态 +' + peer + (peerResearch ? '，科研 +' + peerResearch : ''),
+            'good'
+          )
         }
       }
       record(g, star ? '评测新高' : m.license === 'open' ? '开源发布' : '新品发布', c.name + ' · ' + line, c.id)
@@ -386,7 +456,7 @@ function auctions(g: Match, plans: Plan[]) {
       c.id
     )
     awards.push(() => {
-      g.cities[site.index] = { ...site, owner: c.id, end: g.turn + 1 + CITY_YEARS * g.config.speed }
+      g.cities[site.index] = { ...site, owner: c.id, end: yearsAfter(g, g.turn + 1, CITY_YEARS) }
     })
   }
   for (const t of g.env.tenders) {
@@ -425,13 +495,13 @@ function auctions(g: Match, plans: Plan[]) {
   return awards
 }
 function operations(g: Match, old: Match, plans: Plan[]) {
-  const sales = clearMarkets(g)
+  const sales = clearMarkets(g, g.companies, old)
   const volume = sales.map((ss) => sum(ss.map((s) => s.units)))
   const total = sum(volume),
     peak = Math.max(...volume)
   for (const c of g.companies) {
     const r = g.reports[c.id],
-      b = effects(g, c)
+      b = effects(g.rule === 'balance' ? old : g, c)
     c.sales = sales[c.id]
     for (const s of c.sales) {
       const m = c.models.find((m) => m.id === s.id)!
@@ -458,7 +528,7 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     const operatingProfit = round(r.revenue + r.hosting - r.service - b.salary - b.upkeep + b.grant + r.royalty)
     r.dividends = round((Math.max(0, operatingProfit) * c.equity) / 100)
     r.profit = round(operatingProfit - r.dividends)
-    r.science = b.lab
+    r.science += b.lab
     c.cash = round(c.cash + r.profit)
     c.science += b.lab
     c.profits = round(c.profits + r.profit)
@@ -477,34 +547,16 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     )
     const coverage = reviewed / (sum(g.env.demand) / g.companies.length)
     c.civic += Math.min(3.7, Math.sqrt(coverage) * 3.4) + activePacts(g, c.id).length * 0.38
-    if (c.cash < 0) {
-      c.rescued++
-      c.cash = 22
-      c.rep = Math.max(0, c.rep - 8)
-      note(g, c, '紧急融资补至 22M。声誉 −8，终局评分 −25。', 'warn')
-      record(g, '过桥融资', c.name + ' 触发紧急融资', c.id)
-    }
     if (c.cash >= 200) addMedal(g, c, '现金为王')
     if (c.roundsLed >= 5) addMedal(g, c, '行业领跑者')
     if (c.hosted >= 36) addMedal(g, c, '云服务商')
     if ((c.sold||0)>=10) addMedal(g,c,'显卡供应商')
-    c.invested += Math.max(0, r.spend - r.discount) + r.bids
-    r.delta = round(c.cash - old.companies[c.id].cash)
     if (plans[c.id].ap === 3 && c.models.length === 0)
       note(g, c, '仍未进入市场。前往模型工坊发布第一款产品。', 'warn')
     for (const path of ROUTE_KEYS) {
       c[path] = round(c[path])
       if (c[path] >= goals(g)[path] && old.companies[c.id][path] < goals(g)[path])
         note(g, c, ROUTES[path].name + '路线进度达标，查看胜利工程。', 'star')
-      if (c.project[path] > old.companies[c.id].project[path]) {
-        const name = ROUTES[path].project
-        record(g, '胜利工程', c.name + ' · ' + name + ' ' + c.project[path] + '/2', c.id)
-        if (c.project[path] === 1) {
-          note(g, c, '「' + name + '」一期完成。下一轮再推进一次即可完工。', 'star')
-          for (const rival of g.companies)
-            if (c !== rival) note(g, rival, c.name + ' 开建「' + name + '」，最快下轮完成。', 'warn')
-        }
-      }
     }
     const sectors: (SectorSnapshot | null)[] = Array(5).fill(null)
     for (const s of c.sales) {
@@ -529,6 +581,13 @@ function operations(g: Match, old: Match, plans: Plan[]) {
 function diplomacy(g: Match, plans: Plan[]) {
   const oldOffers = g.offers,
     offers: Pact[] = []
+  const signed = new Set<Pact>()
+  const release = (id: number, amount: number, text: string) => {
+    const target = g.companies[id]
+    target.cash = round(target.cash + amount)
+    g.reports[id].transfers = round((g.reports[id].transfers ?? 0) + amount)
+    note(g, target, text + ' +' + amount + 'M。', 'good')
+  }
   const eligible = (i: number, j: number) =>
     !estranged(g,i,j) && !plans[i].rows.some(r=>hostileOrder(r.action,j)) && !plans[j].rows.some(r=>hostileOrder(r.action,i)) &&
     activePacts(g, i).length < 2 &&
@@ -541,6 +600,8 @@ function diplomacy(g: Match, plans: Plan[]) {
           o = oldOffers.find((o) => o.from === a.from && o.to === c.id)!
         if (eligible(c.id, o.from)) {
           g.pacts.push({ ...o, end: g.turn + 4 })
+          signed.add(o)
+          if (o.bonus) release(c.id, o.bonus, g.companies[o.from].name + ' 支付签约金')
           const msg = g.companies[o.from].name + ' × ' + c.name + ' · ' + PACTS[o.deal].name + '，下轮起 3 轮'
           record(g, '商业合作', msg, c.id)
           for (const x of [c, g.companies[o.from]]) {
@@ -550,14 +611,32 @@ function diplomacy(g: Match, plans: Plan[]) {
           }
         } else note(g, c, estranged(g,c.id,o.from)?'争端期间暂停合作。':'本轮合作名额已经分配完毕。', 'warn')
       }
+  for (const o of oldOffers) if (o.bonus && !signed.has(o)) release(o.from, o.bonus, '未签约，退回签约金')
   for (const p of plans)
     for (const { action: a } of p.rows)
       if (a.kind === 'propose') {
         const c = p.me
         if (eligible(c.id, a.to)) {
-          offers.push({ from: c.id, to: a.to, deal: a.deal, end: g.turn + 2 })
-          note(g, g.companies[a.to], c.name + ' 邀请你' + PACTS[a.deal].name + '，下回合可答复。')
-        } else note(g, c, estranged(g,c.id,a.to)?'争端期间暂停合作。':'合作席位已满，邀请未生效。', 'warn')
+          offers.push({
+            from: c.id,
+            to: a.to,
+            deal: a.deal,
+            end: g.turn + 2,
+            ...(a.bonus ? { bonus: a.bonus } : {}),
+          })
+          note(
+            g,
+            g.companies[a.to],
+            c.name +
+              ' 邀请你' +
+              PACTS[a.deal].name +
+              (a.bonus ? '，签约金 ' + a.bonus + 'M' : '') +
+              '，下回合可答复。'
+          )
+        } else {
+          if (a.bonus) release(c.id, a.bonus, '合作未成立，退回签约金')
+          note(g, c, estranged(g, c.id, a.to) ? '争端期间暂停合作。' : '合作席位已满，邀请未生效。', 'warn')
+        }
       }
   g.offers = offers
   if (g.env.ballot.length) {
@@ -573,7 +652,7 @@ function diplomacy(g: Match, plans: Plan[]) {
         }
     g.rule = win
     const next = eraAt(yearOf(g)) + 1
-    g.ruleEnd = next + 1 < ERAS.length ? (ERAS[next + 1].year - 2012) * g.config.speed : lengthOf(g)
+    g.ruleEnd = next + 1 < ERAS.length ? firstTurnOf(g, ERAS[next + 1].year) : lengthOf(g)
     const line = win
       ? RULES[win].name +
         ' 通过 · ' +
@@ -583,6 +662,80 @@ function diplomacy(g: Match, plans: Plan[]) {
     for (const c of g.companies) note(g, c, line, 'star')
   }
 }
+function settleProjects(g: Match, old: Match, plans: Plan[]) {
+  for (const c of g.companies) {
+    const was = old.companies[c.id],
+      r = g.reports[c.id]
+    const row = plans[c.id].rows.find((x) => x.action.kind === 'project')
+    if (row?.action.kind === 'project') {
+      const k = row.action.path,
+        name = ROUTES[k].project
+      if (c.project[k] === 2) {
+        const check = review(g, c, k, {
+          profit: r.profit,
+          forks: c.forks - was.forks + (c.communityForks ?? 0) - (was.communityForks ?? 0),
+          sold: (c.sold ?? 0) - (was.sold ?? 0),
+        })
+        const reason =
+          c.cash < 0
+            ? '期末资金为负'
+            : !finishedStage(c, k)
+              ? '前置成就已失效'
+              : !check.met
+                ? check.detail
+                : ''
+        if (reason) {
+          c.project[k] = 1
+          const refund = Math.floor(-row.cash * 0.8)
+          c.cash = round(c.cash + refund)
+          r.spend = round(r.spend - refund)
+          note(
+            g,
+            c,
+            '「' + name + '」验收未通过。' + reason + '，退回 ' + refund + 'M。保留一期，可再次申请。',
+            'warn'
+          )
+          record(g, '验收推迟', c.name + ' · ' + name + '，' + reason, c.id)
+        } else {
+          note(g, c, '「' + name + '」通过验收。' + check.detail + '。', 'star')
+          record(g, '胜利工程', c.name + ' · ' + name + ' 2/2', c.id)
+        }
+      } else {
+        record(g, '胜利工程', c.name + ' · ' + name + ' 1/2', c.id)
+        note(g, c, '「' + name + '」一期完成。二期验收须满足' + reviewText(g, k) + '。', 'star')
+        for (const rival of g.companies)
+          if (c !== rival)
+            note(
+              g,
+              rival,
+              c.name + ' 开建「' + name + '」，最快下轮完成。验收要求' + reviewText(g, k) + '。',
+              'warn'
+            )
+      }
+    }
+    if (c.cash < 0) {
+      c.rescued++
+      r.emergency = round(22 - c.cash)
+      c.cash = 22
+      c.rep = Math.max(0, c.rep - 8)
+      const stake = Math.min(10, Math.max(0, 90 - c.equity))
+      c.equity += stake
+      c.freezeUntil = g.turn + 2
+      note(
+        g,
+        c,
+        '紧急融资补至 22M，出让 ' +
+          stake +
+          '% 股权，声誉 −8，综合分 −25。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。',
+        'warn'
+      )
+      record(g, '过桥融资', c.name + ' 触发紧急融资', c.id)
+    }
+    c.invested = round(c.invested + Math.max(0, r.spend - r.discount) + r.bids)
+    r.delta = round(c.cash - was.cash)
+    c.history.at(-1)!.cash = c.cash
+  }
+}
 function endMatch(g: Match) {
   const order = ranking(g)
   const champions = order.filter((c) => ROUTE_KEYS.some((path) => c.project[path] === 2))
@@ -590,7 +743,13 @@ function endMatch(g: Match) {
   const winners = champions.length ? champions : order
   const w = winners[0]
   const shared = winners
-    .filter((c) => score(g, c) === score(g, w) && c.rep === w.rep && c.cash === w.cash)
+    .filter(
+      (c) =>
+        projectRatio(g, c) === projectRatio(g, w) &&
+        score(g, c) === score(g, w) &&
+        c.rep === w.rep &&
+        c.cash === w.cash
+    )
     .map((c) => c.id)
   const victory = ROUTE_KEYS.find((k) => w.project[k] === 2) || 'score'
   g.finish = { winner: w.id, victory, shared }
@@ -620,6 +779,7 @@ export function resolve(old: Match, orders: Action[][]): Match {
     offers: old.offers.slice(),
   }
   innovations(g, old, plans)
+  settleRisk(g)
   const awards = auctions(g, plans)
   clearCloud(g, plans)
   awards.push(...clearCards(g,old,plans))
@@ -627,8 +787,10 @@ export function resolve(old: Match, orders: Action[][]): Match {
   settleCommunity(g,old,plans)
   settleRelations(g,old,plans)
   diplomacy(g, plans)
+  settleRecruitment(g, old, plans, TENURE)
   for (const award of awards) award()
   advanceIndustry(g, old, plans)
+  settleProjects(g, old, plans)
   for (const c of g.companies) {
     c.rep = clamp(c.rep, 0, 100)
     Object.assign(c.history.at(-1)!, {

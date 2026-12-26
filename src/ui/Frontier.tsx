@@ -11,13 +11,13 @@ import type { Model } from '../game/types'
 
 export function Certificate({ m }: { m: Model }) {
   const { g, me } = useGame()
-  const { required, cost } = auditInfo(g, me, m)
+  const { required, cost, renewal, privateAudit } = auditInfo(g, me, m)
   return (
     <div className="stack tight certification">
       <div className="spread">
         <span className="inline">
           <ShieldCheck size={17} />
-          <b>可信认证</b>
+          <b>可信认证{!m.certified && (renewal ? ' · 复审半价' : privateAudit ? ' · 私有部署半价' : '')}</b>
         </span>
         {m.certified ? (
           <span className="mint inline">
@@ -31,7 +31,7 @@ export function Certificate({ m }: { m: Model }) {
         )}
       </div>
       {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请独立审查　{cost}M</Act>}
-      <small>本版本获客加成，投标 +3。认证时治理 +4，后续按认证用户贡献治理分。</small>
+      <small>认证免事故，投标 +3、治理 +4。认证用户每轮贡献治理分。</small>
     </div>
   )
 }

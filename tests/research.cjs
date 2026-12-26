@@ -300,7 +300,8 @@ async function run() {
       await c('[data-page="research"]')
       await switchPart(slot === '0.5' ? 1 : 0)
       await tech(slot)
-      assert.ok((await l('.tech-actions').innerText()).includes('/ ' + cost + ' 科研'))
+      const budget = await l('.tech-actions').innerText()
+      assert.ok(budget.includes('/ ' + cost + ' 科研'), slot + ' ' + budget)
       if (slot === '0.5') {
         assert.equal(await l('.metric-needs .met').count(), 2)
         assert.equal(await l('.tech-actions .primary').isEnabled(), true)
@@ -354,8 +355,8 @@ async function run() {
     await action(/承接技术咨询/)
     await nextTurn(4)
     await facility()
-    await learn('0.4', 22)
-    await learn('0.5', 15)
+    await learn('0.4', 20)
+    await learn('0.5', 14)
     await nextTurn(5)
     const learned = (await data()).game.companies[0].techs
     assert.ok(learned.includes('0.5'))
