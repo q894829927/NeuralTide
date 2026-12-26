@@ -461,42 +461,44 @@ export function forecast(g: Match, c: Company) {
 }
 export const shareOf = (c: Company) => c.history.at(-1)?.share || 0
 // 小局可独占更多首研和合同，大局更易找到伙伴和衍生用户。门槛在开局确定，整局固定。
-// 按双人、四人、六人、八人给出路线目标，奇数席位取相邻均值。
-// 行依次为快速、标准、长局、黄金时代。
+// 各行依次为快速、标准、长局、黄金时代。各行从左到右对应 2 至 8 席。
+// 三席已能同时签满两份合作，标准局的治理门槛与四席相同。
 const TARGETS: Record<Route, number[][]> = {
   tech: [
-    [315, 262, 236, 227],
-    [517, 468, 423, 398],
-    [544, 514, 476, 449],
-    [334, 294, 266, 263],
+    [315, 289, 262, 249, 236, 232, 227],
+    [509, 486, 463, 443, 423, 411, 398],
+    [544, 526, 508, 492, 476, 463, 449],
+    [334, 312, 289, 278, 266, 263, 260],
   ],
   market: [
-    [134, 127, 129, 129],
-    [283, 278, 282, 280],
-    [468, 464, 459, 456],
-    [138, 128, 132, 130],
+    [134, 131, 127, 128, 129, 129, 129],
+    [283, 281, 278, 280, 282, 281, 280],
+    [468, 466, 464, 467, 470, 471, 471],
+    [140, 135, 130, 131, 132, 132, 132],
   ],
   eco: [
-    [206, 216, 217, 221],
-    [355, 372, 372, 379],
-    [499, 512, 510, 512],
-    [191, 193, 193, 192],
+    [206, 211, 216, 217, 217, 219, 221],
+    [355, 364, 372, 372, 372, 376, 379],
+    [499, 506, 512, 511, 510, 511, 512],
+    [188, 189, 190, 190, 190, 189, 188],
   ],
   civic: [
-    [159, 164, 162, 165],
-    [257, 278, 280, 279],
-    [355, 390, 392, 388],
-    [157, 161, 159, 156],
+    [159, 162, 164, 163, 162, 164, 165],
+    [257, 282, 282, 281, 280, 280, 279],
+    [355, 377, 398, 395, 392, 390, 388],
+    [157, 161, 165, 164, 162, 161, 160],
   ],
 }
 export function goals(g: Match): Record<Route, number> {
   const { speed, seats, golden } = g.config
-  function value(route: Route) {
-    const levels = TARGETS[route][golden ? 3 : speed - 1],
-      j = (seats - 2) / 2
-    return Math.round((levels[Math.floor(j)] + levels[Math.ceil(j)]) / 2)
+  const row = golden ? 3 : speed - 1,
+    index = seats - 2
+  return {
+    tech: TARGETS.tech[row][index],
+    market: TARGETS.market[row][index],
+    eco: TARGETS.eco[row][index],
+    civic: TARGETS.civic[row][index],
   }
-  return { tech: value('tech'), market: value('market'), eco: value('eco'), civic: value('civic') }
 }
 export const projectCost: Record<Route, number> = { tech: 32, market: 75, eco: 28, civic: 36 }
 // 第一项是必需条件，之后的成就达到任一项即可。界面和工程判定共用这一组数。
