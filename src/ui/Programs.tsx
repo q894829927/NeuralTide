@@ -1,0 +1,132 @@
+import { BriefcaseBusiness, Check, ChevronRight, CodeXml, Globe2, Network, Users } from 'lucide-react'
+import { COLORS,FACTIONS,SECTORS,LICENSE } from '../game/catalog'
+import { SCALE, forecast } from '../game/economy'
+import { availableProgram,communityJobs,proposal,SERVICES,serviceKeys } from '../game/programs'
+import type { Company,Model,Service,CommunityJob } from '../game/types'
+import { turnLabel } from '../game/history'
+import { Act, Jump, useGame } from './game'
+import { Brand, CompanyLabel, mark, money,n1,signed, SectorName, Section } from './common'
+import './programs.css'
+
+const icons={free:Users,priority:BriefcaseBusiness,support:CodeXml}
+const audience={free:'搜索、创意 · 商业 API',priority:'工业、企业、科研 · 商业 API',support:'所有赛道 · 开源托管'}
+function Option({m,service}:{m:Model;service:Service}){
+ const {g,me,fx,undo,orders}=useGame()
+ const current=me.program?.sector===m.sector
+ const pending=orders.findIndex(a=>a.kind==='program')
+ const terms=SERVICES[service]
+ const variant:Company={...me,program:current?undefined:{sector:m.sector,service,start:g.turn}}
+ const alt=g.finish?fx:forecast(g,variant)
+ const change=alt.profit-fx.profit
+ const sold=fx.sales.find(s=>s.id===m.id)!.units
+ const next=alt.sales.find(s=>s.id===m.id)!.units
+ const wanted=current?'off':service
+ return <div className={'program-option'+(current?' active':'')} data-program={wanted+'-'+m.sector} style={mark(COLORS[m.sector])}>
+   <div className="stack tight">
+    <div className="flow"><SectorName i={m.sector} short/><b>{m.name}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
+    <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*0.55):service==='priority'?'保供价 ¥'+n1(m.price*1.15):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
+   </div>
+   {!g.finish&&<>
+    <div className="program-impact">
+      <small>{current?'停止后':me.program?'改选后':'开启后'} · 用户 / 公司利润</small>
+      <div>{n1(sold)} → {n1(next)} 万　<b className={change<0?'danger':'mint'}>{signed(change)}M</b></div>
+    </div>
+    {current&&pending>=0?<button className="minor" onClick={()=>undo(pending)}>撤销</button>:
+    <Act a={{kind:'program',service:wanted,sector:m.sector}} small cost={false}>{current?'停止':me.program?'改选':'开启'}{!current&&' · '+terms.cost+'M'}</Act>}
+   </>}
+ </div>
+}
+
+export function Programs(){
+ const {g,me,go,orders,undo,fx}=useGame()
+ const active=me.program
+ const pending=orders.findIndex(a=>a.kind==='program')
+ const rivals=g.companies.filter(c=>c.id!==me.id&&c.program)
+ return <div className="market-grid program-page">
+  <div className="stack">
+    {serviceKeys.map(service=>{
+     const Icon=icons[service],terms=SERVICES[service]
+     const fits=me.models.filter(m=>availableProgram(me,m.sector)===service)
+     return <section className="panel stack tight" key={service}>
+       <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{terms.title}</h3><small>{terms.cost}M / 轮</small></div>
+       <p>{terms.description}</p>
+       {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{audience[service]} <ChevronRight size={15}/></button>}
+       {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
+     </section>
+    })}
+  </div>
+  <div className="stack">
+    <section className="panel stack">
+      <div className="spread"><h3>本轮计划</h3><strong className="mint">{active?money(SERVICES[active.service].cost):'0M'} / 轮</strong></div>
+      {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {SERVICES[active.service].title}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区选用 +6':g.turn-active.start>=g.config.speed?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
+      {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
+      <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
+      <small>同时执行一项，变更不占行动。本轮生效，费用计入维护费。更新同渠道产品可延续，换渠道或下架后自动停止。</small>
+    </section>
+    <Section title="同行动向" extra={<small>{rivals.length} 家执行中</small>}>
+      {rivals.length?rivals.map(c=><button className="program-rival" key={c.id} onClick={()=>go('market','sales',c.program!.sector)}>
+        <CompanyLabel c={c} size={24}/><small>{SECTORS[c.program!.sector].short} · {SERVICES[c.program!.service].title}</small>
+      </button>):<p>还没有同行公布专项计划。</p>}
+    </Section>
+  </div>
+ </div>
+}
+function Job({job}:{job:CommunityJob}){
+ const {g,me,plan,go}=useGame()
+ const meet=plan.rows.some(x=>x.action.kind==='meetup')
+ const proposals=g.companies.flatMap(c=>{
+    const pick=proposal(g,c.id===me.id?me:c,job,c.id===me.id&&meet)
+    return pick?[{...pick,c}]:[]
+ }).sort((a,b)=>b.value-a.value)
+ const own=proposals.find(x=>x.c.id===me.id)
+ const ready=availableProgram(me,job.sector)==='support'
+ const top=proposals[0]
+ const count=g.companies[me.id].opened.filter(m=>m.sector===job.sector).length
+ return <section className="panel stack tight" style={mark(COLORS[job.sector])}>
+   <div className="spread"><h3>{job.name}</h3><SectorName i={job.sector}/></div>
+   <small>设备上限 {SCALE[job.limit]}　·　效率权重 {Math.round(job.weight*100)}%　·　{proposals.length} 家入围</small>
+   {top?<div className="inset stack tight">
+    {proposals.filter((x,i)=>i<2||x===own).map(x=><div className="project-score" key={x.c.id} style={mark(FACTIONS[x.c.faction].color)}>
+     <Brand f={x.c.faction} size={24}/><div><b>{x.model.name} {x===own&&' · 我'}</b>
+     <small>{x.c.name}　{SCALE[x.model.size]}{x.supported&&' · 已维护'}{x===own&&meet&&' · 开发者日'}</small></div>
+     <span className="color">{x.value} 分</span>
+    </div>)}
+   </div>:<p>暂无满足设备要求的开放版本。</p>}
+   <div className="spread">
+    <small className={own&&own.value===top.value?'mint':''}>{own?own.value===top.value?'你的版本暂列第一':'距离首位 '+n1(top.value-own.value)+' 分':count?'模型超出设备上限':'你的公司尚无可用版本'}</small>
+    {ready?<Jump to="market" tab="programs" index={job.sector}>开源维护</Jump>:<button className="link" onClick={()=>go('model','editor',job.sector)}>设计新模型 <ChevronRight size={15}/></button>}
+   </div>
+ </section>
+}
+export function Projects(){
+ const {g,me}=useGame()
+ const recent=[...(g.community||[])].reverse().slice(0,12)
+ const jobs=g.finish?[]:communityJobs(g)
+ return <div className="market-grid program-page">
+   <div className="stack">
+    <section className="panel stack tight">
+      <div className="spread"><h3 className="inline"><Globe2 className="mint" size={19}/> 开发者项目</h3><span className="pill mint">入选 +1 科研</span></div>
+      <p>开发小组每轮各选一个开源模型。优先考虑任务表现、效率和版本新旧，同分抽签。新开放的权重从下轮起参选。</p>
+      <div className="spread">
+       <Jump to="market" tab="programs">开源维护 +6 分</Jump><Jump to="business" tab="community">开发者日 +3 分</Jump>
+      </div>
+    </section>
+    {jobs.map(job=><Job key={job.sector} job={job}/>)}
+    {!jobs.length&&!g.finish&&<section className="panel"><p>首批项目下轮公布。发布开源模型即可参与。</p><Jump to="model" tab="editor">发布模型</Jump></section>}
+    <small>各公司每项自动选用得分最高的版本。开源维护可放宽一档设备上限。每年扣 2.4 分，最多扣 20 分。结算时计入各家的当轮活动。</small>
+   </div>
+   <div className="stack">
+    <section className="panel stack tight">
+      <h3 className="inline"><Network size={17}/> 衍生作品</h3>
+      <div className="project-rank"><small>公司</small><small>同行</small><small>社区</small></div>
+      {[...g.companies].sort((a,b)=>(b.communityForks||0)-(a.communityForks||0)||b.forks-a.forks).map(c=><div className="project-rank" key={c.id}><CompanyLabel c={c} me={me.id} size={24}/><b>{c.forks}</b><b className="mint">{c.communityForks||0}</b></div>)}
+    </section>
+    {recent.length>0&&<Section title="最近入选">
+     {recent.map(x=>{
+       const c=g.companies[x.owner],m=c.opened.find(a=>a.id===x.model)
+       return <div className="project-score" key={x.turn+'-'+x.sector} style={mark(FACTIONS[c.faction].color)}><Brand size={22} f={c.faction}/><div><b>{x.name}</b><small>{m?.name||c.name} · {turnLabel(g,x.turn)}</small></div><span className="color">{x.value}</span></div>
+     })}
+    </Section>}
+   </div>
+ </div>
+}

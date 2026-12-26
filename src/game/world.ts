@@ -1,0 +1,297 @@
+import type { Match, News, Decision, Round, Tender, License } from './types'
+import { phaseInfo, sectorMultiplier } from './industry'
+import { CASES } from './dossiers'
+import { yearEntry, FUTURE } from './future'
+import { rng, pick, shuffled, range, clamp, round, sum } from './math'
+import { yearOf, eraAt, lengthOf } from './history'
+import { gridPressure, inferenceReserve, publicDemand } from './cloud'
+import { SECTORS, TALENTS, RULES } from './catalog'
+export const NEWS: News[] = [
+  { title: '产线换上新眼睛', text: '工厂集中改造检测线，工业需求 +55%。', sector: 0, factor: 1.55 },
+  { title: '新一轮搜索之战', text: '移动入口争夺升温，搜索需求 +50%。', sector: 1, factor: 1.5 },
+  { title: '独立创作者出海', text: '小型工作室成批采购，创意需求 +65%。', sector: 2, factor: 1.65 },
+  { title: '办公室数字化', text: '企业集中采购，办公需求 +60%。', sector: 3, factor: 1.6 },
+  {
+    title: '高校采购季',
+    text: '科研编程需求 +60%，新模型推理 +3。',
+    sector: 4,
+    factor: 1.6,
+    perk: { stat: [0, 0, 3, 0, 0] },
+  },
+  { title: '芯片厂扩大交付', text: '芯片和云算力价格下调 28%。', chip: 0.72 },
+  { title: '显存交付延误', text: '芯片和云算力价格上涨 38%。', chip: 1.38 },
+  { title: '托管平台补贴', text: '开源服务吸引力 +30%。', perk: { open: 0.3 } },
+  { title: '企业收紧数据权限', text: '私有部署收入 +28%，其他渠道维持原价。', perk: { license: 0.28 } },
+  { title: '顶会论文公开', text: '本轮研究消耗降低 15%。', perk: { research: 0.15 } },
+  { title: '云平台优化调度', text: '全行业服务成本降低 28%。', perk: { serve: 0.28 } },
+  {
+    title: '开发者大会',
+    text: '所有公司的吸引力 +15%，创意需求 +20%。',
+    sector: 2,
+    factor: 1.2,
+    perk: { sales: 0.15 },
+  },
+  { title: '夜间错峰用电', text: '闲置机房回流，本轮可用算力 +5。', perk: { extraGpu: 5 } },
+  { title: '区域电力检修', text: '服务成本上浮 18%，云价上涨 12%。', chip: 1.12, perk: { serve: -0.18 } },
+  { title: '开放评测榜单', text: '可信数据集开放，新模型可信 +6。', perk: { stat: [0, 0, 0, 0, 6] } },
+  {
+    title: '海外订单回落',
+    text: '工业需求 −30%，企业寻求本地化部署，私有收入 +15%。',
+    sector: 0,
+    factor: 0.7,
+    perk: { license: 0.15 },
+  },
+  {
+    title: '问答应用降温',
+    text: '搜索需求 −25%，高校资助全行业科研 +3。',
+    sector: 1,
+    factor: 0.75,
+    perk: { lab: 3 },
+  },
+  { title: '训练框架更新', text: '新版本优化反向传播，本轮训练费用 −15%。', perk: { train: 0.15 } },
+  {
+    title: '跨国合作项目',
+    text: '企业需求 +35%，采购评分普遍提高 3 点。',
+    sector: 3,
+    factor: 1.35,
+    perk: { tender: 3 },
+  },
+  {
+    title: '冲刺编程赛',
+    text: '科研编程需求 +45%，新模型效率 +4。',
+    sector: 4,
+    factor: 1.45,
+    perk: { stat: [0, 0, 0, 4, 0] },
+  },
+]
+export const DECISIONS: Decision[] = [
+  {
+    title: '一篇意外的论文',
+    text: '实习生发现了训练中的反常现象。明天就是投稿截止日。',
+    options: [
+      { name: '加班复核', detail: '资金 −6M，科研 +12', cash: -6, science: 12 },
+      { name: '开源实验记录', detail: '生态 +3，声誉 +2', eco: 3, rep: 2 },
+      { name: '授权给供应商', detail: '资金 +10M', cash: 10 },
+    ],
+  },
+  {
+    title: '凌晨的机房',
+    text: '云厂商为一个取消的订单寻找下家，条件只保留到天亮。',
+    options: [
+      { name: '接下算力', detail: '资金 −4M，当前及随后两轮算力 +6', cash: -4, gpu: 6 },
+      { name: '转介同行', detail: '声誉 +4', rep: 4 },
+      { name: '帮忙调试', detail: '资金 +7M，科研 +3', cash: 7, science: 3 },
+    ],
+  },
+  {
+    title: '匿名评测',
+    text: '新基准上出现异常高分，合作团队要求重新验证。',
+    options: [
+      { name: '独立审查', detail: '资金 −4M，声誉 +6', cash: -4, rep: 6 },
+      { name: '公开误差样本', detail: '科研 +5，生态 +2', science: 5, eco: 2 },
+      { name: '暂缓参评', detail: '资金 +8M，声誉 −1', cash: 8, rep: -1 },
+    ],
+  },
+  {
+    title: '校友的邀请',
+    text: '高校要成立联合研究中心，愿意为合作方保留席位。',
+    options: [
+      { name: '捐建实验室', detail: '资金 −10M，科研 +16', cash: -10, science: 16 },
+      { name: '开设公开课', detail: '声誉 +2，生态 +3', rep: 2, eco: 3 },
+      { name: '交换实习名额', detail: '科研 +6，声誉 +1', science: 6, rep: 1 },
+    ],
+  },
+  {
+    title: '发布会的最后五分钟',
+    text: '演讲者提前结束，主持人问你愿不愿意补上空档。',
+    options: [
+      { name: '演示新品', detail: '全赛道品牌 +4', brand: 4 },
+      { name: '介绍技术细节', detail: '科研 +4，声誉 +3', science: 4, rep: 3 },
+      { name: '让给合作伙伴', detail: '资金 +10M', cash: 10 },
+    ],
+  },
+  {
+    title: '远方的开发者',
+    text: '社区维护者想把文档翻成六种语言。',
+    options: [
+      { name: '支付翻译费', detail: '资金 −5M，生态 +5', cash: -5, eco: 5 },
+      { name: '派工程师协助', detail: '科研 −4，全赛道品牌 +6', science: -4, brand: 6 },
+      { name: '整理词表', detail: '科研 +5，生态 +1', science: 5, eco: 1 },
+    ],
+  },
+  {
+    title: '旧服务器的去向',
+    text: '楼下仓库需要腾空，旧集群仍能派上用场。',
+    options: [
+      { name: '拆解回收', detail: '资金 +11M', cash: 11 },
+      { name: '捐赠社区', detail: '生态 +2，声誉 +3', eco: 2, rep: 3 },
+      { name: '改造为实验集群', detail: '当前及随后两轮算力 +4，科研 +5', gpu: 4, science: 5 },
+    ],
+  },
+  {
+    title: '意外的长假',
+    text: '团队提前完成里程碑，空出了一周时间。',
+    options: [
+      { name: '举办黑客松', detail: '科研 +8，生态 +1', science: 8, eco: 1 },
+      { name: '走访大客户', detail: '资金 +4M，全赛道品牌 +3', cash: 4, brand: 3 },
+      { name: '全员充电', detail: '声誉 +4，科研 +2', rep: 4, science: 2 },
+    ],
+  },
+  {
+    title: '一笔附带条件的投资',
+    text: '天使投资人希望把自己的名字放上发布会主屏。',
+    options: [
+      { name: '接受冠名', detail: '资金 +17M，声誉 −4', cash: 17, rep: -4 },
+      { name: '换成联合赞助', detail: '资金 +6M，生态 +2', cash: 6, eco: 2 },
+      { name: '独立发布', detail: '全赛道品牌 +3，声誉 +1', brand: 3, rep: 1 },
+    ],
+  },
+  {
+    title: '跨海光缆接通',
+    text: '园区拿到首批高速端口，可以分给不同项目。',
+    options: [
+      { name: '支持远程训练', detail: '当前及随后两轮算力 +5，科研 +3', gpu: 5, science: 3 },
+      { name: '赞助镜像站', detail: '生态 +4', eco: 4 },
+      { name: '拓展海外客户', detail: '全赛道品牌 +5', brand: 5 },
+    ],
+  },
+]
+const SIDE_COUNT = DECISIONS.length
+DECISIONS.push(...CASES, ...FUTURE)
+const CLIENTS = [
+  [
+    ['白鹭精工', '瑕疵检测'],
+    ['北桥物流', '仓库分拣'],
+    ['经纬设备', '装配定位'],
+    ['远湾船务', '货物盘点'],
+  ],
+  [
+    ['问路地图', '语义导航'],
+    ['文津书库', '馆藏检索'],
+    ['风铃电商', '商品搜索'],
+    ['桥语翻译', '跨语问答'],
+  ],
+  [
+    ['浮岛动画', '分镜预览'],
+    ['夏禾唱片', '专辑封面'],
+    ['鹿角传媒', '广告创意'],
+    ['蓝鲸出版', '绘本制作'],
+  ],
+  [
+    ['海港电信', '客服工单'],
+    ['初阳商社', '会议记录'],
+    ['桥港集团', '文档归档'],
+    ['溪山物业', '合同检索'],
+  ],
+  [
+    ['新港大学', '研究助理'],
+    ['方格软件', '代码审查'],
+    ['凌云实验室', '实验规划'],
+    ['赤道天文台', '数据分析'],
+  ],
+]
+export const barAt = (year: number) =>
+  31 + (Math.min(year, 2025) - 2012) * 2.85 + Math.max(0, year - 2025) * 1.9
+export function isCongress(g: Match) {
+  const next = yearOf({ ...g, turn: g.turn + 1 })
+  return g.turn + 1 < lengthOf(g) && eraAt(next) !== eraAt(yearOf(g))
+}
+export function createRound(g: Match): Round {
+  const {
+      turn: t,
+      config: { seed, seats, scenario, speed },
+    } = g,
+    year = yearOf(g)
+  const random = rng(seed + '/round/' + t)
+  const news = shuffled(range(NEWS.length), rng(seed + '/events/' + Math.floor(t / NEWS.length)))[
+    t % NEWS.length
+  ]
+  const event = NEWS[news],
+    focus = yearEntry(year)[3]
+  // 以同一时间点的产业规模校正玩家人数。热度和上一回合价格变化都参与需求。
+  const demand = SECTORS.map((s, i) => {
+    const growth = Math.min(1.28, (year - 2012) / 13)
+    const interest = (s.interest + growth * s.growth) * phaseInfo(g).demand * sectorMultiplier(g, i)
+    const trend = 1 + 0.12 * Math.sin(t * 0.83 + i * 3 + g.demandBase[i] * 11)
+    const scenarioBoost = scenario === 'enterprise' && (i === 0 || i === 3) ? 1.35 : 1
+    const hasProduct = g.companies.flatMap((c) => c.models.filter((m) => m.sector === i))
+    const priceChange = hasProduct.length
+      ? clamp((1 - sum(hasProduct.map((m) => m.price)) / hasProduct.length / s.price) * 0.25, -0.1, 0.15)
+      : 0
+    return round(
+      (4.7 * seats + 5) *
+        interest *
+        g.demandBase[i] *
+        trend *
+        (0.9 + 0.2 * random()) *
+        (i === focus ? 1.2 : 1) *
+        (event.sector === i ? event.factor! : 1) *
+        scenarioBoost *
+        (1 + priceChange)
+    )
+  })
+  const usage = sum(g.companies.map((c) => c.models.reduce((s, m) => s + m.size, 0))) / seats
+  const supply =
+    phaseInfo(g).cost *
+    gridPressure(g) *
+    (0.91 + random() * 0.2 + Math.min(0.25, usage * 0.021)) *
+    (event.chip || 1)
+  const hardware = round(supply),
+    spot = round((scenario === 'winter' ? 3.8 : 2.8) * supply)
+  const employed = g.companies.flatMap((c) => c.team.map((e) => e.talent))
+  const talent = shuffled(
+    range(TALENTS.length).filter((i) => !employed.includes(i)),
+    random
+  ).slice(0, seats <= 3 ? 2 : seats >= 7 ? 4 : 3)
+  const lot = 5 + Math.floor(random() * 5),
+    floor = Math.round(lot * 1.25 * hardware)
+  const tenders = shuffled(range(5), random)
+    .slice(0, seats >= 7 ? 4 : seats >= 5 ? 3 : 2)
+    .map((sector, id): Tender => {
+      const [client, description] = pick(CLIENTS[sector], random)
+      const bonus = pick<License>(
+        sector === 0 || sector === 3 ? ['private', 'private', 'api', 'open'] : ['api', 'open', 'private'],
+        random
+      )
+      const threshold = Math.floor(barAt(year) - 5 + random() * 9)
+      return {
+        id,
+        sector,
+        client,
+        description,
+        bonus,
+        threshold,
+        reward: Math.round(15 + random() * 8 + (year - 2012) * 0.6),
+      }
+    })
+  const ballot = isCongress(g)
+    ? shuffled(
+        Object.keys(RULES).filter((k) => k !== g.rule),
+        random
+      ).slice(0, 3)
+    : []
+  const trigger = speed === 1 ? 2 : speed === 2 ? 3 : 4
+  const historic = t % speed === 0 ? DECISIONS.findIndex((o) => o.year === year) : -1
+  if (ballot.length && g.industry.risk >= 60 && g.rule !== 'buffer' && !ballot.includes('buffer'))
+    ballot[2] = 'buffer'
+  const decision =
+    historic >= 0
+      ? historic
+      : t % trigger === 1 && !ballot.length
+        ? shuffled(range(SIDE_COUNT), rng(seed + '/decision'))[Math.floor(t / trigger) % SIDE_COUNT]
+        : -1
+  return {
+    infrastructure: publicDemand(g),
+    inference: g.companies.map(inferenceReserve),
+    news,
+    demand,
+    hardware,
+    spot,
+    lot,
+    floor,
+    talent,
+    tenders,
+    ballot,
+    decision,
+  }
+}

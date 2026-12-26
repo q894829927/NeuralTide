@@ -1,0 +1,1040 @@
+import { useState } from 'react'
+import {
+  Globe2,
+  Landmark,
+  ArrowRight,
+  ChevronRight,
+  GitFork,
+  Check,
+  CheckCircle2,
+  Trophy,
+  Award,
+  FlaskConical,
+  ChartNoAxesCombined,
+  BookOpen,
+  Flag,
+  ShieldCheck,
+} from 'lucide-react'
+import { Act, Jump, useGame } from './game'
+import {
+  Head,
+  Section,
+  mark,
+  Bar,
+  money,
+  n1,
+  signed,
+  Tabs,
+  Field,
+  SectorName,
+  Brand,
+  Scene,
+  CompanyLabel,
+  Trend,
+} from './common'
+import {
+  FACTIONS,
+  COLORS,
+  BRANCHES,
+  SECTORS,
+  RULES,
+  ROUTE_KEYS,
+  ROUTES,
+  LICENSE,
+  POLICIES,
+} from '../game/catalog'
+import { Comparison } from './Comparison'
+import { Trials } from './Frontier'
+import { Heritage } from './Origins'
+import { testsComplete } from '../game/future'
+import { yearEntry } from '../game/future'
+import { ERAS, turnLabel, lengthOf, AGI_STAGE } from '../game/history'
+import {
+  goals,
+  score,
+  ranking,
+  projectRivals,
+  projectReason,
+  projectCost,
+  projectWindow,
+  finishedStage,
+  shareOf,
+} from '../game/economy'
+import {
+  FRONTS,
+  frontGoal,
+  era,
+  eraName,
+  influencers,
+  researchEffort,
+  standardFor,
+  members,
+  FORMATS,
+  fundingClimate,
+  phaseInfo,
+  financeOffer,
+} from '../game/industry'
+import type { License } from '../game/types'
+import { sum, safeName, maxBy } from '../game/math'
+import { DOSSIERS } from '../game/dossiers'
+
+export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
+function Fronts() {
+  const { g, me, open, go, plan } = useGame(),
+    i = era(g)
+  const { target, earliest, latest, base, offset } = frontGoal(g)
+  return (
+    <>
+      <div className="ages">
+        {ERAS.map((e, j) => {
+          const w = g.industry.waves[j - 1]
+          return (
+            <button
+              key={e.year}
+              className={i === j ? 'on' : j < i ? 'past' : ''}
+              onClick={() =>
+                j <= i
+                  ? go('industry', 'chronicle')
+                  : j === AGI_STAGE
+                    ? go('industry', 'trials')
+                    : open('history')
+              }
+              title={e.text}
+            >
+              <span>
+                {j === 0 ? '2012' : w ? 2012 + Math.floor(w.turn / g.config.speed) : '约 ' + e.year}
+              </span>
+              <b>
+                {j === 0
+                  ? e.name
+                  : w
+                    ? FRONTS[w.id].era
+                    : j === AGI_STAGE
+                      ? 'AGI 时代'
+                      : j >= 5
+                        ? e.name
+                        : '第 ' + j + ' 次变革'}
+              </b>
+            </button>
+          )
+        })}
+      </div>
+      {i < AGI_STAGE ? (
+        <>
+          <div className="spread">
+            <div>
+              <h3>{eraName(g)} · 下一次变革</h3>
+              <p className="fine">
+                {i === AGI_STAGE - 1
+                  ? '最早 ' + earliest + ' 年。三项公开试验通过、任一方向达标才会进入 AGI 时代。'
+                  : '三条方向独立竞争。最早 ' + earliest + ' 年、最晚 ' + latest + ' 年变革。'}
+              </p>
+            </div>
+            {i === AGI_STAGE - 1 ? (
+              <Jump to="industry" tab="trials">
+                AGI 试验 {testsComplete(g)}/3
+              </Jump>
+            ) : (
+              <button className="link nowrap" onClick={() => open('history')}>
+                本年纪事 <BookOpen size={14} />
+              </button>
+            )}
+          </div>
+          <div className="cols three front-cards">
+            {[0, 1, 2].map((k) => {
+              const f = FRONTS[offset + k],
+                progress = researchEffort(g, k),
+                order = influencers(g, k)
+              const dominant = order[0].value > 0 ? order[0].c : null
+              const planned = sum(
+                plan.rows.map(({ action: a }) =>
+                  a.kind === 'sponsor' && a.index === k
+                    ? 14
+                    : a.kind === 'research' && f.branches.includes(Number(a.tech[0]))
+                      ? 4
+                      : a.kind === 'audit' && f.branches.includes(4)
+                        ? 3
+                        : a.kind === 'trial' && a.test === k
+                          ? 18
+                          : a.kind === 'launch' && f.sectors.includes(a.design.sector)
+                            ? a.design.license === f.license
+                              ? 6
+                              : 4
+                            : 0
+                )
+              )
+              return (
+                <section className="panel stack" key={k} style={mark(COLORS[f.branches[0]])}>
+                  <div className="spread">
+                    <h3 className="color">{f.name}</h3>
+                    <em className="pill">{LICENSE[f.license].name}</em>
+                  </div>
+                  <div className="stack tight">
+                    <div className="spread">
+                      <b>
+                        {n1(progress)} / {target}
+                      </b>
+                      <small>行业进度</small>
+                    </div>
+                    <Bar value={progress} max={target} />
+                  </div>
+                  <div className="stack tight contribution">
+                    <div className="spread">
+                      <small>贡献领先</small>
+                      {dominant ? <CompanyLabel c={dominant} me={me.id} size={22} /> : <span>尚无</span>}
+                    </div>
+                    <div className="spread">
+                      <small>我的贡献</small>
+                      <b>
+                        {g.industry.race[k][me.id]}{' '}
+                        {!!planned && <span className="mint">+{planned} 计划</span>}
+                      </b>
+                    </div>
+                  </div>
+                  <div className="front-rewards">
+                    <p>
+                      <strong>提前一年</strong>
+                      {f.branches.map((b) => BRANCHES[b]).join('、')}
+                    </p>
+                    <p>
+                      <strong>需求 +18%</strong>
+                      {f.sectors.map((i) => SECTORS[i].short).join('、')}
+                    </p>
+                    <p>
+                      <strong>行业增益</strong>
+                      {f.impact}
+                    </p>
+                  </div>
+                  <Act a={{ kind: 'sponsor', index: k }}>专项攻关 +14</Act>
+                </section>
+              )
+            })}
+          </div>
+          <div className="inset fine">
+            <b className="soft">怎样主导变革</b>　研发相关技术 +4，向受益市场发布模型 +4，匹配许可再
+            +2。客户使用与标准贡献可持续积累。专项攻关消耗 10M 和 6
+            科研。各公司贡献取平均，再加公共研究进度，每轮 +1.25。参考年为 {base}，领先方向优先突破。
+          </div>
+        </>
+      ) : (
+        <div className="panel stack">
+          <div className="wave-row">
+            <Scene id={7} era />
+            <div className="stack tight">
+              <h2>世界进入 {eraName(g)} 时代</h2>
+              <p>{FRONTS[g.industry.waves.at(-1)!.id].tail}</p>
+              <p>三项试验全部通过，达到各路线门槛的公司可以建设胜利工程。</p>
+              <div>
+                <Jump to="victory" primary>
+                  查看胜利条件
+                </Jump>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="spread">
+        <button className="link" onClick={() => go('industry', 'chronicle')}>
+          查看本局永久影响 <ArrowRight size={14} />
+        </button>
+        <button className="link" onClick={() => open('congress')}>
+          <Landmark size={15} />
+          {g.env.ballot.length ? '产业议会表决' : g.rule ? '现行决议 · ' + RULES[g.rule].name : '产业议会'}
+        </button>
+      </div>
+    </>
+  )
+}
+function StandardBoard() {
+  const { g, me } = useGame(),
+    all = g.industry.standards,
+    own = standardFor(g, me),
+    [family, set] = useState<License>(me.models[0]?.license || 'api')
+  const [name, rename] = useState(FACTIONS[me.faction].models + '规范 ' + (era(g) + 1))
+  const ordered = all.slice().sort((a, b) => b.strength - a.strength)
+  const endEra = era(g) === AGI_STAGE
+  return (
+    <div className="stack">
+      <div className="spread">
+        <h3>{own ? '已接入 · ' + own.name : '行业标准竞赛'}</h3>
+        <em className="pill">{eraName(g)}</em>
+      </div>
+      <p>
+        采用同一标准的公司共享网络效应。订单越多，兼容该标准的产品越受欢迎。
+        {endEra
+          ? '这是最后一个时代，标准仍提供网络收益。'
+          : '下一次变革时，影响力达到 18 的最强标准将长期改变行业。'}
+      </p>
+      <div className="market-grid">
+        <div className="stack">
+          {ordered.length ? (
+            ordered.map((s) => {
+              const c = g.companies[s.founder],
+                affiliated = members(g, s)
+              return (
+                <div className="panel stack" key={s.founder}>
+                  <div className="spread">
+                    <div className="feature-title">
+                      <Brand f={c.faction} />
+                      <div>
+                        <h3>{s.name}</h3>
+                        <small>
+                          {c.name} · {FORMATS[s.family].name}
+                        </small>
+                      </div>
+                    </div>
+                    <strong className="mint">{s.strength} 影响力</strong>
+                  </div>
+                  <Bar value={s.strength} />
+                  <div className="flow">
+                    {affiliated.map((x) => (
+                      <span className="pill" key={x.id}>
+                        {x.name}
+                      </span>
+                    ))}
+                  </div>
+                  <p>{FORMATS[s.family].desc}</p>
+                  <div className="spread">
+                    <span className="fine">
+                      {s.established === 0 ? '首年发起' : turnLabel(g, s.established) + ' 发起'}
+                    </span>
+                    {me.standard === s.founder ? (
+                      <span className="mint inline">
+                        <Check size={16} />
+                        已接入
+                      </span>
+                    ) : (
+                      me.standard !== me.id && (
+                        <Act a={{ kind: 'join', founder: s.founder }}>{own ? '迁移 5M' : '加入'}</Act>
+                      )
+                    )}
+                  </div>
+                </div>
+              )
+            })
+          ) : (
+            <section className="panel stack">
+              <Scene id={4} />
+              <div>
+                <h3>标准尚未确立</h3>
+                <p>抢先发布协议，吸引其他公司加入。属于你的新标准将从下轮开始惠及产品。</p>
+              </div>
+            </section>
+          )}
+        </div>
+        <div className="stack">
+          {me.standard === -1 ? (
+            <section className="panel stack">
+              <h3>发起新标准</h3>
+              <label className="field">
+                <span>标准名称</span>
+                <input maxLength={26} value={name} onChange={(e) => rename(e.target.value)} />
+              </label>
+              <Field
+                label="兼容类型"
+                value={family}
+                set={set}
+                options={(Object.keys(FORMATS) as License[]).map((k) => [
+                  k,
+                  FORMATS[k].name + ' · ' + LICENSE[k].name,
+                ])}
+              />
+              <p>{FORMATS[family].desc}</p>
+              <small>确立后，{FORMATS[family].legacy}。发起者本时代不可迁移。</small>
+              <Act a={{ kind: 'createStandard', family, name: safeName(name, 26) }} primary>
+                发起协议　6M
+              </Act>
+            </section>
+          ) : (
+            <div className="note">
+              <h4>技术标准已选定</h4>
+              <p>每个时代只能发起一次标准。时代变革会重开标准竞争，原有的行业成果永久保留。</p>
+            </div>
+          )}
+          <Section title="规则与收益">
+            <p>
+              本轮影响力 = 上轮 × 52% + 当前兼容订单占比 ×
+              48%。其他许可产品只计入四分之一订单。确立时发起者获得 3 声誉和对应路线 5 分。
+            </p>
+            <Jump to="market">查看许可与市场</Jump>
+          </Section>
+        </div>
+      </div>
+    </div>
+  )
+}
+export function Treasury() {
+  const { g, me, fx, plan, undo } = useGame()
+  const offer = financeOffer(g, me)
+  const charges: [string, number][] = [
+    ['产品收入', fx.revenue],
+    ['服务成本', -fx.service],
+    ['专家薪资', -fx.salary],
+    ['设施与运营', -fx.upkeep],
+    ['基础业务和补贴', fx.grant],
+    ['标准授权净额', fx.royalty],
+    ['投资人分红', -fx.dividends],
+  ]
+  if (g.finish) charges.push(['算力供货净收入', g.reports[me.id].hosting])
+  const financing = plan.rows.findIndex((r) => r.action.kind === 'finance')
+  const consulting = plan.rows.findIndex((r) => r.action.kind === 'consult')
+  const ready = !g.finish && financing < 0 && !offer.reason
+  const stage = me.financing - (financing >= 0 ? 1 : 0)
+  const share = 100 - me.equity
+  const projected = me.cash + fx.profit
+  const isLoss = projected < 0
+  return (
+    <div className="cols two treasury">
+      <section className="panel account-sheet">
+        <div className="spread">
+          <h3>{g.finish ? '末轮营业明细' : '本轮营业预估'}</h3>
+          <b className={fx.profit < 0 ? 'danger' : 'mint'}>
+            {fx.profit < 0 ? '亏损' : '利润'} {signed(fx.profit)}M
+          </b>
+        </div>
+        <div className="spread ledger-total">
+          <span>{g.finish ? '期末资金' : '可用资金'}</span>
+          <b>{money(me.cash)}</b>
+        </div>
+        <div className="account-rows">
+          {charges.map(([title, value]) => (
+            <div className="spread receipt" key={title}>
+              <span>{title}</span>
+              <strong className={value < 0 ? 'soft' : value > 0 ? 'mint' : 'muted'}>{signed(value)}M</strong>
+            </div>
+          ))}
+        </div>
+        <div className="spread ledger-total ledger-end">
+          <b>{g.finish ? '营业利润' : '预计期末'}</b>
+          {g.finish ? (
+            <strong>{signed(fx.profit)}M</strong>
+          ) : (
+            <strong className={isLoss ? 'danger' : 'mint'}>{money(projected)}</strong>
+          )}
+        </div>
+        {!g.finish && (
+          <small>
+            已扣计划支出与保证金<span className="cash-extra">，交易款在结算时到账</span>。
+          </small>
+        )}
+      </section>
+      <section className="panel capital-options">
+        <div className="spread">
+          <h3>{stage === 3 ? '融资已完成' : ['A', 'B', 'C'][stage] + ' 轮融资'}</h3>
+          <span className="pill" style={{ color: phaseInfo(g).color }}>
+            {phaseInfo(g).name}
+          </span>
+        </div>
+        <div className="ownership">
+          <div className="spread">
+            <span>创始团队持股</span>
+            <strong>
+              {share}%{ready && <span className="amber"> → {share - offer.share}%</span>}
+            </strong>
+          </div>
+          <div className="ownership-track" aria-hidden="true">
+            <span style={{ width: share - (ready ? offer.share : 0) + '%' }} />
+            {ready && <i style={{ width: offer.share + '%' }} />}
+          </div>
+        </div>
+        {ready ? (
+          <p>
+            出让 {offer.share}% 股权，综合分 −{+(offer.share * 0.72).toFixed(2)}。盈利时，投资人分得{' '}
+            {me.equity + offer.share}% 的营业利润。
+          </p>
+        ) : (
+          <p>
+            投资人持股 {me.equity}%，盈利时按持股比例分红。股权出让累计扣除 {+(me.equity * 0.72).toFixed(2)}{' '}
+            综合分。
+          </p>
+        )}
+        {!g.finish && (
+          <>
+            {financing >= 0 ? (
+              <button className="subtle" onClick={() => undo(financing)}>
+                撤销融资
+              </button>
+            ) : (
+              stage < 3 && (
+                <Act primary a={{ kind: 'finance' }}>
+                  融资 +{offer.cash}M
+                </Act>
+              )
+            )}
+            <div className="consult-line">
+              {consulting >= 0 ? (
+                <button className="subtle" onClick={() => undo(consulting)}>
+                  撤销技术咨询
+                </button>
+              ) : (
+                <Act a={{ kind: 'consult' }}>
+                  <span className="consult-text">
+                    <span>承接技术</span>咨询 +13M
+                  </span>
+                </Act>
+              )}
+            </div>
+            <small className={isLoss ? 'danger' : ''}>
+              期末资金为负时<span className="cash-extra">触发紧急融资，</span>补至 22M，声誉 −8，综合分 −25。
+            </small>
+          </>
+        )}
+        {g.finish && (
+          <>
+            <div className="spread receipt">
+              <span>累计收入</span>
+              <b>{money(me.revenue)}</b>
+            </div>
+            <div className="spread receipt">
+              <span>累计营业利润</span>
+              <b>{money(me.profits)}</b>
+            </div>
+            <div className="spread receipt">
+              <span>紧急融资</span>
+              <b>{me.rescued} 次</b>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
+function Capital() {
+  const { g } = useGame(),
+    ind = g.industry,
+    tr = phaseInfo(g)
+  return (
+    <>
+      <section className="panel stack">
+        <div className="spread">
+          <h3 style={{ color: tr.color }}>{tr.name}</h3>
+          <div className="flow">
+            <span>
+              资本热度 <b>{ind.heat}</b>
+            </span>
+            <span>
+              泡沫风险 <b className={ind.risk >= 72 ? 'danger' : 'amber'}>{ind.risk}</b>
+            </span>
+          </div>
+        </div>
+        {ind.diagram.length >= 2 && (
+          <Trend
+            rows={[
+              { name: '热度', values: ind.diagram.map((x) => x.heat), color: '#72dcca' },
+              { name: '风险', values: ind.diagram.map((x) => x.risk), color: '#ff926e' },
+            ]}
+            zero
+            labels={ind.diagram.map((_, i) => turnLabel(g, i))}
+          />
+        )}
+        <p>
+          {ind.cause}
+          {tr.desc}
+        </p>
+        <div className="inset stack tight">
+          <div className="spread">
+            <b>{fundingClimate(g).name} · 本局资金来源</b>
+            {g.rule === 'buffer' && <span className="pill mint">稳定基金运行中</span>}
+          </div>
+          <small>{fundingClimate(g).description}</small>
+          {ind.diagram.length > 0 && (
+            <div className="flow fine">
+              最近结算　全行业投入 {money(ind.diagram.at(-1)!.investment)}　降价 {ind.diagram.at(-1)!.cuts}{' '}
+              次　成交 {n1(ind.diagram.at(-1)!.volume)} 万
+            </div>
+          )}
+        </div>
+        <div className="flow">
+          <span className="pill">订单 ×{tr.demand}</span>
+          <span className="pill">硬件 ×{tr.cost}</span>
+          <span className="pill">融资 ×{+(tr.raise * fundingClimate(g).raise).toFixed(2)}</span>
+          <span className="pill">补贴 {signed(tr.grant)}M</span>
+        </div>
+      </section>
+      <Treasury />
+      <small>
+        热度受新产品、技术突破、扩张与订单增长影响。融资与降价过快、投入高于运营利润会积累风险。繁荣或泡沫阶段风险达到
+        100 会崩盘，风险达到 90 时负面冲击也能触发寒冬。
+      </small>
+    </>
+  )
+}
+export function Chronicle({ short = false }: { short?: boolean }) {
+  const { g, me, archive } = useGame()
+  return (
+    <div className="chronicle stack">
+      {g.origins && (
+        <details className="heritage-log inset">
+          <summary className="mint">1956–2009 · 科研序章与传承</summary>
+          <Heritage g={g} id={me.id} />
+          <button className="link" onClick={() => archive(undefined, 1956)}>
+            查看史料 <BookOpen size={14} />
+          </button>
+        </details>
+      )}
+      {!g.industry.waves.length && (
+        <div className="note">
+          <h4>2012 · 深度学习</h4>
+          <p>第一轮变革尚未发生。行业会记住主导者、确立的标准与走过的路线。</p>
+        </div>
+      )}
+      {g.industry.waves.map((w, i) => {
+        const f = FRONTS[w.id],
+          year = 2012 + Math.floor(w.turn / g.config.speed),
+          date = ERAS[i + 1].year
+        return (
+          <div key={i} className="wave-row">
+            <Scene id={i + 1} era />
+            <div className="stack tight">
+              <div className="flow">
+                <strong className="mint">{year}</strong>
+                <h3>{f.name}</h3>
+                <span className="pill">
+                  {date === year
+                    ? '如期突破'
+                    : date > year
+                      ? '提前 ' + (date - year) + ' 年'
+                      : '延后 ' + (year - date) + ' 年'}
+                </span>
+              </div>
+              <p>
+                {w.pioneer < 0 ? '公共科研联盟' : g.companies[w.pioneer].name} 主导。{f.tail}
+              </p>
+              {!short && (
+                <small>
+                  {f.impact} · {f.branches.map((x) => BRANCHES[x]).join('、')}科研 −6% ·{' '}
+                  {f.sectors.map((x) => SECTORS[x].short).join('、')}需求 +18%
+                </small>
+              )}
+              {w.standard && (
+                <small className="amber">
+                  {w.standard.name} 成为行业标准 · {FORMATS[w.standard.family].legacy}
+                </small>
+              )}
+              {!short && (
+                <button className="link" onClick={() => archive(undefined, year)}>
+                  产业年表　{year} · {yearEntry(year)[0]} <BookOpen size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+        )
+      })}
+      {!short && (
+        <Section title="行业大事记">
+          {!g.log.length ? (
+            <p>第一回合结算后开始记录。</p>
+          ) : (
+            g.log
+              .slice()
+              .reverse()
+              .map((l, i) => (
+                <div key={i} className="log-line">
+                  <small>{turnLabel(g, l.turn)}</small>
+                  <b>{l.title}</b>
+                  <span>{l.text}</span>
+                </div>
+              ))
+          )}
+        </Section>
+      )}
+    </div>
+  )
+}
+export function Industry() {
+  const { view, go, g } = useGame(),
+    tab = view.tab || 'race'
+  return (
+    <div className="page">
+      <Head name="产业演进" en="INDUSTRY" icon={Globe2}>
+        <Tabs
+          items={[
+            ['race', '技术革命'],
+            ['trials', 'AGI 试验', era(g) === AGI_STAGE - 1 ? 3 - testsComplete(g) : 0],
+            ['standards', '标准竞争'],
+            ['capital', '资本周期'],
+            ['chronicle', '本局年表'],
+          ]}
+          value={tab}
+          set={(k) => go('industry', k)}
+        />
+      </Head>
+      {tab === 'race' ? (
+        <Fronts />
+      ) : tab === 'trials' ? (
+        <Trials />
+      ) : tab === 'standards' ? (
+        <StandardBoard />
+      ) : tab === 'capital' ? (
+        <Capital />
+      ) : (
+        <Chronicle />
+      )}
+    </div>
+  )
+}
+const styles = {
+  invent: '前沿研究',
+  sell: '商业扩张',
+  share: '开放生态',
+  adapt: '多线经营',
+  guard: '可信治理',
+}
+export function RankTable() {
+  const { g, me, go } = useGame()
+  return (
+    <div className={'rank-table scroller' + (g.companies.length >= 7 ? ' full-table' : '')}>
+      <div className="rank-row label">
+        <span>#</span>
+        <span>公司</span>
+        <span>技术</span>
+        <span>商业</span>
+        <span>生态</span>
+        <span>治理</span>
+        <span>用户份额</span>
+        <span>声誉</span>
+        <span>综合分</span>
+      </div>
+      {ranking(g).map((c, i) => (
+        <button
+          className={'rank-row ' + (c.id === me.id ? 'mine' : '')}
+          key={c.id}
+          onClick={() => go('victory', 'intel', c.id)}
+          title="查看本局公司情报"
+        >
+          <strong>{g.finish?.shared.includes(c.id) ? <Trophy className="amber" size={17} /> : i + 1}</strong>
+          <div>
+            <CompanyLabel c={c} me={me.id} />
+            <small>
+              {c.bot ? styles[c.style] : '真人'} · {c.techs.length} 技术
+            </small>
+          </div>
+          {ROUTE_KEYS.map((k) => (
+            <strong key={k} style={{ color: ROUTES[k].color }}>
+              {c[k]}
+              {c.project[k] > 0 && <small> · {c.project[k]}/2</small>}
+            </strong>
+          ))}
+          <span>{shareOf(c)}%</span>
+          <span>{c.rep}</span>
+          <strong>{score(g, c)}</strong>
+        </button>
+      ))}
+    </div>
+  )
+}
+function Competitor() {
+  const { g, view, me, go, archive } = useGame()
+  const c = g.companies[view.index ?? (me.id === 0 ? 1 : 0)]
+  const ft = FACTIONS[c.faction],
+    targets = goals(g),
+    fmt = standardFor(g, c)
+  const moves = g.log
+    .filter((x) => x.who === c.id)
+    .slice(-6)
+    .reverse()
+  const piv = c.pivot < 0 ? '待转型' : DOSSIERS[c.faction].choices[c.pivot].name
+  return (
+    <>
+      <div className="flow">
+        {g.companies.map((x) => (
+          <button
+            className={'minor ' + (x.id === c.id ? 'picked' : '')}
+            key={x.id}
+            onClick={() => go('victory', 'intel', x.id)}
+          >
+            <CompanyLabel c={x} me={me.id} size={24} />
+          </button>
+        ))}
+      </div>
+      <section className="panel stack">
+        <div className="spread">
+          <div className="feature-title">
+            <Brand f={c.faction} size={48} />
+            <div>
+              <h2>{c.name}</h2>
+              <p>
+                {ft.name} · {piv} · {POLICIES[c.policy].name}
+              </p>
+            </div>
+          </div>
+          <div className="flow">
+            {me.id !== c.id && (
+              <button className="link" onClick={() => go('victory', 'rank', c.id)}>
+                对比走势 <ChartNoAxesCombined size={15} />
+              </button>
+            )}
+            <button className="link" onClick={() => archive(c.faction)}>
+              原型档案 <BookOpen size={15} />
+            </button>
+          </div>
+        </div>
+        <div className="flow">
+          <em className="pill">资金 {money(c.cash)}</em>
+          <em className="pill">科研 {c.science}</em>
+          <em className="pill">集群 {c.cluster}</em>
+          <em className="pill">{c.techs.length} 项技术</em>
+          <em className="pill">{c.firsts} 项首研</em>
+          <em className="pill">用户份额 {shareOf(c)}%</em>
+          <em className="pill">{fmt ? fmt.name : '无现行标准'}</em>
+        </div>
+        <div className="cols four">
+          {ROUTE_KEYS.map((k) => (
+            <div className="inset stack tight" key={k} style={mark(ROUTES[k].color)}>
+              <div className="spread">
+                <b className="color">{ROUTES[k].name}</b>
+                <span>
+                  {c[k]} / {targets[k]}
+                </span>
+              </div>
+              <Bar value={c[k]} max={targets[k]} />
+              <small>
+                {c.project[k] > 0 ? '工程 ' + c.project[k] + '/2' : projectReason(g, c, k) || '可以开工'}
+              </small>
+            </div>
+          ))}
+        </div>
+        <p className="fine">
+          {c.proofs.length} 项 AGI 试验 · {c.sectorsAudited.length} 个认证赛道 · {c.tenders} 份采购合同 ·
+          开源覆盖 {new Set(c.opened.map((m) => m.sector)).size} 赛道 · {c.deals}{' '}
+          次合作。数据取自已结算的公开记录。
+        </p>
+      </section>
+      <div className="cols two">
+        <Section title="在售产品" extra={<Jump to="market">市场行情</Jump>}>
+          {c.models.map((m) => (
+            <button
+              key={m.id}
+              className="spread receipt intel-entry"
+              onClick={() => go('market', 'sales', m.sector)}
+            >
+              <span>
+                <SectorName i={m.sector} short />
+                <small>{m.name}</small>
+              </span>
+              <span>
+                {LICENSE[m.license].name}　¥{m.price}
+                <small>
+                  评测 {m.quality} · 份额 {c.sales.find((s) => s.id === m.id)?.share ?? 0}%
+                </small>
+              </span>
+              <ChevronRight size={15} />
+            </button>
+          ))}
+          {!c.models.length && <p>还没有公开发布的产品。</p>}
+        </Section>
+        <Section
+          title="最近动态"
+          extra={
+            <Jump to="industry" tab="chronicle">
+              本局年表
+            </Jump>
+          }
+        >
+          {moves.length ? (
+            moves.map((x, i) => (
+              <div className="spread receipt" key={i}>
+                <small>{turnLabel(g, x.turn)}</small>
+                <span>{x.text}</span>
+              </div>
+            ))
+          ) : (
+            <p>首轮结算后开始记录。</p>
+          )}
+        </Section>
+      </div>
+    </>
+  )
+}
+function VictoryPaths() {
+  const { g, me, go, inspect, focusPath } = useGame(),
+    t = goals(g),
+    rivals = projectRivals(g, me.id)
+  return (
+    <>
+      <div className="spread">
+        <p>
+          本局按 {g.companies.length} 家公司和 {lengthOf(g)} 回合设定门槛。工程分两轮建设，率先完工即胜出。AGI
+          时代全线开放，商业、生态与治理最迟于 2033 年开放。
+        </p>
+        <Jump to="industry" tab="trials">
+          AGI 试验 {testsComplete(g)} / 3
+        </Jump>
+      </div>
+      <div className="cols four path-cards">
+        {ROUTE_KEYS.map((k) => {
+          const r = ROUTES[k],
+            I = pathIcons[k],
+            achieved = finishedStage(me, k),
+            ready = me[k] >= t[k]
+          const lead = maxBy(g.companies, (c) => c[k])!
+          return (
+            <section key={k} className="panel path-card stack" style={mark(r.color)}>
+              <div className="path-banner">
+                <I size={30} />
+                <div>
+                  <small>{r.name}胜利</small>
+                  <h3>{r.project}</h3>
+                </div>
+              </div>
+              <div className="spread">
+                <b className="display color">
+                  {me[k]} <small>/ {t[k]}</small>
+                </b>
+                <em className="pill">{Math.floor((me[k] / t[k]) * 100)}%</em>
+              </div>
+              <Bar value={me[k]} max={t[k]} />
+              <p>{r.desc}</p>
+              <div className="stack tight path-tasks">
+                <div className={ready ? 'met' : ''}>
+                  <CheckCircle2 size={15} />
+                  路线分达到 {t[k]}
+                </div>
+                <div className={achieved ? 'met' : ''}>
+                  <CheckCircle2 size={15} />
+                  {r.need}
+                </div>
+                <div className={projectWindow(g, k) ? 'met' : ''}>
+                  <CheckCircle2 size={15} />
+                  {k === 'tech' ? '进入 AGI 时代' : '进入 AGI 时代或到 2033 年'}
+                </div>
+              </div>
+              <div className="spread fine">
+                <span>工程阶段</span>
+                <strong>{me.project[k]} / 2</strong>
+              </div>
+              <div className="stages">
+                {[1, 2].map((x) => (
+                  <i key={x} className={me.project[k] >= x ? 'made' : ''} />
+                ))}
+              </div>
+              <Act primary a={{ kind: 'project', path: k }}>
+                推进工程　{projectCost[k]}M
+              </Act>
+              <div className="spread goal-foot">
+                <small>
+                  领先　{lead.name} · {lead[k]}
+                </small>
+                {!g.finish && (
+                  <button className="link nowrap" onClick={() => inspect(k)}>
+                    <Flag size={14} />
+                    {focusPath === k ? '已追踪' : '规划'}
+                  </button>
+                )}
+              </div>
+              {rivals
+                .filter((x) => x.k === k)
+                .map(({ c, started }) => (
+                  <button key={c.id} className="link amber" onClick={() => go('victory', 'intel', c.id)}>
+                    {c.name} · {started ? '仅差一期' : '已达标'} <ChevronRight size={14} />
+                  </button>
+                ))}
+            </section>
+          )
+        })}
+      </div>
+      <section className="panel">
+        <div className="spread">
+          <h3>综合胜利</h3>
+          <button className="link" onClick={() => go('victory', 'rank')}>
+            查看排名 <ArrowRight size={16} />
+          </button>
+        </div>
+        <p>
+          同时完工时按综合分、声誉、资金依次决胜。到 2035
+          年结束仍无人完工，同样按此排名决胜。最强路线贡献最大，声誉、现金及里程碑也会影响最终得分。
+        </p>
+      </section>
+    </>
+  )
+}
+export function Victory() {
+  const { g, me, view, go } = useGame(),
+    tab = view.tab || 'paths'
+
+  return (
+    <div className="page">
+      <Head icon={Trophy} name="胜局" en="LEGACY">
+        <Tabs
+          items={[
+            ['paths', '胜利路线'],
+            ['rank', '行业排名'],
+            ['history', '经营复盘'],
+            ['intel', '公司情报'],
+          ]}
+          value={tab}
+          set={(k) => go('victory', k)}
+        />
+      </Head>
+      {tab === 'paths' ? (
+        <VictoryPaths />
+      ) : tab === 'intel' ? (
+        <Competitor />
+      ) : tab === 'rank' ? (
+        <>
+          <RankTable />
+          <Comparison />
+        </>
+      ) : (
+        <>
+          <div className="cols four">
+            {[
+              ['累计营收', money(me.revenue)],
+              ['营业利润', money(me.profits)],
+              ['研究首发', me.firsts + ' 项'],
+              ['公开模型', me.openCount + ' 款'],
+              ['领先回合', me.roundsLed + ' 轮'],
+              ['采购合同', me.tenders + ' 份'],
+              ['调低报价', me.cuts + ' 次'],
+              ['紧急融资', me.rescued + ' 次'],
+              ['可信认证', me.audits + ' 次'],
+              ['通过议案', me.votes + ' 项'],
+              ['达成合作', me.deals + ' 项'],
+              ['AGI 试验', me.proofs.length + ' / 3'],
+            ].map(([s, v]) => (
+              <div className="panel" key={s}>
+                <small>{s}</small>
+                <h3>{v}</h3>
+              </div>
+            ))}
+          </div>
+          <Section title="公司里程碑">
+            <div className="flow">
+              {me.medals.map((x) => (
+                <span className="pill amber" key={x}>
+                  <Award size={14} />
+                  {x}
+                </span>
+              ))}
+              {!me.medals.length && <p>尝试首研 5 项技术、覆盖 5 个市场或签下 3 份合同。</p>}
+            </div>
+          </Section>
+          <Section title="回合财报">
+            <div className="history-table scroller">
+              <div className="history-line">
+                <b>时期</b>
+                <b>资金</b>
+                <b>营收</b>
+                <b>营业利润</b>
+                <b>份额</b>
+                <b>综合分</b>
+              </div>
+              {me.history
+                .map((r, i) => (
+                  <div className="history-line" key={i}>
+                    <span>{turnLabel(g, i)}</span>
+                    <span>{money(r.cash)}</span>
+                    <span>{money(r.income)}</span>
+                    <span className={r.profit < 0 ? 'danger' : 'mint'}>{signed(r.profit)}M</span>
+                    <span>{r.share}%</span>
+                    <b>{r.score}</b>
+                  </div>
+                ))
+                .reverse()}
+            </div>
+          </Section>
+        </>
+      )}
+    </div>
+  )
+}

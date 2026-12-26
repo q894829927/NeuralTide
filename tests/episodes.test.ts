@@ -1,0 +1,177 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { startEpisode } from '../src/game/scenarioStart'
+import { EPISODES, stars, WINDOW } from '../src/game/episodes'
+import type { Action, Route, Match, License, Design } from '../src/game/types'
+import { template, effects, openBases } from '../src/game/economy'
+import { idleCompute } from '../src/game/cloud'
+import { slotId } from '../src/game/research'
+import { preview, queue, tenderScore } from '../src/game/plan'
+import { botOrders } from '../src/game/bot'
+import { resolve } from '../src/game/engine'
+import { yearOf } from '../src/game/history'
+
+// 每一关都从正式开局运行。优先做本关相关的决策，剩余行动交给经营 AI 补足。
+// 只采用合法计划，和真人一样不能看其他公司的未提交动作。
+function play(g: Match) {
+  const { id, elapsed: t } = g.episode!
+  const routes: Route[] = ['tech', 'eco', 'market', 'market', 'civic', 'eco', 'market', 'market']
+  const ai = botOrders(g, 0, routes[id])
+  const c = g.companies[0]
+  let orders: Action[] = []
+  function tryActions(...actions: Action[]) {
+    for (const action of actions) {
+      const next = queue(orders, action)
+      if (!preview(g, 0, next).error) orders = next
+    }
+  }
+  function launch(sector: number, size: number, mode: License, extras: Partial<Design> = {}): Action {
+    const p = preview(g, 0, orders)
+    return { kind: 'launch', design: { ...template(g, p.me, sector, size, p.used, mode), ...extras } }
+  }
+  const promote = (sector: number): Action => ({ kind: 'promote', sector })
+  const base = (stat: number) => openBases(g, c).sort((a, b) => b.stat[stat] - a.stat[stat])[0].id
+  const study = (slot: string): Action => ({
+    kind: 'research',
+    tech: g.available.find((k) => slotId(k) === slot)!,
+  })
+  function host() {
+    const p = preview(g, 0, orders)
+    tryActions({ kind: 'host', units: idleCompute(p.me, p.used, effects(g, p.me).supply), rate: 60 })
+  }
+  const follow = (...kinds: Action['kind'][]) => tryActions(...ai.filter((a) => kinds.includes(a.kind)))
+  switch (id) {
+    case 1: {
+      if (!t) tryActions({ kind: 'choice', index: 0 }, { kind: 'retire', sector: 0 }, promote(3))
+      if (c.cluster < 3) tryActions({ kind: 'expand' })
+      host()
+      if (t === 4) tryActions(promote(3))
+      break
+    }
+    case 2: {
+      follow('choice', 'accept', 'vote')
+      if (t === 0 || t === 1 || t === 2) tryActions({ kind: 'propose', to: !t ? 2 : 1, deal: 'channel' })
+      if (t < 2) tryActions(launch(4 - t, 3, 'private'))
+      const current = preview(g, 0, orders).me
+      const offers = g.env.tenders
+        .map((o) => ({ o, q: tenderScore(g, current, o, 30) }))
+        .filter(({ q }) => !q.reason)
+        .sort((a, b) => b.q.value - a.q.value)
+      if (offers.length) tryActions({ kind: 'tender', id: offers[0].o.id, discount: 30 })
+      follow('research', 'audit')
+      break
+    }
+    case 3:
+      if (t === 0) tryActions(launch(1, 2, 'api', { price: 4 }), promote(1))
+      if (t === 1) tryActions(launch(2, 0, 'api'))
+      if (t === 2) tryActions(launch(4, 0, 'api'))
+      if (t < 4) tryActions({ kind: 'consult' })
+      if (t === 3) tryActions(promote(1))
+      if (t < 3)
+        tryActions(...ai.filter((a) => a.kind === 'choice' || a.kind === 'accept' || a.kind === 'propose'))
+      break
+    case 4: {
+      follow('choice', 'vote', 'accept', 'propose')
+      // 学到偏好学习后，把审校数据给大模型，再分轮审查新老版本。
+      if (!t) tryActions({ kind: 'finance' }, study('1.0'), study('1.1'))
+      if (t === 1 || t === 2) {
+        tryActions(study(t === 1 ? '1.2' : '4.4'), { kind: 'study' })
+        tryActions(launch(t - 1, 0, 'private'))
+      }
+      if (t === 3) tryActions(study('4.5'))
+      if (t === 3 || t === 4)
+        tryActions(launch(t - 1, 3, 'private', { arch: 'moe', method: 'align', data: [0, 0, 0, 8] }), {
+          kind: 'audit',
+          sector: t - 1,
+        })
+      if (t === 5) tryActions({ kind: 'audit', sector: 0 })
+      break
+    }
+    case 5:
+      follow('choice', 'vote')
+      if (c.nextMeet <= g.turn && g.episode!.progress[1] < 2) tryActions({ kind: 'meetup' })
+      break
+    case 6:
+      if (t === 0) {
+        tryActions({ kind: 'choice', index: 0 }, { kind: 'retire', sector: 2 }, { kind: 'expand' })
+        tryActions(launch(0, 3, 'private', { base: base(0), price: 10 }))
+        tryActions(launch(4, 3, 'private', { base: base(2), arch: 'moe', method: 'lite', price: 14 }))
+      }
+      if (t === 1) {
+        tryActions(
+          { kind: 'choice', index: 2 },
+          { kind: 'retire', sector: 1 },
+          { kind: 'price', sector: 0, value: 13 },
+          { kind: 'price', sector: 4, value: 13 },
+          { kind: 'expand' },
+          { kind: 'audit', sector: 4 }
+        )
+        host()
+      }
+      if (t === 2) tryActions(launch(3, 0, 'private'))
+      if (t === 3) tryActions(launch(1, 1, 'api'))
+      break
+    case 7:
+      if (!t) {
+        tryActions({ kind: 'choice', index: 1 }, { kind: 'expand' }, study('2.6'), {
+          kind: 'accept',
+          from: 6,
+        })
+        host()
+      }
+      if (t === 1) {
+        tryActions({ kind: 'consult' }, { kind: 'policy', value: 'service' })
+        tryActions(launch(4, 2, 'open', { price: 3, arch: 'reason', method: 'lite', base: base(4) }), {
+          kind: 'program',
+          sector: 4,
+          service: 'support',
+        })
+      }
+      if (t === 2 || t === 5) tryActions(promote(4))
+      if (t > 1) host()
+      break
+  }
+  if (id === 0 || id === 5) tryActions(...ai)
+  return resolve(
+    g,
+    g.companies.map((c) => (c.id === 0 ? orders : botOrders(g, c.id)))
+  )
+}
+
+test('历史挑战均可在六轮内三星通关，继续游戏不会重算成绩', () => {
+  for (const [id, s] of EPISODES.entries()) {
+    const initial = startEpisode(id)
+    assert.equal(yearOf(initial), s.year)
+    assert.deepEqual(
+      initial.companies.map((c) => c.faction),
+      s.roster
+    )
+    assert.ok(s.fact[2].startsWith('https://'))
+    let g = initial
+    for (let t = 0; t < WINDOW; t++) {
+      const last = stars(g.episode!)
+      g = play(g)
+      assert.equal(g.episode?.elapsed, t + 1)
+      assert.ok(stars(g.episode!) >= last)
+      assert.equal(g.finish, undefined)
+    }
+    assert.equal(stars(g.episode!), 3, s.title + ' 进度 ' + g.episode?.progress.join('/'))
+    assert.equal(initial.episode?.elapsed, 0)
+    assert.deepEqual(play(g).episode, g.episode)
+    console.log(s.title, g.episode?.progress)
+  }
+})
+test('历史前史和同一组动作可重演，星级独立于主线的胜负', () => {
+  const a = startEpisode(0),
+    b = startEpisode(0)
+  assert.deepEqual(a, b)
+  let w = a
+  for (let i = 0; i < WINDOW; i++)
+    w = resolve(
+      w,
+      w.companies.map(() => [])
+    )
+  assert.ok(stars(w.episode!) < 3)
+  assert.equal(w.finish, undefined)
+  assert.equal(w.companies[0].history.length, w.turn)
+})

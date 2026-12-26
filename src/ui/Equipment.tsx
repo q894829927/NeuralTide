@@ -1,0 +1,210 @@
+import {useState} from 'react'
+import {ArrowRight,Boxes, Cpu, Factory, Handshake, Package, Truck} from 'lucide-react'
+import {Act,Jump,useGame} from './game'
+import { Brand, Field, Link, Numeric, Section, Tabs, signed } from './common'
+import {range,clamp} from '../game/math'
+import { turnLabel, yearOf } from '../game/history'
+import type {CardUse,Card,CardOffer} from '../game/types'
+import {friendly,estranged} from '../game/relations'
+import {APPLICATIONS,GPUS, SLOTS, CARD_TARGET, installed, currentGen, chip, vendors, listing,cardReason,cardName,cardSummary,cardPower,cardSaving, sellerName,cardTerms, factory,canSell, supplyTarget, budgetFor,buyersMarket,bounds,recycle,scoreCards} from '../game/gpu'
+
+// 按当代卡的用途和代数绘制不同的板卡、风扇、散热片和供电元件。
+function Board({item}:{item:Card}) {
+ const tint=item.use==='training'?'#8ee1b4':'#8acfff', k=item.generation
+ const gold=k>=4?'#fac478':tint
+ return <svg className="board-object" aria-hidden="true" viewBox="0 0 252 118" fill="none">
+ <path d="M13 13H225L244 31V103H13Z" fill="#061116" opacity=".85"/>
+ <path d="M8 6H20V105H13V14H8Z" fill="#9db4b5"/>
+ <path d="M14 13V96H240V22L230 13Z" fill="#224b48" stroke="#5a9f84" strokeWidth="2"/>
+ <path d="M32 97V104H68V97M76 97V104H170V97" stroke="#ae793e" strokeWidth="2"/>
+ {range(35).map(i=><path key={i} d={'M'+(33+i*4)+' 96v8'} stroke={i===9||i===10?'#0e232a':'#fed792'} strokeWidth="2.5"/>)}
+ <path d="M20 17H229L238 26V87L232 93H20Z" fill="#122531" stroke="#7c9098" strokeWidth="2"/>
+ {range(14).map(i=><path key={i} d={'M'+(143+i*6)+' 20 l-14 26v26l11 18'} stroke="#42616c" />)}
+ <path d="M22 20H134L109 89H22Z" fill="#273f4a"/>
+ <path d="M25 24H121L98 84H25Z" fill="#0a1b26"/>
+ {range(10).map(i=><path key={i} d={'M28 '+(28+i*6)+'H'+(115-i*2.3)} stroke="#304e58" strokeWidth="2"/>)}
+ <path d="M120 20h9l-26 70h-9z" fill={gold}/><path d="M132 20h4l-26 70h-4z" fill={tint}/>
+ <g transform="translate(66,54)">
+ <circle r="31" fill="#0a171e" stroke={tint} strokeWidth="2"/>
+ {range(10).map(i=><path key={i} transform={'rotate('+i*36+')'} d="M-2 -8Q-17 -17 -11 -26L-2 -28Q-5 -23 4 -9Z" fill="#69818a" stroke="#91a6ac" strokeWidth=".7"/>)}
+ <circle r="9" fill="#17313e" stroke="#7d9ca0"/><circle r="4" fill={tint}/>
+ </g>
+ <rect x="142" y="36" width="86" height="36" rx="3" fill="#0a1920" stroke="#789098"/>
+ <text x="185" y="52" textAnchor="middle" fill={gold} fontFamily="monospace" fontSize={k>=7?10:12} fontWeight="bold">{k>=7?'GPU '+chip(item).year:chip(item).name.replace('Tesla ','')}</text>
+ <text x="185" y="64" textAnchor="middle" fill="#b4d4df" fontFamily="monospace" fontSize="7" letterSpacing="1.4">{item.use==='training'?'TRAINING':'INFERENCE'}</text>
+ {range(3+Math.floor(k/2)).map(i=><rect key={i} x={219-10*i} y="10" width="8" height="7" fill="#09151d" stroke="#648590"/>)}
+ {range(4).map(i=><circle key={i} cx={i%2?231:25} cy={i>1?86:24} r="2" fill="#9aa8ab"/>)}
+ </svg>
+}
+function Product({item,description}:{item:Card;description:string}){
+ const k=chip(item)
+ return <div className="gpu-art">
+ <Board item={item}/>
+ <div className="stack tight">
+  <span className="fine">{description}</span>
+  <h3>{k.name} · {APPLICATIONS[item.use]}</h3>
+  <b className="mint">{cardSummary(item)}</b>
+  <span className="fine">占 1 机位 · 每轮维护 1M</span>
+ </div>
+ </div>
+}
+function Shop(){
+ const {g,me,orders,view}=useGame()
+ const carried=me.cards||[]
+ const open=vendors(g).sort((a,b)=>Number(b.stock!.to===me.id)-Number(a.stock!.to===me.id)||a.stock!.price-b.stock!.price)
+ const first=open.find(v=>v.id!==me.id&&!cardReason(g,me.id,v.id))
+ const [chosen,select]=useState(view.index!==undefined&&listing(g,view.index)?view.index:first?.id??-1)
+ const [slot,install]=useState(Math.min(SLOTS-1,carried.length))
+ const offer=listing(g,chosen)!
+ const own=chosen===me.id,peer=chosen>=0&&!own
+ const name=sellerName(g,chosen)
+ const reserved=offer.to===me.id
+ const friend=peer&&friendly(g,me.id,chosen)
+ const cost=own?0:offer.price
+ const pending=orders.find(a=>a.kind==='buyCard')
+ const reason=cardReason(g,me.id,chosen)
+ const demand=buyersMarket(g)
+ const old=carried[slot]
+ return <div className="hardware-columns">
+ <section className="stack">
+ <div className="spread"><h3>今日在售</h3><span className="fine">每轮可购 1 批</span></div>
+ <div className="stack tight offers-list">
+ {[...open.map(v=>v.id),-1].map(id=>{
+  const x=listing(g,id)!
+  const blocked=cardReason(g,me.id,id)
+  return <button key={id} data-vendor={id} aria-pressed={chosen===id} className={'offer-row '+(id===chosen?'chosen':'')} onClick={()=>select(id)}>
+  {id<0?<Factory size={29}/>:<Brand f={g.companies[id].faction} size={34}/>}
+  <span><b>{sellerName(g,id)} {id===me.id?'· 你':''}</b><small>{cardName(x)}</small>
+  <small className={blocked?'red':'mint'}>{blocked|| (x.to===me.id?'仅供你':friendly(g,id,me.id)?'友好优先':id===me.id?'可转自用':'公开出售')}</small></span>
+  <span><b className="amber">{x.price}M</b><small>{x.quantity} 批</small></span>
+  </button>
+ })}
+ </div>
+ <div className="inset stack tight">
+ <b className="inline"><Truck size={16}/> 本轮外部采购</b>
+ <span>{demand.client} · {APPLICATIONS[demand.use]}优先 · {demand.quantity} 批</span>
+ <small>参考预算 {demand.budget}M / 批。公司下单优先于外部采购。</small>
+ </div>
+ </section>
+ <section className="panel stack">
+ <Product item={offer} description={name+'　/　剩余 '+offer.quantity+' 批'}/>
+ {reason?<div className="note"><p>{reason}</p>{peer&&estranged(g,me.id,chosen)&&<Jump to="business" tab="diplomacy" index={chosen}>提议和解</Jump>}</div>:<>
+ <Field label="下轮装入" value={slot} set={install} options={range(Math.min(carried.length+1,SLOTS)).map(i=>[i,'机位 '+(i+1)+'　'+(carried[i]?'替换 '+cardName(carried[i]):'空闲')])}/>
+ <div className="spread fine">
+ <span>算力变化 <b className="mint">{signed(cardPower(offer)-(old?cardPower(old):0))}</b></span><span>服务成本变化 <b>{signed((old?cardSaving(old):0)-cardSaving(offer))}%</b></span>
+ </div>
+ <p>{own?'使用尚未被其他公司订走的库存，不产生销售分。':reserved?'对方为你保留了这批显卡，其他公司和外部客户无法购买。':friend?'双方已宣布友好，缺货时你比普通买家优先。':'同价下友好公司优先。优先级相同时，缺货按本局种子抽签。'}</p>
+ {old&&<small className="amber">成交后旧卡将被替换，不返还旧卡费用。</small>}
+ {pending?<div className="note"><b>已下单 · {sellerName(g,pending.vendor)}</b><p>等待结算。换购前请先撤销本轮购卡计划。</p></div>:<Act className="wide buy-card" primary a={{kind:'buyCard',vendor:chosen,slot}}>{own?'库存转自用':'下单购卡 · '+cost+'M'}</Act>}
+ <small>预留全款，缺货会退回并补偿 2 科研。成交后从下一轮开始长期使用。</small>
+ </>}
+ </section>
+ </div>
+}
+function Supply(){
+ const {g,me,orders,view}=useGame()
+ const old=me.stock
+ const [use,setUse]=useState<CardUse>(old?.use||'training')
+ const terms=cardTerms(g,me,use)
+ const [quantity,count]=useState(old?.quantity??1)
+ const [rate,quote]=useState<number>()
+ const [to,deliver]=useState(old?.to??(view.index!==undefined&&view.index!==me.id?view.index:-1))
+ const limits=bounds(old||terms)
+ const price=clamp(rate??old?.price??terms.reference,limits.min,limits.max)
+ const item:CardOffer=old||{...terms,quantity,price,use,to,turn:g.turn}
+ const profit=(price-item.cost)*quantity
+ const forecast=buyersMarket(g,g.turn+1)
+ const budget=budgetFor(forecast,item)
+ const planned=orders.find(a=>a.kind==='supply'||a.kind==='quote'||a.kind==='withdraw')
+ const locked=!canSell(me)&&!old
+ return <div className="hardware-columns supply-columns">
+ <section className="panel stack">
+ <div className="spread"><h3 className="inline"><Boxes size={18}/>{old?'管理库存':factory(me)?'英伟达 · 委托生产':'经销商 · 采购备货'}</h3><span className="fine">{old?'已入库 '+quantity+' 批':'每次最多 '+terms.limit+' 批'}</span></div>
+ {!old&&<div className="segments gpu-uses">
+ {(['training','service'] as const).map((k,i)=><button key={k} data-use={k} aria-pressed={use===k} className={use===k?'on':''} onClick={()=>{setUse(k);quote(undefined)}}>{i?'推理 · 降服务成本':'训练 · 增加算力'}</button>)}
+ </div>}
+ <Product item={item} description={old?'当前 '+supplyTarget(g,old.to)+' · '+old.price+'M / 批':'本代 '+chip(item).year+' 年 · 下轮到货'}/>
+ <div className="flow fine">
+ <span>每批成本 <b>{item.cost}M</b></span><span>参考价 <b>{terms.reference}M</b></span>
+ {chip(item).source&&<Link href={chip(item).source!}>发布记录</Link>}
+ </div>
+ <div className="inset stack tight">
+ <b className="inline"><Truck size={16}/> 下轮外部采购 · {forecast.client}</b>
+ <p>需要 {forecast.quantity} 批，优先{APPLICATIONS[forecast.use]}。这款最高出价 <b>{budget}M / 批</b>。</p>
+ <small className={to>=0||price>budget?'amber':'mint'}>{to>=0?'定向供货不参加外部采购。':price>budget?'超出预算，下轮仅其他公司可能购买。':'进入候选。客户优先买相对预算更便宜的卡。'}</small>
+ </div>
+ </section>
+ <section className="panel stack">
+ <h3>供货计划</h3>
+ {locked?<div className="note stack"><b>尚未取得经销资格</b>
+ <p>英伟达可从首轮供货。其他公司掌握两项「计算系统」技术，或将自建集群升至 Lv.3 后可经销显卡。</p>
+ <div className="flow"><Jump to="research" tab="tree">研究技术</Jump><Jump to="resources" tab="compute">扩建集群</Jump></div>
+ </div>:<>
+ <Field label="销售对象" value={to} set={deliver} options={[[-1,'公开出售 · 全行业'],...g.companies.filter(x=>x.id!==me.id).map(x=>[x.id,x.name+(estranged(g,me.id,x.id)?' · 争端中':friendly(g,me.id,x.id)?' · 友好':''),estranged(g,me.id,x.id)] as [number,string,boolean])]}/>
+ {!old&&<div className="spread"><b>备货批数</b><Numeric label="备货批数" min={1} max={terms.limit} value={quantity} set={count}/></div>}
+ <div className="stack tight">
+ <div className="spread"><b>{old?'下轮单价':'每批售价'}</b><b className="amber">{price}M</b></div>
+ <input type="range" aria-label="显卡报价" min={limits.min} max={limits.max} value={price} onChange={e=>quote(+e.target.value)}/>
+ <div className="spread fine"><span>{limits.min}M</span><button className="link" onClick={()=>quote(budget)}>按客户预算报价</button><span>{limits.max}M</span></div>
+ </div>
+ <div className="spread"><span>全部售出的毛利</span><strong className={profit<0?'red':'mint'}>{signed(profit)}M</strong></div>
+ <small>每批卖给其他公司得 {scoreCards(1,true)} 商业分，卖给外部客户得 {scoreCards(1,false)} 分。自用和回收不计分。</small>
+ {planned?<div className="note"><b>已加入计划 · {planned.kind==='withdraw'?'回收余货':supplyTarget(g,planned.to)+' '+planned.price+'M / 批'}</b><p>调整前请先撤销供货计划。</p></div>:old?<div className="stack tight">
+ <Act className="quote-card" primary a={{kind:'quote',to,price}}>更新报价</Act>
+ <Act className="withdraw-card" a={{kind:'withdraw'}}>回收余货 · {recycle(old)}M / 批</Act>
+ </div>:<Act primary className="supply-card" a={{kind:'supply',use,quantity,to,price}}>确认备货 · {quantity*item.cost}M</Act>}
+ <small>{old?'本轮订单仍按原价成交。报价和客户变更从下轮生效，回收只处理本轮成交后剩下的卡。':'本轮支付成本，下轮上架。卖不掉会占用库存，可以改价、回收或在采购页留给自己。'}</small>
+ </>}
+ </section>
+ </div>
+}
+function Stockbook(){
+ const {g,me,go}=useGame()
+ return <div className="stack">
+ <div className="cols two">
+ {range(SLOTS).map(i=>{
+ const item=me.cards?.[i]
+ return <div className="panel stack" key={i}>
+ <div className="spread"><b>机位 {i+1}</b>{item&&<small>来自 {sellerName(g,item.vendor)} · {turnLabel(g,item.turn)}</small>}</div>
+ {item?<Product item={item} description="已安装 · 长期使用"/>:<div className="inset"><Cpu size={28}/><p>空闲机位。购卡后从下一轮生效。</p></div>}
+ </div>
+ })}
+ </div>
+ <section className="panel stack">
+ <div className="spread"><h3>全行业成交</h3><span className="fine">最多保留 40 笔</span></div>
+ {g.trades?.length?g.trades.slice().reverse().map((x,i)=><div className="gpu-trade" key={i}>
+ <small>{turnLabel(g,x.turn)}</small>
+ <b>{sellerName(g,x.vendor)} <ArrowRight size={13}/> {x.customer||sellerName(g,x.buyer)}</b>
+ <span>{cardName(x)} × {x.quantity}</span><b className="amber">{x.price*x.quantity}M</b></div>):<p>还没有成交记录。显卡交易按回合统一结算。</p>}
+ <button className="link" onClick={()=>go('business','diplomacy')}><Handshake size={16}/>查看公司关系</button>
+ </section>
+ <Section title="GPU 换代">
+ <p>换代后，旧卡可以继续使用。训练卡提升算力，推理卡还能降低服务成本。</p>
+ <div className="gpu-series">
+ {GPUS.map((x,i)=><div key={x.year} className={i===currentGen(g)?'active':''}>
+ <small>{x.year} 年{yearOf(g)===x.year?' · 当年':''}</small><b>{x.name}</b><span>训练 +{x.power} 算力</span>
+ {x.source?<Link href={x.source}>来源</Link>:<small>{i<=currentGen(g)?'已上市':'待上市'}</small>}
+ </div>)}
+ </div>
+ </Section>
+ </div>
+}
+export function Equipment(){
+ const {g,me,view}=useGame()
+ const initial=view.index!==undefined&&view.index>=0?'supply':'shop'
+ const [tab,set]=useState<'shop'|'supply'|'stock'>(initial)
+ return <div className="equipment stack">
+ <div className="spread gpu-heading">
+ <Tabs items={[[ 'shop','采购显卡',vendors(g).filter(v=>v.stock?.to===me.id).length],['supply','卖显卡',me.stock?.quantity],['stock','机位与成交']]} value={tab} set={set}/>
+ <div className="flow fine">
+ <span className="inline"><Cpu size={16}/> 显卡算力 +{installed(me)}</span>
+ <span className="inline"><Package size={16}/> 已售 {me.sold||0} / {CARD_TARGET} 批</span>
+ </div>
+ </div>
+ <div key={tab}>{tab==='shop'?<Shop/>:tab==='supply'?<Supply/>:<Stockbook/>}</div>
+ <div className="flow fine">
+ <span>累计销售额 {me.cardRevenue||0}M</span><span>卖出 {CARD_TARGET} 批可满足商业工程的前置成就，仍需攒够路线分。</span>
+ <Jump to="victory">胜利路线</Jump>
+ </div>
+ </div>
+}

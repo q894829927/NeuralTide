@@ -1,0 +1,245 @@
+import type {Action, Card, CardOffer, CardUse, Company, Match, Plan} from './types'
+import {yearOf, lengthOf} from './history'
+import {FACTIONS} from './catalog'
+import {clamp, maxBy, pick, rng, round, shuffled, sum} from './math'
+import {estranged,friendly} from './relations'
+
+// 每代在对应年份进入供货池，成交的旧款保留原有算力。
+export const GPUS:{name:string;year:number;power:number;price:number;source?:string}[]=[
+ {name:'Tesla K20',year:2012,power:3,price:17,source:'https://nvidianews.nvidia.com/news/nvidia-unveils-world-s-fastest-most-efficient-accelerators-powers-world-s-no-1-supercomputer'},
+ {name:'Tesla P100',year:2016,power:4,price:20,source:'https://nvidianews.nvidia.com/news/nvidia-delivers-massive-performance-leap-for-deep-learning-hpc-applications-with-nvidia-tesla-p100-accelerators-6622437'},
+ {name:'Tesla V100',year:2017,power:5,price:22,source:'https://nvidianews.nvidia.com/news/nvidia-launches-revolutionary-volta-gpu-platform-fueling-next-era-of-ai-and-high-performance-computing'},
+ {name:'A100',year:2020,power:6,price:25,source:'https://nvidianews.nvidia.com/news/nvidias-new-ampere-data-center-gpu-in-full-production'},
+ {name:'H100',year:2022,power:7,price:28,source:'https://nvidianews.nvidia.com/news/nvidia-announces-hopper-architecture-the-next-generation-of-accelerated-computing'},
+ {name:'Blackwell',year:2024,power:8,price:31,source:'https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing'},
+ {name:'Rubin',year:2026,power:9,price:34,source:'https://nvidianews.nvidia.com/news/nvidia-expands-commitments-with-supply-chain-partners-to-support-ai-infrastructure-buildout'},
+ {name:'R200 Ultra',year:2029,power:10,price:37},
+ {name:'T400 Ultra',year:2032,power:11,price:40}
+]
+export const APPLICATIONS:Record<CardUse,string>={training:'训练',service:'推理'}
+export const SLOTS=2, CARD_TARGET=10
+export const generation=(year:number)=>GPUS.findLastIndex(x=>x.year<=year)
+export const currentGen=(g:Match)=>generation(yearOf(g))
+export const chip=(x:Card)=>GPUS[x.generation]
+export const cardName=(x:Card)=>chip(x).name+' · '+APPLICATIONS[x.use]
+export const cardPower=(x:Card)=>x.use==='training'? chip(x).power:Math.max(1,Math.floor(chip(x).power*0.5))
+export const cardSaving=(x:Card)=>x.use==='service'?10+x.generation*2:0
+export const cardSummary=(x:Card)=>'常驻算力 +'+cardPower(x)+(cardSaving(x)?' · 服务成本 −'+cardSaving(x)+'%':'')
+export const installed=(c:Company)=>sum((c.cards||[]).map(cardPower))
+export const owned=(c:Company)=>7+c.cluster*4+installed(c)+(FACTIONS[c.faction].perk.extraGpu||0)
+export const cardUpkeep=(c:Company)=>c.cards?.length||0
+export const cardBonus=(c:Company)=>sum((c.cards||[]).map(cardSaving))/100
+export const factory=(c:Company)=>c.faction===3
+export const canSell=(c:Company)=>factory(c)||c.cluster>=2||c.techs.filter(id=>id.startsWith('3.')).length>=2
+export const cardUses:CardUse[]=['training','service']
+export const vendors=(g:Match)=>g.companies.filter(c=>c.stock)
+export const sellerName=(g:Match,id:number)=>id===-1?'外部经销商':g.companies[id].name
+
+// 当年整批供货参考价随芯片行情波动。既有合同遵循上一轮公示的报价。
+export function cardTerms(g:Match,c:Company,use:CardUse){
+ const k=currentGen(g)
+ const reference=Math.round((GPUS[k].price+(use==='service'?1:0))*clamp(g.env.hardware,0.75,1.45))
+ const base=FACTIONS[c.faction].perk
+ const cost=Math.max(5,Math.round(reference*(factory(c)?0.56:(base.build||base.extraGpu)?0.69:0.77)))
+ return {generation:k,reference,cost,limit:factory(c)?3:2}
+}
+export const bounds=(stock:Pick<CardOffer,'cost'|'generation'>)=>({
+ min:Math.max(4,Math.ceil(stock.cost*0.76)),
+ max:Math.max(Math.ceil(stock.cost*1.45),Math.round(GPUS[stock.generation].price*1.58))
+})
+// 不论 NVIDIA 是否入局均提供高价、有限的外部渠道，避免被迫与唯一供应商交易。
+export function outside(g:Match):CardOffer{
+ const gen=currentGen(g), use:CardUse=g.turn%3===2?'service':'training'
+ const price=Math.round(GPUS[gen].price*1.34*clamp(g.env.hardware,0.8,1.35))
+ return {generation:gen,use,cost:price,price,quantity:Math.ceil(g.config.seats/4),to:-1,turn:g.turn}
+}
+export function listing(g:Match,vendor:number){
+ return vendor===-1?outside(g):g.companies[vendor]?.stock
+}
+export function buyersMarket(g:Match,turn=g.turn) {
+ const r=rng(g.config.seed+'/hardware/'+turn)
+ const client=pick(['大学计算中心','城市交通研究所','数字影棚','云服务商','机器人实验室','独立游戏团队'],r)
+ const use:CardUse=pick(cardUses,r)
+ const year=2012+Math.floor(turn/g.config.speed)
+ const gen=generation(year)
+ const quantity=1+Math.floor(r()*(g.config.seats>=5?3:2))
+ const budget=Math.round(GPUS[gen].price*(0.91+r()*0.32))
+ return {client,use,quantity,budget,generation:gen}
+}
+export function budgetFor(d:ReturnType<typeof buyersMarket>,stock:Card){
+ return Math.round(d.budget*(d.use===stock.use?1:0.8)*Math.max(0.48,1-0.14*(d.generation-stock.generation)))
+}
+export function cardReason(g:Match,buyer:number,vendor:number){
+ if(!Number.isInteger(vendor)||vendor< -1||vendor>=g.companies.length)return '供货方无效'
+ const offer=listing(g,vendor)
+ if(!offer)return '没有在售库存'
+ if(vendor===buyer)return offer.to<0?'':'已留给指定客户'
+ if(vendor>=0&&estranged(g,buyer,vendor))return '争端期间暂停显卡交易'
+ if(offer.to>=0&&offer.to!==buyer)return '已留给其他客户'
+ return ''
+}
+export function quoteReason(g:Match,c:Company,params:Pick<CardOffer,'generation'|'cost'>,price:number,to:number) {
+ if(!Number.isInteger(to)||to< -1||to===c.id||to>=g.companies.length)return '请选择有效客户'
+ if(to>=0&&estranged(g,c.id,to))return '争端期间无法定向供货'
+ const limit=bounds(params)
+ if(!Number.isInteger(price)||price<limit.min||price>limit.max)return '报价须在 '+limit.min+' 至 '+limit.max+'M 之间'
+ return ''
+}
+export const supplyTarget=(g:Match,id:number)=>id<0?'公开出售':'仅供 '+g.companies[id].name
+export const scoreCards=(quantity:number,peer:boolean)=>round(quantity*(peer?4.5:3.3))
+export const recycle=(o:CardOffer)=>Math.floor(o.cost*0.55)
+
+// 先满足按旧报价下的订单，再分配外部采购，最后才改价、退货和发布新货。
+// 购卡款在计划预演时冻结。未成交全额解冻，成交后新卡下一轮才可投入生产。
+export function clearCards(g:Match,old:Match,plans:Plan[]){
+ const random=rng(g.config.seed+'/card-order/'+g.turn)
+ const rows=shuffled(plans.flatMap(p=>p.rows.flatMap(({action:a})=>a.kind==='buyCard'?[{buyer:p.me.id,vendor:a.vendor,slot:a.slot}]:[])),random)
+ const sellers=[...vendors(old).map(c=>c.id),-1]
+ const inventory=new Map(sellers.map(i=>[i,{...listing(old,i)!}]))
+ const trades=old.trades?.slice()||[]
+ const arrivals:(()=>void)[]=[]
+ const report=(who:number,text:string,kind:'info'|'good'|'warn'='good')=>g.reports[who].lines.push({kind,text})
+ function fill(vendor:number,buyer:number,qty:number,customer?:string){
+  const lot=inventory.get(vendor)!
+  lot.quantity-=qty
+  const name=cardName(lot)
+  const target=customer||g.companies[buyer].name
+  const own=buyer===vendor
+  const price=own?0:lot.price
+  const cash=price*qty
+  if(vendor>=0&&!own){
+   const c=g.companies[vendor]
+   const gain=scoreCards(qty,buyer>=0)
+   c.cash=round(c.cash+cash)
+   c.sold=(c.sold||0)+qty
+   c.cardRevenue=(c.cardRevenue||0)+cash
+   c.market=round(c.market+gain)
+   g.reports[vendor].hardware+=cash
+   report(vendor,target+' 购入 '+qty+' 批 '+name+'，回款 +'+cash+'M，商业 +'+gain+'。')
+  }
+  if(!own){
+   trades.push({vendor,buyer,turn:g.turn,price,quantity:qty,use:lot.use,generation:lot.generation,...(customer?{customer}:{})})
+   if(vendor>=0)g.log.push({turn:g.turn,title:'显卡交易',text:sellerName(g,vendor)+' → '+target+' · '+name+' × '+qty+'，每批 '+price+'M。',who:vendor})
+  }
+ }
+ for(const [vendor,lot] of inventory){
+  const priority=(id:number)=>id===vendor?0:vendor>=0&&friendly(old,id,vendor)?2:1
+  const requests=rows.filter(o=>o.vendor===vendor).sort((a,b)=>priority(b.buyer)-priority(a.buyer))
+  for(const {buyer,slot} of requests){
+   const c=g.companies[buyer]
+   const due=vendor===buyer?0:lot.price
+   if(!lot.quantity){
+    c.cash=round(c.cash+due)
+    c.science+=2
+    report(buyer,sellerName(g,vendor)+' 的 '+cardName(lot)+' 已售罄。'+(due?'退回 '+due+'M，':'')+'科研 +2。','warn')
+    continue
+   }
+   fill(vendor,buyer,1)
+   g.reports[buyer].bids+=due
+   const replaced=c.cards?.[slot]
+   report(buyer,(vendor===buyer?'自用库存':('从 '+sellerName(g,vendor)+' 购入'))+' '+cardName(lot)+'。'+(replaced?'替换 '+cardName(replaced)+'。':'')+'下轮起 '+cardSummary(lot)+'。')
+   arrivals.push(()=>{
+    const cards=c.cards?.slice()||[]
+    cards[slot]={vendor,generation:lot.generation,use:lot.use,turn:g.turn}
+    c.cards=cards
+   })
+  }
+ }
+ const client=buyersMarket(old)
+ let remaining=client.quantity
+ // 外部客户只买公开库存。先比相对预算的优惠额，报价相同按种子打破平局。
+ const options=shuffled([...inventory],random).filter(([i,x])=>i>=0&&x.to===-1&&x.quantity&&x.price<=budgetFor(client,x))
+ const surplus=(x:CardOffer)=>budgetFor(client,x)-x.price
+ for(const [i,x] of options.sort((a,b)=>surplus(b[1])-surplus(a[1]))){
+  if(!remaining) break
+  const amount=Math.min(remaining,x.quantity)
+  fill(i,-1,amount,client.client)
+  remaining-=amount
+ }
+ for(const p of plans){
+  const c=p.me
+  const stock=inventory.get(c.id)
+  if(stock){
+   const edit=p.rows.map(r=>r.action).find(a=>a.kind==='withdraw'||a.kind==='quote')
+   if(stock.quantity&&edit?.kind==='withdraw'){
+    const refund=recycle(stock)*stock.quantity
+    c.cash=round(c.cash+refund)
+    g.reports[c.id].hardware+=refund
+    report(c.id,'回收剩余 '+stock.quantity+' 批库存，收回 '+refund+'M。','info')
+    stock.quantity=0
+   }
+   if(stock.quantity){
+    if(edit?.kind==='quote'){
+     stock.to=edit.to
+     stock.price=edit.price
+    }
+    c.stock=stock
+    report(c.id,cardName(stock)+' 剩余 '+stock.quantity+' 批。现价 '+stock.price+'M，可改价、转自用或回收。','info')
+   }else delete c.stock
+  }
+  for(const {action:a} of p.rows)if(a.kind==='supply'){
+   const {generation,cost}=cardTerms(old,c,a.use)
+   c.stock={generation,cost,price:a.price,quantity:a.quantity,to:a.to,use:a.use,turn:g.turn}
+   report(c.id,cardName(c.stock)+' 备货 '+a.quantity+' 批，下轮起'+supplyTarget(g,a.to)+'，每批 '+a.price+'M。','info')
+   if(a.to>=0)report(a.to,c.name+' 为你预留了 '+cardName(c.stock)+'，每批 '+a.price+'M。下轮到显卡市场下单。')
+  }
+ }
+ g.trades=trades.slice(-40)
+ return arrivals
+}
+
+// 电脑也按前一轮公开报价做选择，无法看到玩家尚未提交的订单。
+type Priority={action:Action;weight:number}
+export function dealerPlan(g:Match,c:Company):Action|undefined{
+ const offer=c.stock
+ if(!offer||g.turn+1>=lengthOf(g))return
+ const age=g.turn-offer.turn
+ if(offer.to>=0&&age<=1&&!estranged(g,c.id,offer.to))return
+ const buyer=buyersMarket(g,g.turn+1)
+ const price=clamp(Math.min(offer.price, budgetFor(buyer,offer)-(age>=2?1:0)),bounds(offer).min,bounds(offer).max)
+ if(age>=4&&price>budgetFor(buyer,offer))return {kind:'withdraw'}
+ if(price<offer.price||offer.to>=0)return {kind:'quote',price,to:-1}
+}
+export function hardwarePlans(g:Match,p:Plan,route:string,supply:number,reserve:number):Priority[] {
+ const c=p.me, left=lengthOf(g)-g.turn,resources=c.cash-reserve
+ if(left<3)return []
+ const items:Priority[]=[]
+ const random=rng(g.config.seed+'/hardware-decide/'+g.turn+'/'+c.id)
+ const potential=(x:Card)=>cardPower(x)+cardSaving(x)*(c.models.length>=3?0.22:0.12)
+ const cards=c.cards||[]
+ const replace=cards.length===SLOTS ? cards.indexOf(maxBy(cards,y=>-potential(y))!) : cards.length
+ if(!p.rows.some(r=>r.action.kind==='buyCard'||r.action.kind==='expand')&&(c.count>0||factory(c))){
+  const bids=[...vendors(g).map(x=>x.id),-1].flatMap(vendor=>{
+   if(cardReason(g,c.id,vendor))return []
+   const offer=listing(g,vendor)!
+   const price=c.id===vendor?0:offer.price
+   if(price>resources-5)return []
+   const upgrade=potential(offer)-(cards[replace]?potential(cards[replace]):0)
+   if(upgrade<1.1)return []
+   const discount=1-price/(chip(offer).price*1.22)
+   const requested=offer.to===c.id
+   const urgency=(supply<12?1:0)+(supply<8?0.85:0)+(requested?0.8:0)+(c.cash>145?0.7:0)
+   const weight=6.25+Math.min(1.48,upgrade*0.32)+discount*2.2+urgency-(vendor===-1?1.15:0)-(cards.length===2?0.72:0)-(vendor===c.id&&g.turn-offer.turn<2?2.4:0)
+   return [{action:{kind:'buyCard' as const,vendor,slot:replace},weight}]
+  })
+  const best=maxBy(bids,x=>x.weight)
+  if(best)items.push(best)
+ }
+ if(c.stock||!canSell(c)||p.rows.some(r=>r.action.kind==='supply'))return items
+ const role=factory(c), platform=!!FACTIONS[c.faction].perk.extraGpu||!!FACTIONS[c.faction].perk.build
+ if(!role&&random()>(platform?0.31:route==='market'?0.26:0.13))return items
+ const target=buyersMarket(g,g.turn+1)
+ const term=cardTerms(g,c,target.use)
+ const {cost,generation:gen,reference}=term
+ const maxPrice=budgetFor(target,{generation:gen,use:target.use})
+ const rivals=vendors(g).flatMap(v=>v.stock!.to===-1?[budgetFor(target,v.stock!)-v.stock!.price]:[])
+ const saving=Math.max(-1,...rivals)
+ const price=clamp(Math.min(maxPrice-Math.max(0,saving+1),reference+(random()>0.52?1:-1)),bounds(term).min,bounds(term).max)
+ const edge=price-cost
+ if(edge<2||resources<cost+8||price>maxPrice)return items
+ const competitor=rivals.filter(v=>v>=0).length
+ const quantity=Math.min(Math.floor((resources-8)/cost),term.limit,Math.max(1,target.quantity-(competitor?1:0)))
+ const weight=(role?(g.config.seats<=4?(quantity>1?9.55:8.35):9.5):platform?9.02:8.85)+(route==='market'?0.58:0)+Math.min(1.6,edge*quantity*0.1)-Math.min(1.3,competitor*0.5)
+ items.push({action:{kind:'supply',use:target.use,quantity,price,to:-1},weight})
+ return items
+}

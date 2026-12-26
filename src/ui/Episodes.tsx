@@ -1,0 +1,286 @@
+import { useState, useEffect } from 'react'
+import { ArrowRight, ChevronRight, Flag, Hourglass, Star } from 'lucide-react'
+import { EPISODES, WINDOW, stars } from '../game/episodes'
+import { startEpisode } from '../game/scenarioStart'
+import { FACTIONS, SCENARIOS } from '../game/catalog'
+import { turnLabel } from '../game/history'
+import type { Episode, Match } from '../game/types'
+import { load } from '../storage'
+import { useGame } from './game'
+import { Bar, Brand, Link, Modal, Scene, money, signed } from './common'
+
+const art = [
+  [1, true],
+  [0, true],
+  [5, false],
+  [2, true],
+  [0, false],
+  [2, false],
+  [1, false],
+  [4, true],
+] as const
+const period = (id: number) => EPISODES[id].year + '–' + (EPISODES[id].year + 2)
+function Stars({ value, size = 16 }: { value: number; size?: number }) {
+  return (
+    <span className="episode-stars" aria-label={value + ' 星'}>
+      {[1, 2, 3].map((v) => (
+        <Star
+          key={v}
+          size={size}
+          className={v <= value ? 'earned' : ''}
+          fill={v <= value ? 'currentColor' : 'none'}
+        />
+      ))}
+    </span>
+  )
+}
+function Objectives({ id, episode: e }: { id: number; episode?: Episode }) {
+  return (
+    <div className="objectives">
+      {EPISODES[id].objectives.map((goal, i) => {
+        const value = e?.progress[i] ?? 0,
+          done = value >= goal.target
+        return (
+          <div className={done ? 'completed' : ''} key={goal.title}>
+            <Star size={17} fill={done ? 'currentColor' : 'none'} />
+            <div className="stack tight">
+              <div className="spread">
+                <b>{goal.title}</b>
+                <strong className="nowrap">
+                  {e ? value + ' / ' : ''}
+                  {goal.target}
+                  {goal.unit}
+                </strong>
+              </div>
+              {e && <Bar value={value} max={goal.target} thin />}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+function Story({ id }: { id: number }) {
+  const x = EPISODES[id],
+    company = x.roster[0],
+    [year, text, url] = x.fact
+  return (
+    <div className="stack tight">
+      <div className="episode-hero">
+        <Scene id={art[id][0]} era={art[id][1]} />
+        <div className="stack tight">
+          <div className="eyebrow">
+            {period(id)}　/　{FACTIONS[company].name}
+          </div>
+          <h2>{x.title}</h2>
+          <p>{x.question}</p>
+        </div>
+      </div>
+      <div className="inset episode-event">
+        <div className="spread">
+          <b className="mint">{year} 年 · 行业动态</b>
+          <Link href={url}>查看出处</Link>
+        </div>
+        <p>{text}</p>
+      </div>
+    </div>
+  )
+}
+export function EpisodePicker({
+  close,
+  play,
+  initial = 0,
+}: {
+  close: () => void
+  play: (g: Match) => void
+  initial?: number
+}) {
+  const [id, select] = useState(initial),
+    [busy, start] = useState(false),
+    [error, warn] = useState('')
+  const [scores] = useState(() => load<Record<number, number>>('stars', {}))
+  const x = EPISODES[id],
+    roster = x.roster
+  const total = EPISODES.reduce((n, _, i) => n + (scores[i] || 0), 0)
+  useEffect(() => {
+    if (!busy) return
+    const handle = window.setTimeout(() => {
+      try {
+        play(startEpisode(id))
+      } catch (err) {
+        start(false)
+        warn(err instanceof Error ? err.message : '载入失败')
+      }
+    }, 60)
+    return () => clearTimeout(handle)
+  }, [busy, id])
+  return (
+    <Modal
+      wide="wide"
+      title="历史挑战"
+      superTitle={'SIX TURNS　/　已收集 ' + total + ' / ' + EPISODES.length * 3 + ' 星'}
+      close={close}
+      lock={busy}
+      footer={
+        <>
+          <small className="episode-duration">
+            {busy ? '正在生成市场与对手…' : '固定阵容 · 标准难度 · 每局 ' + WINDOW + ' 轮'}
+          </small>
+          <button className="primary push" onClick={() => start(true)} disabled={busy}>
+            {busy ? (
+              <>
+                <Hourglass size={17} />
+                正在开局
+              </>
+            ) : (
+              <>
+                接手 {FACTIONS[roster[0]].name} <ArrowRight size={17} />
+              </>
+            )}
+          </button>
+        </>
+      }
+    >
+      <div className="library-grid episodes">
+        <nav className="library-menu">
+          {EPISODES.map(({ title, year, roster: [f] }, index) => (
+            <button
+              key={year}
+              className={index === id ? 'on' : ''}
+              aria-pressed={index === id}
+              disabled={busy}
+              onClick={() => select(index)}
+            >
+              <Brand f={f} size={29} />
+              <span>
+                <b>{title}</b>
+                <small>
+                  {year}　<Stars value={scores[index] || 0} size={12} />
+                </small>
+              </span>
+            </button>
+          ))}
+        </nav>
+        <article className="library-main scroller stack" key={id}>
+          <Story id={id} />
+          <div className="spread">
+            <h4>挑战目标 · 每项一星</h4>
+            <span className="pill">
+              {SCENARIOS[x.scenario].name} · {roster.length} 家公司
+            </span>
+          </div>
+          <Objectives id={id} />
+          <small>
+            对手　
+            {roster
+              .slice(1)
+              .map((f) => FACTIONS[f].name)
+              .join('、')}
+          </small>
+          <p className="fine">
+            接手前，公司已从 2012 年开始经营。先看看账本和现有产品。六轮挑战结束后可继续争夺胜利。
+          </p>
+          {error && (
+            <p role="alert" className="danger">
+              {error}
+            </p>
+          )}
+        </article>
+      </div>
+    </Modal>
+  )
+}
+export function EpisodeButton() {
+  const { g, open } = useGame()
+  const e = g.episode
+  if (!e) return null
+  return (
+    <button className="episode-badge" onClick={() => open('episode')} aria-label="查看历史挑战">
+      <Star fill="currentColor" size={15} />
+      {stars(e)}/3 <span>{e.elapsed >= WINDOW ? '已结算' : '剩 ' + (WINDOW - e.elapsed) + ' 轮'}</span>
+      <ChevronRight size={13} />
+    </button>
+  )
+}
+export function EpisodeReport({ close }: { close: () => void }) {
+  const { g, original, open, menu } = useGame(),
+    e = g.episode!
+  const x = EPISODES[e.id],
+    done = e.elapsed >= WINDOW,
+    score = stars(e)
+  const r = g.reports[0]
+  return (
+    <Modal
+      title={done ? '挑战结算 · ' + score + ' 星' : '历史挑战 · ' + x.title}
+      superTitle={period(e.id) + '　/　' + original.name}
+      wide="medium"
+      close={close}
+      footer={
+        <>
+          {done ? (
+            <button
+              className="subtle"
+              onClick={() => {
+                close()
+                menu()
+              }}
+            >
+              返回主菜单
+            </button>
+          ) : (
+            <button className="link" onClick={() => open('finance')}>
+              查看公司收支
+            </button>
+          )}
+          <button className="primary push" onClick={close} data-focus>
+            {done ? '继续完整对局' : e.elapsed ? '返回经营' : '开始挑战'} <ArrowRight size={17} />
+          </button>
+        </>
+      }
+    >
+      <div className="stack">
+        <div className="episode-hero">
+          <Scene id={art[e.id][0]} era={art[e.id][1]} />
+          <div className="stack tight">
+            <div className="spread">
+              <Stars value={score} size={22} />
+              <span className="pill">
+                {e.elapsed} / {WINDOW} 轮
+              </span>
+            </div>
+            <p>
+              {done
+                ? score === 3
+                  ? '全部目标达成！本次挑战取得三星。'
+                  : '达成的目标计入本机最佳星级，重试时保留最高纪录。'
+                : '从 ' +
+                  turnLabel(g, e.first) +
+                  ' 到 ' +
+                  turnLabel(g, e.first + WINDOW - 1) +
+                  '。每项达成一次即可，按回合结算后的实际结果判定。'}
+            </p>
+            <small>
+              账上 {money(original.cash)}　·　上轮营业利润 {signed(r.profit)}M
+            </small>
+          </div>
+        </div>
+        <Objectives id={e.id} episode={e} />
+        <div className="note stack tight">
+          <b className="mint inline">
+            <Flag size={15} />
+            {done ? '接下来的经营' : '经营提示'}
+          </b>
+          <p>
+            {done
+              ? '历史挑战已经结束，路线分和产业记录全部延续。回到园区后可以从「胜局」追踪一项胜利工程。'
+              : x.tip}
+          </p>
+        </div>
+        <div className="spread">
+          <small>{x.year} · {x.title}</small>
+          <Link href={x.fact[2]}>史料来源</Link>
+        </div>
+      </div>
+    </Modal>
+  )
+}

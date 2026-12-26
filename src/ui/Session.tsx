@@ -1,0 +1,1164 @@
+import { LessonCard, LessonResult } from './Training'
+import { EpisodeButton, EpisodeReport } from './Episodes'
+import { WINDOW } from '../game/episodes'
+import { TurnClock } from './TurnClock'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import {
+  Zap,
+  Coins,
+  Boxes,
+  FlaskConical,
+  Building2,
+  Volume2,
+  VolumeX,
+  Menu,
+  Globe2,
+  MessagesSquare,
+  Handshake,
+  Cpu,
+  Landmark,
+  ChevronRight,
+  ChevronsRight,
+  ChartNoAxesCombined,
+  CircleHelp,
+  CalendarDays,
+  Users,
+  ArrowRight,
+  Save,
+  Undo2,
+  X,
+  Plus,
+  RadioTower,
+  ChevronDown,
+  Check,
+  NotebookTabs,
+  Lightbulb,
+  ScrollText,
+  Star,
+  Eye,
+  EyeOff,
+  Trophy,
+  Network,
+  Activity,
+} from 'lucide-react'
+import {
+  GameContext,
+  useGame,
+  Jump,
+  type GameUI,
+  type Page,
+  type Overlay,
+  type View,
+  type SessionProps,
+} from './game'
+import { Brand, Face, IconButton, Modal, mark, money, signed, n1, type Icon } from './common'
+import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS } from '../game/catalog'
+import { incoming, estranged } from '../game/relations'
+import { vendors, cardName } from '../game/gpu'
+import { resolve } from '../game/engine'
+import { recommendedSector } from '../game/advisor'
+import { botOrders } from '../game/bot'
+import { preview, queue, AP } from '../game/plan'
+import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
+import { yearOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
+import { NEWS, DECISIONS } from '../game/world'
+import { DOSSIERS } from '../game/dossiers'
+import { forecast, goals, ranking, projectReason, projectRivals } from '../game/economy'
+import { era, eraName, phaseInfo, financeOffer } from '../game/industry'
+import { TECH, techInfo, PAPERS, paperInfo } from '../game/research'
+import { maxBy, range } from '../game/math'
+import type { Action, Design, Route } from '../game/types'
+import { play } from '../sound'
+import { Research, ResearchWatch } from './Research'
+import { Studio } from './Studio'
+import { Resources, Market, Business } from './Operations'
+import { Industry, Victory } from './Strategy'
+import { Origins } from './Origins'
+import { GoalStrip, GoalGuide } from './Goals'
+import { load, save } from '../storage'
+import { cityLimit, offices, CITIES_OPEN, cityOffer } from '../game/cities'
+import { Overlays } from './Overlays'
+
+const NAV: [Page, string, Icon][] = [
+  ['campus', '园区', Building2],
+  ['research', '研究院', FlaskConical],
+  ['model', '模型工坊', Boxes],
+  ['resources', '资源', Cpu],
+  ['market', '市场', ChartNoAxesCombined],
+  ['business', '商务', Handshake],
+  ['industry', '产业', Globe2],
+  ['victory', '胜局', Trophy],
+]
+const LANDMARKS: [Page, string, string, Icon, number, number, string][] = [
+  ['research', '', '研究院', FlaskConical, 22, 24, '#95caff'],
+  ['model', '', '模型工坊', Boxes, 50, 15, '#ffa874'],
+  ['resources', 'compute', '算力中心', Cpu, 79, 25, '#7bdcd5'],
+  ['resources', 'team', '人才学院', Users, 18, 56, '#ffcf7a'],
+  ['business', '', '商务会馆', Handshake, 50, 73, '#fdb996'],
+  ['market', '', '交易市场', ChartNoAxesCombined, 82, 55, '#94e6ac'],
+]
+function Map() {
+  const ctx = useGame(),
+    { g, me, fx, go, open, orders } = ctx
+  const [visible, labels] = useState(true)
+  const year = yearOf(g),
+    campus = campusAt(year, era(g))
+  const decision = g.env.decision >= 0 && !orders.some((a) => a.kind === 'choice'),
+    vote = g.env.ballot.length > 0 && !orders.some((a) => a.kind === 'vote')
+  const signals = [
+    g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research).reason).length + ' 项可研发',
+    me.count ? me.models.length + ' 款在售' : '设计首款模型',
+    fx.supply + ' 算力',
+    g.env.talent.length + ' 位候选',
+    g.env.tenders.length + ' 份招标',
+    SECTORS[g.env.demand.indexOf(Math.max(...g.env.demand))].short + '需求领先',
+  ]
+  return (
+    <>
+      <div className="campus">
+        <div
+          className="map-image"
+          key={campus}
+          style={{ backgroundImage: `url("./art/campus${campus}.png")` }}
+        />
+        <div className="map-glass" />
+        <div className="waterlights" aria-hidden="true">
+          {range(35).map((i) => (
+            <i
+              key={i}
+              style={{
+                left: (i % 2 ? (i * 3) % 30 : 70 + ((i * 3) % 30)) + '%',
+                top: 81 + ((i * 5.83) % 18) + '%',
+                animationDelay: -i * 0.35 + 's',
+              }}
+            />
+          ))}
+        </div>
+        {visible &&
+          LANDMARKS.map(([page, tab, label, I, x, y, c], i) => (
+            <button
+              className={'landmark point-' + i}
+              key={label}
+              style={{ left: x + '%', top: y + '%', ...mark(c) }}
+              aria-label={label}
+              onClick={() => go(page, tab)}
+            >
+              <span className="spot-icon">
+                <I size={20} />
+              </span>
+              <span>
+                <b>{label}</b>
+                <small>{signals[i]}</small>
+              </span>
+              <ChevronRight size={14} className="spot-arrow" />
+              <i className="pin" />
+            </button>
+          ))}
+        {visible && (
+          <button
+            className={'map-center ' + (decision || vote ? 'pending' : '')}
+            onClick={() => (vote ? open('congress') : decision ? open('choice') : go('industry'))}
+          >
+            {vote ? <Landmark /> : decision ? <MailIcon /> : <Globe2 />}
+            <span>{vote ? '议会表决' : decision ? '董事会决策' : '产业演进'}</span>
+            {(vote || decision) && <i />}
+          </button>
+        )}
+        <div className="map-bottom">
+          <button className="map-history" onClick={() => open('history')}>
+            <span className="mark-year">{year}</span>
+            <div>
+              <small>产业年表</small>
+              <b>{yearEntry(year)[0]}</b>
+            </div>
+            <ChevronRight size={17} />
+          </button>
+          {visible && (
+            <button
+              className="map-history map-cities"
+              onClick={() => go('business', 'cities')}
+              aria-label="城市网络"
+            >
+              <Globe2 size={19} className="mint" />
+              <div>
+                <small>
+                  {cityLimit(g) ? '分部 ' + offices(g, me.id).length + ' / ' + cityLimit(g) : '2016 年开放'}
+                </small>
+                <b>城市网络</b>
+              </div>
+              <ChevronRight size={16} />
+            </button>
+          )}
+          <button
+            className="map-eye"
+            onClick={() => labels(!visible)}
+            title={visible ? '隐藏园区标记' : '显示园区标记'}
+            aria-label={visible ? '隐藏园区标记' : '显示园区标记'}
+          >
+            {visible ? <Eye size={18} /> : <EyeOff size={18} />}
+          </button>
+        </div>
+      </div>
+      <div className="map-brief">
+        <div className="spread">
+          <span className="inline">
+            <Face id={0} size={27} />
+            经营建议
+          </span>
+          <button className="link" onClick={() => open('finance')}>
+            {g.finish ? '末轮利润' : '预计利润'} {signed(fx.profit)}M <ChevronRight size={14} />
+          </button>
+        </div>
+        {tips(ctx)
+          .slice(0, 3)
+          .map((a) => (
+            <button key={a.title} className="brief-action" onClick={a.click}>
+              <span>
+                <b className={a.priority ? 'amber' : ''}>{a.title}</b>
+                <small>{a.text}</small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+          ))}
+      </div>
+    </>
+  )
+}
+const MailIcon = NotebookTabs
+function Header() {
+  const { g, me, plan, fx, open, go, guide, prefs, toggle, store, net } = useGame()
+  const f = FACTIONS[me.faction]
+  const stats: [Icon, string, string, string, () => void, string, string?][] = [
+    [
+      Coins,
+      '可用资金',
+      money(me.cash),
+      '#ffc279',
+      () => open('finance'),
+      '已扣除计划支出与竞拍预留。M 为百万游戏币。',
+      g.finish ? undefined : signed(fx.profit),
+    ],
+    [
+      FlaskConical,
+      '科研',
+      n1(me.science),
+      '#8ec6ff',
+      () => go('research'),
+      '积累科研点，花费科研点解锁新技术。',
+      g.finish ? undefined : '+' + fx.lab,
+    ],
+    [
+      Cpu,
+      '算力',
+      Math.max(0, fx.supply - plan.used) + ' / ' + fx.supply,
+      '#73dbc8',
+      () => go('resources', 'compute'),
+      '每轮刷新的训练额度，超出部分自动付费补租。',
+    ],
+    [
+      Users,
+      '专家',
+      me.team.length + ' / 3',
+      '#c9a7ff',
+      () => go('resources', 'team'),
+      '竞聘专家，获得 5 轮专属加成。',
+    ],
+    [Star, '声誉', n1(me.rep), '#ffac84', () => go('victory'), '声誉影响客户选择、合同评标和终局排名。'],
+  ]
+  return (
+    <header className="hud">
+      <button className="corp" onClick={() => open('profile')} title="公司档案与战略转型">
+        <Brand f={me.faction} size={42} />
+        <span>
+          <b>{me.name}</b>
+          <small className="mono">{f.badge}</small>
+        </span>
+        <ChevronDown size={16} />
+        {me.pivot < 0 && DOSSIERS[me.faction].ready(me) && <i className="unread" />}
+      </button>
+      <div className="metrics">
+        {stats.map(([I, name, value, color, click, title, sub], i) => (
+          <button
+            key={name}
+            className={'metric metric-' + i}
+            style={mark(color)}
+            onClick={click}
+            title={title}
+          >
+            <I size={21} />
+            <span>
+              <small>{name}</small>
+              <strong>
+                {value}
+                {sub && <em className={sub.startsWith('-') ? 'danger' : 'mint'}>{sub}</em>}
+              </strong>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="top-actions">
+        {net ? (
+          <button
+            className="icon-btn online-btn"
+            title="对战房间"
+            aria-label="对战房间"
+            onClick={() => open('session')}
+          >
+            <MessagesSquare size={20} />
+            {net.unread && <i className="unread" />}
+          </button>
+        ) : (
+          <IconButton icon={Save} label="保存进度" click={store} />
+        )}
+        <IconButton
+          icon={prefs.volume ? Volume2 : VolumeX}
+          label={prefs.volume ? '静音' : '开启声音'}
+          className="secondary-icon"
+          click={toggle}
+        />
+        <IconButton icon={CircleHelp} label="经营手册" className="secondary-icon" click={guide} />
+        <IconButton icon={Menu} label="菜单" click={() => open('menu')} />
+      </div>
+    </header>
+  )
+}
+function Ticker() {
+  const { g, go, open } = useGame()
+  const cycle = phaseInfo(g),
+    news = NEWS[g.env.news]
+  return (
+    <div className="world-strip">
+      <button className="date" onClick={() => open('history')}>
+        <CalendarDays size={17} />
+
+        {turnLabel(g)}
+      </button>
+      <button className="era" onClick={() => go('industry')}>
+        <i />
+        {eraName(g)}
+      </button>
+      <button className="cycle" onClick={() => go('industry', 'capital')} style={mark(cycle.color)}>
+        <Activity size={16} />
+        {cycle.name}
+      </button>
+      <EpisodeButton />
+      <TurnClock />
+      <button className="news" onClick={() => open('news')} title={news.text}>
+        <RadioTower size={15} />
+        <b>{news.title}</b>
+        <span>{news.text}</span>
+        <ChevronRight size={15} />
+      </button>
+      {g.turn > 0 && (
+        <button className="last-report" onClick={() => open('report')}>
+          <ScrollText size={15} />
+          简报
+        </button>
+      )}
+    </div>
+  )
+}
+type Advice = { title: string; text: string; click: () => void; priority?: boolean }
+function tips({ g, me, fx, orders, plan, go, open }: GameUI): Advice[] {
+  const out: Advice[] = [],
+    add = (title: string, text: string, click: () => void, priority = false) =>
+      out.push({ title, text, click, priority })
+  if (g.finish) {
+    add('赛季已结束', '展开最终排名与改写的产业史。', () => open('result'))
+    return out
+  }
+  const has = (k: string) => orders.some((a) => a.kind === k)
+  const rival = projectRivals(g, me.id)[0]
+  if (rival)
+    add(
+      rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '冲刺' : '达标'),
+      rival.started
+        ? '「' + ROUTES[rival.k].project + '」仅差一期，本轮可能决胜。'
+        : '已可筹建「' + ROUTES[rival.k].project + '」。',
+      () => go('victory'),
+      true
+    )
+  const pendingProject = ROUTE_KEYS.find((k) => !projectReason(g, me, k))
+  if (pendingProject && !has('project'))
+    add(
+      '可建造' + ROUTES[pendingProject].project,
+      '还需 ' + (2 - me.project[pendingProject]) + ' 轮，抢先完工可获胜。',
+      () => go('victory'),
+      true
+    )
+  if (g.env.decision >= 0 && !has('choice'))
+    add(DECISIONS[g.env.decision].title, '免费决策 · 仅限本回合', () => open('choice'), true)
+  if (g.env.ballot.length && !has('vote'))
+    add('产业议会正在投票', '影响整个行业的下期规则。', () => open('congress'), true)
+  const invitation = incoming(g, me.id)
+  if (invitation.length && !has('statement'))
+    add(
+      invitation.length + ' 份外交提议',
+      '本轮可以接受友好或和解提议。',
+      () => go('business', 'diplomacy'),
+      true
+    )
+  const reserved = vendors(g).find((c) => c.stock?.to === me.id && !estranged(g, c.id, me.id))
+  if (reserved && !has('buyCard'))
+    add(
+      reserved.name + ' 为你留货',
+      cardName(reserved.stock!) + '，每批 ' + reserved.stock!.price + 'M。',
+      () => go('resources', 'cards'),
+      true
+    )
+  if (me.faction === 3 && !me.stock && !has('supply') && (me.sold || 0) < 3 && plan.ap)
+    add('英伟达 · 卖显卡', '先看下轮采购，按预算备货或为伙伴留货。', () => go('resources', 'cards', me.id))
+  if (g.offers.some((o) => o.to === me.id) && !has('accept'))
+    add('收到合作邀请', '这轮答复可获得双方增益。', () => go('business', 'partners'), true)
+  if (
+    era(g) >= AGI_STAGE - 1 &&
+    plan.ap &&
+    !has('trial') &&
+    TRIALS.some((_, test) => me.models.some((m) => !trialInfo(g, me, test, m).reason))
+  )
+    add(
+      '可提交 AGI 试验',
+      '行业已通过 ' + testsComplete(g) + ' / 3 项，送测本公司的产品。',
+      () => go('industry', 'trials'),
+      true
+    )
+  if (!plan.ap) {
+    add('计划已排满', '查看预计收支，准备迎接下一轮。', () => open('finance'))
+    return out
+  }
+  const paper = PAPERS.find((_, i) => !paperInfo(g, me, i).reason)
+  if (paper && !has('paper'))
+    add(
+      '延伸研究 · ' + paper.name,
+      '试验已通过，可选择内部应用或公开成果。',
+      () => go('research', 'papers'),
+      true
+    )
+  if (me.cash < 12)
+    add(
+      '补充资金',
+      financeOffer(g, me).reason ? '接技术咨询，立即获得 13M。' : '可融资，也可接单获得 13M。',
+      () => open('finance'),
+      true
+    )
+  if (!me.techs.length && !me.models.length)
+    add('选定技术方向', '先研究一项基础技术，给首款产品打好基础。', () => go('research'))
+  if (!me.models.length) add('发布首款模型', '挑选赛道，按需配方即可训练。', () => go('model'))
+  const company = DOSSIERS[me.faction]
+  if (me.pivot < 0 && company.ready(me))
+    add('可进行战略转型', '永久选择一项公司专长。', () => open('profile'))
+  if (!has('city') && yearOf(g) >= 2016 && g.cities.some((s) => !cityOffer(g, me, s, 0).reason)) {
+    const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn % g.config.speed === 0
+    if (fresh || me.cash > 120)
+      add('可设立城市分部', '用在售产品竞标，连接自有分部或伙伴。', () => go('business', 'cities'))
+  }
+  const possible = g.env.tenders.find((t) =>
+    me.models.some((m) => m.sector === t.sector && m.quality >= t.threshold)
+  )
+  if (possible && !has('tender') && me.nextBid <= g.turn)
+    add('可投标 · ' + possible.client, '最高 ' + possible.reward + 'M，按质量与让价竞争。', () =>
+      go('business')
+    )
+  if (me.models.length && me.standard < 0 && era(g) < AGI_STAGE)
+    add('争夺行业标准', '发起自己的规范，或加入同行。', () => go('industry', 'standards'))
+  if (!me.team.length && !has('bid') && g.env.talent.length)
+    add('招募科研伙伴', '密封出价，竞聘失败全额退回。', () => go('resources', 'team'))
+  const available = g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research).reason)
+  if (available.length)
+    add('有 ' + available.length + ' 项技术可研究', '抢先突破能获得声誉和技术分。', () => go('research'))
+  const next = maxBy(
+    range(5).filter((i) => !me.models.some((m) => m.sector === i)),
+    (i) => g.env.demand[i]
+  )
+  if (next !== undefined)
+    add('开拓' + SECTORS[next].name, '当前需求 ' + n1(g.env.demand[next]) + ' 万，看看谁在买单。', () =>
+      go('market', '', next)
+    )
+  add('检查在售模型', '查看各产品的利润和对手定价。', () => go('market'))
+  return out
+}
+function Coach() {
+  const { g, me, view, plan, orders, fx, go, open, end, changePrefs, net } = useGame()
+  const ordered = (kind: Action['kind']) => orders.some((a) => a.kind === kind)
+  const here = (page: Page, tab = '') => view.page === page && (!tab || view.tab === tab)
+  const path =
+    (page: Page, tab = '', index?: number) =>
+    () =>
+      go(page, tab, index)
+  const sector = recommendedSector(g, me, me.techs.length ? TECH[me.techs[0]].branch : undefined)
+  const pageTitle = ['首款产品', '留住客户', '选定方向'][g.turn]
+  function lesson() {
+    if (!plan.ap) {
+      if (g.env.decision >= 0 && !ordered('choice'))
+        return {
+          hint: '行动用完了。还有一次免费的董事会选择，结算前都能改。',
+          label: '看看选择',
+          click: () => open('choice'),
+        }
+      if (g.env.ballot.length && !ordered('vote'))
+        return {
+          hint: '表决不消耗行动。得票最多的议案将影响所有公司。',
+          label: '前往投票',
+          click: () => open('congress'),
+        }
+      return {
+        hint: '行动已排满。现在可以撤回修改，也可以结算。其他公司会同时出手。',
+        label: net ? '提交本轮' : '结算本轮',
+        click: end,
+      }
+    }
+    if (!me.techs.length && !me.models.length && plan.ap >= 2) {
+      if (here('research') && (!view.tab || view.tab === 'tree'))
+        return { hint: '任选一项亮起的技术，点「研究技术」。科研点会扣除，新技术本轮就能用。' }
+      return {
+        hint: '每轮有 3 个行动。先花 1 个研究基础技术，再把成果用于训练。',
+        label: '挑选技术',
+        click: path('research'),
+      }
+    }
+    if (!me.models.length) {
+      if (me.cash < 6)
+        return {
+          hint: '资金快用完了，可以用一次技术咨询换取 13M。',
+          label: '查看收支',
+          click: () => open('finance'),
+        }
+      if (here('model') && view.tab !== 'library')
+        return { hint: '点「按需配方」比较三个方案。选好可继续调参数，最后点「训练并发布」。' }
+      return {
+        hint: '试试' + SECTORS[sector].name + '。选择「按需配方」便能查看成本、报价和评测。',
+        label: '去模型工坊',
+        click: path('model', 'editor', sector),
+      }
+    }
+    if (g.turn === 0) {
+      if (here('resources', 'team'))
+        return { hint: '试试竞聘一位能加强主业的专家。签约金现在预留，落选会退款。' }
+      if (!ordered('bid') && !me.team.length)
+        return {
+          hint: '产品已入计划。试着竞聘专家，也可用剩余行动继续研究。',
+          label: '看看候选人',
+          click: path('resources', 'team'),
+        }
+      return {
+        hint: '上方显示可用资金。点击资金查看收入与支出预估，留意维护费。',
+        label: '检查收支',
+        click: () => open('finance'),
+      }
+    }
+    if (g.env.decision >= 0 && !ordered('choice'))
+      return {
+        hint: '先处理一封董事会来信。选择只影响本公司，不消耗行动。',
+        label: '作出决策',
+        click: () => open('choice'),
+      }
+    if (g.turn === 1) {
+      const product = me.models[0]
+      if (fx.profit < 0 && me.cash < 20)
+        return {
+          hint: '预计亏损。先接单或融资，避免现金为负时被迫融资。',
+          label: '筹措资金',
+          click: () => open('finance'),
+        }
+      if (!ordered('price') && !ordered('promote') && !ordered('audit') && !ordered('launch')) {
+        if (here('market') && view.tab !== 'portfolio')
+          return { hint: '拖动报价比较份额与利润。调价免费，确定后再决定要不要推广或认证。' }
+        return {
+          hint: '首轮已结算。查看' + product.name + '的客户与竞争者，试试调整价格。',
+          label: '查看定价',
+          click: path('market', 'sales', product.sector),
+        }
+      }
+      return {
+        hint: '价格策略已调整。符合要求的模型能参与公开招标，赢得额外收入。',
+        label: '查找采购合同',
+        click: path('business'),
+      }
+    }
+    if (here('victory'))
+      return {
+        hint: '路线可以随时换。先积累路线分、完成成就，后期再用两轮建成胜利工程。',
+        label: '看产业走向',
+        click: path('industry'),
+      }
+    return {
+      hint: '用户最多也可能输给其他路线。看看四条胜利路线的要求，再决定下一笔投资。',
+      label: '比较胜利条件',
+      click: path('victory'),
+    }
+  }
+  const guide = lesson()
+  return (
+    <div className="coach">
+      <div className="spread">
+        <b>
+          <Lightbulb size={14} />
+          创业指引 {g.turn + 1}/3 · {pageTitle}
+        </b>
+        <button
+          aria-label="关闭创业指引"
+          title="可在游戏设置里重新开启"
+          onClick={() => changePrefs({ coach: false })}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <p>{guide.hint}</p>
+      {guide.label && (
+        <button onClick={guide.click} className="link">
+          {guide.label} <ArrowRight size={14} />
+        </button>
+      )}
+    </div>
+  )
+}
+function Orders({ mobile = false }: { mobile?: boolean }) {
+  const ctx = useGame(),
+    { g, plan, open, me, fx, undo, prefs, go, locked } = ctx
+  const advice = tips(ctx),
+    empty = plan.ap
+  const place = ranking(g).findIndex((x) => x.id === me.id) + 1
+  const guiding = g.turn < 3 && prefs.coach && !locked && !ctx.lesson
+  const visible =
+    ctx.lesson?.state === 'active'
+      ? []
+      : advice.filter((a, i) => a.priority || (prefs.hints && i < (guiding ? 0 : 2)))
+  return (
+    <aside className={'agenda' + (mobile ? ' on-mobile' : '')}>
+      <div className="agenda-heading">
+        <div className="spread">
+          <h3>回合计划</h3>
+          <span className="mono">
+            TURN <strong>{String(g.turn + 1).padStart(2, '0')}</strong> / {lengthOf(g)}
+          </span>
+        </div>
+        <div className="ap-row">
+          <div className="ap-blips">
+            {range(AP).map((i) => (
+              <i className={i >= empty ? 'spent' : ''} key={i}>
+                <Zap size={14} fill="currentColor" />
+              </i>
+            ))}
+          </div>
+          <span>{locked ? '已锁定' : '剩余 ' + empty + ' 行动'}</span>
+          <button className="link" disabled={!plan.rows.length || locked} onClick={() => undo()}>
+            <Undo2 size={15} />
+            撤销
+          </button>
+        </div>
+      </div>
+      <div className="agenda-list scroller">
+        {guiding && <Coach />}
+        {ctx.watchId && <ResearchWatch />}
+        <div className="planned">
+          {plan.rows.map(({ label, cash, ap }, i) => (
+            <div className={'order ' + (!ap ? 'free' : '')} key={i + '-' + label}>
+              <span className="tick">{ap ? <Check size={14} /> : <Zap size={13} />}</span>
+              <b title={label}>{label}</b>
+              {!!cash && <span className={cash > 0 ? 'mint' : 'soft'}>{signed(cash)}M</span>}
+              <button
+                onClick={() => undo(i)}
+                disabled={locked}
+                title={'撤销' + label}
+                aria-label={'撤销' + label}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ))}
+          {!locked &&
+            range(empty).map((i) => (
+              <button key={i} className="blank-order" onClick={() => open('tips')}>
+                <Plus size={15} />
+                <span>安排第 {AP - empty + i + 1} 项行动</span>
+              </button>
+            ))}
+        </div>
+        <GoalStrip />
+        {visible.length > 0 && !locked && (
+          <div className="advisor">
+            <div className="spread">
+              <div className="inline">
+                <Face id={0} size={30} />
+                <b>经营建议</b>
+              </div>
+              <span className="eyebrow">ADVISOR</span>
+            </div>
+            {visible.map((a, i) => (
+              <button key={i} onClick={a.click}>
+                <div>
+                  <b className={a.priority ? 'amber' : ''}>{a.title}</b>
+                  <small>{a.text}</small>
+                </div>
+                <ChevronRight size={15} />
+              </button>
+            ))}
+          </div>
+        )}
+        {g.turn > 0 && (
+          <button className="mini-report" onClick={() => open('report')}>
+            <span className="inline">
+              <ScrollText size={16} />
+              上轮净变化
+            </span>
+            <strong className={g.reports[me.id].delta >= 0 ? 'mint' : 'danger'}>
+              {signed(g.reports[me.id].delta)}M
+            </strong>
+            <ChevronRight size={14} />
+          </button>
+        )}
+        <div className="push-bottom" />
+        <button className="ranking-mini" onClick={() => go('victory', 'rank')}>
+          <span className="inline">
+            <Trophy size={16} />
+            行业排名
+          </span>
+          <b>
+            第 {place} / {g.companies.length}
+          </b>
+          <ChevronRight size={14} />
+        </button>
+      </div>
+      <div className="agenda-foot">
+        <button className="spread" onClick={() => open('finance')}>
+          <span>{g.finish ? '末轮营业利润' : '预计营业利润'}</span>
+          <strong className={fx.profit < 0 ? 'danger' : 'mint'}>{signed(fx.profit)}M</strong>
+          <ChevronRight size={14} />
+        </button>
+        <button className="spread" onClick={() => open('finance')}>
+          <span>{g.finish ? '最终可用资金' : '期末资金预估'}</span>
+          <b>{money(g.finish ? me.cash : me.cash + fx.profit)}</b>
+        </button>
+      </div>
+    </aside>
+  )
+}
+function PlanMenu({ close }: { close: () => void }) {
+  const ctx = useGame(),
+    { go, open, plan } = ctx
+  const suggestions = tips(ctx).slice(0, 3)
+  const shortcuts: [Page, string, string, Icon][] = [
+    ['research', '', '研究技术', FlaskConical],
+    ['model', '', '设计模型', Boxes],
+    ['market', '', '经营市场', ChartNoAxesCombined],
+    ['resources', 'team', '招募人才', Users],
+    ['resources', 'compute', '获取算力', Cpu],
+    ['business', '', '竞标合同', ScrollText],
+    ['business', 'partners', '洽谈合作', Handshake],
+    ['industry', '', '产业攻关', Globe2],
+    ['industry', 'standards', '标准竞争', Network],
+  ]
+  return (
+    <Modal title="安排行动" superTitle={'回合计划　/　剩余 ' + plan.ap + ' 行动'} close={close} wide="medium">
+      <div className="stack">
+        <div className="stack tight">
+          {suggestions.map((a) => (
+            <button key={a.title} className="brief-action" onClick={a.click}>
+              <span>
+                <b className={a.priority ? 'amber' : 'mint'}>{a.title}</b>
+                <small>{a.text}</small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+          ))}
+        </div>
+        <div className="cols three shortcuts">
+          {shortcuts.map(([page, tab, label, I]) => (
+            <button className="subtle" key={label} onClick={() => go(page, tab)}>
+              <I size={16} />
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flow">
+          <button className="link" onClick={() => open('finance')}>
+            资金与运营 <ArrowRight size={15} />
+          </button>
+          <button className="link" onClick={() => open('profile')}>
+            调整公司方向 <ArrowRight size={15} />
+          </button>
+          <Jump to="victory">胜利工程</Jump>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+function Navigation({ mobile }: { mobile: () => void }) {
+  const { g, me, go, view, end, plan, net, locked } = useGame()
+  const pending = net?.room?.state.submitted.length || 0,
+    auto = net?.room?.state.members[me.id]?.auto
+  return (
+    <footer className="dock">
+      <nav>
+        {NAV.map(([key, label, I], i) => (
+          <button
+            key={key}
+            data-page={key}
+            title={label + ' · ' + (i + 1)}
+            className={view.page === key ? 'active' : ''}
+            onClick={() => go(key)}
+          >
+            <I size={21} />
+            <span>{label}</span>
+            {key === 'victory' && ROUTE_KEYS.some((k) => !projectReason(g, me, k)) && (
+              <i className="unread" />
+            )}
+          </button>
+        ))}
+      </nav>
+      <button className="plan-toggle" onClick={mobile}>
+        <Zap size={17} />
+        {plan.ap} 行动
+      </button>
+      <button
+        data-silent
+        className={'end-turn' + (!plan.ap ? ' ready' : '') + (locked ? ' locked' : '')}
+        onClick={end}
+      >
+        {g.finish ? (
+          <>
+            <Trophy />
+            查看结局
+          </>
+        ) : auto ? (
+          '取消托管'
+        ) : locked ? (
+          <>
+            <Undo2 size={19} />
+            撤回 · {pending}/{net?.room?.state.members.length}
+          </>
+        ) : (
+          <>
+            {net ? '提交计划' : '结束回合'}
+            <ChevronsRight size={23} />
+          </>
+        )}
+      </button>
+    </footer>
+  )
+}
+function PageBody({ page }: { page: Page }) {
+  switch (page) {
+    case 'campus':
+      return <Map />
+    case 'research':
+      return <Research />
+    case 'model':
+      return <Studio />
+    case 'resources':
+      return <Resources />
+    case 'market':
+      return <Market />
+    case 'business':
+      return <Business />
+    case 'industry':
+      return <Industry />
+    case 'victory':
+      return <Victory />
+  }
+}
+const home: View = { page: 'campus', tab: '' }
+export function Session(props: SessionProps) {
+  const { turn, finish } = props.game
+  const [firstTurn] = useState(turn)
+  if (turn < 0) return <Origins key={turn} {...props} />
+  // 新回合独立持有计划和弹窗，上一轮提交时排队的关闭操作不能关掉本轮简报。
+  return <Campaign key={turn + ':' + !!finish} {...props} advanced={turn > 0 && turn !== firstTurn} />
+}
+function Campaign(props: SessionProps & { advanced: boolean }) {
+  const { myId: id, net, game: g, prefs, notify, lesson, teach } = props
+  const tutoring = lesson?.state === 'active' && !g.finish
+  const [orders, setOrders] = useState(props.initial)
+  const [view, setView] = useState<View>(home)
+  const identity = JSON.stringify([
+    net?.room?.state.code,
+    g.config.seed,
+    g.config.scenario,
+    g.config.speed,
+    g.companies.map((c) => c.faction),
+    ...(g.handoff ? [g.handoff.year, g.handoff.mode] : []),
+    id,
+  ])
+  const [focusPath, setFocus] = useState<Route | undefined>(() => {
+    if (lesson) return lesson.goal
+    const recent = load<[string, Route][]>('goals', [])
+    return recent.find((x) => x[0] === identity && ROUTE_KEYS.includes(x[1]))?.[1]
+  })
+  const [watchId, setWatch] = useState(() => {
+    const key = lesson
+      ? lesson.watchId
+      : load<[string, string][]>('watch', []).find(([match]) => match === identity)?.[1]
+    return key && g.available.includes(key) && !g.companies[id].techs.includes(key) ? key : undefined
+  })
+  function watch(next?: string) {
+    setWatch(next)
+    if (lesson) {
+      teach({ watchId: next })
+      return
+    }
+    const entries = load<[string, string][]>('watch', []).filter(([match]) => match !== identity)
+    if (next) entries.unshift([identity, next])
+    save('watch', entries.slice(0, 16))
+  }
+  const [browsing, browse] = useState<Route>('tech')
+  function track(next?: Route) {
+    setFocus(next)
+    if (lesson) {
+      teach({ goal: next })
+      return
+    }
+    const rows = load<[string, Route][]>('goals', []).filter((x) => x[0] !== identity)
+    if (next) rows.unshift([identity, next])
+    save('goals', rows.slice(0, 16))
+  }
+  function inspect(next?: Route) {
+    browse(next || focusPath || maxBy(ROUTE_KEYS, (k) => g.companies[id][k] / goals(g)[k])!)
+    open('goal')
+  }
+  const [overlay, setOverlay] = useState<Overlay>(() => {
+    if (g.finish) return 'result'
+    if (props.advanced) {
+      if (g.episode?.elapsed === WINDOW && g.turn === g.episode.first + WINDOW) return 'episode'
+      return tutoring || prefs.reports || g.turn === g.industry.start ? 'report' : ''
+    }
+    if (g.episode?.elapsed === 0 && !props.initial.length) return 'episode'
+    if (g.turn === 0 && g.origins && !props.initial.length) return 'heritage'
+    return ''
+  })
+  const [mobile, showPlan] = useState(false)
+  const open = (o: Overlay) => {
+    if (o) showPlan(false)
+    if (tutoring && o === 'finance' && plan.me.models.length) teach({ reviewed: plan.me.models[0].id })
+    setOverlay(o)
+  }
+  const [draft, editDraft] = useState<Design | undefined>(lesson?.draft)
+  function setDraft(next?: Design) {
+    if (lesson) teach({ draft: next })
+    editDraft(next)
+  }
+  const [stack, history] = useState<Action[][]>([])
+  const locked = !!g.finish || !!net?.room?.state.submitted.includes(id)
+  const pending = useRef(false)
+  useEffect(() => {
+    pending.current = false
+    if (net?.room?.mine) setOrders(net.room.mine)
+  }, [net?.room?.mine, net?.status, net?.error])
+  useEffect(() => {
+    if (net?.error) {
+      notify(net.error)
+      net.setError('')
+    }
+  }, [net?.error])
+  useEffect(() => {
+    if (g.finish) play('win')
+    else if (g.turn > 0) play(g.turn === g.industry.start ? 'era' : 'next')
+  }, [])
+  const plan = useMemo(() => preview(g, id, orders), [g, id, orders])
+  const fx = useMemo(() => {
+    const estimate = forecast(g, plan.me)
+    if (!g.finish) return estimate
+    const { profit, revenue, service, salary, upkeep, dividends, royalty, grant } = g.reports[id]
+    return {
+      ...estimate,
+      profit,
+      revenue,
+      service,
+      salary,
+      upkeep,
+      dividends,
+      royalty,
+      grant,
+      sales: plan.me.sales,
+    }
+  }, [plan, g, id])
+  const body = useRef<HTMLElement>(null)
+  useEffect(() => {
+    body.current?.scrollTo(0, 0)
+  }, [view.page, view.tab, view.index])
+  const go = (page: Page, tab = '', index?: number) => {
+    if (page === 'model' && tab === 'editor' && index !== undefined) setDraft(undefined)
+    open('')
+    showPlan(false)
+    setView({ page, tab, index })
+  }
+  const hardSet = (next: Action[]) => {
+    setOrders(next)
+    if (!net) props.savePlan(next)
+  }
+  function can(a: Action) {
+    if (locked) return g.finish ? '已结束' : '已提交'
+    if (net?.status) return '正在重连'
+    return preview(g, id, queue(orders, a)).error || ''
+  }
+  function submit(a: Action) {
+    const reason = can(a)
+    if (reason) {
+      notify(reason)
+      play('warn')
+      return false
+    }
+    const next = queue(orders, a)
+    history((old) => old.concat([orders]))
+    hardSet(next)
+    play(a.kind === 'launch' ? 'launch' : a.kind === 'research' ? 'research' : 'place')
+    if (overlay && !['session', 'report'].includes(overlay)) open('')
+    const after = preview(g, id, next),
+      row = after.rows.find((r) => r.action === a)
+    notify((row?.label || '行动') + ' 已加入计划　·　剩余 ' + after.ap + ' 行动')
+    return true
+  }
+  function undo(i?: number) {
+    if (locked || !orders.length) return
+    const next =
+      i === undefined && stack.length
+        ? stack.at(-1)!
+        : orders.filter((_, k) => k !== (i ?? orders.length - 1))
+    const error = preview(g, id, next).error
+    if (error) {
+      notify('后续行动依赖这一步，请先撤销相关行动')
+      play('warn')
+      return
+    }
+    history(i === undefined ? stack.slice(0, -1) : [])
+    hardSet(next)
+    play('back')
+  }
+  function clear() {
+    if (!locked) {
+      history([])
+      hardSet([])
+      play('back')
+    }
+  }
+  function commit() {
+    if (g.finish || pending.current) return
+    pending.current = true
+    open('')
+    showPlan(false)
+    play('end')
+    if (net) {
+      if (!net.send({ type: 'submit', turn: g.turn, orders })) pending.current = false
+      return
+    }
+    const next = resolve(
+      g,
+      g.companies.map((c) => (c.id === id ? orders : botOrders(g, c.id)))
+    )
+    props.update(next)
+  }
+  function end() {
+    if (g.finish) return open('result')
+    if (net?.status) return open('session')
+    if (net?.room?.state.members[id].auto) {
+      net.send({ type: 'delegate', id, enabled: false })
+      return
+    }
+    if (locked && net) {
+      net.send({ type: 'withdraw', turn: g.turn })
+      return
+    }
+    const unchosen =
+      (g.env.decision >= 0 && !orders.some((a) => a.kind === 'choice')) ||
+      (!!g.env.ballot.length && !orders.some((a) => a.kind === 'vote'))
+    if (!prefs.autoEnd && (plan.ap > 0 || unchosen || plan.me.cash + fx.profit < 0)) open('end')
+    else commit()
+  }
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (
+        e.repeat ||
+        document.querySelector('dialog[open]') ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement ||
+        e.target instanceof HTMLTextAreaElement
+      )
+        return
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key.toLowerCase() === 'z') {
+          e.preventDefault()
+          undo()
+        }
+        return
+      }
+      if (e.key === 'Escape') {
+        if (mobile) showPlan(false)
+        else if (view.page === 'campus') open('menu')
+        else go('campus')
+      }
+      if (
+        e.key === ' ' &&
+        !(e.target instanceof HTMLButtonElement) &&
+        !(e.target instanceof HTMLAnchorElement)
+      ) {
+        e.preventDefault()
+        end()
+      }
+      if (/^[1-8]$/.test(e.key)) go(NAV[+e.key - 1][0])
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  })
+  const ctx: GameUI = {
+    ...props,
+    g,
+    me: plan.me,
+    original: g.companies[id],
+    orders,
+    plan,
+    fx,
+    undo,
+    clear,
+    go,
+    view,
+    setView,
+    open,
+    can,
+    submit,
+    locked,
+    end,
+    draft,
+    setDraft,
+    focusPath,
+    watchId,
+    watch,
+    track,
+    inspect,
+  }
+  return (
+    <GameContext.Provider value={ctx}>
+      <div className="game-shell">
+        <Header />
+        <Ticker />
+        <div className={tutoring ? 'game-body in-lesson' : 'game-body'}>
+          {tutoring && <LessonCard lesson={lesson} />}
+          <main ref={body} className={'game-main ' + view.page + '-page'} key={view.page}>
+            <PageBody page={view.page} />
+          </main>
+          <Orders />
+        </div>
+        <Navigation mobile={() => showPlan(true)} />
+        {net?.status && (
+          <button className="offline" onClick={() => open('session')}>
+            {net.status} · 查看连接
+          </button>
+        )}
+        {mobile && (
+          <Modal title="回合计划" close={() => showPlan(false)}>
+            <Orders mobile />
+          </Modal>
+        )}
+        {overlay === 'debrief' ? (
+          <LessonResult close={() => open('')} />
+        ) : overlay === 'episode' ? (
+          <EpisodeReport close={() => open('')} />
+        ) : overlay === 'goal' ? (
+          <GoalGuide initial={browsing} close={() => open('')} />
+        ) : overlay === 'tips' ? (
+          <PlanMenu close={() => open('')} />
+        ) : (
+          overlay && <Overlays type={overlay} close={() => open('')} commit={commit} />
+        )}
+      </div>
+    </GameContext.Provider>
+  )
+}

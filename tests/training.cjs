@@ -1,0 +1,236 @@
+const { chromium } = require('playwright-core')
+const path = require('node:path')
+const assert = require('node:assert/strict')
+const { pathToFileURL } = require('node:url')
+
+async function run() {
+  const browser = await chromium.launch({
+    channel: process.env.NT_CHANNEL || 'chrome',
+    headless: true,
+    args: ['--disable-gpu'],
+  })
+  const errors = []
+  async function test(width, height, style) {
+    const p = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor: width === 1280 ? 1.5 : 1,
+      locale: 'zh-CN',
+      reducedMotion: 'reduce',
+    })
+    p.on('pageerror', (e) => {
+      console.error('pageerror', e)
+      errors.push(e)
+    })
+    p.setDefaultTimeout(4500)
+    const l = (s) => p.locator(s)
+    const c = (s) => l(s).first().click()
+    const btn = (name) =>
+      p
+        .getByRole('button', { name, exact: typeof name === 'string' })
+        .first()
+        .click()
+    const step = async (n) => {
+      await l('.lesson-card[data-step="' + n + '"]').waitFor()
+      const result = await l('.lesson-card').evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        const main = document.querySelector('.game-main').getBoundingClientRect()
+        const dock = document.querySelector('.dock').getBoundingClientRect()
+        return [
+          el.scrollWidth - el.clientWidth,
+          Math.floor(Math.min(main.bottom, rect.bottom) - Math.max(main.top, rect.top)),
+          Math.floor(Math.min(main.right, rect.right) - Math.max(main.left, rect.left)),
+          Math.floor(rect.bottom - dock.top),
+          Math.floor(el.querySelector('.lesson-next').getBoundingClientRect().right - rect.right),
+        ]
+      })
+      assert.ok(
+        result[0] <= 1 && Math.min(result[1], result[2]) <= 0 && result[3] <= 0 && result[4] <= 0,
+        JSON.stringify([n, width, result])
+      )
+    }
+    const next = () => c('.lesson-next')
+    const key = async (name) => p.evaluate((n) => localStorage.getItem('neural-tide:v1:' + n), name)
+    const data = async () => JSON.parse(await key('practice'))
+    const shot = async (name) => {
+      if (!process.env.NT_SHOTS) return
+      await p.mouse.move(0, 0)
+      await p.evaluate(() => document.fonts.ready)
+      await p.screenshot({
+        path: path.join(process.env.NT_SHOTS, 'learn-' + width + '-' + name + '.png'),
+        animations: 'disabled',
+        style: '.toast{opacity:0}',
+      })
+    }
+    try {
+      await p.goto(pathToFileURL(path.resolve(__dirname, '../dist/site/index.html')).href)
+      await btn('单人游戏')
+      await c('.setup-footer .primary')
+      await l('.campus').waitFor()
+      const existing = await key('save-0')
+      assert.ok(existing)
+      await p.reload()
+      await l('.learn-start').waitFor()
+      await shot('main')
+      await btn('新手指导')
+      await shot('start')
+      await btn('开始指导')
+      await step(1)
+      await shot('campus')
+      if (style === 'skip') {
+        await c('[data-page="resources"]')
+        await btn(/扩建 \d+M/)
+        await btn(/短租/)
+        await c('.metric-0')
+        await c('.consult-line .act')
+        await step(1)
+        await next()
+        await c('dialog .modal-actions .primary')
+        assert.equal((await data()).game.turn, 1)
+        await step(1)
+      }
+      if (style === 'normal') {
+        await btn('暂停指导')
+        assert.equal(await l('.lesson-card').count(), 0)
+        await btn('菜单')
+        await btn('继续新手指导')
+        await step(1)
+      }
+      await next()
+      await l('.tech-actions').waitFor()
+      await next()
+      assert.ok(await l('.tech-actions .act.primary').evaluate((e) => e === document.activeElement))
+      await shot('research')
+      if (style === 'open') await c('.tech-grid .tech-node.ready:visible')
+      await c('.tech-actions .act.primary')
+      await step(2)
+      if (style === 'normal') {
+        await p.keyboard.press('Control+z')
+        await step(1)
+        await c('.tech-actions .act.primary')
+      }
+      await next()
+      await l('.pick-recipe').waitFor()
+      await shot('studio')
+      await c('.pick-recipe')
+      await shot('recipes')
+      await btn(style === 'open' ? /选用开源扩散/ : /选用精简上线/)
+      if (style === 'normal') {
+        await l('input[aria-label="模型名称"]').fill('OpenAI Wave')
+        const before = await data()
+        assert.equal(before.lesson.draft.name, 'OpenAI Wave')
+        await p.reload()
+        await btn('新手指导')
+        await btn('继续指导')
+        await step(2)
+        await next()
+        assert.equal(await l('input[aria-label="模型名称"]').inputValue(), 'OpenAI Wave')
+        assert.deepEqual((await data()).lesson.draft, before.lesson.draft)
+        const row = l('.mix-grid>div')
+          .filter({ has: l('button:first-child:enabled') })
+          .first()
+        await row.locator('button').first().click()
+        await l('.lesson-text h3').filter({ hasText: '调整训练计划' }).waitFor()
+        await l('.mix-grid>div').first().locator('button').last().click()
+      }
+      await step(2)
+      await next()
+      await shot('launch')
+      await c('button.launch')
+      await step(3)
+      await next()
+      await l('dialog.finance-modal').waitFor()
+      await shot('fund')
+      if (style === 'open') await c('.capital-options .primary')
+      else await c('.consult-line .act')
+      await step(4)
+      if (style === 'skip') {
+        await next()
+        await c('dialog .tile-btn:not(:disabled)')
+      }
+      await step(4)
+      await c('.end-turn')
+      const report = l('dialog .lesson-report')
+      await report.waitFor()
+      await shot('report')
+      const snap = await data()
+      assert.equal(snap.game.turn, style === 'skip' ? 2 : 1)
+      assert.equal(snap.game.companies[0].models.length, 1)
+      await c('dialog .modal-actions .primary')
+      await step(5)
+      await next()
+      await next()
+      const slider = l('.price-editor input[type=range]')
+      assert.ok(await slider.evaluate((e) => e === document.activeElement))
+      const old = +(await slider.inputValue())
+      await slider.press(old > 3 ? 'ArrowLeft' : 'ArrowRight')
+      await shot('pricing')
+      if (style === 'open') await btn(/确认调价/)
+      else await btn(/沿用原价/)
+      await step(6)
+      assert.equal(
+        (await data()).orders.some((a) => a.kind === 'price'),
+        style === 'open'
+      )
+      await next()
+      await l('dialog .goal-details .tabs button')
+        .nth(style === 'open' ? 2 : 1)
+        .click()
+      await btn(/追踪.*胜利/)
+      await step(6)
+      await next()
+      await l('dialog.training-result').waitFor()
+      await shot('result')
+      await btn('完成指导')
+      assert.equal((await data()).lesson.state, 'complete')
+      assert.equal(await l('.lesson-card').count(), 0)
+      assert.equal(await key('save-0'), existing)
+      await btn('菜单')
+      await btn('返回主菜单')
+      await c('dialog .modal-actions .primary')
+      await btn('新手指导')
+      await c('dialog.training-menu .modal-actions .primary')
+      assert.equal(await l('.lesson-card').count(), 0)
+      await l('.campus').waitFor()
+      assert.equal((await data()).lesson.goal, style === 'open' ? 'eco' : 'market')
+      assert.equal(await key('save-0'), existing)
+      await p.reload()
+      await btn('新手指导')
+      await btn('重新开始')
+      await btn('保留进度')
+      await btn('重新开始')
+      await btn('确认重开')
+      await step(1)
+      assert.deepEqual((await data()).orders, [])
+      assert.equal((await data()).lesson.goal, undefined)
+      assert.equal(await key('save-0'), existing)
+      console.log(
+        'ok',
+        width,
+        height,
+        style,
+        'shares',
+        snap.game.companies[0].sales[0].share,
+        'profit',
+        snap.game.reports[0].profit
+      )
+    } catch (e) {
+      await shot('ERROR')
+      console.log('Failed at', width, height, (await l('body').innerText()).slice(-520))
+      throw e
+    } finally {
+      await p.close()
+    }
+  }
+  try {
+    await test(1280, 692, 'normal')
+    await test(390, 844, 'open')
+    await test(960, 540, 'skip')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+}
+run().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

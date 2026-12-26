@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { ArrowRight, Check, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Act, Jump, useGame } from './game'
+import { mark, Field, Bar, Scene, Link } from './common'
+import { AGI_STAGE } from '../game/history'
+import { era, frontGoal, researchEffort } from '../game/industry'
+import { TRIALS, TRIAL_COST, testsComplete, trialInfo, auditInfo } from '../game/future'
+import { maxBy, range } from '../game/math'
+import { COLORS, SECTORS } from '../game/catalog'
+import type { Model } from '../game/types'
+
+export function Certificate({ m }: { m: Model }) {
+  const { g, me } = useGame()
+  const { required, cost } = auditInfo(g, me, m)
+  return (
+    <div className="stack tight certification">
+      <div className="spread">
+        <span className="inline">
+          <ShieldCheck size={17} />
+          <b>可信认证</b>
+        </span>
+        {m.certified ? (
+          <span className="mint inline">
+            <CheckCircle2 size={15} />
+            已认证
+          </span>
+        ) : (
+          <small>
+            可信 {m.stat[4]} / {required}
+          </small>
+        )}
+      </div>
+      {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请独立审查　{cost}M</Act>}
+      <small>本版本获客加成，投标 +3。认证时治理 +4，后续按认证用户贡献治理分。</small>
+    </div>
+  )
+}
+function Test({ test }: { test: number }) {
+  const { g, me, go } = useGame()
+  const t = TRIALS[test],
+    models = me.models,
+    proof = me.proofs.find((p) => p.test === test)
+  const [selected, pick] = useState(-1)
+  const model = models.find((m) => m.sector === selected) ?? maxBy(models, t.value)
+  const { value, required } = trialInfo(g, me, test, model)
+  const leaders = g.companies.filter((c) => c.proofs.some((p) => p.test === test))
+  const color = COLORS[[0, 2, 4][test]]
+  return (
+    <section className="panel stack test-card" style={mark(color)}>
+      <Scene id={8 + test} era />
+      <div className="spread">
+        <h3>{t.name}</h3>
+        <span className={'pill ' + (leaders.length ? 'mint' : '')}>
+          {leaders.length ? '行业已通过' : '待验证'}
+        </span>
+      </div>
+      <small>{t.desc}</small>
+      <div className="test-formula">{t.formula}</div>
+      {proof ? (
+        <div className="note">
+          <h4 className="mint inline">
+            <Check size={16} />
+            已通过 · {proof.value} 分
+          </h4>
+          <p>{proof.model}</p>
+        </div>
+      ) : (
+        <>
+          {model ? (
+            <Field
+              label="送测产品"
+              value={model.sector}
+              options={models.map((m) => [m.sector, m.name + ' · ' + SECTORS[m.sector].short])}
+              set={pick}
+            />
+          ) : (
+            <Jump to="model">设计模型</Jump>
+          )}
+          <div className="stack tight">
+            <div className="spread">
+              <b className="color">{value} 分</b>
+              <small>要求 {required}</small>
+            </div>
+            <Bar value={value} max={required} color={color} />
+          </div>
+          {model && (
+            <button className="link" onClick={() => go('model', 'editor', model.sector)}>
+              迭代{SECTORS[model.sector].name}产品 <ArrowRight size={14} />
+            </button>
+          )}
+          <Act primary a={{ kind: 'trial', test, sector: model?.sector ?? -1 }}>
+            提交试验　{TRIAL_COST}M
+          </Act>
+        </>
+      )}
+      <small>
+        {leaders.length ? '已通过公司　' + leaders.map((c) => c.name).join('、') : '尚无公司提交有效成绩'}
+      </small>
+    </section>
+  )
+}
+export function Trials() {
+  const { g, me } = useGame(),
+    stage = era(g),
+    completed = testsComplete(g)
+  const { target, earliest } = frontGoal(g),
+    progress = Math.max(...range(3).map((i) => researchEffort(g, i)))
+  return (
+    <div className="stack">
+      <div className="spread">
+        <div>
+          <h3>{stage === AGI_STAGE ? 'AGI 时代已开启' : '通往通用人工智能'}</h3>
+          <p className="fine">
+            第六次变革后，每家公司每轮可提交一项试验。全行业共用成果，同一家公司也可独立完成。
+          </p>
+        </div>
+        <b className="nowrap mint">
+          行业 {completed} / 3　我方 {me.proofs.length} / 3
+        </b>
+      </div>
+      {stage === AGI_STAGE - 1 && (
+        <div className="inset spread">
+          <span>最早 {earliest} 年，三项试验全部通过且任一研究方向达标后进入 AGI。</span>
+          <Jump to="industry">
+            前沿进度 {progress} / {target}
+          </Jump>
+        </div>
+      )}
+      <div className="cols three test-cards">
+        {TRIALS.map((_, j) => (
+          <Test key={j} test={j} />
+        ))}
+      </div>
+      <p className="fine">
+        每项试验首次通过时，本公司技术 +5、治理 +2、声誉 +2。AGI 前另为对应方向贡献 18
+        点进度。试验标准随世界种子和前六次技术变革而变化。
+      </p>
+      <div className="spread">
+        <Link href="https://deepmind.google/research/publications/66938/">设计参考 · 通用智能的能力与自主性</Link>
+        <Jump to="victory">胜利条件</Jump>
+      </div>
+    </div>
+  )
+}

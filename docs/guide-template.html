@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智潮纪元 · 开局指南与公司对照</title>
+<style>
+:root{color-scheme:dark;--bg:#071720;--ink:#f1f9fa;--sub:#adbec6;--edge:#29434d;--mint:#76e4c9;--orange:#ffab74;--panel:#0e2631}
+*{box-sizing:border-box}
+html{scroll-padding-top:70px}
+body{margin:0;font:16px/1.75 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(90deg,#071720e8 0%,#07172081 38%,#07172012 75%),url("data:image/png;base64,@@HARBOR@@") 50% 52% / cover;min-height:clamp(270px,34vw,510px);display:flex;align-items:center;border-bottom:1px solid var(--edge)}
+.frame{width:min(1110px,90%);margin:auto}
+nav{position:sticky;top:0;background:#091c25f5;backdrop-filter:blur(10px);z-index:1;border-bottom:1px solid var(--edge)}
+nav .frame,.line{display:flex;align-items:center;gap:1em}
+nav .frame{overflow:auto;white-space:nowrap;padding:14px 0;gap:28px}
+nav a{text-decoration:none;font-weight:600;color:var(--ink);font-size:.95em}
+nav a:hover{color:var(--orange)}
+a{color:var(--mint);text-underline-offset:4px;text-decoration-color:#569c8f}
+a:hover{color:var(--orange)}
+p,h1,h2,h3{margin:0}
+p+p,p+ol,article+article{margin-top:.7em}
+code,kbd{font:600 .9em/1.5 Consolas,monospace;padding:2px 6px;border-radius:5px;background:#ffffff0a;color:#ffe2bc;border:1px solid #ffffff24}
+header .tag{font:bold 14px/1.6 Consolas,monospace;letter-spacing:.24em;color:#c5eee9}
+h1{font-size:clamp(43px,6.5vw,89px);letter-spacing:.04em;line-height:1.35;font-weight:900;text-shadow:0 4px 0 #12363b}
+h1 span{color:var(--orange)}
+header p{font-size:clamp(16px,1.8vw,23px);font-weight:700;letter-spacing:.1em}
+section{padding:clamp(25px,4vw,60px) 0;border-bottom:1px solid var(--edge)}
+h2{font-size:clamp(23px,2.5vw,32px);letter-spacing:.025em;margin:0 0 13px}
+h2 i{font:600 .6em/1.6 Consolas,monospace;color:var(--orange);margin-right:16px}
+h3{font-size:1.14em;letter-spacing:.035em;margin:18px 0 8px}
+h3:first-child{margin-top:0}
+.note{color:var(--sub);font-size:.92em}
+ol{padding-left:1.35em;margin:0}
+li::marker{color:var(--orange);font-weight:700}
+li+li{margin-top:9px}
+.split,.firms{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:22px 0}
+.split:first-child{margin-top:0}
+.start{padding:22px 25px;border-left:3px solid var(--mint);background:#0f2b34}
+.start b,.portable b{color:var(--mint)}
+.cases{display:grid;grid-template-columns:1fr 1fr;column-gap:25px;list-style:none;padding:0;font-size:.95em}
+.cases li,.cases li+li{margin:0;padding:8px 0;display:flex;gap:15px;justify-content:space-between;border-bottom:1px solid var(--edge)}
+.cases b{color:#d1ebeb}
+label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,button{font:inherit;font-weight:600;padding:8px 16px;border-radius:6px;background:#102c39;border:1px solid #3c626c;color:var(--ink);max-width:100%;cursor:pointer}
+select:hover,button:hover{border-color:var(--mint)}
+button{color:var(--mint)}
+.firm{min-width:0;border-top:3px solid var(--accent);padding-top:15px}
+.firm select{width:100%;color:var(--accent);font-size:1.1em}
+.firm h3{color:var(--accent)}
+.firm small,table small{display:block;color:var(--sub);font-size:.85em}
+.firm p{font-size:.95em}
+.firm article{padding:12px 0 5px;display:flex;align-items:flex-start;gap:14px;font-size:.93em}
+.firm h4{font-size:1em;margin:20px 0 4px;color:var(--sub);border-top:1px solid var(--edge);padding-top:12px}
+.firm article a{flex-shrink:0;font-family:Consolas,monospace}
+.firm .perk{margin:12px 0;padding:12px 16px;background:var(--panel);border-radius:5px}
+.line{justify-content:space-between;flex-wrap:wrap}
+.choices{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#worlds{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:20px}
+#worlds label{display:grid;gap:5px;min-width:0;font-size:.9em;color:var(--sub)}
+#worlds input{font:600 16px/1.6 Consolas,monospace;width:150px;max-width:100%;color:var(--ink);background:#0b202a;border:1px solid #3c626c;border-radius:6px;padding:8px 12px}
+#worlds button[type=submit]{color:var(--bg);background:var(--mint)}
+#worlds button,#worlds select{height:44px;padding:6px 12px}
+#worlds select{font-size:16px}
+.worlds article{margin:0;border-top:3px solid var(--mint);padding:18px 0 0;min-width:0;overflow-wrap:anywhere}
+.worlds article+article{border-color:var(--orange)}
+.worlds article+article h3{color:var(--orange)}
+.worlds h3{color:var(--mint)}
+.worlds h4{margin:14px 0 2px;font-size:1em}
+.worlds dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin-bottom:0;font-size:.94em}
+.worlds dt,.worlds dd{border-top:1px solid var(--edge);padding:8px 0}
+.worlds dd{margin:0}
+.worlds dt{padding-right:20px;color:var(--sub)}
+.worlds details p{margin:0;font-size:.94em;color:var(--sub)}
+.table{overflow:auto;margin:20px 0}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{border-bottom:1px solid var(--edge);padding:12px 14px}
+thead th{font-size:.9em;color:#c3d6df;background:var(--panel)}
+td:nth-child(2){font:bold 1.15em Consolas,monospace}
+td:last-child{color:#ffd791}
+details{margin-top:20px}
+summary{color:var(--mint);cursor:pointer;font-weight:700}
+.ages{display:grid;grid-template-columns:1fr 1fr;gap:14px 32px;margin-top:14px}
+.ages article,.ages article+article{margin:0;border-top:1px solid var(--edge);display:grid;grid-template-columns:53px 1fr;padding-top:14px}
+.ages b{font-family:Consolas,monospace;color:var(--orange)}
+.ages p{font-size:.92em;color:var(--sub)}
+footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
+@media(max-width:760px){body{font-size:15px}.split,.firms,.ages,.cases{grid-template-columns:minmax(0,1fr);gap:15px}
+ #worlds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #worlds label:first-child{grid-column:1 / -1}#worlds select,#worlds input{width:100%}
+ .worlds dt{padding-right:12px}.worlds.split{gap:26px}
+ .cases{row-gap:0}.firm{padding-top:10px}.firms{gap:28px}
+ .start{padding:16px 18px}th,td{padding:9px 6px;font-size:.88em}thead th:nth-child(1){width:28%}thead th:nth-child(3){width:41%}
+ nav .frame{gap:18px}.frame{width:92%}header{background-position:62% center}
+ .choices label{font-size:.9em;gap:6px}.choices select{padding:6px}
+}
+.lookup-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0}
+.lookup-controls label{display:grid;gap:4px;color:var(--sub);min-width:0;font-size:.9em}
+.lookup-controls input,.lookup-controls select,.lookup-controls button{max-width:100%;height:43px;padding:6px 12px;font-size:16px}
+.lookup-controls input{background:#0b202a;border:1px solid #3c626c;border-radius:6px;color:var(--ink);width:160px;font-family:Consolas,monospace}
+.lookup-controls button{font-size:14px}
+.lookup{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px;margin-bottom:14px;--route:var(--mint)}
+.lookup .lookup-branches{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.lookup-branches button,.lookup-techs button{font-size:14px;line-height:1.35;padding:10px 8px;font-weight:600}
+.lookup-techs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.lookup button{border-color:var(--edge);color:var(--ink)}
+.lookup button:hover,.lookup button[aria-pressed=true]{background:color-mix(in srgb,var(--route) 12%,var(--bg));border-color:var(--route);color:var(--route)}
+.lookup-techs button{display:grid;grid-template-columns:25px 1fr 16px;text-align:left;align-items:center;min-height:48px;overflow-wrap:anywhere;gap:2px}
+.lookup-techs small{color:var(--sub);text-align:center}
+.lookup-techs em{color:var(--orange);font-style:normal;font-weight:bold}
+#lookup-panel{padding:14px 20px;background:var(--panel);border-left:3px solid var(--route);border-radius:6px;font-size:.94em;overflow-wrap:anywhere}
+#lookup-panel h3{margin:0 0 4px;color:var(--route);font-size:1.26em}
+#lookup-panel h4{font-size:1em;margin:9px 0 4px}
+#lookup-panel p+p{margin-top:5px}
+#lookup-panel button,.lookup-back{padding:4px 8px;font-weight:600;font-size:.94em;background:var(--bg);margin:3px 0;color:var(--mint);border-color:#38636c}
+#lookup-panel button:hover{border-color:var(--mint)}
+#lookup-panel .benefit{color:var(--route)}
+#lookup-panel .measure{border-block:1px solid var(--edge);margin:10px 0 6px;padding:8px 0;color:#ffd397}
+#lookup-panel .source{margin-top:10px;color:var(--sub)}
+#lookup-panel .head{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between}
+#lookup-panel .head span{color:var(--sub);font-variant-numeric:tabular-nums}
+@media(max-width:920px){.lookup{grid-template-columns:1fr;gap:16px}.lookup-techs{grid-template-columns:repeat(5,minmax(0,1fr))}.lookup-techs button{grid-template-columns:18px 1fr 12px;padding-inline:4px}}
+@media(max-width:700px){.lookup-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.lookup-controls label{grid-template-columns:minmax(0,1fr)}.lookup-controls select,.lookup-controls input{width:100%;min-width:0;padding-inline:8px;font-size:15px}.lookup-techs{grid-template-columns:repeat(2,minmax(0,1fr))}.lookup-techs button{font-size:13px;min-height:43px}.lookup-branches button{padding:8px 6px}.lookup small{font-size:11px}#lookup-panel{padding:12px 14px}}
+@media print{body{background:white;color:#182a32;font-size:10pt;--sub:#435660;--edge:#b9d0d4;--mint:#006654;--orange:#9b460c;--panel:#f2f6f7;--ink:#102c38}
+ header{min-height:0;background:none}header h1{text-shadow:none;font-size:26pt}header .tag,nav,button{display:none}.frame{width:100%}.start,select,code,kbd{background:none;color:#172f3b}section{padding:15px 0}th,.firm h3,.firm select,.firm .perk,td:last-child{color:#16313b!important}.split,.firms,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="frame"><div class="tag">NEURAL TIDE　 /　 1.0</div><h1>智潮<span>纪元</span></h1><p>开局指南与公司对照</p></div></header>
+<nav><div class="frame"><a href="#start">第一局</a><a href="#online">八人联机</a><a href="#firms">对照公司</a><a href="#win">查胜利门槛</a><a href="#seeds">比较种子</a><a href="#lookup">查研究条件</a><a href="#industry">改变产业</a><a href="#history">史料与参考</a></div></nav>
+<main class="frame">
+<section id="start">
+ <h2><i>01</i>先发布一款产品</h2>
+ <p>在游戏目录双击 <code>智潮纪元.exe</code>。使用便携包时请先完整解压到可写目录，保留同级目录中的文件。单人游玩和阅读这份指南都可离线进行。</p>
+ <div class="split">
+ <div><h3>第一次玩，选「新手指导」</h3><p>用 OpenAI 从 2012 年起步。在六步指导中研究技术、设计模型、看收支、结算首轮、与竞品比价，再选一个胜利目标。随时可以暂停，下次从「新手指导」续玩。练习局单独保存，完成后能继续经营。</p><p>自行开局时，选「单人游戏 → 新手推荐」可以直接进入快速局。快速局每年一轮，标准局两轮，长局三轮。开启科研序章会多出六次选题，起点提前到 1956 年。</p>
+ <p>想从同一局面换打法，可以记住世界种子、席位、公司、难度、节奏和产业环境，或者从「产业档案 → 历届对局」重演已完成的单人局。</p></div>
+ <div class="start"><h3>第一轮的三个行动</h3>
+  <ol><li>去<b>研究院</b>研究序列编码，看看它强化了哪些能力。</li>
+  <li>在<b>模型工坊</b>选择搜索助手。用「按需配方」查看精简上线和冲击评测的差价，确认训练并发布。</li>
+  <li>看资金预估。选一个能补短板的专家竞聘，或投资下一个研究项目。免费决策和调价可一并安排。</li></ol>
+ </div></div>
+ <p>提交前可以撤销。三项行动会按先后顺序生效，撤回研究前要先撤回依赖它的发布。各公司同时结算，预测利润按对手上轮的公开产品估算，实际结果会随同轮竞争而变。</p>
+ <h3>从一段产业史接手</h3>
+ <p>「年代开局」可选择 2015 至 2026 年的任一年末，再从八家公司中选一家。试试同一个种子 <code>history-1000</code>，一次用「产业里程碑」，一次用「产品运营」，比较公司历程、开发者选用的底座和显卡流向。2026 年末交接的第一轮是 2027 年上半年。</p>
+ <h3>只想先试六轮</h3>
+ <p>选「历史挑战」。每关有固定公司、种子、对手和三个目标。电脑负责接手前的经营。接手后的目标各值一星，可分轮达成。挑战结束后仍可继续经营，参与完整赛季的胜负。</p>
+ <ul class="cases">@@EPISODES@@</ul>
+ <p class="note">单人自动保存当前进度和已加入计划的行动。新建、挑战或读档会更新自动栏，保留旧局请先手动保存。另有五个手动栏。桌面版存档在程序旁的「玩家数据」中。备份前先关闭游戏，再复制整个玩家数据目录，保留原游戏路径。</p>
+</section>
+<section id="online">
+ <h2><i>02</i>让八位玩家坐进同一个房间</h2>
+ <div class="split"><div>
+  <h3>房主</h3><ol>
+  <li>选择「多人联机 → 创建房间」，把总席位设成 8，含自己。选好节奏、计时方式后建立房间。</li>
+  <li>选择同一局域网的网卡地址。把邀请链接发给好友，或点二维码让他们扫码。<code>127.0.0.1</code> 仅用于本机。</li>
+  <li>至少两位真人在线且其他人都就绪后即可开局。空位由电脑补齐。想八人全部真人游玩，请等八人到齐再开始。</li>
+  </ol></div>
+  <div><h3>其他玩家</h3><ol>
+   <li>接入同一局域网，用浏览器打开邀请链接，或将完整链接粘贴到桌面版「主机地址或邀请链接」里。</li>
+   <li>选择公司后加入。每家公司只出现一次，首选原型已被选走时会分配空闲原型。可以在大厅重新选择后准备。</li>
+   <li>提交后等待同步。最后一人提交前可以撤回。聊天、提交状态、电脑托管都在「对战房间」里。</li>
+  </ol></div></div>
+ <p><b>计时</b>　默认不限时。限时房从第一份真人提交起计时，可选 1、2、3、5 分钟。所有人撤回后停止。超时未提交时电脑只代行这一轮。未提交的本地计划不会自动传给主机。</p>
+ <p><b>断线</b>　房主的游戏进程需要保持运行。中断后先让主机从多人菜单恢复原房间，再由其他人在原设备、原浏览器恢复席位。接管后可继续手动经营。桌面版记住最近十个席位，浏览器数据按访问地址隔离。变更网卡、端口或清除浏览器数据可能影响席位恢复。</p>
+ <p class="note">房间使用局域网直连，默认端口 17862，若被占用则以大厅显示的端口为准。使用受信任的网络。连接不上时核对主机地址、端口、来宾网络隔离和 Windows 专用网络权限。游戏没有公网匹配或中继。房间存档包含恢复席位所需的信息，请保留在主机。</p>
+</section>
+<section id="firms">
+ <div class="line"><h2><i>03</i>两家公司的打法有什么不同</h2><button id="shuffle">换一组公司</button></div>
+ <p>从 30 家原型中选两家，比较它们的公开历史、游戏特长和转型机会。点击年份可查原始资料。</p>
+ <div class="firms">
+  <div class="firm"><select aria-label="左侧公司" id="left">@@FIRMS@@</select><div id="p0"></div></div>
+  <div class="firm"><select aria-label="右侧公司" id="right">@@FIRMS@@</select><div id="p1"></div></div>
+ </div>
+ <p class="note">从擅长的业务起步，留意每家公司的转型条件。达成条件后，选择一项长期战略，让公司特色与当前行情配合。</p>
+</section>
+<section id="win">
+ <div class="line"><h2><i>04</i>按席位与节奏查看胜利门槛</h2>
+  <div class="choices"><label>公司数<select id="seats">@@SEATS@@</select></label>
+  <label>经营回合<select id="speed"><option value="1">24 轮</option><option value="2" selected>48 轮</option><option value="3">72 轮</option></select></label></div>
+ </div>
+ <p>路线分和成就都达标后，需要分两轮建设同一项工程，每轮最多一期，每期消耗一个行动。门槛在开局时固定。电脑和真人都计入公司数，序章不计入经营回合。</p>
+ <div class="table"><table aria-live="polite"><thead><tr><th>路线与工程</th><th>路线分</th><th>必需成就</th><th>每期费用</th></tr></thead><tbody>@@VICTORY@@</tbody></table></div>
+ <p>打开「胜局 → 胜利路线 → 规划」可以追踪进度。进入 AGI 时代后四条工程全部开放。即使行业未达到 AGI，商业、生态、治理工程也会在 2033 年开放。技术工程必须进入 AGI 时代。</p>
+ <p>最先完工的公司获胜。同轮有多家完工，先比综合分，再看声誉和现金。三项都相同则并列。若至 2035 年末无人完工，所有公司按上述次序评出<b>综合胜利</b>。声誉、现金、其余路线积累和工程进度都会影响综合分，紧急融资和股权稀释会扣分。</p>
+</section>
+<section id="seeds">
+ <h2><i>05</i>同一家公司，两个不同的开局</h2>
+ <p>世界种子是一段用来重现开局的文字。试着比较两局的算力报价、客户偏好和可招募的专家。哪一局更适合先扩建，哪一局值得把钱留给人才？</p>
+ <form id="worlds">
+   <label>你的公司<select id="worldFirm">@@FIRMS@@</select></label>
+   <label>总席位<select id="worldSeats">@@SEATS@@</select></label>
+   <label>产业环境<select id="worldMode"></select></label>
+   <label>种子 A<input id="seed0" value="TIDE" maxlength="24" spellcheck="false" autocomplete="off"></label>
+   <label>种子 B<input id="seed1" value="AXIOM" maxlength="24" spellcheck="false" autocomplete="off"></label>
+   <button type="submit">比较开局</button>
+   <button type="button" id="rollWorld">随机一组</button>
+ </form>
+ <div class="split worlds" aria-live="polite"><article id="world0"></article><article id="world1"></article></div>
+ <p class="note">这里用游戏的开局规则计算 2012 年第一轮，采用标准节奏、普通难度、随机对手，关闭科研序章。想自己试一局，在单人游戏里填入相同的种子并选用相同设置。后续的行业变革、资本周期和 AGI 进程会受到各家行动的影响。</p>
+ <details>
+  <summary>芯片厂、GPU 和算力是什么关系？</summary>
+  <p>GPU（图形处理器）能同时做大量计算。以 Blackwell 为例，英伟达设计芯片，台积电的芯片厂负责生产。把 GPU 装进服务器，就能用它来训练模型、回答用户问题。Google 的 TPU 等其他芯片也能提供 AI 算力。</p>
+  <p>在游戏里只需看可用算力。假如本轮空闲 7 点，训练需要 10 点，就缺 3 点。若每点补租 2M 且允许补租，工坊会把这 6M 加入报价。短租只用一轮，扩建可以增加以后的每轮容量。1 点算力代表一份计算能力，和显卡张数没有固定换算关系。</p>
+  <p class="note"><a href="https://blogs.nvidia.com/blog/nvidia-manufacture-american-made-ai-supercomputers-us/" target="_blank" rel="noreferrer">NVIDIA 与台积电的制造分工</a> · <a href="https://blogs.nvidia.com/blog/why-gpus-are-great-for-ai/" target="_blank" rel="noreferrer">GPU 如何处理 AI 任务</a> · <a href="https://docs.cloud.google.com/tpu/docs/intro-to-tpu?hl=zh-CN" target="_blank" rel="noreferrer">Google 的 TPU 简介</a></p>
+ </details>
+</section>
+<section id="lookup">
+ <h2><i>06</i>查一项技术需要什么</h2>
+ <p>填写游戏里的世界种子，选择公司和节奏。点选技术查看指标，展开研究路线比较总消耗。点击前置技术可以逐步回查。带 <b style="color:var(--orange)">✦</b> 的是本局热点。</p>
+ <details id="practice-route">
+  <summary>五轮练习　两款模型如何在 2016 年解锁图文对齐</summary>
+  <p>在「单人游戏」选择 OpenAI、百舸争流、8 家公司、新锐、快速，关闭科研序章，种子填 <b>AURORA4</b>。进入研究院，选第六阶的图文对齐，点书签追踪。</p>
+  <ol>
+   <li><b>2012 年</b>　研究卷积识别和对抗生成。在「研究条件」点视觉最高，沿用工业视觉的标准规模和默认配方，训练并发布。视觉达到 66，语言 30，还差 13。</li>
+   <li><b>2013 年</b>　研究序列编码。从图文对齐的语言指标进入工坊，发布默认的搜索助手，再扩建研究所。语言达到 66。查看两项纪录，视觉来自 OpenAI Vision，语言来自 OpenAI Chat。</li>
+   <li><b>2014 年</b>　在「研究院 → 科研设施」投入 7M 做专项实验，再研究空洞卷积、扩建研究所。</li>
+   <li><b>2015 年</b>　做专项实验，研究特征金字塔。点击顶栏可用资金，承接技术咨询，补充 13M。</li>
+   <li><b>2016 年</b>　做专项实验，用 22 科研研究去噪扩散，余下 19 科研。此时图文对齐已符合常规前置。开局就有热点折扣，在售的搜索助手又触发了启发，科研消耗从 22 降至 15，最后一次行动就能完成研究。</li>
+  </ol>
+  <p>每轮按顺序安排这三个行动，再结束回合。重玩时，试着把第二次扩建换成其他行动，看看第五轮能否凑够 37 科研。</p>
+  <button type="button" id="study-demo">查看这局的开局研究路线</button>
+ </details>
+ <form class="lookup-controls" id="study">
+   <label>世界种子<input id="study-seed" required maxlength="24" value="AURORA4" autocomplete="off" spellcheck="false"></label>
+   <label>你的公司<select id="study-firm">@@FIRMS@@</select></label>
+   <label>经营节奏<select id="study-speed"><option value="1">快速 · 24 轮</option><option value="2" selected>标准 · 48 轮</option><option value="3">长局 · 72 轮</option></select></label>
+   <button type="submit">查询条件</button>
+   <button type="button" id="study-back" hidden>返回上一项</button>
+ </form>
+ <div class="lookup">
+  <div><div class="lookup-branches" id="study-branches"></div><div class="lookup-techs" id="study-techs"></div></div>
+  <article id="lookup-panel" aria-live="polite"></article>
+ </div>
+ <p class="note">科研按 2012 年创业时的公司特长和本局热点估算。实战中，启发、专家、同行普及和合作还会改变消耗。用交叉路线跳过的技术可以日后补学。</p>
+ <details><summary>怎么为下一项研究准备模型？</summary>
+  <p>在研究院选中目标，点书签追踪。点「查看研究路线」比较剩余步骤和科研消耗，已经掌握的技术会从清单中移除。打开「研究条件」，每项能力旁都标有创下纪录的模型。点一项成绩就能前往对应场所。模型工坊会把这次发布前后的成绩摆在一起。试着调整图像、文本和逻辑数据，找出满足目标的低成本配方。</p>
+  <p>以图文对齐为例，视觉至少 55，语言至少 43。可以先做一款图像识别模型，再做搜索助手。即使图像模型已经下架，它留下的视觉纪录依然有效。若先达成两项成绩，还要补齐同一组前置技术。</p>
+  <p>模型蒸馏需要评测达到 40 的教师模型。自研成果和同行公开的权重都能达标。留意竞争对手的开源计划，可以省下一次训练。</p>
+ </details>
+</section>
+<section id="industry">
+ <h2><i>07</i>改变行业走向</h2>
+ <div class="split">
+  <div><h3>研究、模型与市场</h3>
+   <p>每局从 65 项技术中选出 50 项，分成五条路线。其中 8 个位置采用备选技术，另抽出 12 项热点，研究费用减少 15%。前两阶打基础，第三阶起还看模型成绩、设施或经营记录。点选「全览」可以查看十阶路线。技术一经研究，当轮即可用于训练。旧产品要重新训练才能获得新能力。</p>
+   <p>模型有四种规模、十四种架构、十种方法。分配八份数据时先减后加。通用评测决定合同门槛与技术纪录，客户匹配则随采购者改变。降价前先检查该产品的服务成本。</p>
+   <p>「模型谱系」可复制旧配方、沿用底座和追溯衍生作品。公开旧版后，新版可以继续私有部署。对手下一轮起可以使用公开权重，衍生作品会给原作者带来生态分。</p></div>
+  <div><h3>资金、资源与城市</h3>
+   <p>点击资金查看本轮预计收支。营业利润与现金净变化不同，训练、扩建和竞标还会消耗现金。未中标的密封出价会退回。现金不足可接技术咨询或融资。</p>
+   <p>在售服务按上轮用量占用推理容量。临时训练高峰可短租，长期繁忙可以扩建。把闲置容量挂牌出售能赚到对手的钱，也会降低他们的训练成本。</p>
+   <p>城市与分部由世界种子布置。2016、2021、2026 年各开放一个分部名额。用在售产品和预算竞标，相邻自有分部或合作伙伴会强化分部效果。租期届满可再次竞争。</p></div>
+  <div><h3>时代与标准</h3>
+   <p>科研、产品、用户、标准和专项攻关都能推动变革。打开「产业」查看本轮领先方向。发起标准能收取授权费，加入对手的标准也能借用已有的客户网络。</p>
+   <p>第六次变革后，各公司可以分别提交实际产品参加跨域迁移、长程自主、可信协作三项试验。全行业完成三项试验且攻关达标，最早在 2031 年进入 AGI 时代。</p></div>
+  <div><h3>卖显卡还是自己用</h3>
+   <p>英伟达从第一轮起就能在「资源 → 显卡市场」委托芯片厂生产显卡。自用能增加算力，公开报价能回笼资金。也可以定向供货给友好公司，帮它赶上下一场发布。</p>
+   <p>看看对手离胜利工程还有多远。给技术领先者供货也会加速对方的研究。缺少买家时，可以先降低报价，再观察同行的扩建需求。</p></div>
+  <div><h3>在合作和竞争之间选择</h3>
+   <p>到「商务」里提议联合研究、共享集群或联合分销。双方谈妥后，一起享受科研、算力或销售收益。与掌握目标技术的友好公司交流，还能节省科研点。</p>
+   <p>在「商务 → 外交」中可以宣布友好、公开谴责、撕毁合作或和解。宣布友好后的 6 轮可共享研究折扣，争端会中断双方合作和显卡交易 4 轮。</p></div>
+  <div><h3>怎样判断落后在哪里</h3>
+   <p>「胜局 → 行业排名」下方可以选择一家对手。点击折线或拖动时间轴，查看当时的营业利润、用户份额、路线分差和重大事件。</p>
+   <p>如果领先者开始建设工程，留意回合简报。预算足够时要给第二期留出一个行动。预计无法率先完工，可以争取同轮完工后按综合分决胜。</p>
+   <p class="note"><kbd>1</kbd> 至 <kbd>8</kbd> 切换场所　<kbd>Ctrl + Z</kbd> 撤销　<kbd>Esc</kbd> 返回　<kbd>?</kbd> 经营手册　<kbd>F11</kbd> 全屏</p></div>
+ </div>
+</section>
+<section id="history">
+ <h2><i>08</i>产业年表与创作参考</h2>
+ <p>科研序章选取六个关键年份。2012 至 2026 年的年表收录研究论文与官方记录。2027 年起，智能体应用和自主系统打开新市场，三项公开试验将决定 AGI 时代何时到来。</p>
+ <details><summary>展开 @@REF_COUNT@@ 个历史节点与原始资料</summary><div class="ages">@@TIMELINE@@</div></details>
+ <details><summary>游戏设计参考</summary>
+  <p>时代演进、技术启发、并行的胜利目标和固定局势挑战参考了《文明 VI》。本作结合公司的实际用户、模型能力和共同标准决定行业演进。<a href="https://store.steampowered.com/app/289070/Sid_Meiers_Civili?l=english" target="_blank" rel="noreferrer">《文明 VI》游戏介绍</a> · <a href="https://store.steampowered.com/news/posts/?appids=289070&amp;enddate=1718732294&amp;feed=steam_community_announcements" target="_blank" rel="noreferrer">官方挑战公告</a></p>
+  <p>算力的供需交易参考《Offworld Trading Company》。城市分部与伙伴连通的选择参考《Slipways》。<a href="https://wiki.offworldgame.com/index.php?title=Gameplay" target="_blank" rel="noreferrer">Offworld Trading Company 玩法</a> · <a href="https://store.steampowered.com/app/1264280/Slipways/" target="_blank" rel="noreferrer">Slipways 介绍</a></p>
+  <p>产品迭代和公司成长参考两款经营游戏。本作围绕权重、对手衍生、渠道授权和推理费用设计取舍。<a href="https://www.greenheartgames.com/app/game-dev-tycoon/" target="_blank" rel="noreferrer">Game Dev Tycoon 介绍</a> · <a href="https://softwareinc.coredumping.com/about/" target="_blank" rel="noreferrer">Software Inc. 介绍</a></p>
+ </details>
+</section>
+<footer>智潮纪元 · NEURAL TIDE　/　1.0.0　·　单机与局域网对战　·　Windows x64<br>史料链接在联网后可打开。游戏、指南和公司对照均使用本地资源。配有交互音效。</footer>
+</main>
+<script>
+const profiles=@@PROFILES@@
+const targets=@@TARGETS@@
+const get=id=>document.getElementById(id)
+function syncGoals(){
+ const t=targets[get('seats').value+'-'+get('speed').value]
+ for(const key of Object.keys(t))get(key).textContent=t[key]
+}
+function render(panel,id){
+ const item=profiles[id],container=get('p'+panel)
+ container.parentNode.style.setProperty('--accent',item.color)
+ container.replaceChildren()
+ function node(tag,txt,parent=container){
+  const el=document.createElement(tag)
+  el.textContent=txt
+  parent.appendChild(el)
+  return el
+ }
+ node('h3',item.theme)
+ node('small',item.name+'　/　'+item.models)
+ for(const [year,story,source] of item.facts){
+  const line=node('article',''),link=node('a',year+' ↗',line)
+  link.href=source
+  link.rel='noreferrer'
+  link.target='_blank'
+  node('p',story,line)
+ }
+ node('h4','游戏里的起步优势')
+ node('p',item.bonus).className='perk'
+ node('p',item.lesson)
+ node('h4','经营风险')
+ node('p',item.risk)
+ node('h4','转型条件 · '+item.trigger)
+ for(const choice of item.choices){
+  const p=node('p','')
+  node('b',choice.name+'　',p)
+  node('span',choice.benefit,p)
+ }
+}
+function pair(a,b){
+ get('left').selectedIndex=a
+ get('right').selectedIndex=b
+ render(0,a)
+ render(1,b)
+}
+get('left').addEventListener('change',e=>render(0,+e.target.value))
+get('right').addEventListener('change',e=>render(1,+e.target.value))
+get('shuffle').addEventListener('click',()=>{
+ const n=profiles.length,a=Math.floor(Math.random()*n),b=(a+1+Math.floor(Math.random()*(n-1)))%n
+ pair(a,b)
+})
+get('seats').addEventListener('change',syncGoals)
+get('speed').addEventListener('change',syncGoals)
+pair(0,5)
+syncGoals()
+</script>
+<script>@@WORLD_JS@@</script>
+</body></html>

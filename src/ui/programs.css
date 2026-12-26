@@ -1,0 +1,32 @@
+.program-option,.program-rival,.project-rank,.project-score{
+ display:grid;align-items:center;gap:12px;min-width:0;
+}
+.program-option{
+ grid-template-columns:minmax(0,1fr) auto auto;padding:12px 0 4px;border-top:1px solid var(--line);
+}
+.program-option.active{background:linear-gradient(90deg,#79e2cb12,transparent);padding-left:10px;border-left:2px solid var(--mint)}
+.program-page .stack.tight{gap:7px}
+.program-page .company-label,.program-page b,.program-page small{min-width:0;overflow-wrap:anywhere}
+.program-page .program-impact{font-size:0.91rem;line-height:1.75}
+.program-page .panel{min-width:0}
+.program-page .program-start{justify-content:start;margin-top:4px}
+.program-rival{
+ grid-template-columns:minmax(0,1fr) auto;
+ text-align:left;font-size:0.92rem;background:transparent;border-bottom:1px solid var(--line);border-radius:0;padding:7px 0
+}
+.project-score{grid-template-columns:auto minmax(0,1fr) auto;padding:4px 0;font-size:0.94rem}
+.project-score small{display:block;font-size:0.82rem}
+.project-rank{grid-template-columns:minmax(0,1fr) 42px 42px;font-size:0.92rem;padding:4px 0;border-bottom:1px solid var(--line)}
+.project-rank>:nth-child(n+2){text-align:right}
+@media(max-width:1540px){
+ .program-option{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ .program-option .minor{grid-area:1/2/3/3}
+ .program-impact{grid-column:1}
+}
+@media(max-width:620px){
+ .program-page .panel{padding:14px}
+ .program-option .minor{padding:8px}
+ .program-option .pill{white-space:normal}
+ .program-page .program-impact{font-size:0.86rem}
+ .program-page .inline{gap:5px}
+}

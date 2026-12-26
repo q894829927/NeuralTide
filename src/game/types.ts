@@ -1,0 +1,402 @@
+// 值类型可以安全地保存为 JSON。所有回合、席位、领域索引均从 0 开始。
+export type Five = [number, number, number, number, number]
+export type Quad = [number, number, number, number]
+export type Route = 'tech' | 'market' | 'eco' | 'civic'
+export type Victory = Route | 'score'
+export type PactKind = 'research' | 'cloud' | 'channel'
+export type Policy = 'normal' | 'focus' | 'service' | 'commons' | 'lean'
+export type License = 'api' | 'open' | 'private'
+export type Scenario = 'standard' | 'silicon' | 'public' | 'enterprise' | 'winter'
+export type Difficulty = 'easy' | 'normal' | 'hard'
+export type Style = 'invent' | 'sell' | 'share' | 'adapt' | 'guard'
+export type Config = {
+  origins?: boolean
+  grace?: number
+  seed: string
+  speed: 1 | 2 | 3
+  scenario: Scenario
+  difficulty: Difficulty
+  seats: number
+}
+export type Player = { name: string; faction: number; bot: boolean; style?: Style }
+export type Effect = {
+  stat?: Five
+  lab?: number
+  extraGpu?: number
+  build?: number
+  train?: number
+  sales?: number
+  research?: number
+  serve?: number
+  tender?: number
+  open?: number
+  trust?: number
+  cash?: number
+  grant?: number
+  bid?: number
+  license?: number
+  community?: number
+}
+export type Faction = {
+  name: string
+  badge: string
+  about: string
+  bonus: string
+  perk: Effect
+  color: string
+  models: string
+  style: Style
+  sector: number
+}
+export type Talent = {
+  name: string
+  job: string
+  text: string
+  perk: Effect
+  salary: number
+  base: number
+}
+export type Tech = {
+  id: string
+  branch: number
+  level: number
+  name: string
+  explanation: string
+  year: number
+  cost: number
+  requires: string[]
+  effect: Effect
+  detail: string
+  boost: string
+  option?: boolean
+}
+export type Sector = {
+  name: string
+  short: string
+  weights: Five
+  interest: number
+  price: number
+  growth: number
+  sensitivity: number
+  info: string
+}
+export type Design = {
+  name: string
+  sector: number
+  arch: string
+  size: number
+  data: Quad
+  method: string
+  license: License
+  price: number
+  base?: string
+}
+export type Model = Design & {
+  id: string
+  owner: number
+  released: number
+  stat: Five
+  quality: number
+  unit: number
+  cost: number
+  compute: number
+  reach: number
+  margin: number
+  retired?: number
+  certified?: boolean
+}
+export type Sale = {
+  id: string
+  owner: number
+  sector: number
+  units: number
+  revenue: number
+  service: number
+  load: number
+  share: number
+  rating: number
+}
+// 领域历史只存公开报价、用户比例与扣除服务费后的贡献。null 表示该轮未营业。
+export type SectorSnapshot = [price: number, share: number, margin: number]
+export type RecordLine = {
+  sectors: (SectorSnapshot | null)[]
+  cash: number
+  score: number
+  tech: number
+  market: number
+  eco: number
+  civic: number
+  share: number
+  income: number
+  profit: number
+}
+export type StandardFamily = 'api' | 'open' | 'private'
+export type Standard = {
+  founder: number
+  name: string
+  family: StandardFamily
+  installed: number
+  strength: number
+  established: number
+}
+export type Wave = {
+  id: number
+  turn: number
+  pioneer: number
+  progress: number
+  standard?: Standard
+  share: number
+  members: number[]
+}
+export type Cycle = 'winter' | 'steady' | 'boom' | 'bubble'
+export type Industry = {
+  waves: Wave[]
+  race: number[][]
+  standards: Standard[]
+  start: number
+  adoption: number[]
+  grid: {
+    demand: number
+    external: number
+    offered: number
+    filled: number
+    peer: number
+    spot: number
+    price: number
+  }[]
+  phase: Cycle
+  heat: number
+  risk: number
+  age: number
+  cause: string
+  diagram: { heat: number; risk: number; phase: Cycle; volume: number; investment: number; cuts: number }[]
+}
+export type Service = 'free'|'priority'|'support'
+export type Program = {service:Service;sector:number;start:number}
+export type CommunityJob = {name:string;sector:number;limit:number;weight:number}
+export type CommunityWin = CommunityJob & {turn:number;owner:number;model:string;value:number}
+export type CardUse = 'training' | 'service'
+export type Card = { generation: number; use: CardUse }
+export type InstalledCard = Card & { vendor: number; turn: number }
+export type CardOffer = Card & { quantity: number; cost: number; price: number; to: number; turn: number }
+export type CardTrade = Card & { vendor: number; buyer: number; quantity: number; price: number; turn: number; customer?: string }
+export type Position = 'friend' | 'peace' | 'agree' | 'sever' | 'denounce'
+export type Statement = { kind: 'statement'; to: number; move: Position }
+export type Relationship = {
+  a: number
+  b: number
+  until: number
+  status: 'neutral' | 'friend' | 'conflict'
+  pending?: { from: number; kind: 'friend' | 'peace'; turn: number }
+  requestTurn?: number
+  grievance?: { by: number; turn: number; reason: string }
+  condemned?: { by: number; turn: number; reason: string }
+}
+export type Company = Player & {
+  id: number
+  style: Style
+  cash: number
+  science: number
+  cluster: number
+  labLevel: number
+  rep: number
+  team: { talent: number; end: number }[]
+  leased: { units: number; end: number }[]
+  techs: string[]
+  firsts: number
+  models: Model[]
+  retired: Model[]
+  opened: Model[]
+  policy: Policy
+  sales: Sale[]
+  campaigns: number[]
+  tech: number
+  market: number
+  eco: number
+  papers: { topic: number; published: boolean }[]
+  civic: number
+  audits: number
+  sectorsAudited: number[]
+  votes: number
+  deals: number
+  meetups: number
+  proofs: { test: number; model: string; turn: number; value: number }[]
+  program?:Program
+  communityForks?:number
+  hosted: number
+  cards?: InstalledCard[]
+  stock?: CardOffer
+  sold?: number
+  cardRevenue?: number
+  lastCensure?: number
+  lastPenalty?: number
+  profits: number
+  revenue: number
+  tenders: number
+  forks: number
+  licensed: number
+  roundsLed: number
+  count: number
+  openCount: number
+  best: number
+  cuts: number
+  invested: number
+  brand: number[]
+  history: RecordLine[]
+  rescued: number
+  medals: string[]
+  pivot: number
+  standard: number
+  equity: number
+  financing: number
+  nextRaise: number
+  nextMeet: number
+  nextBid: number
+  project: Record<Route, number>
+}
+export type Tender = {
+  id: number
+  client: string
+  sector: number
+  threshold: number
+  reward: number
+  bonus: License
+  description: string
+}
+export type City = { index: number; sector: number; type: number; owner: number; end: number }
+export type Bid = { kind: 'bid'; which: 'talent' | 'compute'; target: number; amount: number }
+export type Action =
+  | { kind: 'origin'; index: number }
+  | { kind: 'research'; tech: string }
+  | { kind: 'launch'; design: Design }
+  | { kind: 'audit'; sector: number }
+  | { kind: 'retire'; sector: number }
+  | { kind: 'city'; index: number; tier: number }
+  | Statement
+  | { kind: 'supply'; use: CardUse; quantity: number; price: number; to: number }
+  | { kind: 'quote'; price: number; to: number }
+  | { kind: 'withdraw' }
+  | { kind: 'buyCard'; vendor: number; slot: number }
+  | { kind: 'host'; units: number; rate: 60 | 75 | 90 }
+  | { kind: 'paper'; topic: number; published: boolean }
+  | { kind: 'trial'; test: number; sector: number }
+  | {kind:'program';sector:number;service:Service|'off'}
+  | { kind: 'price'; sector: number; value: number }
+  | { kind: 'release'; sector: number }
+  | { kind: 'publishArchive'; model: string }
+  | { kind: 'promote'; sector: number }
+  | { kind: 'policy'; value: Policy }
+  | { kind: 'expand' | 'lab' | 'study' | 'consult' | 'meetup' | 'lease' }
+  | { kind: 'tender'; id: number; discount: number }
+  | { kind: 'propose'; to: number; deal: PactKind }
+  | { kind: 'accept'; from: number }
+  | { kind: 'vote'; value: string }
+  | { kind: 'choice'; index: number }
+  | { kind: 'project'; path: Route }
+  | { kind: 'pivot'; index: number }
+  | { kind: 'finance' | 'sellCluster' }
+  | { kind: 'sponsor'; index: number }
+  | { kind: 'createStandard'; family: StandardFamily; name: string }
+  | { kind: 'join'; founder: number }
+  | Bid
+export type Pact = { from: number; to: number; deal: PactKind; end: number }
+export type News = {
+  title: string
+  text: string
+  sector?: number
+  factor?: number
+  chip?: number
+  perk?: Effect
+}
+export type Decision = {
+  title: string
+  text: string
+  year?: number
+  source?: string
+  fact?: string
+  options: {
+    name: string
+    detail: string
+    cash?: number
+    science?: number
+    rep?: number
+    eco?: number
+    civic?: number
+    gpu?: number
+    brand?: number
+  }[]
+}
+export type Round = {
+  news: number
+  demand: number[]
+  spot: number
+  hardware: number
+  talent: number[]
+  infrastructure: { client: string; units: number; ceiling: number }
+  inference: number[]
+  lot: number
+  floor: number
+  tenders: Tender[]
+  ballot: string[]
+  decision: number
+}
+export type Ledger = {
+  turn: number
+  revenue: number
+  service: number
+  salary: number
+  upkeep: number
+  grant: number
+  dividends: number
+  royalty: number
+  hosting: number
+  hardware: number
+  discount: number
+  profit: number
+  orders: number
+  spend: number
+  bids: number
+  delta: number
+  science: number
+  lines: { kind: 'info' | 'good' | 'warn' | 'star'; text: string }[]
+}
+export type Milestone = { title: string; text: string; who: number; turn: number }
+export type OriginRecord = { picks: number[]; gains: number[] }
+export type Origins = { records: OriginRecord[]; points: Quad[]; leaders: number[]; trend: number }
+export type Episode = { id: number; first: number; elapsed: number; progress: number[] }
+export type Handoff={seat:number;year:number;mode:'auto'|'history'|'entry'|'hold'|'strategy'}
+export type Match = {
+  handoff?:Handoff
+  episode?: Episode
+  origins?: Origins
+  version: 1
+  chosen: Player[]
+  config: Config
+  turn: number
+  companies: Company[]
+  env: Round
+  available: string[]
+  insights: string[]
+  founders: Record<string, number[]>
+  pacts: Pact[]
+  offers: Pact[]
+  relations?: Relationship[]
+  community?:CommunityWin[]
+  trades?: CardTrade[]
+  cities: City[]
+  industry: Industry
+  rule: string
+  ruleEnd: number
+  demandBase: number[]
+  log: Milestone[]
+  reports: Ledger[]
+  finish?: { winner: number; victory: Victory; shared: number[] }
+}
+export type Plan = {
+  me: Company
+  ap: number
+  rows: { action: Action; label: string; cash: number; science: number; ap: number }[]
+  used: number
+  overflow: number
+  error?: string
+}

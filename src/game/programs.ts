@@ -1,0 +1,116 @@
+import type { Action, Company, CommunityJob, CommunityWin, Match, Model, Plan, Program, Route, Service } from './types'
+import {FACTIONS,SECTORS} from './catalog'
+import {yearOf} from './history'
+import {maxBy,range,round,rng,shuffled,pick} from './math'
+import {weightedAccuracy} from './demand'
+
+export const SERVICES:Record<Service,{title:string;cost:number;description:string}>={
+ free:{title:'免费体验',cost:1,description:'为搜索助手或创意内容开通免费版，扩大用户群。每次使用平均收取原价的 55%，服务成本照付。'},
+ priority:{title:'企业保供',cost:3,description:'为工业、办公或科研客户提供优先服务，单价提高 15%。可信表现和认证带来额外吸引力。'},
+ support:{title:'开源维护',cost:2,description:'提升在售开源产品的吸引力，为同赛道的开放版本提供部署支持。社区选用评分 +6，设备上限放宽一档。'}
+}
+export const serviceKeys=Object.keys(SERVICES) as Service[]
+export function availableProgram(c:Company,sector:number):Service|undefined{
+ const m=c.models.find(m=>m.sector===sector)
+ if(m?.license==='api')return sector===1||sector===2?'free':'priority'
+ if(m?.license==='open')return 'support'
+}
+export function programReason(c:Company,sector:number,service:Service|'off'){
+ if(!Number.isInteger(sector)||!SECTORS[sector])return '请选择赛道'
+ if(service==='off')return c.program?.sector===sector?'':'本赛道还没有专项计划'
+ if(!serviceKeys.includes(service))return '请选择有效方案'
+ if(service===c.program?.service&&sector===c.program.sector)return '正在执行'
+ if(availableProgram(c,sector)!==service)return service==='support'?'需要在售的开源模型':'请选择对应的商业 API'
+ return ''
+}
+export function reconcile(c:Company){
+ if(c.program&&availableProgram(c,c.program.sector)!==c.program.service)delete c.program
+}
+export function programFee(c:Company){return c.program?SERVICES[c.program.service].cost:0}
+export function applies(o:Program|undefined,m:Model){
+ if(!o||m.sector!==o.sector||m.license!==(o.service==='support'?'open':'api'))return undefined
+ return o.service
+}
+export function programRate(o:Program|undefined,m:Model){
+ const active=applies(o,m)
+ return active==='free'?0.55:active==='priority'?1.15:1
+}
+export function programAppeal(g:Match,c:Company,m:Model){
+ const a=applies(c.program,m)
+ if(!a)return 0
+ const continuity=Math.min(1, (g.turn-c.program!.start)/g.config.speed)
+ if(a==='free')return 0.68+0.27*continuity
+ if(a==='priority')return -0.12+Math.min(0.4,m.stat[4]/190)+(m.certified?0.18:0)+0.09*continuity
+ return 0.1
+}
+const PROJECTS=[
+ ['工地巡检','车间质检','水下相机','护理机器人'],
+ ['乡村图书馆','掌上翻译','无障碍阅读','博物馆导览'],
+ ['插画工具','独立动画','游戏配音','音频剪辑'],
+ ['政务热线','发票助手','工单分类','会议纪要'],
+ ['开源编辑器','单元测试','实验室助手','课堂编程']
+]
+// 社区面向不同设备的开发小组。每项只选一个底座，权重自开放的下一轮参与。
+export function communityJobs(g:Match):CommunityJob[]{
+ if(g.turn<=0)return []
+ const roll=rng(g.config.seed+'/community/'+g.turn)
+ return shuffled(range(5),roll).slice(0,Math.ceil(g.config.seats/2)).map(sector=>({
+  sector,name:pick(PROJECTS[sector],roll),limit:Math.floor(roll()*4),weight:pick([0.15,0.3,0.45],roll)
+ }))
+}
+export function fitProject(g:Match,c:Company,m:Model,job:CommunityJob,meet:boolean){
+ if(m.sector!==job.sector)return
+ const supported=c.program?.service==='support'&&c.program.sector===job.sector
+ if(m.size>job.limit+Number(supported))return
+ const age=(g.turn-m.released)/g.config.speed
+ const usefulness=weightedAccuracy(g,job.sector,m.stat)*(1-job.weight)+m.stat[3]*job.weight
+ const value=round(usefulness-Math.min(20,age*2.4)+Number(supported)*6+Number(meet)*3)
+ return {value,model:m,supported}
+}
+export function proposal(g:Match,c:Company,job:CommunityJob,meet=false){
+ const choices=g.companies[c.id].opened.flatMap(m=>fitProject(g,c,m,job,meet)??[])
+ return maxBy(choices,x=>x.value)
+}
+export function settleCommunity(g:Match,old:Match,plans:Plan[]){
+ const jobs=communityJobs(old)
+ if(!jobs.length)return
+ const rngTie=rng(g.config.seed+'/project/'+g.turn)
+ const current:CommunityWin[]=[]
+ const entrants=plans.filter(p=>old.companies[p.me.id].opened.length).map(p=>({c:p.me,meet:p.rows.some(r=>r.action.kind==='meetup')}))
+ for(const job of jobs){
+  const proposals=entrants.flatMap(({c,meet})=>proposal(old,c,job,meet)??[])
+  const best=maxBy(shuffled(proposals,rngTie),x=>x.value)
+  if(!best)continue
+  const {model,value}=best
+  const c=g.companies[model.owner]
+  current.push({...job,turn:g.turn,model:model.id,owner:c.id,value})
+  c.communityForks=(c.communityForks||0)+1
+  c.science+=1
+  const r=g.reports[c.id]
+  r.science++
+  r.lines.push({kind:'good',text:job.name+' 采用 '+model.name+'，社区衍生 +1，科研 +1。'})
+ }
+ if(current.length)g.community=[...(old.community||[]),...current].slice(-40)
+}
+export function recommendProgram(g:Match,c:Company,route:Route):Action|undefined{
+ if(yearOf(g)<2016)return
+ const active=c.program
+ if(c.cash<18)return active?{kind:'program',service:'off',sector:active.sector}:undefined
+ if(active&&g.turn-active.start<g.config.speed)return
+ const pickOne=rng(g.config.seed+'/product/'+Math.floor(g.turn/g.config.speed)+'/'+c.id)
+ const opportunities=communityJobs(g)
+ const offers=c.models.flatMap(m=>{
+   const mode=availableProgram(c,m.sector)
+   if(!mode)return []
+   const home=FACTIONS[c.faction].sector===m.sector
+   const recent=c.sales.find(s=>s.sector===m.sector)
+   const profit=recent?recent.revenue-recent.service:0
+   const weight=mode==='priority'?profit*0.12+Number(!!m.certified)*0.8+(route==='market'||route==='civic'?1.1:0):
+         mode==='free'?(m.unit*1.9<m.price&&profit>=0&&c.cash>=52?1.2+(route==='market'?0.7:0):-4):
+         route==='eco'&&opportunities.some(x=>x.sector===m.sector)?1.8:0
+   return [{mode,sector:m.sector,weight:weight+Number(home)*0.6+pickOne()*0.8+Number(active?.sector===m.sector)*0.6}]
+ })
+ const chosen=maxBy(offers,x=>x.weight)
+ if(!chosen||chosen.weight<1.65)return active?{kind:'program',sector:active.sector,service:'off'}:undefined
+ if(active?.sector!==chosen.sector)return {kind:'program',sector:chosen.sector,service:chosen.mode}
+}

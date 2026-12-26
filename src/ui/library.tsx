@@ -1,0 +1,611 @@
+import { useState, useEffect, useRef, type ReactNode } from 'react'
+import {
+  ChevronRight,
+  BookOpen,
+  Atom,
+  BriefcaseBusiness,
+  Lightbulb,
+  Network,
+  Globe2,
+  Landmark,
+  Microscope,
+  ScrollText,
+  Keyboard,
+} from 'lucide-react'
+import { DOSSIERS, CASES } from '../game/dossiers'
+import { EPISODES } from '../game/episodes'
+import type { Legacy } from '../game/legacy'
+import { FRONTS } from '../game/industry'
+import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS, SCENARIOS } from '../game/catalog'
+import { FUTURE, yearEntry } from '../game/future'
+import { ArchiveArt } from './Origins'
+import { NetworkGuide } from './Cities'
+import { ORIGINS, TRADITIONS } from '../game/origins'
+import { EARLY_YEARS, eraAt, END_YEAR } from '../game/history'
+import { Modal, Link, Tabs, Brand, Scene, mark } from './common'
+export function Dossier({ index }: { index: number }) {
+  const f = FACTIONS[index],
+    d = DOSSIERS[index]
+  return (
+    <div className="dossier stack" style={mark(f.color)}>
+      <div className="feature-title">
+        <Brand f={index} size={52} />
+        <div>
+          <div className="eyebrow color">
+            {f.badge} / {f.models}
+          </div>
+          <h2>{f.name}</h2>
+        </div>
+      </div>
+      <h3>{d.theme}</h3>
+      <div className="facts">
+        {d.facts.map(([y, t, url]) => (
+          <div key={url}>
+            <strong>{y}</strong>
+            <p>{t}</p>
+            <Link href={url}>原文</Link>
+          </div>
+        ))}
+      </div>
+      <div className="note">
+        <h4>经营启示</h4>
+        <p>{d.lesson}</p>
+        <p>{d.risk}</p>
+      </div>
+      <div className="subhead">游戏内特性</div>
+      <p>{f.bonus}</p>
+      <p>达成「{d.trigger}」即可作一次永久转型。</p>
+      <div className="cols two">
+        {d.choices.map((x) => (
+          <div key={x.name} className="inset">
+            <h4 className="color">{x.name}</h4>
+            <p>{x.benefit}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+function Records({ list, again }: { list: Legacy[]; again?: (entry: Legacy) => void }) {
+  const [i, pick] = useState(0),
+    entry = list[i]
+  if (!entry)
+    return (
+      <div className="empty">
+        <ScrollText size={38} />
+        <h3>还没有完成的对局</h3>
+        <p>完成一局后，来这里查看你的产业史。可以用同一开局尝试另一条路线。</p>
+      </div>
+    )
+  const same = list.find((x, j) => i !== j && x.config.seed === entry.config.seed)
+  const wins = list.filter((x) => x.won)
+  return (
+    <>
+      <div className="flow recap-stats">
+        <span className="pill">已完成 {list.length} 局</span>
+        <span className="pill mint">获胜 {wins.length} 局</span>
+        <span className="pill">
+          执掌 {new Set(list.map((x) => x.faction)).size} / {FACTIONS.length} 家
+        </span>
+        <span className="pill">胜利方式 {new Set(wins.map((x) => x.victory)).size} / 5</span>
+      </div>
+      <div className="library-grid">
+        <nav className="library-menu">
+          {list.map((r, k) => (
+            <button key={k} className={i === k ? 'on' : ''} onClick={() => pick(k)}>
+              <Brand f={r.faction} size={30} />
+              <span>
+                {r.name}
+                <small>
+                  {r.config.seed} · {r.won ? '胜出' : '第 ' + r.place + ' 名'}
+                </small>
+              </span>
+            </button>
+          ))}
+        </nav>
+        <div className="library-main scroller stack" key={i}>
+          <div className="spread">
+            <div>
+              <h3>
+                {entry.winner} · {entry.victory === 'score' ? '综合' : ROUTES[entry.victory].name}胜利
+              </h3>
+              <small>
+                {entry.online ? '联机' : '单人'} · {SCENARIOS[entry.config.scenario].name} · {entry.turns}{' '}
+                回合
+                {entry.config.origins ? '（含科研序章）' : ''} · {entry.config.seed}
+              </small>
+            </div>
+            {!entry.online && again && (
+              <button className="minor" onClick={() => again(entry)}>
+                重演此局 <ChevronRight size={14} />
+              </button>
+            )}
+          </div>
+          <p>{entry.scene}</p>
+          {entry.handoff && <div className="mint">年代开局 · {entry.handoff.year + 1} 年接手</div>}
+          {entry.episode && (
+            <p className="amber">
+              历史挑战 · {EPISODES[entry.episode.id].title}　{entry.episode.stars} 星
+            </p>
+          )}
+          <div className="inset stack tight">
+            <b className="mint">
+              {entry.name}　{entry.score} 分 · 第 {entry.place} 名
+            </b>
+            <p>
+              主导 {entry.leads} 次变革，发布 {entry.throughput} 款模型，最终客户份额 {entry.share}%，总营收{' '}
+              {entry.revenue}M。
+            </p>
+            {same && (
+              <small>
+                同种子另一局 · {same.name} 取得 {same.score} 分，{same.winner} 在 {same.date} 胜出。
+              </small>
+            )}
+          </div>
+          <h4>产业演进</h4>
+          {entry.history.map((w, j) => (
+            <div key={w.id} className="rule">
+              <small>
+                {w.date} · {w.pioneer}
+              </small>
+              <p>
+                {FRONTS[w.id].name}
+                {w.format ? ' · ' + w.format : ''}
+              </p>
+              {same?.history[j] && same.history[j].id !== w.id && (
+                <small className="amber">另一局走向了{FRONTS[same.history[j].id].name}</small>
+              )}
+            </div>
+          ))}
+          <div className="flow">
+            {entry.medals.map((m) => (
+              <span className="pill" key={m}>
+                {m}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <p className="fine">
+        本机保留最近 50
+        种不同结局。单人对局可从主菜单重演，恢复起始公司、对手设置和种子。修改选择后，产业发展也会不同。
+      </p>
+    </>
+  )
+}
+const years = [...EARLY_YEARS, ...Array.from({ length: END_YEAR - 2012 + 1 }, (_, i) => 2012 + i)]
+const boardCases = [...CASES, ...FUTURE]
+function Timeline({ entry }: { entry: number }) {
+  const pre = EARLY_YEARS.indexOf(entry),
+    stage = ORIGINS[pre]
+  if (stage)
+    return (
+      <div className="stack">
+        <ArchiveArt i={pre} />
+        <div className="feature-title">
+          <strong className="display">{entry}</strong>
+          <h2>{stage.title}</h2>
+        </div>
+        <p>{stage.fact}</p>
+        <Link href={stage.source}>查看史料</Link>
+        <div className="note">
+          <h4>研究方向</h4>
+          <p>{stage.context}</p>
+          {stage.choices.map(([name, theme]) => (
+            <p key={name}>
+              {name}　·　{TRADITIONS[theme].name}
+            </p>
+          ))}
+        </div>
+      </div>
+    )
+  const [title, summary, url, sector] = yearEntry(entry)
+  const board = boardCases.find((x) => x.year === entry)
+  return (
+    <div className="stack">
+      <Scene era id={eraAt(entry)} className="archive-art" />
+      <div className="feature-title">
+        <strong className="display">{entry}</strong>
+        <h2>{title}</h2>
+      </div>
+      <p>{summary}</p>
+      {url && <Link href={url}>论文或发布记录</Link>}
+      <div className="flow">
+        <span className="pill mint">年度热点</span>
+        <strong>{SECTORS[sector].name}需求 +20%</strong>
+      </div>
+      {board && (
+        <div className="note">
+          <h4>{board.title === title ? '董事会决策' : board.title}</h4>
+          {board.fact && <p>{board.fact}</p>}
+          {board.text !== summary && <p>{board.text}</p>}
+          <p>{board.options.map((o) => o.name).join('　/　')}</p>
+          {board.source && board.source !== url && <Link href={board.source}>事件来源</Link>}
+        </div>
+      )}
+    </div>
+  )
+}
+export function Archive({
+  close,
+  initial,
+  year,
+  records,
+  again,
+}: {
+  close: () => void
+  initial?: number
+  year?: number
+  records: Legacy[]
+  again?: (entry: Legacy) => void
+}) {
+  const [f, setF] = useState(initial ?? 0)
+  const [entry, setEntry] = useState(years.includes(year ?? 2012) ? (year ?? 2012) : 2012)
+  const [tab, setTab] = useState<'history' | 'firms' | 'records'>(initial != null ? 'firms' : 'history')
+  const current = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    current.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab, entry, f])
+  const i = years.indexOf(entry)
+  return (
+    <Modal title="产业档案" superTitle="ARCHIVES  /  1956 — AGI" close={close} wide="wide">
+      <Tabs
+        items={[
+          ['firms', '公司原型'],
+          ['history', '产业年表'],
+          ['records', '历届对局', records.length],
+        ]}
+        value={tab}
+        set={setTab}
+      />
+      {tab === 'records' ? (
+        <Records list={records} again={again} />
+      ) : (
+        <>
+          <div className="library-grid">
+            <nav className="library-menu">
+              {tab === 'firms'
+                ? FACTIONS.map((a, j) => (
+                    <button
+                      ref={f === j ? current : null}
+                      className={f === j ? 'on' : ''}
+                      key={a.name}
+                      onClick={() => setF(j)}
+                    >
+                      <Brand f={j} size={30} />
+                      <span>
+                        {a.name}
+                        <small>{a.models}</small>
+                      </span>
+                    </button>
+                  ))
+                : years.map((value, j) => (
+                    <button
+                      ref={entry === value ? current : null}
+                      className={entry === value ? 'on' : ''}
+                      aria-current={entry === value ? 'date' : undefined}
+                      onClick={() => setEntry(value)}
+                      key={value}
+                    >
+                      <strong>{value}</strong>
+                      {value < 2012 ? ORIGINS[j].title : yearEntry(value)[0]}
+                    </button>
+                  ))}
+            </nav>
+            <div className="library-main scroller" key={tab + ':' + f + ':' + entry}>
+              {tab === 'firms' ? (
+                <Dossier index={f} />
+              ) : (
+                <div className="stack">
+                  <Timeline entry={entry} />
+                  <div className="spread">
+                    <button className="subtle" disabled={i === 0} onClick={() => setEntry(years[i - 1])}>
+                      上一年
+                    </button>
+                    <button
+                      className="subtle"
+                      disabled={i === years.length - 1}
+                      onClick={() => setEntry(years[i + 1])}
+                    >
+                      下一年 <ChevronRight size={15} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </Modal>
+  )
+}
+const help: [typeof BookOpen, string, ReactNode][] = [
+  [
+    Lightbulb,
+    '第一轮',
+    <>
+      <h3>用三个行动把第一款模型送到客户手上</h3>
+      <ol>
+        <li>先看「市场」里谁在买单。选一个需求较大、对手少的赛道，记住客户首选的交付方式。</li>
+        <li>去「研究院」选一项起步技术。例如工业视觉对应卷积识别，搜索助手对应序列编码。</li>
+        <li>
+          到「模型工坊」选赛道，点「按需配方」，查看测评分、成本和客户匹配，再发布。算力不足会按云价自动补租。
+        </li>
+        <li>还剩一点行动，可以抢人才、扩集群，或投符合条件的采购合同。确认后点「结束回合」。</li>
+      </ol>
+      <p>计划栏按上轮的竞争情况预估利润。提交前可撤销，所有公司同时结算。</p>
+      <h3>从中途接手</h3>
+      <p>
+        在主菜单选「年代开局」，查看 2015–2026
+        年间任一年末的产业格局。点公司名查看产品和历程，从次年上半年开始经营。更换种子能改变对手的机会和市场环境。
+      </p>
+      <p>「历史挑战」每关六轮。三个目标各值一星，可以分轮达成，结束后可以继续经营。</p>
+    </>,
+  ],
+  [
+    BookOpen,
+    '科研序章',
+    <>
+      <h3>1956–2009 · 创业之前的六次选择</h3>
+      <p>
+        选择科研序章，从 1956
+        年开始经营前身实验室。每轮选一项课题，所有实验室同时揭晓。优先资助的课题基础积累为 3，其余为
+        2。只有你选择可多得 1，超过半数实验室选中则少得 1。
+      </p>
+      <p>
+        2012
+        年，四项积累全部兑现，最高方向的永久能力随公司保留到终局。同分取最近选择的方向。全行业总和最高的方向还会带动一个市场，需求基数提升
+        12%。
+      </p>
+      {TRADITIONS.map((t) => (
+        <div className="rule" key={t.name}>
+          <h4>{t.name}</h4>
+          <p>
+            {t.point}。成为传统时，{t.bonus}。
+          </p>
+        </div>
+      ))}
+    </>,
+  ],
+  [
+    Globe2,
+    '如何获胜',
+    <>
+      <h3>率先完成一项胜利工程</h3>
+      <p>
+        在「胜局」点某条路线的「规划」可查看分数来源、缺少的成就和建设成本。点「追踪」后进度显示在回合计划内，可以随时切换。
+      </p>
+      <p>
+        AGI 时代开启后，达到任一路线的分数与成就门槛，就能分两轮建设对应工程。每段花费 1 行动及相应资金。若
+        AGI 迟迟未到，2033 年商业、生态、治理工程也会开放。
+      </p>
+      {ROUTE_KEYS.map((k) => (
+        <div className="rule" key={k}>
+          <h4 style={{ color: ROUTES[k].color }}>
+            {ROUTES[k].project} · {ROUTES[k].name}
+          </h4>
+          <p>
+            {ROUTES[k].desc}还需{ROUTES[k].need}。
+          </p>
+        </div>
+      ))}
+      <p>
+        同轮完工先比综合分，再比声誉、现金。2035
+        年结束无人完工，则所有公司按以上规则排名。综合分看四条路线的达标比例，最强项权重最高，超额部分收益递减。声誉、里程碑、现金和在建工程加分，出让股权和紧急融资扣分。
+      </p>
+    </>,
+  ],
+  [Network, '城市网络', <NetworkGuide />],
+  [
+    Atom,
+    '研发与迭代',
+    <>
+      <h3>从第一项研究走到第十阶</h3>
+      <p>
+        点「全览」查看五条路线。选中技术后，点书签追踪，回合计划会列出缺少的前置和指标。点「研究条件」可前往相应设施，设计模型时能预览发布后的进度。点「查看路线」可比较研究步骤和总消耗，再点任意一步返回技术树。
+      </p>
+      <p>
+        第一阶可直接研究。第二阶起要先掌握前置技术，第三阶起还要达到研究指标。图文对齐要求视觉达到
+        55、语言达到 43，可以由不同模型分别完成。其他双指标任选一项。「研究条件」会列出最高分来自哪款模型，下架后依然计入。
+      </p>
+      <p>
+        前置技术有两组时，可走交叉路线，多花 12%
+        科研，省下部分研究步骤。比如用卷积识别和并行训练研究第三阶视觉技术。掌握任意一项第十阶技术，即可使用跨域融合架构。
+      </p>
+      <h3>争首研，还是等同行普及</h3>
+      <p>
+        首研和刷新行业评测纪录能获得技术分。同行掌握同一项技术后，你跟进时可少花 9% 到 25%
+        科研，已掌握的公司越多，减免越大。友好公司掌握该技术再减 15%。
+      </p>
+      <p>
+        在售产品、研究设施和经营成果可以触发启发，科研消耗减 28%。本局热点减 15%，产业变革带动的分支再减
+        6%，各项减免合计上限 68%。
+      </p>
+      <p>
+        数据共 8
+        份，边际收益递减。「通用评测」按行业固定权重打分，决定合同门槛与技术纪录。「客户匹配」按本时代客户偏好重新计算，影响市场份额。
+      </p>
+      <p>
+        规模越大通常越强，耗费算力和服务费也会增加。重新训练能让旧产品用上新技术。每个赛道保留一个在售版本，重新发布即替换。已开放的旧权重会一直存在。
+      </p>
+      <h3>保留设计，还是保留权重</h3>
+      <p>
+        「模型谱系」中，复用设计会沿用那一版的配方、底座和报价，用公司当前能力重新训练。从此底座衍生则使用它的权重，配方可以完全更换。橙色虚线表示底座表现。点击源头或下游模型可跨公司追溯。
+      </p>
+      <p>
+        已下架的自有模型始终可以复用。也可从下架后的下一轮起花 1
+        行动开放旧版，保留在售新版的商业许可。对手下一轮才能使用这些权重。
+      </p>
+    </>,
+  ],
+  [
+    Microscope,
+    'AGI 与治理',
+    <>
+      <h3>谁将开启通用智能时代</h3>
+      <p>
+        第六次变革后，进入「产业 → AGI
+        试验」，挑选在售版本接受跨域迁移、长程自主和可信协作三项公开试验。技术分支与模型设计会决定能否达标。
+      </p>
+      <p>
+        通过试验并掌握相应的高阶技术后，可以在「研究院 →
+        前沿研究」选择内部应用或公开成果。前者强化后续训练并获得 12 技术分，后者获得 7 技术、6 生态和 2
+        声誉，同行也能节约科研。
+      </p>
+      <p>
+        每轮可用 1 行动和 14M 通过一项试验，每项只计一次。所有公司共同通过三项且前沿研究达标，最早在 2031
+        年触发第七次变革。哪条研究方向领先，决定 AGI 是跨域认知、自主发现还是分布式共智。
+      </p>
+      <p>
+        在市场提交可信认证，获得 4 治理分、1
+        声誉和持续获客加成。认证仅对当前版本有效。经营有认证的产品、研究安全技术、与其他公司达成合作、投票支持最后获通过的提案，都能积累治理分。
+      </p>
+      <p>各家公司可以分工完成 AGI 试验。进入 AGI 时代后，率先建成胜利工程的公司赢得比赛。</p>
+    </>,
+  ],
+  [
+    BriefcaseBusiness,
+    '市场与标准',
+    <>
+      <h3>客户、价格与网络效应</h3>
+      <p>
+        同一赛道内，客户综合比较匹配度、价格、许可、声誉、品牌、推广与技术标准。同行扎堆同一渠道会分流。不满意的客户可以选择场外供应商。
+      </p>
+      <p>
+        报价每轮可免费调整。市场份额按客户量计算。行业标价随推理成本下降而折算，收入和按量服务费使用同一折算率。在售产品另收固定维护费，闲置产品可在「我的产品」下架。开源托管只收
+        62% 费用，但可以积累生态分，别家衍生时再得贡献。
+      </p>
+      <h3>专项计划与开源社区</h3>
+      <p>
+        每家公司同时执行一项计划。搜索助手和创意内容可用「免费体验」吸引用户，实收均价降至原价的
+        55%。工业、企业和科研 API 可选「企业保供」，提高单价
+        15%，通过认证更容易争取客户。两种服务持续一年后都能获得更多用户。
+      </p>
+      <p>
+        开源产品可以选「开源维护」，支持本赛道所有开放版本。开发者小组每轮从合适的模型中选一个底座，入选公司获
+        1 科研。设备上限能被维护放宽一档。参加开发者日可以再加 3 分。
+      </p>
+      <h3>争夺行业标准</h3>
+      <p>
+        可提出覆盖自身许可的行业标准，也可加入别家的标准。采用者的订单会积累标准影响力，同许可订单完整计入，其他订单按四分之一计入。时代交替时，最强且影响力达
+        18 的标准被写入行业规则。
+      </p>
+    </>,
+  ],
+  [
+    Landmark,
+    '行业与资本',
+    <>
+      <h3>日历与局内历史</h3>
+      <p>
+        产业议会按年表日程召开。局内变革来自各公司的研发、发布、实际使用、标准和专项攻关。达到门槛的领先方向会改变下一时代，最早提前一年，前六次变革若延迟一年仍无人突破，由公共科研联盟接力。AGI
+        需要各公司亲自通过试验。
+      </p>
+      <p>
+        变革后旧模型吸引力下降，相关分支的技术少用 6% 科研，受益市场永久扩大 18%。追赶者获得 6
+        科研，主导者获得 2 科研、5 技术分和 3 声誉。
+      </p>
+      <h3>争夺与供应算力</h3>
+      <p>
+        在售产品按上一轮的用户量和调用成本预留推理容量，每轮最多 13
+        点。训练不足时按外部云价补租。对手挂牌的闲置算力会优先成交，买家收到差价。进入「资源 →
+        算力交易」可以按市价的 60%、75% 或 90%
+        出售自有额度。卖给同行后，剩余额度再供应有预算上限的外部采购。扩建和云价随全行业供需变化。
+      </p>
+      <h3>显卡买卖</h3>
+      <p>
+        从「资源 → 显卡市场」购买
+        GPU。训练卡提供更多算力，推理卡还能节约产品的服务成本。每家公司有两个机位，每个在用机位每轮维护费
+        1M。当轮购入，下轮生效。
+      </p>
+      <p>
+        NVIDIA
+        可以直接委托芯片厂生产。其他公司将算力集群扩至三级，或研究两项计算系统技术即可经销。先看下一轮外部客户要哪类卡、预算多少，再决定公开报价或定向供货。
+      </p>
+      <p>
+        订单先满足同行，再考虑库存自用和外部采购。友好公司优先。外部客户按相对预算的优惠额挑选公开库存。改价和回收只影响本轮成交后的余货。
+      </p>
+      <h3>资本周期</h3>
+      <p>
+        扩建、融资与新产品会推高热度。投资脱离利润、集中降价会积累风险。寒冬中订单减少，硬件也更便宜。融资稀释持股，盈利时按比例分红。资金结算为负会补到
+        22M，同时扣 8 声誉和 25 综合分。
+      </p>
+    </>,
+  ],
+  [
+    Network,
+    '投标与合作',
+    <>
+      <h3>多人共同决策</h3>
+      <p>
+        所有竞拍均为密封报价。出价加竞拍加成最高者得标，失败返还资金并获 2 科研。人才服务 5 轮，算力租约 3
+        轮，从下一轮生效。同报价或同评分用局种子和轮次抽签。
+      </p>
+      <p>
+        每轮限投一份合同。采购方比较通用评测、声誉、交付许可、专长和让价。中标后下一轮用于交付。合作邀请下轮送达，接受后双方共享
+        3 轮增益，最多两项合作。
+      </p>
+      <h3>友好与争端</h3>
+      <p>
+        双方宣布友好后，接下来六轮可优先购买对方的公开显卡，研究对方已掌握的技术还能享受折扣。每家公司可与两家同行保持友好。
+      </p>
+      <p>
+        提前撕毁协议扣 4 声誉。撕毁协议或降价抢客会给对方留下谴责依据。公开谴责有依据时对方扣 2
+        声誉，缺少依据时自己扣 3。争端期间双方暂停合作和显卡交易，四轮后恢复，也可提前和解。
+      </p>
+      <h3>一起经营</h3>
+      <p>
+        联机由房主电脑结算。所有真人提交后推进，最后一人提交前可撤回。默认不限时，房主也可选择首人提交后开始倒计时。全部撤回后计时停止，超时者由电脑代行本轮，下一轮恢复手动。掉线后可在原设备重连。房主可托管离线席位，回归后可自行接管。
+      </p>
+    </>,
+  ],
+  [
+    Keyboard,
+    '操作与存档',
+    <>
+      <h3>快捷操作</h3>
+      <div className="shortcut-list">
+        {[
+          ['1 – 8', '切换底部八个场所'],
+          ['空格', '结束回合或提交计划'],
+          ['Ctrl + Z', '撤回最后一步'],
+          ['Esc', '关闭浮层或返回园区'],
+          ['F11', '全屏 / 窗口'],
+          ['?', '打开手册'],
+        ].map(([key, t]) => (
+          <div key={key}>
+            <kbd>{key}</kbd>
+            <span>{t}</span>
+          </div>
+        ))}
+      </div>
+      <p>
+        单人游戏自动保存当前计划，也可手动保存多份进度。联机局由房主自动保存已结算的状态和已提交计划。不同设备和浏览器使用各自的本地存档。
+      </p>
+      <p>金额单位 M 为百万游戏币。算力是每轮刷新的一组训练额度，报价是每单位调用的服务价格。</p>
+    </>,
+  ],
+]
+export function Guide({ close }: { close: () => void }) {
+  const [i, go] = useState(0)
+  return (
+    <Modal title="经营手册" superTitle="FIELD GUIDE" close={close} wide="wide">
+      <div className="library-grid guide">
+        <nav className="library-menu">
+          {help.map(([I, label], k) => (
+            <button key={label} className={k === i ? 'on' : ''} onClick={() => go(k)}>
+              <I size={18} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <article className="library-main scroller" key={i}>
+          <div className="eyebrow">
+            CHAPTER 0{i + 1} / {help.length}
+          </div>
+          {help[i][2]}
+        </article>
+      </div>
+    </Modal>
+  )
+}

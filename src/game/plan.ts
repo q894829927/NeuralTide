@@ -1,0 +1,557 @@
+import {SERVICES,programReason,reconcile} from './programs'
+import { ORIGINS, originStep } from './origins'
+import { cardReason, canSell, cardTerms, cardUses, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, GPUS } from './gpu'
+import {MOVES, statementReason, estranged, hostileOrder} from './relations'
+import { CLOUD_RATES, idleCompute } from './cloud'
+import { AGI_STAGE, lengthOf } from './history'
+import { CITIES, cityOffer } from './cities'
+import { TRIALS, trialInfo, TRIAL_COST, auditInfo } from './future'
+import { financeOffer, era, FORMATS, FRONTS, transitionalFree } from './industry'
+import { DOSSIERS } from './dossiers'
+import { TECH, techInfo, PAPERS, paperInfo } from './research'
+import { clamp, round, safeName, sum } from './math'
+import { effects, buildModel, openBases, METHODS, ARCH, toolOk, projectReason, projectCost } from './economy'
+import { SECTORS, ROUTES, ROUTE_KEYS, RULES, POLICIES, PACTS, TALENTS, LICENSE } from './catalog'
+import { DECISIONS } from './world'
+import type { Match, Company, Plan, Action, Design, Tender, Model } from './types'
+
+export const AP = 3
+export const MAX_ORDERS = 18
+export const TENURE = 5
+export const LEASE = 3
+export const METRIC = { consult: 13, study: 10, studyCost: 7, meetup: 9, promo: 7 }
+const FREE = new Set(['program','quote','withdraw','price', 'retire', 'accept', 'propose', 'vote', 'choice'])
+export const actionCost = (a: Action, g?: Match) => (FREE.has(a.kind) || (a.kind==='statement'&&a.move!=='denounce') || (g && transitionalFree(g, a)) ? 0 : 1)
+const legalInt = (i: number, min: number, max: number) => Number.isInteger(i) && i >= min && i <= max
+const validKey = (s: string, o: object) => typeof s === 'string' && Object.hasOwn(o, s)
+export const activePacts = (g: Match, id: number) => g.pacts.filter((p) => p.from === id || p.to === id)
+export function tenderScore(g: Match, c: Company, o: Tender, discount: number) {
+  const m = c.models.find((m) => m.sector === o.sector)
+  const value = m
+    ? round(
+        m.quality +
+          (m.license === o.bonus ? 6 : 0) +
+          (m.certified ? 3 : 0) +
+          c.rep * 0.095 +
+          discount * 0.42 +
+          effects(g, c).tender
+      )
+    : 0
+  const reward = Math.round(o.reward * (1 - discount / 100))
+  return {
+    m,
+    value,
+    reward,
+    reason: !m ? '需要' + SECTORS[o.sector].short + '模型' : m.quality < o.threshold ? '模型未达标' : '',
+  }
+}
+function designError(g: Match, c: Company, d: Design): string {
+  if (!d || typeof d.name !== 'string' || !d.name || safeName(d.name, 24) !== d.name)
+    return '请填写 1 至 24 字模型名'
+  if (
+    !legalInt(d.sector, 0, 4) ||
+    !legalInt(d.size, 0, 3) ||
+    !legalInt(d.price, 3, 28) ||
+    !validKey(d.license, LICENSE)
+  )
+    return '模型配置超出范围'
+  if (
+    !Array.isArray(d.data) ||
+    d.data.length !== 4 ||
+    !d.data.every((n) => legalInt(n, 0, 8)) ||
+    sum(d.data) !== 8
+  )
+    return '请分配全部 8 份数据'
+  if (
+    !ARCH.some((x) => x.id === d.arch && toolOk(x, c)) ||
+    !METHODS.some((x) => x.id === d.method && toolOk(x, c))
+  )
+    return '需要先研究该架构或方法'
+  if (d.base !== undefined && !openBases(g, c).some((x) => x.id === d.base)) return '此底座不可用'
+  return ''
+}
+function apply(g: Match, p: Plan, a: Action) {
+  if (!a || typeof a.kind !== 'string') return '无效指令'
+  const c = p.me,
+    cash = c.cash,
+    science = c.science,
+    ap = actionCost(a, g)
+  const done = p.rows.map((r) => r.action)
+  const has = (key: Action['kind']) => done.some((o) => o.kind === key)
+  if (p.rows.length >= MAX_ORDERS) return '计划已满'
+  if (p.ap < ap) return '行动点已用完'
+  if (g.turn + 1 >= lengthOf(g)) {
+    if (a.kind==='supply'||a.kind==='quote'||a.kind==='buyCard')return '已到最后一轮，新订单来不及交付'
+    if (a.kind==='propose')return '已到最后一轮，对方来不及答复'
+  }
+  const b = effects(g, c)
+  let label = '',
+    cost = 0
+  if (!['research', 'launch', 'price', 'bid', 'tender', 'release', 'promote'].includes(a.kind) && has(a.kind))
+    return '每回合限一次'
+  switch (a.kind) {
+    case 'research': {
+      if (!g.available.includes(a.tech)) return '此技术未进入本局路线'
+      const tech = TECH[a.tech],
+        q = techInfo(g, c, tech, b.research)
+      if (q.reason) return q.reason
+      label = '研究 ' + tech.name
+      c.science -= q.cost
+      c.techs.push(tech.id)
+      break
+    }
+    case 'launch': {
+      const d = a.design
+      const err = designError(g, c, d)
+      if (err) return err
+      if (
+        done.some(
+          (o) => (o.kind === 'audit' || o.kind === 'trial' || o.kind === 'retire') && o.sector === d.sector
+        )
+      )
+        return '该模型已送检，请先撤销'
+      if (done.some((o) => o.kind === 'city' && g.cities[o.index].sector === d.sector))
+        return '该模型已经申请设立分部'
+      if (done.some((o) => o.kind === 'launch' && o.design.sector === d.sector)) return '同赛道每轮只能发布一款'
+      if (done.some((o) => (o.kind === 'price' || o.kind === 'release') && o.sector === d.sector))
+        return '该赛道已调整旧版本，请先撤销'
+      if (done.some((o) => o.kind === 'tender' && g.env.tenders[o.id].sector === d.sector))
+        return '该模型已投标，请先撤销投标'
+      const m = buildModel(g, c, d, p.used, b)
+      cost = m.cost
+      if (cost > c.cash) return '训练还差 ' + Math.ceil(cost - c.cash) + 'M'
+      const extra = Math.max(0, m.compute - Math.max(0, b.supply - p.used))
+      if (extra && has('host')) return '已挂牌闲置算力，本轮不能同时补租'
+      p.overflow += extra
+      const previous = c.models.find((x) => x.sector === m.sector)
+      if (previous) c.retired.push({ ...previous, retired: g.turn })
+      c.models = c.models.filter((x) => x.sector !== m.sector).concat(m)
+      p.used += m.compute
+      reconcile(c)
+      if(done.some(o=>o.kind==='program'&&o.service!=='off'&&o.sector===d.sector)&&!c.program)return '请先撤销这款产品的专项计划'
+      c.count++
+      c.best = Math.max(c.best, m.quality)
+      if (m.license === 'open') {
+        c.openCount++
+        c.opened.push({ ...m })
+      }
+      label = '发布 ' + m.name + ' · ' + SECTORS[m.sector].short
+      break
+    }
+    case 'retire': {
+      const m = c.models.find((m) => m.sector === a.sector)
+      if (!m) return '产品不在销售中'
+      if (done.some((o) => o.kind === 'city' && g.cities[o.index].sector === a.sector))
+        return '该模型已经申请设立分部'
+      if (
+        done.some(
+          (o) =>
+            ('sector' in o && o.sector === a.sector) ||
+            (o.kind === 'launch' && o.design.sector === a.sector) ||
+            (o.kind === 'tender' && g.env.tenders[o.id].sector === a.sector)
+        )
+      )
+        return '该产品已有行动，请先撤销'
+      c.retired.push({ ...m, retired: g.turn })
+      c.models = c.models.filter((x) => x !== m)
+      reconcile(c)
+      label = '下架 ' + m.name
+      break
+    }
+    case 'publishArchive': {
+      const index = c.retired.findIndex((m) => m.id === a.model)
+      if (index < 0) return '请先选择已下架的自研版本'
+      const model = c.retired[index]
+      if (model.retired === g.turn) return '下架后的下一轮起可开放'
+      if (model.license === 'open') return '该权重已经公开'
+      const released: Model = { ...model, license: 'open' }
+      c.retired[index] = released
+      c.opened.push(released)
+      c.openCount++
+      label = '公开旧版 ' + model.name
+      break
+    }
+    case 'audit': {
+      const m = c.models.find((m) => m.sector === a.sector)
+      const info = auditInfo(g, c, m)
+      if (!m || info.reason) return info.reason
+      label = '认证 ' + m.name
+      cost = info.cost
+      m.certified = true
+      c.audits++
+      if (!c.sectorsAudited.includes(m.sector)) c.sectorsAudited.push(m.sector)
+      c.civic += 4
+      c.rep = clamp(c.rep + 1, 0, 100)
+      break
+    }
+    case 'paper': {
+      if (!legalInt(a.topic, 0, PAPERS.length - 1) || typeof a.published !== 'boolean')
+        return '未知课题或发表方式'
+      const info = paperInfo(g, c, a.topic)
+      if (info.reason) return info.reason
+      cost = info.cash
+      c.science -= info.science
+      c.papers.push({ topic: a.topic, published: a.published })
+      c.tech += a.published ? 7 : 12
+      if (a.published) {
+        c.eco += 6
+        c.rep = clamp(c.rep + 2, 0, 100)
+      }
+      label = (a.published ? '公开 ' : '内部 ') + PAPERS[a.topic].name
+      break
+    }
+    case 'trial': {
+      if (!legalInt(a.test, 0, TRIALS.length - 1)) return '试验项目不存在'
+      const m = c.models.find((m) => m.sector === a.sector)
+      const result = trialInfo(g, c, a.test, m)
+      if (!m || result.reason) return result.reason
+      cost = TRIAL_COST
+      label = '试验 · ' + TRIALS[a.test].name
+      c.proofs.push({ test: a.test, model: m.name, value: result.value, turn: g.turn })
+      c.tech += 5
+      c.civic += 2
+      c.rep = clamp(c.rep + 2, 0, 100)
+      break
+    }
+    case 'price':
+    case 'release':
+    case 'promote': {
+      const m = c.models.find((m) => m.sector === a.sector)
+      if (!m) return '请先发布对应模型'
+      if (done.some((o) => o.kind === a.kind && 'sector' in o && o.sector === a.sector))
+        return '该赛道已安排此行动'
+      if (a.kind === 'price') {
+        if (!legalInt(a.value, 3, 28)) return '价格应在 3 至 28 之间'
+        if (a.value === m.price) return '报价未改变'
+        if (a.value < m.price) c.cuts++
+        m.price = a.value
+        label = m.name + ' 调价至 ¥' + m.price
+      } else if (a.kind === 'release') {
+        if (m.license === 'open') return '已开源'
+        if (m.released === g.turn) return '请在发布时选择开源'
+        if (done.some((o) => o.kind === 'tender' && g.env.tenders[o.id].sector === a.sector)) return '本轮已投标'
+        if(done.some(o=>o.kind==='program'&&o.service!=='off'&&o.sector===a.sector))return '请先撤销这款产品的专项计划'
+        m.license = 'open'
+        reconcile(c)
+        c.opened.push({ ...m })
+        c.openCount++
+        label = '开放权重 ' + m.name
+      } else {
+        if (c.campaigns[a.sector] > g.turn) return '推广仍在进行'
+        cost = METRIC.promo
+        c.campaigns[a.sector] = g.turn + 3
+        label = '推广 ' + SECTORS[a.sector].name
+      }
+      break
+    }
+    case 'policy':
+      if (!validKey(a.value, POLICIES)) return '经营方针无效'
+      if (p.rows.length > 0) return '请在其他行动前选择方针'
+      if (c.policy === a.value) return '正在执行此方针'
+      c.policy = a.value
+      label = '方针 · ' + POLICIES[a.value].name
+      break
+    case 'expand':
+      if (has('sellCluster')) return '已出售集群'
+      if (c.cluster >= 5) return '集群已满级'
+      cost = b.expand
+      c.cluster++
+      label = '算力集群升至 Lv.' + (c.cluster + 1)
+      break
+    case 'lab':
+      if (c.labLevel >= 4) return '研究所已满级'
+      cost = b.upgrade
+      c.labLevel++
+      label = '研究所升至 Lv.' + (c.labLevel + 1)
+      break
+    case 'program':{
+      const reason=programReason(c,a.sector,a.service)
+      if(reason)return reason
+      if(a.service==='off'){
+        label='结束专项计划 · '+SECTORS[a.sector].short
+        delete c.program
+      }else{
+        c.program={sector:a.sector,service:a.service,start:g.turn}
+        label=SERVICES[a.service].title+' · '+SECTORS[a.sector].short
+      }
+      break
+    }
+    case 'statement': {
+      const reason=statementReason(g,c,a)
+      if(reason)return reason
+      if(hostileOrder(a,a.to)&&done.some(o=>(o.kind==='accept'&&o.from===a.to)||(o.kind==='propose'&&o.to===a.to)||((o.kind==='supply'||o.kind==='quote')&&o.to===a.to)))return '不能一边邀请合作或定向供货，一边中断关系'
+      label=MOVES[a.move]+' · '+g.companies[a.to].name
+      break
+    }
+    case 'supply': {
+      if(!canSell(c))return '先将集群升至 Lv.3 或掌握 2 项计算系统技术'
+      if(c.stock)return '先处理已有库存'
+      if(!cardUses.includes(a.use))return '用途无效'
+      const terms=cardTerms(g,c,a.use)
+      if(!legalInt(a.quantity,1,terms.limit))return '备货数量超出范围'
+      const reason=quoteReason(g,c,terms,a.price,a.to)
+      if(reason)return reason
+      if(done.some(o=>hostileOrder(o,a.to)))return '请先撤销中断关系的行动'
+      cost=terms.cost*a.quantity
+      label='备货 '+GPUS[terms.generation].name+' × '+a.quantity+' · '+supplyTarget(g,a.to)
+      break
+    }
+    case 'quote': {
+      if(!c.stock||has('withdraw'))return '没有可调整的库存'
+      const reason=quoteReason(g,c,c.stock,a.price,a.to)
+      if(reason)return reason
+      if(done.some(o=>hostileOrder(o,a.to)))return '请先撤销中断关系的行动'
+      if(a.price===c.stock.price&&a.to===c.stock.to)return '报价和客户未改变'
+      label='下轮报价 '+a.price+'M · '+supplyTarget(g,a.to)
+      break
+    }
+    case 'withdraw':
+      if(!c.stock||has('quote'))return '没有可回收的库存或已改价'
+      label='回收成交后的剩余显卡'
+      break
+    case 'buyCard': {
+      const reason=cardReason(g,c.id,a.vendor)
+      if(reason)return reason
+      if(!legalInt(a.slot,0,Math.min(SLOTS-1,c.cards?.length||0)))return '请指定有效机位'
+      const lot=listing(g,a.vendor)!
+      const own=a.vendor===c.id
+      cost=own?0:lot.price
+      label=(own?'库存自用':'购入 '+sellerName(g,a.vendor))+' · '+cardName(lot)
+      break
+    }
+    case 'host': {
+      if (has('lease') || p.overflow) return '补租或短租后不能挂牌'
+      if (!legalInt(a.units, 1, idleCompute(c, p.used, b.supply))) return '闲置自有算力不足'
+      if (!CLOUD_RATES.includes(a.rate)) return '报价档位不合法'
+      p.used += a.units
+      label = '挂牌 ' + a.units + ' 算力 · 市价 ' + a.rate + '%'
+      break
+    }
+    case 'lease':
+      if (has('host')) return '挂牌算力后不能同时短租'
+      cost = Math.round(4 * g.env.spot)
+      label = '短租 6 算力 · 本轮'
+      c.leased.push({ units: 6, end: g.turn + 1 })
+      break
+    case 'study':
+      cost = METRIC.studyCost
+      c.science += METRIC.study
+      label = '专项实验'
+      break
+    case 'consult':
+      cost = -METRIC.consult
+      label = '承接技术咨询'
+      break
+    case 'meetup':
+      if (c.nextMeet > g.turn) return '还需 ' + (c.nextMeet - g.turn) + ' 轮筹备'
+      c.nextMeet = g.turn + 2
+      if (!c.openCount) return '需要先发布开源模型'
+      cost = METRIC.meetup
+      c.meetups++
+      label = '举办开发者日'
+      c.rep = clamp(c.rep + 2, 0, 100)
+      break
+    case 'bid': {
+      if (done.some((o) => o.kind === 'bid' && o.which === a.which)) return '同类竞价每轮限一次'
+      if (a.which === 'talent') {
+        if (!g.env.talent.includes(a.target) || c.team.length >= 3) return '人选不可用或团队已满'
+        const who = TALENTS[a.target]
+        if (!legalInt(a.amount, who.base, 60)) return '签约金超出范围'
+        label = '竞聘 ' + who.name
+      } else if (a.which === 'compute' && a.target === 0) {
+        if (!legalInt(a.amount, g.env.floor, 60)) return '报价超出范围'
+        label = '竞拍 ' + g.env.lot + ' 算力'
+      } else return '无效的竞拍'
+      cost = a.amount
+      break
+    }
+    case 'city': {
+      if (!legalInt(a.index, 0, CITIES.length - 1) || !legalInt(a.tier, 0, 2)) return '分部或预算不存在'
+      const info = cityOffer(g, c, g.cities[a.index], a.tier)
+      if (info.reason) return info.reason
+      cost = info.cost
+      label = '申请入驻' + CITIES[a.index] + ' · ' + info.value + ' 分'
+      break
+    }
+    case 'tender': {
+      if (has('tender')) return '每轮只能参与一份采购合同'
+      if (c.nextBid > g.turn) return '正在交付上轮合同'
+      if (!legalInt(a.id, 0, g.env.tenders.length - 1) || ![0, 10, 20, 30].includes(a.discount))
+        return '投标参数不符'
+      if (done.some((o) => o.kind === 'tender' && o.id === a.id)) return '已参与该投标'
+      const o = g.env.tenders[a.id],
+        q = tenderScore(g, c, o, a.discount)
+      if (q.reason) return q.reason
+      label = '投标 ' + o.client + ' · ' + q.reward + 'M'
+      break
+    }
+    case 'propose': {
+      if (!legalInt(a.to, 0, g.companies.length - 1) || a.to === c.id || !validKey(a.deal, PACTS))
+        return '合作内容不符'
+      if(estranged(g,c.id,a.to)||done.some(o=>hostileOrder(o,a.to)))return '争端期间暂停合作'
+      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.to).length >= 2) return '合作席位已满'
+      if (activePacts(g, c.id).some((o) => o.from === a.to || o.to === a.to)) return '双方已在合作'
+      if (done.some((o) => o.kind === 'accept' && o.from === a.to)) return '已接受该公司邀请'
+      label = '邀请 ' + g.companies[a.to].name + ' · ' + PACTS[a.deal].name
+      break
+    }
+    case 'accept': {
+      const offer = g.offers.find((o) => o.to === c.id && o.from === a.from)
+      if (!offer) return '邀请已失效'
+      if(estranged(g,c.id,a.from)||done.some(o=>hostileOrder(o,a.from)))return '争端期间暂停合作'
+      if (done.some((o) => o.kind === 'propose' && o.to === a.from)) return '已向该公司发出邀请'
+      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.from).length >= 2) return '合作席位已满'
+      label = '接受 ' + g.companies[a.from].name + ' · ' + PACTS[offer.deal].name
+      break
+    }
+    case 'vote':
+      if (!g.env.ballot.includes(a.value)) return '当前无此议案'
+      label = '表决 · ' + RULES[a.value].name
+      break
+    case 'choice': {
+      if (g.env.decision < 0 || !legalInt(a.index, 0, 2)) return '本轮没有这项事件'
+      const opt = DECISIONS[g.env.decision].options[a.index]
+      if (c.science + (opt.science || 0) < 0) return '科研不足'
+      cost = -(opt.cash || 0)
+      c.science += opt.science || 0
+      c.rep = clamp(c.rep + (opt.rep || 0), 0, 100)
+      c.eco += opt.eco || 0
+      c.civic += opt.civic || 0
+      if (opt.gpu) c.leased.push({ units: opt.gpu, end: g.turn + 3 })
+      if (opt.brand) c.brand = c.brand.map((n) => n + opt.brand!)
+      label = '决策 · ' + opt.name
+      break
+    }
+    case 'finance': {
+      const offer = financeOffer(g, c)
+      if (offer.reason) return offer.reason
+      c.equity += offer.share
+      c.financing++
+      c.nextRaise = g.turn + 4
+      label = ['', 'A', 'B', 'C'][c.financing] + ' 轮融资 · 出让 ' + offer.share + '%'
+      cost = -offer.cash
+      break
+    }
+    case 'sellCluster':
+      if (has('host')) return '本轮自有算力已挂牌'
+      if (c.cluster < 1 || has('expand')) return '没有可出售的集群'
+      c.cluster--
+      cost = -Math.round((19 + c.cluster * 8) * 0.52)
+      label = '出售一组集群'
+      break
+    case 'sponsor':
+      if (era(g) >= AGI_STAGE || !legalInt(a.index, 0, 2)) return '当前无此产业课题'
+      if (c.science < 6) return '至少需要 6 科研'
+      label = '攻关 ' + FRONTS[era(g) * 3 + a.index].name
+      cost = 10
+      c.science -= 6
+      break
+    case 'createStandard':
+      if (c.standard !== -1 || has('join')) return '当前已有技术标准'
+      if (
+        !validKey(a.family, FORMATS) ||
+        typeof a.name !== 'string' ||
+        safeName(a.name, 26) !== a.name ||
+        !a.name
+      )
+        return '请输入 1 至 26 字的名称'
+      if (!c.models.some((m) => m.license === a.family)) return '需要同许可的在售模型'
+      c.standard = c.id
+      cost = 6
+      label = '发起标准 ' + a.name
+      break
+    case 'join': {
+      const s = g.industry.standards.find((x) => x.founder === a.founder)
+      if (!s || s.founder === c.standard || c.standard === c.id || has('createStandard'))
+        return '无法更换或重复加入'
+      cost = c.standard < 0 ? 0 : 5
+      label = '接入 ' + s.name
+      c.standard = s.founder
+      break
+    }
+    case 'pivot': {
+      const d = DOSSIERS[c.faction]
+      if (c.pivot !== -1 || !legalInt(a.index, 0, 1) || !d.ready(c)) return '还未满足转型条件或已经转型'
+      label = '战略转型 · ' + d.choices[a.index].name
+      c.pivot = a.index
+      break
+    }
+    case 'project': {
+      if (!ROUTE_KEYS.includes(a.path)) return '未找到这一工程'
+      const reason = projectReason(g, c, a.path)
+      if (reason) return reason
+      cost = projectCost[a.path]
+      label = '建造 ' + ROUTES[a.path].project
+      c.project[a.path]++
+      break
+    }
+    default:
+      return '未知行动'
+  }
+  if (cost > c.cash) return '还差 ' + Math.ceil(cost - c.cash) + 'M'
+  c.cash = round(c.cash - cost)
+  p.rows.push({ action: a, label, cash: round(c.cash - cash), science: c.science - science, ap })
+  p.ap -= ap
+  return ''
+}
+// 预演和权威结算使用同一入口。失败计划整体作废，不将半成品写回比赛。
+export function preview(g: Match, id: number, actions: Action[]): Plan {
+  // 历次财报与已公开的权重不可变。保留快照，只复制可能变化的数组和在售版本。
+  const c = g.companies[id]
+  const me: Company = {
+    ...c,
+    techs: c.techs.slice(),
+    models: c.models.map((m) => ({ ...m })),
+    retired: c.retired.slice(),
+    opened: c.opened.slice(),
+    team: c.team.slice(),
+    leased: c.leased.slice(),
+    sales: c.sales.slice(),
+    campaigns: c.campaigns.slice(),
+    sectorsAudited: c.sectorsAudited.slice(),
+    proofs: c.proofs.slice(),
+    papers: c.papers.slice(),
+    brand: c.brand.slice(),
+    history: c.history.slice(),
+    medals: c.medals.slice(),
+    project: { ...c.project },
+  }
+  const p: Plan = { me, ap: AP, rows: [], used: 0, overflow: 0 }
+  if (g.finish) {
+    if (actions.length) p.error = '比赛已结束'
+    return p
+  }
+  if (!Array.isArray(actions) || actions.length > MAX_ORDERS) {
+    p.error = '计划格式有误'
+    return p
+  }
+  if (g.turn < 0) {
+    const a = actions[0]
+    if (actions.length === 1 && a?.kind === 'origin' && legalInt(a.index, 0, 2)) {
+      p.rows.push({ label: ORIGINS[originStep(g)].choices[a.index][0], action: a, ap: 1, cash: 0, science: 0 })
+      p.ap = 0
+    } else if (actions.length) p.error = '请选择一个研究计划'
+    return p
+  }
+  for (const a of actions) {
+    const error = apply(g, p, a)
+    if (error) {
+      p.error = error
+      break
+    }
+  }
+  return p
+}
+export function queue(actions: Action[], a: Action) {
+  const keep = actions.filter(
+    (old) =>
+      !(
+        (a.kind === 'price' && old.kind === 'price' && a.sector === old.sector) ||
+        (['policy', 'vote', 'choice', 'propose', 'accept','statement','quote','program'].includes(a.kind) && old.kind === a.kind)
+      )
+  )
+  if (a.kind === 'policy') return [a, ...keep]
+  if (a.kind === 'choice')
+    return [...keep.filter((o) => o.kind === 'policy'), a, ...keep.filter((o) => o.kind !== 'policy')]
+  return [...keep, a]
+}
