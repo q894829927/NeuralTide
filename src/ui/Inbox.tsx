@@ -27,7 +27,7 @@ import {
 } from '../game/relations'
 import { counterPlay, reviewText, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
 import { projectRivals } from '../game/economy'
-import { cardName, cardSummary, vendors, SLOTS } from '../game/gpu'
+import { cardChange, cardName, cardSummary, vendors, SLOTS } from '../game/gpu'
 import { turnLabel } from '../game/history'
 import type { Company } from '../game/types'
 
@@ -36,6 +36,7 @@ function Reserved({ seller }: { seller: Company }) {
   const cards = me.cards || []
   const [slot, choose] = useState(Math.min(cards.length, SLOTS - 1))
   const lot = seller.stock!
+  const delta = cardChange(me,lot,slot)
   return (
     <div className="stack tight">
       <p>
@@ -52,6 +53,8 @@ function Reserved({ seller }: { seller: Company }) {
           ]}
         />
       )}
+      {!!delta.link && <small>{delta.link>0?'组成昇腾集群，额外增加':'解除昇腾互联，减少'} {Math.abs(delta.link)} 点算力</small>}
+      {!!delta.industry && <small>{delta.industry>0?'启用':'失去'}行业适配 · 工业视觉和企业办公私有部署的单位服务成本优惠 {Math.abs(delta.industry)}%</small>}
       <Act a={{ kind: 'buyCard', vendor: seller.id, slot }}>购入一批　{lot.price}M</Act>
     </div>
   )

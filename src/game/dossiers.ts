@@ -86,7 +86,7 @@ export const DOSSIERS: Dossier[] = [
       [2024, '发布 Nemotron-4 340B 系列，包含基础模型、指令微调模型和奖励模型。', source.nemotron],
     ],
     lesson: '先看同行询价和外部采购。每代首批可强化训练或推理，销量没把握就选标准量产。',
-    risk: '给对手卖卡会让它的训练更便宜。供货前先比较买家的实力和你的利润。',
+    risk: '显卡能帮对手节省算力租金。供货前，先考虑这笔利润是否值得让对手提前完成模型换代。',
     trigger: '自建集群达到 2 级，且有大型或旗舰模型在售',
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.size >= 2),
     choices: [
@@ -249,13 +249,13 @@ export const DOSSIERS: Dossier[] = [
         'https://www.huawei.com/en/news/2023/9/ascend-aicloud-service',
       ],
     ],
-    lesson: '自有设备、框架和行业交付可以相互支撑。私有部署降低长期服务开销，适合持续迭代的场景。',
-    risk: '自购设备和工程交付都占用预算。先锁定合适的招标项目，再扩建机房。',
+    lesson: '走昇腾路线，可随首批备货选择集群互联或行业适配。走盘古路线，可用已认证的私有部署模型中标，建立行业标杆。',
+    risk: '昇腾定向供货要看买方下轮是否下单。盘古带案例投标会放弃本轮同领域的额外续约。',
     trigger: '自建集群达到 2 级，且有私有部署模型在售',
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.license === 'private'),
     choices: [
-      { name: '昇腾集群', benefit: '常驻算力 +4，训练成本 −8%', effect: { extraGpu: 4, train: 0.08 } },
-      { name: '行业解决方案', benefit: '可靠性 +8，投标评分 +4', effect: { stat: [0, 0, 0, 0, 8], tender: 4 } },
+      { name: '昇腾芯片对外供货', benefit: '常驻算力 +4，训练成本 −8%。2019 年起可生产昇腾卡，每代首批可选集群互联或行业适配。', effect: { extraGpu: 4, train: 0.08 } },
+      { name: '盘古行业纵深', benefit: '可靠性 +8，投标评分 +4。已认证的私有部署模型中标后成为行业标杆，可留住更多客户或带案例投标。', effect: { stat: [0, 0, 0, 0, 8], tender: 4 } },
     ],
   },
   {

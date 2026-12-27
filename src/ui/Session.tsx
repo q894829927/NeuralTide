@@ -538,9 +538,9 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       add(GPUS[gen].name + ' · 抢先研发', '本轮可提前备好下一代增强卡，下轮上市。也可继续生产本代。', () => go('resources', 'cards', me.id))
     } else if ((me.sold || 0) < 3) {
       const ask = cardInquiries(g, me, orders)[0]
-      add('英伟达 · 卖显卡', ask
+      add('英伟达 · 显卡供应', ask
         ? g.companies[ask.buyer].name + ' 询价 1 批' + APPLICATIONS[ask.use] + '卡，' + (gen !== undefined ? '标准款预算 ' : '预算 ') + ask.budget + 'M。'
-        : gen !== undefined ? '首批备货可研发训练卡或推理卡，也可按标准款量产。' : '先看下轮采购，按预算备货或为伙伴留货。',
+        : gen !== undefined ? '首批备货可研发训练卡或推理卡，也可按标准款量产。' : '查看下轮采购需求，按预算备货或为伙伴预留库存。',
         () => go('resources', 'cards', ask?.buyer ?? me.id))
     }
   }

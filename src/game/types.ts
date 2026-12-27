@@ -95,6 +95,8 @@ export type Design = {
 export type Pricing = 'manual' | 'median' | 'premium' | 'margin' | 'undercut' | 'studio'
 export type Center = 'lab' | 'grid' | 'review' | 'hub'
 export type Model = Design & {
+  benchmark?: string
+  caseBidTurn?: number
   pricing?: Pricing
   lockedUntil?: number
   refreshed?: number
@@ -201,7 +203,10 @@ export type Program = {service:Service;sector:number;start:number}
 export type CommunityJob = {name:string;sector:number;limit:number;weight:number}
 export type CommunityWin = CommunityJob & {turn:number;owner:number;model:string;value:number}
 export type CardUse = 'training' | 'service'
-export type Card = { generation: number; use: CardUse; enhanced?: true }
+export type AscendDesign = 'link' | 'industry'
+// 原有批次均为 NVIDIA。品牌随设备流转，不能根据经销商反推。
+export type CardBuild = { brand?: 'nvidia' | 'ascend'; design?: AscendDesign }
+export type Card = CardBuild & { generation: number; use: CardUse; enhanced?: true }
 export type InstalledCard = Card & { vendor: number; turn: number }
 export type CardOffer = Card & { quantity: number; cost: number; price: number; to: number; turn: number }
 export type CardTrade = Card & { vendor: number; buyer: number; quantity: number; price: number; turn: number; customer?: string }
@@ -254,7 +259,7 @@ export type Company = Player & {
   cards?: InstalledCard[]
   stock?: CardOffer
   // 只保留最近一次定型。旧库存、装机和成交各自携带出厂时的性能。
-  gpuDesign?: { generation: number; focus: CardUse | 'standard' }
+  gpuDesign?: { generation: number; focus: CardUse | AscendDesign | 'standard' }
   sold?: number
   cardRevenue?: number
   lastCensure?: number
@@ -312,7 +317,7 @@ export type Action =
   | { kind: 'retire'; sector: number }
   | { kind: 'city'; index: number; tier: number }
   | Statement
-  | { kind: 'supply'; use: CardUse; quantity: number; price: number; to: number; develop?: true }
+  | ({ kind: 'supply'; use: CardUse; quantity: number; price: number; to: number; develop?: true } & CardBuild)
   | { kind: 'quote'; price: number; to: number }
   | { kind: 'withdraw' }
   | { kind: 'buyCard'; vendor: number; slot: number }
@@ -331,7 +336,7 @@ export type Action =
   | { kind: 'promote'; sector: number }
   | { kind: 'policy'; value: Policy }
   | { kind: 'expand' | 'lab' | 'study' | 'consult' | 'meetup' | 'lease' }
-  | { kind: 'tender'; id: number; discount: number; outsource?: boolean }
+  | { kind: 'tender'; id: number; discount: number; outsource?: boolean; showcase?: true }
   | { kind: 'propose'; to: number; deal: PactKind; bonus?: number }
   | { kind: 'accept'; from: number }
   | { kind: 'vote'; value: string }
@@ -448,6 +453,7 @@ export type Match = {
 }
 export type Plan = {
   me: Company
+  production?: CardOffer
   ap: number
   rows: { action: Action; label: string; cash: number; science: number; ap: number; advantage?: string }[]
   used: number

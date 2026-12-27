@@ -42,14 +42,14 @@ import {
   Trend,
 } from './common'
 import { Programs, Projects } from './Programs'
-import { challengeFor, deliveryIncome, dualLoss, inStudio, platformLoad, smallPartner, workflowLoad } from '../game/traits'
+import { challengeFor, deliveryIncome, dualLoss, inStudio, industryModel, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
 import { availableProgram, programTitle, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, vendors } from '../game/gpu'
 import { estranged, friendly, incoming, priceWarning } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
-import { TENURE, LEASE, tenderScore, activePacts } from '../game/plan'
+import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts } from '../game/plan'
 import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE } from '../game/economy'
 import { customers, weightedAccuracy } from '../game/demand'
 import { phaseInfo } from '../game/industry'
@@ -174,7 +174,7 @@ function CloudExchange() {
                 </div>
               </div>
               {contract.units > 0 && contract.ceiling < rate && (
-                <small className="amber">高于外部订单限价，只能卖给同行。</small>
+                <small className="amber">报价高于外部订单限价，仅可向同行出租。</small>
               )}
               <Act primary a={{ kind: 'host', units, rate }}>
                 挂牌出售 {units} 点算力
@@ -585,6 +585,8 @@ function PricingPolicy({ m }: { m: Model }) {
         {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '先确定报价，再选专业制作锁价 2 轮'}，超出参考价部分的价格惩罚减半。锁价期间不能换代、下架或开启免费体验。
       </small>}
       {m.provider !== undefined && <small>托管自 {g.companies[m.provider].name} · 原作者分成 20%，收入已扣除分成。</small>}
+      {m.benchmark && <small className="mint">盘古标杆 · {m.benchmark}　{!m.certified?'通过认证后恢复标杆权益':m.caseBidTurn===g.turn?'本轮带案例投标，按常规比例续约':'额外保留上轮 '+PANGU_KEEP*100+'% 的客户'}</small>}
+      {!!fx.industrySaving && industryModel(m) && <small className="mint">昇腾行业适配 · 单位服务成本再降 {fx.industrySaving*100}%</small>}
       {m.size > 0 && m.provider === undefined &&
         (knows(me, '3.2') ? (
           <div className="inset stack tight routing-choice">
@@ -916,6 +918,7 @@ export function Market() {
                       </b>
                       <span>累计 {m.reach} 万</span>
                       {m.certified && <span className="pill mint">已认证</span>}
+                      {m.benchmark && <span className="pill mint">{m.benchmark} · {m.certified?'盘古标杆':'标杆待复审'}</span>}
                     </div>
                     <div className="flow">
                       {availableProgram(me, m.sector) && (
@@ -951,7 +954,9 @@ function Contract({ t }: { t: Tender }) {
   const [off, setOff] = useState(0)
   const [outsourced, delegate] = useState(false)
   const outsource = me.faction === 26 && outsourced
-  const result = tenderScore(g, me, t, off)
+  const [cite, setCite] = useState(false)
+  const result = tenderScore(g, me, t, off, cite)
+  const showcase = !!result.casePoints && cite
   const others = g.companies.filter(
     (c) => c.id !== me.id && c.models.some((m) => m.sector === t.sector && ratedQuality(m) >= t.threshold)
   )
@@ -1000,13 +1005,27 @@ function Contract({ t }: { t: Tender }) {
               </button>
             ))}
           </div>
+          {result.client ? (
+            <label className="bid-option">
+              <input type="checkbox" checked={showcase} disabled={!result.casePoints} onChange={e=>setCite(e.target.checked)}/>
+              <span>带「{result.client}」案例投标{!!result.casePoints&&<b className="nowrap">+{result.casePoints} 分</b>}
+                <small>{!result.casePoints?'让价已达上限，保留额外续约。':
+                  showcase?'按让价 '+result.scoredDiscount+'% 计分，实收不变。无论中标与否，本轮均无额外续约。':
+                  '不使用案例时，额外保留该领域上轮 '+PANGU_KEEP*100+'% 的客户。'}</small>
+              </span>
+            </label>
+          ) : result.m && panguProject(me,result.m) ? (
+            <small className="mint">中标后建立盘古标杆。下轮起，额外保留该领域上轮 {PANGU_KEEP*100}% 的客户，也可带案例投标。</small>
+          ) : me.faction===12&&me.pivot===1&&result.m?.license==='private'&&(
+            <small>{result.m.benchmark?'重新认证即可恢复「'+result.m.benchmark+'」标杆权益。':'先通过可靠性认证，再中标即可建立盘古标杆。'}</small>
+          )}
           {me.faction === 26 && (
-            <label className="inline">
+            <label className="bid-option">
               <input type="checkbox" checked={outsource} onChange={e => delegate(e.target.checked)}/>
-              委托交付 · 中标后分出 25% 合同款，下轮可继续投标
+              <span>委托交付<small>中标后分出 25% 合同款，下轮可继续投标。</small></span>
             </label>
           )}
-          <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}) }}>
+          <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}), ...(showcase && {showcase:true}) }}>
             投标 {deliveryIncome(result.reward,outsource)}M
           </Act>
         </>
@@ -1161,11 +1180,11 @@ export function Business() {
           )}
           <div className={'cols ' + (g.env.tenders.length === 3 ? 'three' : 'two')}>
             {g.env.tenders.map((t) => (
-              <Contract key={t.id} t={t} />
+              <Contract key={g.turn+'-'+t.id} t={t} />
             ))}
           </div>
           <div className="inset fine">
-            评标分 = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × 0.42 +
+            评标分 = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} +
             投标加成。最高分中标，同分按本局种子抽签。评测未达标时，不能靠让价取得投标资格。
           </div>
         </>

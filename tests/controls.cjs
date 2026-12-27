@@ -129,8 +129,11 @@ module.exports = function controls(p, id, shot = async () => {}) {
           break
         }
         if (a.kind === 'supply') {
+          const brand = l('[data-brand="' + (a.brand || 'nvidia') + '"]')
+          if (await brand.count()) await brand.click()
           await c('[data-use="' + a.use + '"]')
           if (a.develop) await c('[data-design="' + a.use + '"]')
+          if (a.design) await c('[data-design="' + a.design + '"]')
           for (let j = 1; j < a.quantity; j++) await btn('增加备货批数')
         }
         await select('.equipment select', a.to)
@@ -266,7 +269,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await nav(5)
         const el = l('.contract').nth(a.id)
         await btn(a.discount + '%', el)
-        if (a.outsource) await el.locator('input[type=checkbox]').check()
+        if (a.outsource || a.showcase) await el.locator('input[type=checkbox]').check()
         await el.locator('.act').click()
         break
       }

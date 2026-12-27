@@ -11,6 +11,12 @@ export const platformLoad = (c: Company) =>
 export const deploymentLimit = (c: Company) => (c.pivot === 0 ? 8 : 6)
 export const deliveryIncome = (reward: number, outsource = false) =>
   outsource ? round(reward * 0.75) : reward
+export const industryModel = (m: Model) => m.license === 'private' && (m.sector === 0 || m.sector === 3)
+export const panguProject = (c: Company, m: Model) =>
+  c.faction === 12 && c.pivot === 1 && m.license === 'private' && m.certified
+export const PANGU_KEEP = 0.16
+export const panguRenewal = (g: Match, c: Company, m: Model) =>
+  panguProject(c,m) && m.benchmark && m.caseBidTurn !== g.turn ? PANGU_KEEP : 0
 export const inStudio = (g: Match, m: Model) => (m.lockedUntil ?? 0) > g.turn
 export const professional = (c: Company, m: Model) =>
   c.faction === 4 &&

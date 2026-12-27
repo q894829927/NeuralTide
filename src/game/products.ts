@@ -1,4 +1,4 @@
-import { dualLoss, professional } from './traits'
+import { dualLoss, industryModel, panguRenewal, professional } from './traits'
 import type { Center, Company, Match, Model, Plan, Pricing } from './types'
 import { clamp, round, sum, rng } from './math'
 import { SECTORS } from './catalog'
@@ -87,9 +87,10 @@ export function settleRisk(g: Match) {
       g.reports[c.id].lines.push({ kind: 'warn', text })
     }
 }
-type Rates = { serve: number; license: number }
+type Rates = { serve: number; license: number; industrySaving?: number }
 export const unitRate = (m: Model, b: Rates) =>
-  m.unit * b.serve * (m.license === 'private' ? 0.5 : 1) * (m.dual ? 0.7 : 1)
+  m.unit * b.serve * (m.license === 'private' ? 0.5 : 1) * (m.dual ? 0.7 : 1) *
+  (b.industrySaving && industryModel(m) ? 1 - b.industrySaving : 1)
 export function invoiceRate(c: Pick<Company, 'program' | 'faction'> & { pivot?: number }, m: Model, b: Rates) {
   const apple = c.faction === 19 && (m.size === 0 || m.arch === 'edge') && m.license === 'api'
   return (
@@ -146,7 +147,7 @@ export function retainedShare(g: Match, c: Company, m: Model) {
   return (
     (prior.share / 100) *
     (0.08 +
-      (loyal ? 0.16 : 0) +
+      (loyal ? 0.16 + panguRenewal(g,c,m) : 0) +
       (standard ? 0.07 : 0) +
       (subscription ? 0.12 : 0) +
       (professional(c, m) ? 0.15 : 0) +

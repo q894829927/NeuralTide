@@ -718,6 +718,39 @@
 .contract .spread {
   font-size: 14px;
 }
+.bid-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 21px;
+  cursor: pointer;
+}
+.bid-option input {
+  flex: none;
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  padding: 0;
+  cursor: inherit;
+  accent-color: var(--mint);
+}
+.bid-option b {
+  margin-left: 8px;
+  font-size: 13px;
+}
+.bid-option small {
+  display: block;
+  margin-top: 3px;
+}
+.bid-option:has(:checked),
+.bid-option:hover {
+  color: var(--mint);
+}
+.bid-option:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
 .contract .inset b {
   word-break: break-all;
   text-align: right;

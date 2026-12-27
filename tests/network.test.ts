@@ -179,6 +179,39 @@ for(const golden of [false,true])test((golden?'黄金时代':'快速局')+' · �
       rmSync(data, { recursive: true })
   }
 })
+test('黄金时代两席同轮转型后定向供货，主机拒绝经销商研发，双方收到同一批昇腾卡', async () => {
+  const host = await serve({root:resolve('dist/site'),port:0})
+  try {
+    const hw = await client(host.url), buyer = await client(host.url)
+    hw.send({ type:'create', name:'甲', faction:12,
+      config:{ ...STANDARD, seed:'atlas-room', speed:1, seats:2, golden:true } })
+    const {code} = await hw.next('token')
+    buyer.send({type:'enter', code, name:'乙', faction:13})
+    await buyer.next('token')
+    buyer.send({type:'set', name:'乙', faction:13, ready:true})
+    await hw.room(s=>!!s.state.members[1]?.ready)
+    hw.send({type:'start'})
+    await buyer.room(s=>!!s.state.game)
+    const shipment = {kind:'supply',use:'training',brand:'ascend',design:'industry',price:25,quantity:1,to:1} as const
+    buyer.send({type:'submit',turn:0,orders:[{...shipment,to:0}]})
+    assert.match((await buyer.next('error')).message,/华为/)
+    hw.send({type:'submit',turn:0,orders:[{kind:'pivot',index:0},shipment]})
+    buyer.send({type:'submit',turn:0,orders:[]})
+    const listed = (await buyer.room(s=>s.state.game?.turn===1)).state.game!
+    assert.equal(listed.companies[0].stock?.design,'industry')
+    hw.send({type:'submit',turn:1,orders:[]})
+    buyer.send({type:'submit',turn:1,orders:[{kind:'buyCard',vendor:0,slot:0}]})
+    const sold = (await hw.room(s=>s.state.game?.turn===2)).state.game!
+    assert.deepEqual((await buyer.room(s=>s.state.game?.turn===2)).state.game,sold)
+    assert.equal(sold.companies[1].cards?.[0].brand,'ascend')
+    assert.equal(sold.companies[1].cards?.[0].design,'industry')
+    assert.equal(sold.companies[0].sold,1)
+    hw.socket.close()
+    buyer.socket.close()
+  } finally {
+    await host.close()
+  }
+})
 test('八个独立席位完成科研序章和整局对战，拒绝第九人，轮内只传房间变更', async () => {
   const host = await serve({ root: resolve('dist/site'), port: 0 })
   const players: Awaited<ReturnType<typeof client>>[] = []

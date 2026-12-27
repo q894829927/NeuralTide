@@ -140,6 +140,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   if ((c.faction === 4 && sector >= 3) || (c.faction === 24 && sector === 2)) license = 'api'
   if (c.faction === 10 && [1,2].includes(sector) && route !== 'eco') license = 'api'
   if ((c.faction === 22 && (sector === 0 || sector === 3)) || (c.faction === 20 && openBases(g,c).some(m => m.license === 'open'))) license = 'private'
+  if (c.faction === 12 && c.pivot === 1 && c.models.some(m => m.sector === sector && m.benchmark)) license = 'private'
   if ((sector === 2 && c.faction === 18) || ([6, 28].includes(c.faction) && !c.openCount) ||
       (c.faction === 2 && c.cash >= 50 && !g.flagships?.some(f => f.stage === g.industry.waves.length))) license = 'open'
   // 开源模型服务单价较低，社区也更容易采用小模型。留足运营费用再上旗舰。
@@ -549,6 +550,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         const preferred = c.faction === 0 ? Number(c.program?.service === 'free' || (sales && c.models.some(m => m.sector === 1 || m.sector === 2))) :
           c.faction === 1 ? Number(!eco && (!tech || c.firsts < 2)) : c.faction === 2 ? Number(!eco) :
           c.faction === 4 ? Number(!guard) : c.faction === 6 ? Number(guard) :
+          c.faction === 12 ? Number(guard && (c.tenders > 0 || c.models.some(m=>m.certified && m.license==='private'))) :
           c.faction === 21 ? Number(availableHosts(g,c).length > 0) : -1
         const production = (e.train || 0) * 8 + (e.serve || 0) * 6 + (e.extraGpu || 0) * 0.23
         const expertise = (e.stat?.[sectorBranch[FACTIONS[c.faction].sector]] || 0) * 0.09
@@ -580,7 +582,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
           const novel = !c.sectorsAudited.includes(m.sector)
           option(
             { kind: 'audit', sector: m.sector },
-            (guard ? 10.2 : 6.1) +
+            (guard || m.benchmark ? 10.2 : 6.1) +
               (m.released === g.turn && riskFor(g, c, m) > 0 ? 4 : 0) +
               (novel ? 0.9 : 0) +
               (customers(g)[m.sector].buyer.priority === 4 ? 0.75 : 0)
@@ -686,7 +688,8 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         const info = tenderScore(g, c, t, discount)
         if (!info.reason)
           option(
-            { kind: 'tender', id: t.id, discount, ...(c.faction === 26 && left > 1 && !need ? {outsource:true} : {}) },
+            { kind: 'tender', id: t.id, discount, ...(c.faction === 26 && left > 1 && !need ? {outsource:true} : {}),
+              ...(info.client && g.companies.some(r=>r.id!==id && !tenderScore(g,r,t,0).reason) ? {showcase:true} : {}) },
             (need ? 18 : catchingUp ? 10.1 : sales ? 11 : 7.9) + (info.m!.license === t.bonus ? 1 : 0)
           )
       }

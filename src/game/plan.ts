@@ -1,10 +1,10 @@
-import { availableHosts, deliveryIncome, inStudio, platformFee, platformLoad, repeatAudit, smallPartner } from './traits'
+import { availableHosts, deliveryIncome, inStudio, panguProject, platformFee, platformLoad, repeatAudit, smallPartner } from './traits'
 import { industrialVision,promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
 import {openSeats,recruitReason} from './recruitment'
 import { frozen } from './review'
 import {programTitle,programReason,reconcile} from './programs'
 import { ORIGINS, originStep } from './origins'
-import { cardReason, canSell, cardTerms, cardUses, factory, researchGeneration, GPU_RESEARCH, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, GPUS } from './gpu'
+import { cardReason, canSupplyAtlas, canDesignAtlas, ascendFactory, canSell, cardTerms, cardUses, factory, researchGeneration, GPU_RESEARCH, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, specs } from './gpu'
 import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
 import { CLOUD_RATES, FREE_HOST_LIMIT, idleCompute } from './cloud'
 import { AGI_STAGE, lengthOf } from './history'
@@ -70,8 +70,12 @@ export function actionCost(a: Action, g?: Match, c?: Company) {
 const legalInt = (i: number, min: number, max: number) => Number.isInteger(i) && i >= min && i <= max
 const validKey = (s: string, o: object) => typeof s === 'string' && Object.hasOwn(o, s)
 export const activePacts = (g: Match, id: number) => g.pacts.filter((p) => p.from === id || p.to === id)
-export function tenderScore(g: Match, c: Company, o: Tender, discount: number) {
+export const TENDER_RATE = 0.42
+export function tenderScore(g: Match, c: Company, o: Tender, discount: number, showcase = false) {
   const m = c.models.find((m) => m.sector === o.sector)
+  const client = m && panguProject(c,m) ? m.benchmark : undefined
+  const caseBonus = client && discount < 30 ? 10 : 0
+  const scoredDiscount = discount + (showcase ? caseBonus : 0)
   const value = m
     ? round(
         ratedQuality(m) -
@@ -79,13 +83,16 @@ export function tenderScore(g: Match, c: Company, o: Tender, discount: number) {
           (m.license === o.bonus ? 6 : 0) +
           (m.certified ? 3 : 0) +
           c.rep * 0.095 +
-          discount * 0.42 +
+          scoredDiscount * TENDER_RATE +
           effects(g, c).tender
       )
     : 0
   const reward = Math.round(o.reward * (1 - discount / 100))
   return {
     m,
+    client,
+    casePoints: caseBonus * TENDER_RATE,
+    scoredDiscount,
     value,
     reward,
     reason: !m
@@ -251,6 +258,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (extra && has('host')) return '已挂牌闲置算力，本轮不能同时补租'
       p.overflow += extra
       const previous = c.models.find((x) => x.sector === m.sector)
+      if (previous?.benchmark && m.license === 'private') m.benchmark = previous.benchmark
       if (previous) c.retired.push({ ...previous, retired: g.turn })
       c.models = c.models.filter((x) => x.sector !== m.sector).concat(m)
       p.used += m.compute
@@ -400,6 +408,7 @@ function apply(g: Match, p: Plan, a: Action) {
         if (done.some((o) => o.kind === 'tender' && g.env.tenders[o.id].sector === a.sector)) return '本轮已投标'
         if(done.some(o=>o.kind==='program'&&o.service!=='off'&&o.sector===a.sector))return '请先撤销这款产品的专项计划'
         m.license = 'open'
+        delete m.benchmark
         reconcile(c)
         c.opened.push({ ...m })
         c.openCount++
@@ -459,23 +468,32 @@ function apply(g: Match, p: Plan, a: Action) {
       break
     }
     case 'supply': {
-      if(!canSell(c))return '先将集群升至 3 级或掌握 2 项计算系统技术'
+      if(a.brand!==undefined&&a.brand!=='nvidia'&&a.brand!=='ascend')return '显卡品牌无效'
+      const atlas=a.brand==='ascend'
+      if(atlas&&!canSupplyAtlas(g,c))return '当前无法供应昇腾显卡'
+      if(!atlas&&!canSell(c))return '先将集群升至 3 级或掌握 2 项计算系统技术'
       if(c.stock)return '先处理已有库存'
       if(!cardUses.includes(a.use))return '用途无效'
+      if(a.design!==undefined){
+        if(!atlas||(a.design!=='link'&&a.design!=='industry'))return '昇腾研发方向无效'
+        if(!canDesignAtlas(g,c))return '仅转型供货的华为可在本代昇腾首次备货时选择研发方向'
+      }
       if(a.develop!==undefined){
         if(a.develop!==true||!factory(c))return '仅英伟达可在首批备货时研发显卡'
         if(researchGeneration(g,c)===undefined)return '本代显卡已定型'
       }
-      const terms=cardTerms(g,c,a.use,a.develop)
+      const terms=cardTerms(g,c,a.use,a.develop,a)
       if(!legalInt(a.quantity,1,terms.limit))return '备货数量超出范围'
       const reason=quoteReason(g,c,terms,a.price,a.to)
       if(reason)return reason
       if(done.some(o=>hostileOrder(o,a.to)))return '请先撤销中断关系的行动'
-      cost=terms.cost*a.quantity+(a.develop?GPU_RESEARCH:0)
+      const research=a.develop||a.design
+      cost=terms.cost*a.quantity+(research?GPU_RESEARCH:0)
       if(cost>c.cash)return '还差 '+Math.ceil(cost-c.cash)+'M'
-      if(factory(c)&&c.gpuDesign?.generation!==terms.generation)
-        c.gpuDesign={generation:terms.generation,focus:a.develop?a.use:'standard'}
-      label=(a.develop?'研发并备货 ':'备货 ')+(terms.enhanced?cardName(terms):GPUS[terms.generation].name)+' × '+a.quantity+' · '+supplyTarget(g,a.to)
+      if((factory(c)||atlas&&ascendFactory(g,c))&&c.gpuDesign?.generation!==terms.generation)
+        c.gpuDesign={generation:terms.generation,focus:a.develop?a.use:a.design??'standard'}
+      p.production={...specs(terms),cost:terms.cost,quantity:a.quantity,price:a.price,to:a.to,turn:g.turn}
+      label=(research?'研发并备货 ':'备货 ')+cardName(terms)+' × '+a.quantity+' · '+supplyTarget(g,a.to)
       break
     }
     case 'quote': {
@@ -578,10 +596,15 @@ function apply(g: Match, p: Plan, a: Action) {
         return '投标参数不符'
       if (done.some((o) => o.kind === 'tender' && o.id === a.id)) return '已参与该投标'
       const o = g.env.tenders[a.id],
-        q = tenderScore(g, c, o, a.discount)
+        q = tenderScore(g, c, o, a.discount, a.showcase)
       if (q.reason) return q.reason
       if (a.outsource !== undefined && (c.faction !== 26 || typeof a.outsource !== 'boolean')) return '委托交付选项无效'
-      label = '竞标' + o.client + '的订单 · ' + deliveryIncome(q.reward, a.outsource) + 'M' + (a.outsource ? ' · 委托交付' : '')
+      if (a.showcase !== undefined) {
+        if (a.showcase !== true || !q.client) return '需要同领域已认证的盘古标杆项目'
+        if (!q.casePoints) return '让价已达上限，无需使用案例'
+        q.m!.caseBidTurn = g.turn
+      }
+      label = '竞标' + o.client + '的订单 · ' + deliveryIncome(q.reward, a.outsource) + 'M' + (a.outsource ? ' · 委托交付' : a.showcase ? ' · 带案例投标' : '')
       break
     }
     case 'propose': {

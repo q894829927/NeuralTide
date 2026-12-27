@@ -96,14 +96,14 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  </div>:<>
  {friendly(g,me.id,id)?<div className="note">
  <b className="inline mint"><Handshake size={16}/> 优先购卡 · 共享研究</b>
- <p>研究伙伴已掌握的技术时，可额外节省 15% 的科研点。双方同价买卡时优先向对方供货。若你降价至少 ¥2，报价低于伙伴上轮报价，且你的份额上升、伙伴的份额下降至少 4 个百分点，双方将结束友好关系并终止合作，你的声誉 −4。</p>
+ <p>研究伙伴已掌握的技术时，可额外节省 15% 的科研点。显卡报价相同时，双方优先向对方供货。若你降价至少 ¥2，报价低于伙伴上轮报价，且你的份额上升、伙伴的份额下降至少 4 个百分点，双方将结束友好关系并终止合作，你的声誉 −4。</p>
  </div>:!request&&<div className="stack tight">
  <p>对方同意后，6 轮内优先购卡，研究对方已掌握的技术可额外节省 15% 科研。通过降价抢走伙伴的客户将视为违约，声誉 −4。</p>
  {act('friend','提议宣布友好',true)}
  </div>}
  <div className="flow">
  <Jump to="business" tab="partners" index={id}>洽谈合作</Jump>
- {canSell(me)&&<button className="link" onClick={()=>go('resources','cards',id)}>定向供货</button>}
+ {canSell(me,g)&&<button className="link" onClick={()=>go('resources','cards',id)}>定向供货</button>}
  </div>
  <div className="boundary stack tight">
  <h4 className="inline"><AlertTriangle size={15}/> 公开谴责</h4>

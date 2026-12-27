@@ -226,7 +226,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
    r.until=friend?t+1+FRIEND_TURNS:0
    delete r.condemned
    delete r.grievance
-   const result=friend?'宣布友好，接下来 6 轮共享研究折扣，公开卖卡时优先供货。':'达成和解，下轮起恢复合作和显卡交易。'
+   const result=friend?'宣布友好，接下来 6 轮共享研究折扣，公开出售显卡时优先向对方供货。':'达成和解，下轮起恢复合作和显卡交易。'
    broadcast(i,j,friend?'宣布友好':'达成和解',c.name+' 与 '+other.name+' '+result,true)
   }else if(request==='peace'&&r.until<=t+1){
    message(i,'争端期已满，双方将自然恢复往来。')

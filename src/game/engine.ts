@@ -1,6 +1,6 @@
 import type { Action, Bid, Company, Config, Match, Player, Ledger, Plan, Pact, SectorSnapshot } from './types'
 import { rng, shuffled, range, round, sum, clamp, maxBy, safeName } from './math'
-import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, longText, professional, specialist, workflowLoad } from './traits'
+import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, longText, panguProject, panguRenewal, professional, specialist, workflowLoad } from './traits'
 import { settleCommunity, openRewards, SERVICES, programTitle } from './programs'
 import {clearCards} from './gpu'
 import {settleRelations, estranged, hostileOrder} from './relations'
@@ -534,13 +534,15 @@ function auctions(g: Match, plans: Plan[]) {
     const entries = plans.flatMap((p) =>
       p.rows.flatMap((r) =>
         r.action.kind === 'tender' && r.action.id === t.id
-          ? [{ c: p.me, outsource:r.action.outsource, ...tenderScore(g, p.me, t, r.action.discount) }]
+          ? [{ c: p.me, outsource:r.action.outsource, ...tenderScore(g, p.me, t, r.action.discount, r.action.showcase) }]
           : []
       )
     )
     if (!entries.length) continue
     const win = maxBy(shuffled(entries, rng(g.config.seed + '/tender/' + g.turn + '/' + t.id)), (o) => o.value)!
     for (const e of entries) {
+      if (e.m?.caseBidTurn === g.turn)
+        advantage(g,e.c,'带「'+e.client+'」案例投标，评分 +'+e.casePoints+'，本轮该领域仅按常规比例续约')
       if (win === e) continue
       e.c.science += 2
       note(
@@ -561,6 +563,12 @@ function auctions(g: Match, plans: Plan[]) {
     note(g, c, `拿下${t.client}的订单，实收 ${income}M，商业分 +5。`, 'star')
     record(g, '采购合同', c.name + ' 拿下了' + t.client + '的订单，合同金额为 ' + win.reward + 'M', c.id)
     awards.push(() => {
+      if (win.m && panguProject(c,win.m) && !win.m.benchmark) {
+        win.m.benchmark = t.client
+        const text = SECTORS[t.sector].name+' · 拿下「'+t.client+'」的订单，下轮起可额外续约或带案例投标。'
+        note(g,c,'盘古行业标杆 · '+text,'star')
+        record(g,'盘古行业标杆',c.name+' · '+text,c.id)
+      }
       c.rep = clamp(c.rep + 2, 0, 100)
       if (c.tenders >= 3) addMedal(g, c, '金牌供应商')
     })
@@ -603,6 +611,8 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       if (c.faction === 19 && (m.size === 0 || m.arch === 'edge'))
         advantage(g,c,'端侧计算 · 服务算力预留 −65%' + (m.license === 'api' ? '，API 收入 +8%' : ''))
       if (old.companies[c.id].sales.some(s => s.sector === m.sector && s.units > 0)) {
+        const renewal = panguRenewal(old,c,m)
+        if (renewal) advantage(g,c,SECTORS[m.sector].name+' · 盘古标杆额外保留上轮 '+renewal*100+'% 的客户')
         if (c.faction === 13 && m.sector >= 3) advantage(g,c,'套件订阅 · 办公和编程额外保留 12% 客户')
         if (c.faction === 27 && m.sector === 2) advantage(g,c,'短视频社区 · 创意内容额外保留 16% 用户')
       }
