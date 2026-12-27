@@ -8,7 +8,9 @@ import { finishedStage, goals, score } from '../src/game/economy'
 import { TECH } from '../src/game/research'
 import { yearOf } from '../src/game/history'
 const n = Number(process.argv[2] || 5),
-  speed = Number(process.argv[3] || 2) as Config['speed']
+  pace = Number(process.argv[3] || 2),
+  golden = pace === 4,
+  speed = (golden ? 1 : pace) as Config['speed']
 const arg = process.argv[4] || 'mix',
   offset = Number(process.argv[5] || 0),
   seats = Number(process.argv[6] || 4),
@@ -21,7 +23,7 @@ if (
   !companies.length ||
   n < 1
 )
-  throw Error('worlds speed mix|scenario offset seats [玩家公司名]')
+  throw Error('worlds speed(1–4) mix|scenario offset seats [玩家公司名]')
 const routes: (Route | undefined)[] = [...ROUTE_KEYS, undefined]
 const scenarios = Object.keys(SCENARIOS) as Scenario[]
 const columns = (v: number[]) =>
@@ -55,7 +57,7 @@ for (const { name, i: f } of companies)
   for (let i = offset; i < n + offset; i++) {
     const sc = arg === 'mix' ? (i + f) % scenarios.length : scenarios.indexOf(arg as Scenario)
     const initial = newMatch(
-      { scenario: scenarios[sc], seed: 'matchup-' + f + '-' + i, speed, seats, difficulty: 'normal' },
+      { scenario: scenarios[sc], seed: 'matchup-' + f + '-' + i, speed, golden, seats, difficulty: 'normal' },
       [{ name, faction: f, bot: !player }]
     )
     const scores = routes.map((route, j) => {
@@ -116,6 +118,7 @@ const worlds = companies.length * n
 console.log(
   JSON.stringify({
     speed,
+    golden,
     seats,
     offset,
     worlds,
