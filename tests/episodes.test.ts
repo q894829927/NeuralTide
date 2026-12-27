@@ -77,7 +77,7 @@ function play(g: Match) {
       break
     case 4: {
       follow('choice', 'vote', 'accept', 'propose')
-      // 先用小模型积累认证，保留后两轮的行动发布高可信旗舰。
+      // 先用小模型积累认证，保留后 2 轮的行动发布高可信旗舰。
       if (!t) tryActions({ kind: 'finance' }, study('1.0'), study('1.1'))
       if (t === 1 || t === 2) {
         tryActions(study(t === 1 ? '1.2' : '4.4'), t === 1 ? { kind: 'study' } : { kind: 'audit', sector: 0 })
@@ -149,7 +149,7 @@ function play(g: Match) {
   )
 }
 
-test('历史挑战均可在六轮内三星通关，继续游戏不会重算成绩', () => {
+test('历史挑战均可在 6 轮内三星通关，继续游戏不会重算成绩', () => {
   for (const [id, s] of EPISODES.entries()) {
     const initial = startEpisode(id)
     assert.equal(yearOf(initial), s.year)

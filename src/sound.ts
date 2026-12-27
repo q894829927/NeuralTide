@@ -1,4 +1,4 @@
-// 短促的程序化交互音。高度、节奏区分计划、撤回、发布与回合结算。
+// 短促的程序化交互音。高度、节奏区分计划、撤回、发布与本轮结算。
 export type Cue =
   'tap' | 'back' | 'place' | 'launch' | 'research' | 'end' | 'begin' | 'win' | 'warn' | 'next' | 'message' | 'era' | 'premiere'
 const tones: Record<Cue, number[]> = {

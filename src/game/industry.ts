@@ -63,9 +63,9 @@ export const FRONTS: Revolution[] = [
     branches: [1, 2],
     sectors: [1, 4],
     license: 'api',
-    impact: '全行业训练便宜 6%',
+    impact: '全行业训练成本 −6%',
     perk: { train: 0.06 },
-    tail: '通用预训练取代大量专用模型，算法团队开始共享同一个底座。',
+    tail: '通用预训练取代大量专用模型，算法团队开始共享同一个基础模型。',
   },
   {
     name: '端侧智能',
@@ -99,16 +99,16 @@ export const FRONTS: Revolution[] = [
   },
   {
     name: '共享基础模型',
-    era: '开放底座',
+    era: '开放基础模型',
     branches: [3, 1],
     sectors: [4, 2],
     license: 'open',
     impact: '开源吸引力 +14%',
     perk: { open: 0.14 },
-    tail: '创业者从公开参数出发，行业中心转向模型仓库与开发者网络。',
+    tail: '创业者利用开放权重开发新产品，行业中心转向模型仓库与开发者网络。',
   },
   {
-    name: '企业知识中枢',
+    name: '企业知识库',
     era: '行业智能',
     branches: [4, 2],
     sectors: [3, 0],
@@ -118,7 +118,7 @@ export const FRONTS: Revolution[] = [
     tail: '企业内网先于消费互联网迎来生成式应用的繁荣。',
   },
   {
-    name: '深度推演',
+    name: '深度推理',
     era: '推理竞赛',
     branches: [2, 4],
     sectors: [4, 3],
@@ -133,7 +133,7 @@ export const FRONTS: Revolution[] = [
     branches: [3, 2],
     sectors: [1, 4],
     license: 'open',
-    impact: '新模型效率 +6，算力 +2',
+    impact: '新模型效率 +6，常驻算力 +2',
     perk: { extraGpu: 2, stat: [0, 0, 0, 6, 0] },
     tail: '小模型能在普通设备上部署，算力不再只属于大型实验室。',
   },
@@ -203,7 +203,7 @@ export const FRONTS: Revolution[] = [
     branches: [4, 1],
     sectors: [3, 1],
     license: 'private',
-    impact: '可信 +7，投标 +2',
+    impact: '可信 +7，投标评分 +2',
     perk: { stat: [0, 0, 0, 0, 7], tender: 2 },
     tail: '每一步决策都能回溯到数据和操作记录，更多行业愿意交出复杂任务。',
   },
@@ -305,21 +305,21 @@ export const FORMATS: Record<License, { name: string; desc: string; legacy: stri
   },
   private: {
     name: '部署规范',
-    desc: '私有部署加速落地。成员投标 +3，发起者按外部成员获商业。',
+    desc: '私有部署加速落地。成员投标评分 +3，发起者按外部成员获商业。',
     legacy: '私有部署吸引力 +6%',
   },
 }
 const CLIMATE = [
   {
     name: '长期资本',
-    description: '偏好稳定回报。每轮消化 22% 旧风险，融资额为常规的 90%。',
+    description: '偏好稳定回报。旧风险每轮消退 22%，融资额为常规的 90%。',
     decay: 0.78,
     raise: 0.9,
     stress: 0.88,
   },
   {
     name: '成长资本',
-    description: '关注用户扩张。每轮消化 5% 旧风险，融资条件随景气浮动。',
+    description: '关注用户扩张。旧风险每轮消退 5%，融资条件随景气浮动。',
     decay: 0.95,
     raise: 1,
     stress: 1,
@@ -413,7 +413,7 @@ export function financeOffer(g: Match, c: Company) {
   const cash = Math.round(value * market.raise * fundingClimate(g).raise)
   const reason =
     c.financing >= 3
-      ? '已完成三轮融资'
+      ? '已完成 3 轮融资'
       : c.nextRaise > g.turn
         ? '冷静期还剩 ' + (c.nextRaise - g.turn) + ' 轮'
         : ''

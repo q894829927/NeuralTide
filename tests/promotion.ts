@@ -1,4 +1,4 @@
-// 固定初始局面，只撤去 OpenAI 用完三点行动后追加的免费推广。下一轮起所有公司重新决策。
+// 固定初始局面，只撤去 OpenAI 用完 3 点行动后追加的免费推广。下一轮起所有公司重新决策。
 import assert from 'node:assert/strict'
 import { newMatch, resolve } from '../src/game/engine'
 import { botOrders } from '../src/game/bot'

@@ -158,7 +158,7 @@ async function run() {
       assert.equal(snap.game.companies[0].models.length, 1)
       assert.ok(await report.locator('.premiere').isVisible())
       assert.equal(await l('.replay-launch').count(), 0)
-      assert.match(await report.innerText(), /实际赛道份额/)
+      assert.match(await report.innerText(), /实际领域份额/)
       assert.match(await l('.report-kpis').innerText(), style === 'skip' ? /综合分变化/ : /当前综合分/)
       await c('.review-link')
       const replay = l('input[aria-label="回放报价"]')

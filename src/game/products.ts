@@ -15,14 +15,14 @@ export const PRICING: Record<Pricing, string> = {
   manual: '手动报价',
   median: '跟随中位价',
   premium: '溢价 15%',
-  margin: '保留两成毛利',
+  margin: '保留 20% 毛利',
   undercut: '低于最低价 ¥1',
 }
 export const CENTERS: Record<Center, { name: string; note: string }> = {
-  lab: { name: '自主实验室', note: '每轮科研 +4，额外获得 1 份训练数据。' },
+  lab: { name: '研发中心', note: '每轮科研 +4，额外获得 1 份训练数据。' },
   hub: { name: '开发者中心', note: '开源吸引力 +12%，社区项目的设备上限放宽一档。' },
-  grid: { name: '算力中心', note: '常驻算力 +10，服务成本降低 10%。' },
-  review: { name: '评测中心', note: '事故率减半，新模型可信 +6，投标 +3。' },
+  grid: { name: '超算中心', note: '常驻算力 +10，服务成本 −10%。' },
+  review: { name: '评测中心', note: '事故率减半，新模型可信 +6，投标评分 +3。' },
 }
 export const CENTER_PRICE = 34,
   CENTER_UPKEEP = 4
@@ -32,14 +32,14 @@ export const centerReady = (g: Match, c: Company) =>
   g.industry.waves.length >= 5 || c.techs.some((id) => Number(id.split('.')[1]) >= 7)
 export function centerReason(g: Match, c: Company, option: Center) {
   if (!Object.hasOwn(CENTERS, option)) return '请选择中心'
-  if (!centerReady(g, c)) return '第五次变革或掌握八阶技术后开放'
+  if (!centerReady(g, c)) return '第 5 次变革或掌握第 8 阶技术后开放'
   if (c.center === option) return '运行中'
   if (c.centerTurn !== undefined && g.turn - c.centerTurn < 3)
     return '还需 ' + (3 - g.turn + c.centerTurn) + ' 轮才能改建'
   return ''
 }
 
-// 上轮的在售与下架记录各保留一份用户历史。公开权重是副本，不计第二次。
+// 上轮的在售与下架记录各保留一份用户历史。开放权重是副本，不计第二次。
 export function feedback(g: Match, c: Company) {
   const last = g.companies[c.id]
   const reach = round(sum(last.models.map((m) => m.reach)) + sum(last.retired.map((m) => m.reach)))
@@ -75,7 +75,7 @@ export function settleRisk(g: Match) {
       c.brand = c.brand.map((v) => Math.max(0, v - 6))
       c.incidents = (c.incidents ?? 0) + 1
       m.incident = true
-      const text = m.name + ' 出现错误回答，声誉 −5，各赛道品牌 −6。'
+      const text = m.name + ' 出现错误回答，声誉 −5，全领域品牌 −6。'
       g.log.push({ turn: g.turn, title: '模型事故', who: c.id, text: c.name + ' · ' + text })
       g.reports[c.id].lines.push({ kind: 'warn', text })
     }

@@ -135,8 +135,8 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         TALENTS[o.talent].name + ' 收到 ' + g.companies[o.bidder].name + ' 的报价',
         Users,
         <>
-          <p>可同价留任一次，续约到期后回到公开人才池。放弃则下轮加入对方公司。{TALENTS[o.talent].text}</p>
-          <Act a={{ kind: 'retain', talent: o.talent }}>同价留任 5 轮　{o.amount}M</Act>
+          <p>可同价续约一次，续约到期后回到公开人才池。放弃则下轮加入对方公司。{TALENTS[o.talent].text}</p>
+          <Act a={{ kind: 'retain', talent: o.talent }}>同价续约 5 轮　{o.amount}M</Act>
         </>,
         true
       )

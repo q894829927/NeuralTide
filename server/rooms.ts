@@ -185,7 +185,7 @@ export class Rooms {
     const g = r.game
     if (!g || g.finish || r.seats.every((s) => s.auto) || (!expired && r.seats.some((s) => !s.auto && !s.plan)))
       return
-    // 未提交的真人计划从不离开其客户端。机器人只读取上回合已经公开的世界。
+    // 未提交的真人计划从不离开其客户端。机器人只读取上轮已经公开的世界。
     const orders = g.companies.map((c) => r.seats[c.id]?.plan ?? botOrders(g, c.id))
     r.game = resolve(g, orders)
     r.deadline = undefined
@@ -276,7 +276,7 @@ export class Rooms {
           check(r.seats.length >= 2, '还需一位玩家，单人请回主菜单开局')
           check(
             r.seats.every((x) => x === s || (x.socket && x.ready)),
-            '尚有玩家未就绪'
+            '尚有玩家未准备'
           )
           r.game = newMatch(
             r.config,
@@ -287,7 +287,7 @@ export class Rooms {
           const other = r.seats[a.id]
           check(
             Number.isInteger(a.id) && other && (s === other || (host && !other.socket)),
-            '只能托管自己或由房主处理离线席位'
+            '只能为自己启用电脑代管，房主也可为离线玩家启用代管'
           )
           if (!r.game) {
             check(host && !other.socket, '仅能移出已离线玩家')
@@ -307,8 +307,8 @@ export class Rooms {
         }
         case 'submit':
         case 'withdraw': {
-          check(r.game && !r.game.finish && a.turn === r.game.turn, '回合已变更，请刷新计划')
-          check(!s.auto, '请先取消自动托管')
+          check(r.game && !r.game.finish && a.turn === r.game.turn, '轮次已变更，请刷新计划')
+          check(!s.auto, '请先取消代管')
           if (a.type === 'withdraw') {
             s.plan = undefined
             break

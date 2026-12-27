@@ -1,4 +1,4 @@
-// 值类型可以安全地保存为 JSON。所有回合、席位、领域索引均从 0 开始。
+// 值类型可以安全地保存为 JSON。所有轮、席位、领域索引均从 0 开始。
 export type Five = [number, number, number, number, number]
 export type Quad = [number, number, number, number]
 export type Route = 'tech' | 'market' | 'eco' | 'civic'
@@ -134,7 +134,7 @@ export type Sale = {
   share: number
   rating: number
 }
-// 领域历史只存公开报价、用户比例与扣除服务费后的贡献。null 表示该轮未营业。
+// 领域历史只存公开报价、用户比例与扣除服务成本后的产品贡献。null 表示该轮未营业。
 export type SectorSnapshot = [price: number, share: number, margin: number]
 export type RecordLine = {
   sectors: (SectorSnapshot | null)[]

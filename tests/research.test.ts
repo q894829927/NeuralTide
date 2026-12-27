@@ -16,7 +16,7 @@ const begin = (seed = 'AURORA4', speed: Config['speed'] = 1) =>
 const key = (g: Match, slot: string) => g.available.find((id) => slotId(id) === slot)!
 const study = (tech: string): Action => ({ kind: 'research', tech })
 
-test('八席新锐快速局，2012 年用剩余 12 科研连续攻克对抗生成', () => {
+test('八席新锐快速局，2012 年用剩余 12 科研连续攻克生成对抗网络', () => {
   const g = begin()
   const plan = preview(g, 0, [study('0.0')])
   assert.equal(plan.me.science, 12)
@@ -29,7 +29,7 @@ test('八席新锐快速局，2012 年用剩余 12 科研连续攻克对抗生�
   assert.deepEqual(ready.me.techs, ['0.0', '0.1'])
   assert.equal(g.turn, 0)
   assert.deepEqual(g.companies[0].techs, [])
-  assert.match(preview(g, 0, actions.slice(1)).error!, /卷积识别/)
+  assert.match(preview(g, 0, actions.slice(1)).error!, /卷积网络/)
   const next = resolve(
     g,
     g.companies.map((c) => (c.id ? [] : actions))
@@ -66,7 +66,7 @@ test('只改变年份，全部 65 项技术的前置、报价、进度和可用�
   }
 })
 
-test('同回合发布的能力立即计入。撤回发布后重新检查指标，退役保留训练记录', () => {
+test('同轮发布的能力立即计入。撤回发布后重新检查指标，退役保留训练记录', () => {
   const g = begin('AURORA3'),
     c = g.companies[0]
   c.techs = ['0.0', '0.1']
@@ -117,7 +117,7 @@ test('图文对齐的两项能力都要过线，交叉前置和常规前置各�
   assert.equal(info().qualified, false)
 })
 
-test('蒸馏可使用同行公开的高分模型，私有产品不计入。产业变革降低关联研究的成本', () => {
+test('知识蒸馏可使用同行开放权重的高分模型，私有产品不计入。产业变革降低关联研究的成本', () => {
   const g = begin('basis'),
     [me, peer] = g.companies
   me.techs = ['3.0', key(g, '3.1')]
@@ -135,7 +135,7 @@ test('蒸馏可使用同行公开的高分模型，私有产品不计入。产�
   assert.ok(early.wave && early.cut > q.cut)
   assert.equal(techInfo(g, me, TECH['1.0']).wave, false)
 })
-test('卷积识别和并行训练支持工业视觉跨线研究，跳过的技术仍需另学', () => {
+test('卷积网络和并行训练支持工业视觉跨线研究，跳过的技术仍需另学', () => {
   const g = begin('AURORA4', 2),
     c = g.companies[0],
     id = key(g, '0.2')
@@ -183,7 +183,7 @@ test('计算研究允许扩建集群替代训练量，设施等级在三种节�
   }
 })
 
-test('情境迁移按达标赛道去重，旧版和不同赛道能累计。顶尖单款也能独立达标', () => {
+test('领域自适应按达标领域去重，旧版和不同领域能累计。顶尖单款也能独立达标', () => {
   const g = begin('multiform', 2),
     c = g.companies[0]
   const model = (sector: number, quality: number) => ({
@@ -255,7 +255,7 @@ test('路线对比按本局技术报价，跳过已有成果，按实际步骤�
   assert.deepEqual(g.companies[0].techs, [])
 })
 
-test('逐步复核路线，分支交汇处只消耗一次，并使用本局的变体和掌握数量', () => {
+test('逐步复核路线，分支交汇处只消耗一次，并使用本局的备选技术和掌握数量', () => {
   for (const speed of [1, 2, 3] as const)
     for (const seed of ['AURORA4', 'WAVE', 'TIDE', 'AXIOM']) {
       const g = begin(seed, speed)

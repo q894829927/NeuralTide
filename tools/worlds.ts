@@ -1,4 +1,4 @@
-// 离线指南引用正式开局算法，显示第一个经营回合可见的资料。
+// 离线指南引用正式开局算法，显示第首轮可见的资料。
 import { FACTIONS, LICENSE, SCENARIOS, STANDARD, TALENTS } from '../src/game/catalog'
 import { newMatch } from '../src/game/engine'
 import { TECH, techInfo, BOOST, slotId } from '../src/game/research'
@@ -56,7 +56,7 @@ function view(index: number) {
     element('dd', text, facts)
   }
   row('资本', funding.name)
-  row('算力', '补租 ' + g.env.spot + 'M / 点，拍卖 ' + g.env.lot + ' 点，底价 ' + g.env.floor + 'M')
+  row('算力', '补租 ' + g.env.spot + 'M / 点，竞拍 ' + g.env.lot + ' 点，底价 ' + g.env.floor + 'M')
   row('最大市场', best.name + ' · ' + best.buyer.name + '偏好' + LICENSE[best.buyer.license].name)
   row('候选专家', g.env.talent.map((i) => TALENTS[i].name).join('、') || '暂无')
   row('招标方', g.env.tenders.map((t) => t.client).join('、'))
@@ -74,7 +74,7 @@ function view(index: number) {
     element('p', values.join('、'), extra)
   }
   note(
-    '本局采用的 8 项备选技术',
+    '本局备选技术（8 项）',
     g.available.filter((id) => TECH[id].option).map((id) => TECH[id].name)
   )
   note(

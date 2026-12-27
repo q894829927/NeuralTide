@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ratedQuality } from '../game/products'
 import {
   Globe2,
   Landmark,
@@ -204,7 +205,7 @@ function Fronts() {
                   </div>
                   <div className="front-rewards">
                     <p>
-                      <strong>科研 −6%</strong>
+                      <strong>研究消耗 −6%</strong>
                       {f.branches.map((b) => BRANCHES[b]).join('、')}
                     </p>
                     <p>
@@ -392,7 +393,7 @@ export function Treasury() {
     ['服务成本', -fx.service],
     ['专家薪资', -fx.salary],
     ['设施与运营', -fx.upkeep],
-    ['基础业务和补贴', fx.grant],
+    ['固定收入与补贴', fx.grant],
     ['标准授权净额', fx.royalty],
     ['投资人分红', -fx.dividends],
   ]
@@ -435,7 +436,7 @@ export function Treasury() {
         </div>
         {!g.finish && (
           <small>
-            已扣计划支出与保证金<span className="cash-extra">，交易款在结算时到账</span>。
+            已扣计划支出与竞拍预留款<span className="cash-extra">，交易款在结算时到账</span>。
           </small>
         )}
       </section>
@@ -598,7 +599,7 @@ export function Chronicle({ short = false }: { short?: boolean }) {
       {!g.industry.waves.length && (
         <div className="note">
           <h4>2012 · 深度学习</h4>
-          <p>第一轮变革尚未发生。行业会记住主导者、确立的标准与走过的路线。</p>
+          <p>首次产业变革尚未发生。行业会记住主导者、确立的标准与走过的路线。</p>
         </div>
       )}
       {g.industry.waves.map((w, i) => {
@@ -625,7 +626,7 @@ export function Chronicle({ short = false }: { short?: boolean }) {
               </p>
               {!short && (
                 <small>
-                  {f.impact} · {f.branches.map((x) => BRANCHES[x]).join('、')}科研 −6% ·{' '}
+                  {f.impact} · {f.branches.map((x) => BRANCHES[x]).join('、')}研究消耗 −6% ·{' '}
                   {f.sectors.map((x) => SECTORS[x].short).join('、')}需求 +18%
                 </small>
               )}
@@ -647,7 +648,7 @@ export function Chronicle({ short = false }: { short?: boolean }) {
       {!short && (
         <Section title="行业大事记">
           {!g.log.length ? (
-            <p>第一回合结算后开始记录。</p>
+            <p>首轮结算后开始记录。</p>
           ) : (
             g.log
               .slice()
@@ -796,7 +797,7 @@ function Competitor() {
         <div className="flow">
           <em className="pill">资金 {money(c.cash)}</em>
           <em className="pill">科研 {c.science}</em>
-          <em className="pill">集群 {c.cluster}</em>
+          <em className="pill">集群 {c.cluster + 1} 级</em>
           <em className="pill">{c.techs.length} 项技术</em>
           <em className="pill">{c.firsts} 项首研</em>
           <em className="pill">用户份额 {shareOf(c)}%</em>
@@ -819,8 +820,8 @@ function Competitor() {
           ))}
         </div>
         <p className="fine">
-          {c.proofs.length} 项 AGI 试验 · {c.sectorsAudited.length} 个认证赛道 · {c.tenders} 份采购合同 ·
-          开源覆盖 {new Set(c.opened.map((m) => m.sector)).size} 赛道 · {c.deals}{' '}
+          {c.proofs.length} 项 AGI 试验 · {c.sectorsAudited.length} 个认证领域 · {c.tenders} 份采购合同 ·
+          开源覆盖 {new Set(c.opened.map((m) => m.sector)).size} 个领域 · {c.deals}{' '}
           次合作。数据取自已结算的公开记录。
         </p>
       </section>
@@ -839,7 +840,7 @@ function Competitor() {
               <span>
                 {LICENSE[m.license].name}　¥{m.price}
                 <small>
-                  评测 {m.quality} · 份额 {c.sales.find((s) => s.id === m.id)?.share ?? 0}%
+                  评测 {ratedQuality(m)} · 份额 {c.sales.find((s) => s.id === m.id)?.share ?? 0}%
                 </small>
               </span>
               <ChevronRight size={15} />
@@ -983,7 +984,7 @@ function VictoryPaths() {
           </button>
         </div>
         <p>
-          验收时须保有前置成就，期末资金不能为负。未通过则保留一期，退回二期费用的八成（取整）。
+          验收时须保有前置成就，期末资金不能为负。未通过则保留一期，退回二期费用的 80%（取整）。
           同轮通过先比完工路线的达成百分比，再比综合分、声誉、资金。2035 年末无人完工，从综合分开始比较。
         </p>
       </section>
@@ -1023,9 +1024,9 @@ export function Victory() {
             {[
               ['累计营收', money(me.revenue)],
               ['营业利润', money(me.profits)],
-              ['研究首发', me.firsts + ' 项'],
-              ['公开模型', me.openCount + ' 款'],
-              ['领先回合', me.roundsLed + ' 轮'],
+              ['首研', me.firsts + ' 项'],
+              ['开放权重', me.openCount + ' 份'],
+              ['领先轮次', me.roundsLed + ' 轮'],
               ['采购合同', me.tenders + ' 份'],
               ['调低报价', me.cuts + ' 次'],
               ['紧急融资', me.rescued + ' 次'],

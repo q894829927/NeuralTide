@@ -29,9 +29,9 @@ const sources: Record<Route, string> = {
   tech: '研究技术可得 5 分以上，全球首研再加 2 分，同期首研再加 1 分。刷新行业评测纪录加 2.5 分，主导变革或通过一项 AGI 试验加 5 分。试验后还可开展前沿研究。',
   market:
     '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。每批显卡卖给同行 +4.5，卖给外部客户 +3.3。',
-  eco: '开源用户规模每轮贡献分数。公开权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
+  eco: '开源用户规模每轮贡献分数。开放权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
   civic:
-    '每个赛道首次认证 +4，后续版本 +3。认证用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、可信技术与通用试验也有贡献。',
+    '每个领域首次认证 +4，后续版本 +3。认证用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、可信技术与通用试验也有贡献。',
 }
 export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
   const { g, me, fx, orders } = useGame()
@@ -146,7 +146,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     level: ['研究技术', 'research', 'tree'],
     trials: [readyToTest ? '提交试验' : '查看试验', 'industry', 'trials'],
     products: [
-      '进入新赛道',
+      '进入新领域',
       'model',
       'editor',
       SECTORS.findIndex((_, i) => !me.models.some((m) => m.sector === i)),
@@ -161,7 +161,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     ],
     meetups: ['举办活动', 'business', 'community'],
     forks: ['查看权重', 'model', 'library'],
-    audit: ['申请认证', 'market', 'portfolio'],
+    audit: ['申请可信认证', 'market', 'portfolio'],
     votes: [g.env.ballot.length ? '参与表决' : '查看产业', 'industry', 'chronicle'],
     deals: ['洽谈合作', 'business', 'partners'],
   }
@@ -284,7 +284,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
             常规每期 {projectCost[key]}M，消耗 1 行动，每轮限一期。
           </p>
           <ReviewStatus path={key} />
-          <p>结算时须保持前置成就，期末资金至少为 0。未通过则保留一期，退还二期费用的八成（取整）。</p>
+          <p>结算时须保持前置成就，期末资金至少为 0。未通过则保留一期，退还二期费用的 80%（取整）。</p>
           {!finishable ? (
             <p className="amber">剩余 {left} 轮，来不及完成这项工程。可以争取综合分。</p>
           ) : stage === 2 ? (
@@ -297,7 +297,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
             </button>
           ) : (
             <small>
-              {reason}　·　剩余 {left} 回合（含本轮）
+              {reason}　·　剩余 {left} 轮（含本轮）
             </small>
           )}
         </div>

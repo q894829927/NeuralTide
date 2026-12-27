@@ -133,7 +133,7 @@ function RecipePicker({
     client = customers(g)[current.sector]
   const options = useMemo(() => recipes(g, me, current, plan.used), [g, me, current, plan.used])
   return (
-    <Modal title="按需配方" superTitle={client.name + '　/　' + client.buyer.name} close={close} wide="wide">
+    <Modal title="推荐方案" superTitle={client.name + '　/　' + client.buyer.name} close={close} wide="wide">
       <div className="stack">
         <p>
           {training
@@ -180,7 +180,7 @@ function RecipePicker({
                     </b>
                   </div>
                   <div className="spread">
-                    <span>预计赛道份额</span>
+                    <span>预计领域份额</span>
                     <b>{share}%</b>
                   </div>
                   <div className="spread">
@@ -195,7 +195,7 @@ function RecipePicker({
             ))}
           </div>
         ) : (
-          <p className="note">现有资金不足以覆盖训练。可先承接咨询，或选择可复用的底座。</p>
+          <p className="note">现有资金不足以覆盖训练。可先承接咨询，或选择已有的基础模型。</p>
         )}
         <small>
           各方案的训练预算上限不同。预计利润只计算营业收支，未扣训练费。对手同轮发布和调价会影响结果。
@@ -295,7 +295,7 @@ export function Studio() {
                 </button>
               ))}
             </div>
-            <small>选择型号，或在工坊直接输入名字。推荐型号随年份、赛道和规模更新。</small>
+            <small>选择型号，或在工坊直接输入名字。推荐型号随年份、领域和规模更新。</small>
           </div>
         </Modal>
       )}
@@ -350,7 +350,7 @@ export function Studio() {
                 </div>
                 <button className="minor pick-recipe" onClick={() => show(true)}>
                   <WandSparkles size={15} />
-                  按需配方
+                  推荐方案
                 </button>
               </div>
               <div className="brief-fit">
@@ -466,7 +466,7 @@ export function Studio() {
                 </div>
               </div>
               <Field
-                label="复用底座"
+                label="基于已有模型"
                 extra={
                   d.base ? (
                     <span className="mint">
@@ -507,7 +507,7 @@ export function Studio() {
                 {old ? (
                   <em className="pill amber">替换 {old.name}</em>
                 ) : (
-                  <em className="pill mint">新赛道</em>
+                  <em className="pill mint">新领域</em>
                 )}
               </div>
               <div className="preview-chart">
@@ -554,8 +554,7 @@ export function Studio() {
                   {risk > 0 && (
                     <small>
                       增配审校数据，可信达标后免事故。
-                      {g.industry.phase === 'bubble' ? '泡沫期风险增加 5 个百分点。' : ''}同轮认证可免事故。事故会扣 5
-                      声誉和各赛道 6 品牌。
+                      {g.industry.phase === 'bubble' ? '泡沫期风险增加 5 个百分点。' : ''}同轮认证可免事故。发生事故时，声誉 −5，全领域品牌 −6。
                     </small>
                   )}
                   {surcharge && <small>前沿审查 · 训练费已含 12M 附加费</small>}
@@ -591,7 +590,7 @@ export function Studio() {
                   </b>
                 </div>
                 <div className="spread">
-                  <span>预计赛道份额 / 营业利润变化</span>
+                  <span>预计领域份额 / 营业利润变化</span>
                   <b>
                     {one.share}%　<span className={diff < 0 ? 'danger' : 'mint'}>{signed(diff)}M</span>
                   </b>
@@ -691,8 +690,8 @@ function ModelArchive({
       <div className="spread">
         <p className="fine">
           {publicOnly
-            ? '公开后的下一轮可用于衍生。复用可节省 3 点训练算力，基础训练费用减少 24%，并让原作者获得生态与声誉。'
-            : '在售与历代版本均保留。选择底座或衍生品追溯技术来源，旧版本下架后仍可复用。'}
+            ? '开放权重后，下一轮可用于衍生。复用可节省 3 点训练算力，基础训练成本 −24%，并让原作者获得生态与声誉。'
+            : '在售与历代版本均保留。选择基础模型或衍生品追溯技术来源，旧版本下架后仍可复用。'}
         </p>
         <button className="link nowrap" onClick={() => go('model', publicOnly ? 'versions' : 'library')}>
           {publicOnly ? '模型谱系' : '开放权重'} <ArrowRight size={14} />
@@ -711,13 +710,13 @@ function ModelArchive({
               options={[[-1, '全行业'], ...g.companies.map((c) => [c.id, c.name] as [number, string])]}
             />
             <Field
-              label="赛道"
+              label="领域"
               value={sector}
               set={(v) => {
                 narrow(v)
                 select('')
               }}
-              options={[[-1, '全部赛道'], ...SECTORS.map((s, i) => [i, s.name] as [number, string])]}
+              options={[[-1, '全部领域'], ...SECTORS.map((s, i) => [i, s.name] as [number, string])]}
             />
           </div>
           <input
@@ -783,7 +782,7 @@ function ModelArchive({
                     weights={SECTORS[focused.sector].weights}
                     previous={parent?.stat}
                   />
-                  {parent && <small className="amber">虚线为底座能力</small>}
+                  {parent && <small className="amber">虚线为基础模型的能力</small>}
                 </div>
                 <div className="stack tight">
                   {shown ? (
@@ -802,35 +801,35 @@ function ModelArchive({
                       <small>{focused.data.map((v, k) => DATA[k] + ' ' + v).join('　')}</small>
                     </>
                   ) : (
-                    <p className="fine">配方未公开。可比较评测与服务表现。</p>
+                    <p className="fine">配置未公开。可比较评测与服务表现。</p>
                   )}
                   <div className="spread">
                     <small>累计服务量</small>
                     <b>{n1(focused.reach)} 万</b>
                   </div>
                   <div className="spread">
-                    <small>累计营业贡献</small>
+                    <small>累计产品贡献</small>
                     <b className={focused.margin < 0 ? 'danger' : 'mint'}>{signed(focused.margin)}M</b>
                   </div>
-                  <small>营业贡献扣除了服务与版本维护费用，尚未扣训练费。</small>
+                  <small>产品贡献扣除了服务与版本维护费用，尚未扣训练费。</small>
                 </div>
               </div>
               {!locked && (
                 <div className="flow">
                   {accessible.has(focused.id) && (
                     <button className="primary derive" onClick={() => derive(focused)}>
-                      从此底座衍生 <GitFork size={16} />
+                      基于此模型衍生 <GitFork size={16} />
                     </button>
                   )}
                   {own && focused.released < g.turn && (
                     <button className="subtle copy-recipe" onClick={() => derive(focused, true)}>
-                      复用设计 <Dna size={16} />
+                      沿用配置 <Dna size={16} />
                     </button>
                   )}
                   {own && focused.retired !== undefined && focused.license !== 'open' && (
                     <Act a={{ kind: 'publishArchive', model: focused.id }}>
                       <Archive size={15} />
-                      公开旧版
+                      开放旧版
                     </Act>
                   )}
                   {own && focused.retired === undefined && (
@@ -841,7 +840,7 @@ function ModelArchive({
                 </div>
               )}
               {own && focused.retired !== undefined && focused.license !== 'open' && (
-                <small>旧版公开后无法收回，同业下轮可复用。在售版本的许可不变。</small>
+                <small>旧版权重开放后无法收回，同行下轮可复用。在售版本的许可不变。</small>
               )}
             </section>
             <section className="panel stack tight">
@@ -854,7 +853,7 @@ function ModelArchive({
               </div>
               {parent ? (
                 <>
-                  <small>训练底座</small>
+                  <small>基础模型</small>
                   {trace(parent)}
                 </>
               ) : (
@@ -870,11 +869,11 @@ function ModelArchive({
           </div>
         ) : (
           <Empty
-            title={publicOnly ? '没有可复用的公开权重' : '尚未找到版本'}
+            title={publicOnly ? '没有可复用的开放权重' : '尚未找到版本'}
             detail={
               publicOnly
                 ? '发布开源模型或等待同行分享，下一轮可在此查看。'
-                : '先设计一款模型，或切换到其他公司查看。'
+                : '先设计 1 款模型，或切换到其他公司查看。'
             }
           >
             <Jump to="model">设计模型</Jump>

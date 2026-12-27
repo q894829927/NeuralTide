@@ -119,6 +119,17 @@ async function run() {
       assert.ok(description.includes('原价的 ' + rate + '%'), description)
     }
     const g = middle()
+    const intel = structuredClone(g)
+    const rival = intel.companies[1]
+    rival.cluster = 0
+    Object.assign(rival.models[0], { dual: true, quality: 60 })
+    await save(intel)
+    await nav('victory')
+    await btn('公司情报').click()
+    await l('button.minor').filter({ hasText: rival.name }).first().click()
+    await p.getByText('集群 1 级', { exact: true }).waitFor()
+    assert.match(await l('.intel-entry').first().innerText(), /评测 57 ·/)
+
     await save(g)
     await l('.campus').waitFor()
     const box = l('.inbox-panel')
@@ -127,7 +138,7 @@ async function run() {
     assert.match(await box.innerText(), /一期完成/)
     assert.match(await box.innerText(), /优先购买/)
     await shot('inbox')
-    await box.getByRole('button', { name: /同价留任/ }).click()
+    await box.getByRole('button', { name: /同价续约/ }).click()
     await box.locator('.inbox-choices').first().locator('.act:enabled').first().click()
     await box.locator('.inbox-choices .act').first().click()
     await box.getByRole('button', { name: /接受邀请/ }).click()
@@ -206,7 +217,7 @@ async function run() {
     await civic.locator('.act').click()
     assert.equal((await get()).orders.at(-1).path, 'civic')
     await civic.locator('.goal-foot button').click()
-    assert.match(await l('dialog').innerText(), /八成/)
+    assert.match(await l('dialog').innerText(), /80%/)
     assert.match(await l('dialog').innerText(), /本轮已安排一期/)
     await p.keyboard.press('Escape')
     await civic.getByRole('button', { name: '撤回一期建设' }).click()
@@ -240,7 +251,7 @@ async function run() {
             Math.max(...els.map((el) => el.getBoundingClientRect().bottom))
           )
           const bar = await l('[data-page="victory"]').first().boundingBox()
-          assert.ok(bottom <= bar.y + 1, '四条路线的验收条件应同时可见')
+          assert.ok(bottom <= bar.y + 1, '4 条路线的验收条件应同时可见')
         }
         if (width === 390 || width === 1280) await shot(name + '-' + width)
       }
@@ -304,7 +315,7 @@ async function run() {
     await l('.campus').waitFor()
     assert.deepEqual((await get()).orders, [{ kind: 'consult' }])
     assert.deepEqual(errors, [])
-    console.log('黄金开局、免费体验比例、待办、托管和手动调价、蒸馏、竞聘、共享数据、提前立项、旧计划恢复与 7 种视口通过')
+    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、提前立项、旧计划恢复与 7 种视口通过')
   } finally {
     await browser.close()
   }

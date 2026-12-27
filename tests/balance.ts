@@ -350,7 +350,7 @@ console.log(
     alliances,
   })
 )
-console.log('分组 N 胜率% 年 过桥 技术 商业 生态 治理 试验 前置% 强项% 资金 利润 综合 发布数')
+console.log('分组 N 胜率% 年 紧急融资 技术 商业 生态 治理 试验 前置% 强项% 资金 利润 综合 发布数')
 console.log('全部', rows(all))
 for (const k of ['route', 'sc', 'style', 'f']) {
   if (k === 'style' && fixed) continue

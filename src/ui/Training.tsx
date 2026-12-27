@@ -103,15 +103,15 @@ export function TrainingMenu({ close, play }: { close: () => void; play: (data: 
             <h3 className="mint">{money(current.cash)}</h3>
           </div>
         ) : (
-          <h3>先做出一款有人用、收入能覆盖服务费的模型。</h3>
+          <h3>先做出一款有人用、收入能覆盖服务成本的模型。</h3>
         )}
         {!restart && (
           <div className="practice-outline">
             {(
               [
-                [FlaskConical, '选一项技术', '从五个方向挑选目标客户'],
+                [FlaskConical, '选 1 项技术', '从五个方向挑选目标客户'],
                 [Boxes, '发布首款模型', '比较客户需求和训练费'],
-                [Wallet, '看懂收支', '安排资金，结算回合'],
+                [Wallet, '看懂收支', '安排资金，完成本轮结算'],
                 [ChartNoAxesCombined, '和对手争客户', '回放报价，再决定新价格'],
                 [Flag, '定下胜利目标', '挑选一条发展路线'],
               ] as const
@@ -179,8 +179,8 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     if (page === 'research' && (!tab || tab === 'tree'))
       return {
         step: 1,
-        title: '研究第一项技术',
-        text: '选一项技术，看看它适合哪类客户。点「研究技术」后，本轮训练就能用。',
+        title: '研究起步技术',
+        text: '选 1 项技术，看看它适合哪类客户。点「研究技术」后，本轮训练就能用。',
         label: '定位研究按钮',
         next: () =>
           locate(
@@ -190,7 +190,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
       }
     return {
       step: 1,
-      title: '研究第一项技术',
+      title: '研究起步技术',
       text: '每轮有 3 个行动点。先去研究院，用 1 个行动点和科研点为新模型打基础。',
       label: '前往研究院',
       next: () => go('research'),
@@ -205,10 +205,10 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         title: '设计首款模型',
         text: draft
           ? '设计稿还在工坊。回去核对报价和训练费，再把模型加入计划。'
-          : (me.techs.length ? TECH[me.techs[0]].name + '已生效。' : '') +
+          : (me.techs.length ? '「' + TECH[me.techs[0]].name + '」已生效。' : '') +
             '试试「' +
             SECTORS[sector].name +
-            '」，也可以挑别的赛道。',
+            '」，也可以挑别的领域。',
         label: '去模型工坊',
         next: toWorkshop,
         target: '.dock [data-page="model"]',
@@ -216,9 +216,9 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     if (!draft)
       return {
         step: 2,
-        title: '选一套配方',
-        text: '打开「按需配方」，比较评测、预计份额和训练费。第一次可以试试「精简上线」。',
-        label: '定位配方',
+        title: '选一套方案',
+        text: '打开「推荐方案」，比较评测、预计份额和训练费。第一次可以试试「精简上线」。',
+        label: '定位推荐方案',
         next: () => locate('.pick-recipe'),
         target: '.pick-recipe',
       }
@@ -241,7 +241,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
             ? '分配剩下的 ' + fix + ' 份数据。'
             : !draft.name.trim()
               ? '给模型取个名字。'
-              : '可以重选配方，或撤销占用预算的行动。'),
+              : '可以重选方案，或撤销占用预算的行动。'),
         label: '查看设计',
         next: () => locate(target),
         target,
@@ -282,7 +282,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     return endStep(
       4,
       (plan.ap ? '还可安排 ' + plan.ap + ' 项行动。' : '计划已排满。') +
-        '结算后看看新品能否赚回服务费。简报里可以回放其他报价。'
+        '结算后看看新品能否覆盖服务成本。简报里可以回放其他报价。'
     )
   }
   const sales = original.sales.find((x) => x.id === live.id)!
@@ -313,7 +313,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     return {
       step: 6,
       title: '选择胜利目标',
-      text: '技术、商业、生态、治理都能获胜。看看四条路线，追踪你想尝试的一条，之后可以再换。',
+      text: '技术、商业、生态、治理都能获胜。看看 4 条路线，追踪你想尝试的一条，之后可以再换。',
       label: '选择路线',
       next: () => inspect(),
       target: '.dock [data-page="victory"]',
@@ -321,7 +321,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
   return {
     step: 6,
     title: '目标已选定',
-    text: '你正在追踪' + ROUTES[focusPath].name + '胜利。回顾第一款模型的表现，看看下一笔钱可以花在哪里。',
+    text: '你正在追踪' + ROUTES[focusPath].name + '胜利。回顾首款模型的表现，看看下一笔钱可以花在哪里。',
     label: '查看成果',
     next: () => open('debrief'),
   }
@@ -366,10 +366,10 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
 }
 
 const followUp = {
-  tech: '在研究院追踪一项技术，按缺少的指标准备下一款模型。',
+  tech: '在研究院追踪 1 项技术，按缺少的指标准备下一款模型。',
   market: '去商务会馆看招标要求，再为客户准备下一款模型。',
-  eco: '开放一款模型的权重，再去商务会馆举办开发者日。',
-  civic: '在交易市场为一款产品申请独立审查，争取长期信任。',
+  eco: '开放 1 款模型的权重，再去商务会馆举办开发者日。',
+  civic: '在交易市场为一款产品申请可信认证，争取长期信任。',
 }
 export function LessonResult({ close }: { close: () => void }) {
   const { g, me, original, focusPath, teach, notify, inspect, fx } = useGame()
@@ -415,16 +415,16 @@ export function LessonResult({ close }: { close: () => void }) {
             <b>{n1(s.units)} 万</b>
           </div>
           <div>
-            <small>赛道份额</small>
+            <small>领域份额</small>
             <b>{s.share}%</b>
           </div>
           <div>
-            <small>扣服务费后</small>
+            <small>扣除服务成本后</small>
             <b className={contribution(s) < 0 ? 'danger' : ''}>{signed(contribution(s))}M</b>
           </div>
         </div>
         <p>
-          {contribution(s) >= 0 ? '产品收入已覆盖服务费。' : '产品收入还不够支付服务费。'}
+          {contribution(s) >= 0 ? '产品收入已覆盖服务成本。' : '产品收入还不足以覆盖服务成本。'}
           上轮营业利润 {signed(r.profit)}M，资金净变化 {signed(r.delta)}M。
         </p>
         <div className="note">
@@ -444,7 +444,7 @@ export function LessonResult({ close }: { close: () => void }) {
             </b>
           </div>
           <p>{followUp[key]}</p>
-          <small>达成路线分和前置成就后，用两个回合建成「{route.project}」。</small>
+          <small>达成路线分和前置成就后，用 2 轮建成「{route.project}」。</small>
         </section>
       </div>
     </Modal>

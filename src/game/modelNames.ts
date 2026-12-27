@@ -2,7 +2,7 @@ import type { Company, Match, Design } from './types'
 import { LAST_REAL, yearOf, turnsPerYear } from './history'
 import { FACTIONS } from './catalog'
 
-// 按产品系列维护候选；小数 .5 表示下半年。赛道可用于偏好排序，型号不参与能力计算。
+// 按产品系列维护候选；小数 .5 表示下半年。领域可用于偏好排序，型号不参与能力计算。
 type Edition = [number, string, number?, number?]
 export const FAMILIES: Edition[][] = [
  [
@@ -55,7 +55,7 @@ export const FAMILIES: Edition[][] = [
 ]
 
 // 在同一代产品里给不同团队留出可辨认的系列。早期项目、细分款和后续世代沿用各自团队的命名习惯。
-const LABS = ['OpenAI','Google Brain','FAIR','NVIDIA','Anthropic','DeepSeek','阿里','Mistral','百度','腾讯','字节','智谱','华为','Microsoft','xAI','Hugging Face','月之暗面','MiniMax','Stability','Apple','Watson','Amazon','Cohere','Perplexity','Runway','商汤','讯飞','快手','小米','百川']
+const LABS = ['OpenAI','谷歌大脑','FAIR','英伟达','Anthropic','DeepSeek','阿里','Mistral','百度','腾讯','字节','智谱','华为','微软','xAI','Hugging Face','月之暗面','MiniMax','Stability','苹果','Watson','亚马逊','Cohere','Perplexity','Runway','商汤','讯飞','快手','小米','百川']
 const role=['Vision','Chat','Studio','Work','Code']
 const cnRole=['视界','问答','画境','智办','智算']
 const zh=(name:string)=>/[\u4e00-\u9fff]/.test(name)

@@ -62,7 +62,7 @@ async function client(url: string) {
     room: (p?: (x: RoomSnapshot) => boolean) => next('room', p),
   }
 }
-for(const golden of [false,true])test((golden?'黄金时代':'快速局')+' · 两台客户端、秘密提交、断线重连、主机重启、托管与终局', async () => {
+for(const golden of [false,true])test((golden?'黄金时代':'快速局')+' · 两台客户端、秘密提交、断线重连、主机重启、代管与终局', async () => {
   const root = resolve('dist/site'),
     tmp = realpathSync(process.env.NT_TESTS || process.cwd())
   const data = mkdtempSync(join(tmp, 'net-test-'))
@@ -86,7 +86,7 @@ for(const golden of [false,true])test((golden?'黄金时代':'快速局')+' · �
     assert.equal(lobby.state.members[1].faction, 1)
     assert.equal(JSON.stringify(lobby).includes(t1.token), false)
     one.send({ type: 'start' })
-    assert.match((await one.next('error')).message, /就绪/)
+    assert.match((await one.next('error')).message, /未准备/)
     two.send({ type: 'set', name: '南方', ready: true, faction: 1 })
     await one.room((s) => !!s.state.members[1]?.ready)
     one.send({ type: 'start' })
@@ -179,7 +179,7 @@ for(const golden of [false,true])test((golden?'黄金时代':'快速局')+' · �
       rmSync(data, { recursive: true })
   }
 })
-test('八个独立席位完成科研序章和整局对战，拒绝第九人，回合内只传房间变更', async () => {
+test('八个独立席位完成科研序章和整局对战，拒绝第九人，轮内只传房间变更', async () => {
   const host = await serve({ root: resolve('dist/site'), port: 0 })
   const players: Awaited<ReturnType<typeof client>>[] = []
   try {

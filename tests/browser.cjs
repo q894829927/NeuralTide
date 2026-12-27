@@ -88,7 +88,7 @@ const main = async () => {
     await btn('单人游戏')
     await btn('下一页公司')
     await l('.firm-card').last().click()
-    assert.equal(await l('.input-icon input').inputValue(), 'Apple')
+    assert.equal(await l('.input-icon input').inputValue(), '苹果')
     await btn('下一页公司')
     assert.equal(await l('.firm-card').count(), 10)
     await l('.firm-card').last().click()
@@ -171,10 +171,10 @@ const main = async () => {
     await esc()
     current = '发布与技术依赖撤回'
     await c('.landmark.point-0')
-    await btn(/卷积识别/, l('.tech-grid'))
+    await btn(/卷积网络/, l('.tech-grid'))
     await c('.tech-actions .primary')
     await l('.tech-actions .link').first().click()
-    await btn('按需配方')
+    await btn('推荐方案')
     await shot('recipe')
     await btn(/选用精简上线/)
     await select(l('.studio-editor select').nth(0), 'cnn')
@@ -195,7 +195,7 @@ const main = async () => {
       await btn(/序列编码/)
       await c('.tech-actions .primary')
       await l('.tech-actions .link').first().click()
-      await btn('按需配方')
+      await btn('推荐方案')
       await btn(/选用精简上线/)
       await c('.launch')
       await nav(3, 1)
@@ -242,7 +242,7 @@ const main = async () => {
           assert.equal(await l('.studio-editor select').nth(2).inputValue(), past.id)
           await nav(2, 2)
           await l('.model-index').getByText(past.name, { exact: true }).first().click()
-          await btn(/公开旧版/)
+          await btn(/开放旧版/)
           await checkQueue([{ kind: 'publishArchive', model: past.id }])
           await btn('撤销')
           await checkQueue([])
@@ -257,7 +257,7 @@ const main = async () => {
             assert.ok(await l('.lineage-row').count())
             await shot('family')
           }
-          console.log('退役配方、衍生、旧版开源及撤销通过')
+          console.log('退役配置、衍生、旧版开源及撤销通过')
           examined = true
         }
       }

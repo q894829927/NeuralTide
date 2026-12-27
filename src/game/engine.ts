@@ -187,7 +187,7 @@ function goldenStart(g: Match) {
     }
   }
   g.env = createRound(g)
-  record(g, '黄金时代', '2020 年，十项基础技术普及。各家公司带着主力产品进入新一轮竞争。')
+  record(g, '黄金时代', '2020 年，10 项基础技术普及。各家公司带着主力产品进入新一轮竞争。')
 }
 function ledger(g: Match, p: Plan): Ledger {
   // 必须早于首研、事故和其他公司的结算，与提交前的计划栏使用相同的公开信息。
@@ -358,8 +358,8 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       c.eco += 1.25 + quality * 0.75
       c.rep++
       if (m.released !== g.turn) {
-        const message = c.name + ' 公开了' + (m.retired !== undefined ? '旧版' : '') + m.name + ' 的权重'
-        record(g, '权重开放', message, c.id)
+        const message = c.name + ' 开放了' + (m.retired !== undefined ? '旧版' : '') + m.name + ' 的权重'
+        record(g, '开放权重', message, c.id)
         note(g, c, message + '，下轮起可供其他团队使用。', 'good')
       }
     }
@@ -394,7 +394,7 @@ function auctions(g: Match, plans: Plan[]) {
         list.push({ c, a, score: a.amount + effects(g, c).bid })
         groups.set(key, list)
       }
-  // 评标时使用统一的回合快照。中标的人才、算力下一轮才生效。
+  // 评标时使用统一的轮次快照。中标的人才、算力下一轮才生效。
   const awards: (() => void)[] = []
   for (const [key, items] of groups) {
     const win = maxBy(shuffled(items, rng(g.config.seed + '/bid/' + g.turn + '/' + key)), (o) => o.score)!
@@ -642,7 +642,7 @@ function diplomacy(g: Match, plans: Plan[]) {
               ' 邀请你' +
               PACTS[a.deal].name +
               (a.bonus ? '，签约金 ' + a.bonus + 'M' : '') +
-              '，下回合可答复。'
+              '，下轮可答复。'
           )
         } else {
           if (a.bonus) release(c.id, a.bonus, '合作未成立，退回签约金')
@@ -741,7 +741,7 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
           '% 股权，声誉 −8，综合分 −25。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。',
         'warn'
       )
-      record(g, '过桥融资', c.name + ' 触发紧急融资', c.id)
+      record(g, '紧急融资', c.name + ' 触发紧急融资', c.id)
     }
     c.invested = round(c.invested + Math.max(0, r.spend - r.discount) + r.bids)
     r.delta = round(c.cash - was.cash)

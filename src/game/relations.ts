@@ -67,7 +67,7 @@ export function hostileOrder(a:Action,other:number){
  return a.kind==='statement'&&a.to===other&&(a.move==='sever'||a.move==='denounce')
 }
 
-// 保持上一轮友好伙伴的报价，或把单轮降幅控制在 1 元以内。两者满足其一即可。
+// 保持上一轮友好伙伴的报价，或把单轮降幅控制在 ¥1以内。两者满足其一即可。
 export function friendlyFloor(g: Match, id: number, sector: number) {
   const last = g.companies[id].models.find((m) => m.sector === sector)
   if (!last) return 3
@@ -104,7 +104,7 @@ export function priceWarning(g: Match, id: number, sector: number, value: number
   )
 }
 
-// 按上轮快照核查争议，避免先结算的一方人为制造当回合的谴责理由。
+// 按上轮快照核查争议，避免先结算的一方人为制造当轮的谴责理由。
 export function settleRelations(g:Match,old:Match,plans:Plan[]){
  const t=g.turn
  const edges:Relationship[]=(old.relations||[]).map(r=>{

@@ -47,7 +47,7 @@ export const bounds=(stock:Pick<CardOffer,'cost'|'generation'>)=>({
  min:Math.max(4,Math.ceil(stock.cost*0.76)),
  max:Math.max(Math.ceil(stock.cost*1.45),Math.round(GPUS[stock.generation].price*1.58))
 })
-// 不论 NVIDIA 是否入局均提供高价、有限的外部渠道，避免被迫与唯一供应商交易。
+// 不论英伟达是否入局均提供高价、有限的外部渠道，避免被迫与唯一供应商交易。
 export function outside(g:Match):CardOffer{
  const gen=currentGen(g), use:CardUse=g.turn%3===2?'service':'training'
  const price=Math.round(GPUS[gen].price*1.34*clamp(g.env.hardware,0.8,1.35))

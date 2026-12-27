@@ -16,11 +16,11 @@ const factions = [0, 5, 1, 3, 18, 4, 13, 2]
 const names = [
   'OpenAI',
   'DeepSeek',
-  'Google DeepMind',
-  'NVIDIA',
+  '谷歌 DeepMind',
+  '英伟达',
   'Stability AI',
   'Anthropic',
-  'Microsoft',
+  '微软',
   'Meta',
 ]
 const btn = (p, name) =>
@@ -44,7 +44,7 @@ const shot = async (p, s) => {
     await p.screenshot({ path: file, timeout: 30000 })
   }
 }
-// 让八个浏览器席位独立操作。读取上一回合已写入的公开局势来制定行动，
+// 让八个浏览器席位独立操作。读取上一轮已写入的公开局势来制定行动，
 // 鼠标与键盘完成全部提交，然后将真实存档与独立结算结果逐字段核对。
 async function fullGame(pages, file, initial) {
   require('tsx/cjs')
@@ -123,7 +123,7 @@ async function fullGame(pages, file, initial) {
         )
       }
     }
-    console.log('八席回合', g.turn + 1, '已核对', count, '条指令', kinds.size, '类行动')
+    console.log('八席轮', g.turn + 1, '已核对', count, '条指令', kinds.size, '类行动')
     g = actual.game
     if (!g.finish)
       await Promise.all(
@@ -328,8 +328,8 @@ async function run() {
       await p.locator('dialog select').first().selectOption(String(factions[i]))
       await btn(p, '加入房间')
       await p.locator('.lobby').waitFor()
-      await btn(p, '准备就绪')
-      await h.locator('.lobby-members .member-row').nth(i).getByText('已就绪').waitFor()
+      await btn(p, '准备')
+      await h.locator('.lobby-members .member-row').nth(i).getByText('已准备').waitFor()
     }
     await shot(h, 'lobby')
     await shot(pages[7], 'phone')
@@ -338,9 +338,9 @@ async function run() {
       order.map((x) => x.split(' · ')[0].trim()),
       names
     )
-    await pages[7].getByLabel('房间消息').fill('八席就绪，开始对战')
+    await pages[7].getByLabel('房间消息').fill('八席已准备，开始对战')
     await btn(pages[7], '发送')
-    await h.getByText(/八席就绪/).waitFor()
+    await h.getByText(/八席已准备/).waitFor()
     await btn(h, '开始对战')
     await Promise.all(pages.map((p) => p.locator('.campus').waitFor()))
     console.log('八端分别入席，手机席位与主机已交换消息', order)

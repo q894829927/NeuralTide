@@ -178,7 +178,7 @@ export function EpisodePicker({
               .join('、')}
           </small>
           <p className="fine">
-            接手前，公司已从 2012 年开始经营。先看看账本和现有产品。六轮挑战结束后可继续争夺胜利。
+            接手前，公司已从 2012 年开始经营。先看看账本和现有产品。6 轮挑战结束后可继续争夺胜利。
           </p>
           {error && (
             <p role="alert" className="danger">
@@ -257,7 +257,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
                   turnLabel(g, e.first) +
                   ' 到 ' +
                   turnLabel(g, e.first + WINDOW - 1) +
-                  '。每项达成一次即可，按回合结算后的实际结果判定。'}
+                  '。每项达成一次即可，按轮次结算后的实际结果判定。'}
             </p>
             <small>
               账上 {money(original.cash)}　·　上轮营业利润 {signed(r.profit)}M

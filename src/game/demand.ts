@@ -18,7 +18,7 @@ export const BUYERS: { name: string; license: License; priority: number; sensiti
     sensitivity: 0.91,
     info: '关心可审查的交付，偏好本地运行。',
   },
-  { name: '开发者社群', license: 'open', priority: 2, sensitivity: 1.17, info: '希望能改造底座，偏好开放权重。' },
+  { name: '开发者社群', license: 'open', priority: 2, sensitivity: 1.17, info: '希望能改造基础模型，偏好开放权重。' },
   { name: '跨国集团', license: 'api', priority: 1, sensitivity: 0.75, info: '需要多语言服务，能接受溢价。' },
   { name: '创客联盟', license: 'open', priority: 0, sensitivity: 1.36, info: '重视图像与改造自由，预算有限。' },
   {

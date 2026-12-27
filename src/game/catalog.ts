@@ -21,11 +21,11 @@ export const FACTIONS: Faction[] = [
     style: 'adapt',
     sector: 1,
     about: '把实验室里的新架构做成人人可用的产品。适合第一次创业。',
-    bonus: '训练便宜 15%，语言 +5，推理 +3，资金 +12M。新 API 发布当轮推广免行动。',
+    bonus: '训练成本 −15%，语言 +5，推理 +3，初始资金 +12M。新 API 发布当轮推广免行动。',
     perk: { train: 0.15, stat: [0, 5, 3, 0, 0], cash: 12 },
   },
   {
-    name: 'Google DeepMind',
+    name: '谷歌 DeepMind',
     badge: 'GEMINI',
     models: 'Gemini',
     color: '#68baff',
@@ -43,18 +43,18 @@ export const FACTIONS: Faction[] = [
     style: 'share',
     sector: 2,
     about: '用开放模型吸引开发者，让社区承担一部分推广。',
-    bonus: '开源吸引力 +15%，初始声誉 +4，视觉 +4。在售满两轮后开放权重免行动。',
+    bonus: '开源吸引力 +15%，初始声誉 +4，视觉 +4。在售满 2 轮后开放权重免行动。',
     perk: { open: 0.15, trust: 4, stat: [4, 0, 0, 0, 0] },
   },
   {
-    name: 'NVIDIA',
+    name: '英伟达',
     badge: 'NEMOTRON',
     models: 'Nemotron',
     color: '#b5d968',
     style: 'sell',
     sector: 0,
     about: '从专用计算平台起家，适合建造集群、训练大模型。',
-    bonus: '开局可委托生产显卡，算力 +4，扩建便宜 22%，视觉 +2，效率 +5。',
+    bonus: '开局可委托生产显卡，常驻算力 +4，扩建成本 −22%，视觉 +2，效率 +5。',
     perk: { extraGpu: 4, build: 0.22, stat: [2, 0, 0, 5, 0] },
   },
   {
@@ -65,7 +65,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 3,
     about: '做企业敢于部署的模型，以可信度赢得采购。',
-    bonus: '可信 +8，投标 +5，私有收入 +10%。私有部署免事故，认证模型换代后复审半价。',
+    bonus: '可信 +8，投标评分 +5，私有部署收入 +10%。私有部署免事故，认证模型换代后复审半价。',
     perk: { stat: [0, 0, 0, 0, 8], tender: 5, license: 0.1 },
   },
   {
@@ -76,7 +76,7 @@ export const FACTIONS: Faction[] = [
     style: 'invent',
     sector: 4,
     about: '压低高性能模型的成本，擅长精打细算的挑战者。',
-    bonus: '推理 +4，效率 +6，服务成本 −18%。蒸馏微型或标准模型，复用底座不扣能力。',
+    bonus: '推理 +4，效率 +6，服务成本 −18%。用已有模型进行知识蒸馏时，微型和标准模型不扣能力。',
     perk: { stat: [0, 0, 4, 6, 0], serve: 0.18 },
   },
   {
@@ -87,7 +87,7 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 3,
     about: '借成熟云平台快速变现，依靠分销拓宽市场。',
-    bonus: '吸引力 +10%，每轮补贴 +2M。有私有部署产品在售时，挂牌不超过 5 点算力免行动。',
+    bonus: '市场吸引力 +10%，每轮固定收入 +2M。有私有部署产品在售时，挂牌不超过 5 点算力免行动。',
     perk: { sales: 0.1, grant: 2 },
   },
   {
@@ -98,7 +98,7 @@ export const FACTIONS: Faction[] = [
     style: 'share',
     sector: 1,
     about: '小团队快速交付，擅长吸收业界成果。',
-    bonus: '效率 +4，科研 −6%，开源吸引力 +9%，声誉 +4。标准模型可进微型社区项目。',
+    bonus: '效率 +4，研究消耗 −6%，开源吸引力 +9%，初始声誉 +4。标准模型可进微型社区项目。',
     perk: { stat: [0, 0, 0, 4, 0], research: 0.06, open: 0.09, trust: 4 },
   },
 
@@ -121,7 +121,7 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 3,
     about: '以云端接口进入企业流程，再把多模态技术引入内容工具。',
-    bonus: '全市场吸引力 +12%，视觉 +5，投标 +5。创意内容与企业办公同时在售时可一同推广。',
+    bonus: '市场吸引力 +12%，视觉 +5，投标评分 +5。创意内容与企业办公同时在售时可一同推广。',
     perk: { stat: [5, 0, 0, 0, 0], sales: 0.12, tender: 5 },
   },
   {
@@ -132,7 +132,7 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 2,
     about: '从图像文字到连续镜头，高频内容分发需要平衡质量与成本。',
-    bonus: '视觉 +7，语言 +3，服务成本降低 12%。免费体验通过广告回收成本，实收原价的 75%。',
+    bonus: '视觉 +7，语言 +3，服务成本 −12%。免费体验通过广告回收成本，实收原价的 75%。',
     perk: { stat: [7, 3, 0, 0, 0], serve: 0.12 },
   },
   {
@@ -143,7 +143,7 @@ export const FACTIONS: Faction[] = [
     style: 'invent',
     sector: 4,
     about: '从双语模型走向工具调用，让研究成果进入真实工作流程。',
-    bonus: '语言与推理各 +5，研究消耗降低 9%。',
+    bonus: '语言与推理各 +5，研究消耗 −9%。',
     perk: { stat: [0, 5, 5, 0, 0], research: 0.09 },
   },
   {
@@ -154,18 +154,18 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 0,
     about: '把训练芯片、开发框架与行业模型组合交付。',
-    bonus: '扩建便宜 24%，算力 +2，可信 +4，私有收入 +12%，投标 +2。',
+    bonus: '扩建成本 −24%，常驻算力 +2，可信 +4，私有部署收入 +12%，投标评分 +2。',
     perk: { stat: [0, 0, 0, 0, 4], build: 0.24, extraGpu: 2, license: 0.12, tender: 2 },
   },
   {
-    name: 'Microsoft',
+    name: '微软',
     badge: 'COPILOT',
     models: 'Copilot',
     color: '#83d589',
     style: 'sell',
     sector: 3,
     about: '借助办公软件与开发工具，把助手嵌入日常工作。',
-    bonus: '每轮资金 +3M，语言 +3，投标 +5，初始声誉 +4。办公和编程产品续约多保留 12% 的原有客户。',
+    bonus: '每轮固定收入 +3M，语言 +3，投标评分 +5，初始声誉 +4。办公和编程产品续约多保留 12% 的原有客户。',
     perk: { stat: [0, 3, 0, 0, 0], grant: 3, tender: 5, trust: 4 },
   },
   {
@@ -176,7 +176,7 @@ export const FACTIONS: Faction[] = [
     style: 'invent',
     sector: 4,
     about: '集中算力冲击旗舰模型，竞拍和融资是扩张的重要抓手。',
-    bonus: '算力 +3，推理 +5，效率 +2，竞拍 +4，初始资金 +14M。初始每轮科研 +1。集群二级起每轮科研 +2，研究便宜 8%。四级起研究便宜 12%。',
+    bonus: '常驻算力 +3，推理 +5，效率 +2，竞拍评分 +4，初始资金 +14M。集群 1 级时每轮科研 +1，2 级起每轮科研 +2，研究消耗 −8%。4 级起研究消耗 −12%。',
     perk: { stat: [0, 0, 5, 2, 0], extraGpu: 3, bid: 4, cash: 14, lab: 1 },
   },
   {
@@ -187,7 +187,7 @@ export const FACTIONS: Faction[] = [
     style: 'share',
     sector: 1,
     about: '模型仓库和演示空间聚集用户，让同行愿意复用同一套工具。',
-    bonus: '开源吸引力 +10%，声誉 +2。公开旧版免行动。每次社区采用额外获 1 科研，同行衍生额外获 1 科研和 0.1 生态。',
+    bonus: '开源吸引力 +10%，初始声誉 +2。开放旧版免行动。每次社区采用额外获 1 科研，同行衍生额外获 1 科研和 0.1 生态。',
     perk: { open: 0.1, trust: 2 },
   },
   {
@@ -197,7 +197,7 @@ export const FACTIONS: Faction[] = [
     color: '#c1b0ff',
     style: 'invent',
     sector: 1,
-    about: '处理长文档、调用工具、完成长任务，逐步把阅读助手推向智能体。',
+    about: '处理长文档、调用工具、完成多步任务，逐步把阅读助手推向智能体。',
     bonus: '语言 +6，推理 +5，初始资金 +10M。',
     perk: { stat: [0, 6, 5, 0, 0], cash: 10 },
   },
@@ -209,7 +209,7 @@ export const FACTIONS: Faction[] = [
     style: 'adapt',
     sector: 2,
     about: '长上下文与语音生成并进，可从创意类产品转向通用服务。',
-    bonus: '语言 +5，推理 +3，效率 +4，训练便宜 12%。在售的创意内容每轮加 1 科研，搜索和办公有一款在售再加 1。',
+    bonus: '语言 +5，推理 +3，效率 +4，训练成本 −12%。在售的创意内容每轮加 1 科研，搜索和办公有一款在售再加 1。',
     perk: { stat: [0, 5, 3, 4, 0], train: 0.12 },
   },
   {
@@ -224,14 +224,14 @@ export const FACTIONS: Faction[] = [
     perk: { stat: [9, 0, 0, 0, 0], open: 0.13, cash: 6 },
   },
   {
-    name: 'Apple',
+    name: '苹果',
     badge: 'APPLE FM',
     models: 'Apple FM',
     color: '#c2d5d5',
     style: 'guard',
     sector: 3,
     about: '在设备上完成常见任务，复杂请求交给受控的云计算平台。',
-    bonus: '效率 +8，可信 +6，服务成本 −9%。微型或端侧模型预留算力 −65%，API 收入 +8%。',
+    bonus: '效率 +8，可信 +6，服务成本 −9%。微型或端侧模型服务算力预留 −65%，API 收入 +8%。',
     perk: { stat: [0, 0, 0, 8, 6], serve: 0.09 },
   },
   {
@@ -242,19 +242,19 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 3,
     about: '用数据治理和模型审查建立采购信任，也可以把开放模型带进企业。',
-    bonus: '可信 +7，投标 +4，开源吸引力 +9%。私有部署认证费减半。',
+    bonus: '可信 +7，投标评分 +4，开源吸引力 +9%。私有部署认证费减半。',
     perk: { stat: [0, 0, 0, 0, 7], tender: 4, open: 0.09 },
   },
   {
-    name: 'Amazon',
+    name: '亚马逊',
     badge: 'NOVA',
     models: 'Nova',
     color: '#ffb154',
     style: 'sell',
     sector: 3,
-    about: '让企业选择不同底座，靠云基础设施承接同行训练和自家模型两类需求。',
+    about: '让企业选择不同基础模型，靠云基础设施承接同行训练和自家模型两类需求。',
     bonus:
-      '每售出 1 点云算力得 0.5 商业分，每轮上限 5 分，算力 +3，效率 +5，服务成本降低 12%，初始资金 +9M。',
+      '每售出 1 点云算力得 0.5 商业分，每轮上限 5 分，常驻算力 +3，效率 +5，服务成本 −12%，初始资金 +9M。',
     perk: { stat: [0, 0, 0, 5, 0], extraGpu: 3, serve: 0.12, cash: 9 },
   },
   {
@@ -265,7 +265,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 1,
     about: '擅长检索企业内部资料，对私有部署、引用质量和运营成本格外敏感。',
-    bonus: '语言 +5，效率 +4，私有收入 +12%，投标 +2。',
+    bonus: '语言 +5，效率 +4，私有部署收入 +12%，投标评分 +2。',
     perk: { stat: [0, 5, 0, 4, 0], license: 0.12, tender: 2 },
   },
   {
@@ -275,8 +275,8 @@ export const FACTIONS: Faction[] = [
     color: '#6ec6d3',
     style: 'adapt',
     sector: 1,
-    about: '把检索与生成连在一起，借用成熟底座快速进入搜索和研究市场。',
-    bonus: '语言 +5，推理 +4，开源吸引力 +8%，训练 −7%。复用同行底座再省 1 算力，自动检索提升语言和可信。',
+    about: '把检索与生成连在一起，借用成熟基础模型快速进入搜索和研究市场。',
+    bonus: '语言 +5，推理 +4，开源吸引力 +8%，训练成本 −7%。基于同行模型训练再省 1 点算力，自动检索提升语言和可信。',
     perk: { stat: [0, 5, 4, 0, 0], open: 0.08, train: 0.07 },
   },
   {
@@ -287,7 +287,7 @@ export const FACTIONS: Faction[] = [
     style: 'invent',
     sector: 2,
     about: '集中资源攻克视频连贯性，凭视觉能力打开创作者市场。',
-    bonus: '视觉 +10，研究消耗降低 6%，算力 +1。',
+    bonus: '视觉 +10，研究消耗 −6%，常驻算力 +1。',
     perk: { stat: [10, 0, 0, 0, 0], research: 0.06, extraGpu: 1 },
   },
   {
@@ -299,7 +299,7 @@ export const FACTIONS: Faction[] = [
     sector: 0,
     about: '视觉研究和算力基础设施互相支撑，可面向工业客户或转向多模态。',
     bonus:
-      '视觉 +9，语言 +2，效率 +5，算力 +2，扩建便宜 16%，训练和服务便宜 8%。有工业视觉产品在售时，建设和改建专项中心免行动，每轮免维护费。',
+      '视觉 +9，语言 +2，效率 +5，常驻算力 +2，扩建成本 −16%，训练成本 −8%，服务成本 −8%。有工业视觉产品在售时，建设和改建专项中心免行动，每轮免维护费。',
     perk: { stat: [9, 2, 0, 5, 0], extraGpu: 2, build: 0.16, train: 0.08, serve: 0.08 },
   },
   {
@@ -310,7 +310,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 1,
     about: '从语音与语言应用切入教育、办公和公共采购，认证有助于扩大覆盖。',
-    bonus: '语言 +5，可信 +4，投标 +2，初始声誉 +1。',
+    bonus: '语言 +5，可信 +4，投标评分 +2，初始声誉 +1。',
     perk: { stat: [0, 5, 0, 0, 4], tender: 2, trust: 1 },
   },
   {
@@ -321,7 +321,7 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 2,
     about: '视频社区提供真实创作需求，能否低成本处理大量生成请求决定利润。',
-    bonus: '视觉 +6，全市场吸引力 +8%，服务成本降低 14%。创意内容额外留住上轮 24% 的用户。',
+    bonus: '视觉 +6，市场吸引力 +8%，服务成本 −14%。创意内容额外留住上轮 24% 的用户。',
     perk: { stat: [6, 0, 0, 0, 0], sales: 0.08, serve: 0.14 },
   },
   {
@@ -342,7 +342,7 @@ export const FACTIONS: Faction[] = [
     color: '#81dec2',
     style: 'guard',
     sector: 4,
-    about: '从开放语言底座深入高要求的专业知识领域，积累审校与可信技术。',
+    about: '从开放的基础语言模型深入高要求的专业知识领域，积累审校与可信技术。',
     bonus: '推理 +5，可信 +5，每轮科研 +1。',
     perk: { stat: [0, 0, 5, 0, 5], lab: 1 },
   },
@@ -404,29 +404,29 @@ export const SECTORS: Sector[] = [
 ]
 export const LICENSE: Record<License, { name: string; note: string }> = {
   api: { name: '商业 API', note: '标准收入与成本，可在以后转为开源。' },
-  open: { name: '开源托管', note: '扩大覆盖，收取 62% 服务费。社区可衍生，原作者获贡献。' },
+  open: { name: '开源托管', note: '按报价的 62% 收取托管费。同行衍生或社区采用后，原作者获贡献。' },
   private: { name: '私有部署', note: '收入 112%，服务成本减半。工业和企业客户更青睐。' },
 }
 export const POLICIES: Record<Policy, { name: string; desc: string; perk: Effect }> = {
-  normal: { name: '稳健经营', desc: '每回合现金 +2M', perk: { grant: 2 } },
-  focus: { name: '研究优先', desc: '科研 +3，现金 −4M / 回合', perk: { lab: 3, grant: -4 } },
-  service: { name: '渠道扩张', desc: '吸引力 +18%，现金 −3M / 回合', perk: { sales: 0.18, grant: -3 } },
+  normal: { name: '稳健经营', desc: '每轮固定收入 +2M', perk: { grant: 2 } },
+  focus: { name: '研究优先', desc: '科研 +3，每轮固定收入 −4M', perk: { lab: 3, grant: -4 } },
+  service: { name: '渠道扩张', desc: '市场吸引力 +18%，每轮固定收入 −3M', perk: { sales: 0.18, grant: -3 } },
   commons: {
     name: '开源社区',
-    desc: '开源吸引力 +22%，科研 +1，现金 −2M / 回合',
+    desc: '开源吸引力 +22%，科研 +1，每轮固定收入 −2M',
     perk: { open: 0.22, lab: 1, grant: -2 },
   },
   lean: { name: '高效运营', desc: '可用算力 +3，服务成本 −15%', perk: { extraGpu: 3, serve: 0.15 } },
 }
 export const PACTS: Record<PactKind, { name: string; desc: string; perk: Effect }> = {
-  research: { name: '联合研究', desc: '双方每回合科研 +3', perk: { lab: 3 } },
+  research: { name: '联合研究', desc: '双方每轮科研 +3', perk: { lab: 3 } },
   cloud: { name: '共享集群', desc: '双方可用算力 +5，签约金可换取优先购卡权', perk: { extraGpu: 5 } },
-  channel: { name: '联合分销', desc: '双方吸引力 +20%', perk: { sales: 0.2 } },
+  channel: { name: '联合分销', desc: '双方市场吸引力 +20%', perk: { sales: 0.2 } },
 }
 export const RULES: Record<string, { name: string; desc: string; perk: Effect }> = {
   balance: {
     name: '算力普惠基金',
-    desc: '四级及以上集群每轮缴 4M，资金由一至三级集群平分。若没有受助公司则停征。',
+    desc: '4 级及以上集群每轮缴 4M，资金由集群为 1 至 3 级的公司平分。若没有受助公司则停征。',
     perk: {},
   },
   review: {
@@ -439,14 +439,14 @@ export const RULES: Record<string, { name: string; desc: string; perk: Effect }>
     desc: '开源吸引力 +25%，每轮有开源用户时贡献 +1',
     perk: { open: 0.25, community: 1 },
   },
-  compute: { name: '芯片免税', desc: '扩建便宜 25%，每家公司算力 +2', perk: { build: 0.25, extraGpu: 2 } },
-  fund: { name: '基础研究基金', desc: '每家公司科研 +2，技术消耗 −8%', perk: { lab: 2, research: 0.08 } },
+  compute: { name: '芯片免税', desc: '扩建成本 −25%，每家公司常驻算力 +2', perk: { build: 0.25, extraGpu: 2 } },
+  fund: { name: '基础研究基金', desc: '每家公司科研 +2，研究消耗 −8%', perk: { lab: 2, research: 0.08 } },
   audit: {
     name: '本地化采购',
     desc: '私有部署收入 +24%，新模型可信 +4',
     perk: { license: 0.24, stat: [0, 0, 0, 0, 4] },
   },
-  trade: { name: '数字贸易协定', desc: '吸引力 +15%，每回合资金 +2M', perk: { sales: 0.15, grant: 2 } },
+  trade: { name: '数字贸易协定', desc: '市场吸引力 +15%，每轮固定收入 +2M', perk: { sales: 0.15, grant: 2 } },
   buffer: {
     name: '逆周期稳定基金',
     desc: '每家公司每轮出资 2M，行业风险每轮 −12。寒冬改发 4M 补助。',
@@ -461,8 +461,8 @@ export const RULES: Record<string, { name: string; desc: string; perk: Effect }>
 export const SCENARIOS: Record<Scenario, { name: string; desc: string; perk: Effect }> = {
   standard: { name: '百舸争流', desc: '市场随历史演变，每局随机出现产业热点。', perk: {} },
   silicon: {
-    name: '硅片丰收',
-    desc: '扩建减价 30%，人人多 3 点算力，大模型容易起步。',
+    name: '芯片丰收',
+    desc: '扩建成本 −30%，常驻算力 +3，大模型容易起步。',
     perk: { build: 0.3, extraGpu: 3 },
   },
   public: {
@@ -473,7 +473,7 @@ export const SCENARIOS: Record<Scenario, { name: string; desc: string; perk: Eff
   enterprise: { name: '产业升级', desc: '工业与企业需求 +35%，私有部署收入 +12%。', perk: { license: 0.12 } },
   winter: {
     name: '资本寒冬',
-    desc: '初始资金 −30M，固定收入 −3M，云价上浮。',
+    desc: '初始资金 −30M，固定收入 −3M，算力租价上浮。',
     perk: { cash: -30, grant: -3 },
   },
 }
@@ -484,7 +484,7 @@ export const ROUTES: Record<
   tech: {
     name: '技术',
     project: '通用智能实验室',
-    desc: '完成研究、抢占首发、刷新模型纪录。',
+    desc: '完成研究、争取首研、刷新模型纪录。',
     color: '#80bfff',
     need: '掌握第 8 阶技术，通过两项 AGI 试验',
   },
@@ -500,14 +500,14 @@ export const ROUTES: Record<
     project: '开放基金会',
     desc: '吸引开源用户、举办社区活动、让同行衍生模型。',
     color: '#6fdfac',
-    need: '开源覆盖 3 个赛道，举办 3 场开发者日或累计 3 次衍生。4 次社区采用折算 1 次。',
+    need: '开源覆盖 3 个领域，举办 3 场开发者日或累计 3 次衍生。每 4 次社区采用折算 1 次衍生成就。',
   },
   civic: {
     name: '治理',
     project: '全球可信公约',
     desc: '认证在售模型、促成决议，联合对手制定行业规则。',
     color: '#c2a2ff',
-    need: '认证 3 个赛道，促成 2 项议案或达成 3 项合作',
+    need: '认证 3 个领域，促成 2 项议案或达成 3 项合作',
   },
 }
 export const ROUTE_KEYS: Route[] = ['tech', 'market', 'eco', 'civic']
@@ -523,14 +523,14 @@ export const TALENTS: Talent[] = [
   {
     name: '马库斯',
     job: '商务总监',
-    text: '吸引力 +14%，投标 +5',
+    text: '市场吸引力 +14%，投标评分 +5',
     perk: { sales: 0.14, tender: 5 },
     salary: 3,
     base: 8,
   },
   {
     name: '陆程',
-    job: '推理工程师',
+    job: '部署优化工程师',
     text: '效率 +6，服务成本 −20%',
     perk: { stat: [0, 0, 0, 6, 0], serve: 0.2 },
     salary: 2,
@@ -563,7 +563,7 @@ export const TALENTS: Talent[] = [
   {
     name: '莱昂',
     job: '芯片架构师',
-    text: '算力 +6，扩建便宜 15%',
+    text: '常驻算力 +6，扩建成本 −15%',
     perk: { extraGpu: 6, build: 0.15 },
     salary: 3,
     base: 8,
@@ -587,7 +587,7 @@ export const TALENTS: Talent[] = [
   {
     name: '西奥',
     job: '分布式工程师',
-    text: '训练便宜 22%，算力 +3',
+    text: '训练成本 −22%，常驻算力 +3',
     perk: { train: 0.22, extraGpu: 3 },
     salary: 2,
     base: 7,
@@ -603,7 +603,7 @@ export const TALENTS: Talent[] = [
   {
     name: '奥斯卡',
     job: '优化理论专家',
-    text: '科研 +2，推理 +6',
+    text: '科研 +2，视觉 +3，推理 +7',
     perk: { lab: 2, stat: [3, 0, 7, 0, 0] },
     salary: 2,
     base: 8,
@@ -611,7 +611,7 @@ export const TALENTS: Talent[] = [
   {
     name: '卡洛',
     job: '采购经理',
-    text: '竞拍评分 +4，投标 +7，固定收入 +3M',
+    text: '竞拍评分 +4，投标评分 +7，固定收入 +3M',
     perk: { bid: 4, tender: 7, grant: 3 },
     salary: 1,
     base: 7,
@@ -619,7 +619,7 @@ export const TALENTS: Talent[] = [
   {
     name: '萨娜',
     job: '产品负责人',
-    text: '吸引力 +18%，可信 +4',
+    text: '市场吸引力 +18%，可信 +4',
     perk: { sales: 0.18, stat: [0, 0, 0, 0, 4] },
     salary: 3,
     base: 9,
@@ -627,7 +627,7 @@ export const TALENTS: Talent[] = [
   {
     name: '叶仪',
     job: '云业务负责人',
-    text: '固定收入 +6M，算力 +2',
+    text: '固定收入 +6M，常驻算力 +2',
     perk: { grant: 6, extraGpu: 2 },
     salary: 2,
     base: 8,

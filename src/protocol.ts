@@ -16,7 +16,7 @@ export type RoomState = {
   clock?: TurnClock
 }
 export type RoomSnapshot = { type: 'room'; state: RoomState; me: number; mine?: Action[] }
-// 同一回合只同步房间成员、公开的就绪状态、聊天与接收者自己的提交。
+// 同一轮只同步房间成员、公开的准备状态、聊天与接收者自己的提交。
 // WebSocket 保序。新连接和每轮结算都先发一份完整的世界。
 export type Presence = {
   type: 'presence'

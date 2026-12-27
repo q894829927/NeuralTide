@@ -38,7 +38,7 @@ function run(start:Match,mode:Behavior){
  const book:Notebook=[],hw={peer:zeros(),external:zeros(),outside:0}
  while(yearOf(g)<LAST_REAL-1)g=evaluate(g,mode,book,hw).end
  const prev=evaluate(g,mode,book,hw)
- // 这一支复制同局上一个年末状态，全体恢复自由决策两轮。
+ // 这一支复制同局上一个年末状态，全体恢复自由决策 2 轮。
  const hold=mode==='history'?evaluate(prev.end,'auto',[],{peer:hw.peer.slice(),external:hw.external.slice(),outside:hw.outside}).tally:undefined
  const current=evaluate(prev.end,mode,book,hw)
  assert.equal(current.end.turn,30)

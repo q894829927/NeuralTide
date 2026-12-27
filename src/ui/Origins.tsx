@@ -165,7 +165,7 @@ export function Origins(props: SessionProps) {
               <ArchiveArt i={stage} />
               <div className="stack tight">
                 <div className="spread">
-                  <span className="eyebrow">科研序章　/　{stage + 1} OF 6</span>
+                  <span className="eyebrow">科研序章　/　第 {stage + 1} / 6 轮</span>
                   <Link href={card.source}>史料来源</Link>
                 </div>
                 <h2>
@@ -223,7 +223,7 @@ export function Origins(props: SessionProps) {
               ))}
               <small>
                 每轮三选一，同时揭晓。优先资助已计入显示分数。独选 +1，过半选择
-                −1。六轮后，积累最高的方向成为公司的永久能力。
+                −1。6 轮后，积累最高的方向成为公司的永久能力。
               </small>
               {s?.clock?.late.includes(id) && (
                 <small className="amber">上次超时，电脑代为选题。本轮已恢复手动选择。</small>
@@ -253,7 +253,7 @@ export function Origins(props: SessionProps) {
             {net?.status
               ? '查看连接'
               : auto
-                ? '取消托管'
+                ? '取消代管'
                 : locked
                   ? '撤回计划'
                   : net

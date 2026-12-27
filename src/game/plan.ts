@@ -112,7 +112,7 @@ function designError(g: Match, c: Company, d: Design): string {
     !METHODS.some((x) => x.id === d.method && toolOk(x, c))
   )
     return '需要先研究该架构或方法'
-  if (d.base !== undefined && !openBases(g, c).some((x) => x.id === d.base)) return '此底座不可用'
+  if (d.base !== undefined && !openBases(g, c).some((x) => x.id === d.base)) return '此基础模型不可用'
   return ''
 }
 function apply(g: Match, p: Plan, a: Action) {
@@ -149,7 +149,7 @@ function apply(g: Match, p: Plan, a: Action) {
     ].includes(a.kind) &&
     has(a.kind)
   )
-    return '每回合限一次'
+    return '每轮限一次'
   switch (a.kind) {
     case 'research': {
       if (!g.available.includes(a.tech)) return '此技术未进入本局路线'
@@ -165,15 +165,13 @@ function apply(g: Match, p: Plan, a: Action) {
       const d = a.design
       const err = designError(g, c, d)
       if (err) return err
-      if (
-        done.some(
-          (o) => (o.kind === 'audit' || o.kind === 'trial' || o.kind === 'retire') && o.sector === d.sector
-        )
-      )
+      if (done.some((o) => o.kind === 'retire' && o.sector === d.sector))
+        return '该领域已安排下架，请先撤销'
+      if (done.some((o) => (o.kind === 'audit' || o.kind === 'trial') && o.sector === d.sector))
         return '该模型已送检，请先撤销'
       if (done.some((o) => o.kind === 'city' && g.cities[o.index].sector === d.sector))
         return '该模型已经申请设立分部'
-      if (done.some((o) => o.kind === 'launch' && o.design.sector === d.sector)) return '同赛道每轮只能发布一款'
+      if (done.some((o) => o.kind === 'launch' && o.design.sector === d.sector)) return '同领域每轮只能发布一款'
       if (
         done.some(
           (o) =>
@@ -185,7 +183,7 @@ function apply(g: Match, p: Plan, a: Action) {
             o.sector === d.sector
         )
       )
-        return '该赛道已调整旧版本，请先撤销'
+        return '该领域已调整旧版本，请先撤销'
       if (done.some((o) => o.kind === 'tender' && g.env.tenders[o.id].sector === d.sector))
         return '该模型已投标，请先撤销投标'
       const m = buildModel(g, c, d, p.used, b)
@@ -234,19 +232,19 @@ function apply(g: Match, p: Plan, a: Action) {
       if (index < 0) return '请先选择已下架的自研版本'
       const model = c.retired[index]
       if (model.retired === g.turn) return '下架后的下一轮起可开放'
-      if (model.license === 'open') return '该权重已经公开'
+      if (model.license === 'open') return '该模型已开放权重'
       const released: Model = { ...model, license: 'open' }
       c.retired[index] = released
       c.opened.push(released)
       c.openCount++
-      label = '公开旧版 ' + model.name
+      label = '开放旧版 ' + model.name
       break
     }
     case 'audit': {
       const m = c.models.find((m) => m.sector === a.sector)
       const info = auditInfo(g, c, m)
       if (!m || info.reason) return info.reason
-      label = '认证 ' + m.name
+      label = '可信认证 · ' + m.name
       cost = info.cost
       m.certified = true
       c.audits++
@@ -297,7 +295,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'routing':{
       const m=c.models.find(m=>m.sector===a.sector)
       if(!m)return '请先发布对应模型'
-      if(done.some(o=>o.kind===a.kind&&'sector' in o&&o.sector===a.sector))return '该赛道已安排此行动'
+      if(done.some(o=>o.kind===a.kind&&'sector' in o&&o.sector===a.sector))return '该领域已安排此行动'
       if(a.kind==='pricing'){
         if(!validKey(a.policy,PRICING))return '无效的报价策略'
         if((m.pricing??'manual')===a.policy)return '报价策略未改变'
@@ -305,7 +303,7 @@ function apply(g: Match, p: Plan, a: Action) {
         label=m.name+' · '+PRICING[a.policy]
       }else{
         if(typeof a.dual!=='boolean'||!!m.dual===a.dual)return '请选择新的服务方式'
-        if(!knows(c,'3.2'))return '先研究模型蒸馏'
+        if(!knows(c,'3.2'))return '先研究知识蒸馏'
         if(m.size===0)return '微型模型已是最低档'
         if(done.some(o=>o.kind==='tender'&&g.env.tenders[o.id].sector===a.sector))return '本轮已投标'
         m.dual=a.dual
@@ -319,7 +317,7 @@ function apply(g: Match, p: Plan, a: Action) {
       const m = c.models.find((m) => m.sector === a.sector)
       if (!m) return '请先发布对应模型'
       if (done.some((o) => o.kind === a.kind && 'sector' in o && o.sector === a.sector))
-        return '该赛道已安排此行动'
+        return '该领域已安排此行动'
       if (a.kind === 'price') {
         if (!legalInt(a.value, 3, 28)) return '价格应在 3 至 28 之间'
         if (a.value === m.price && (!m.pricing || m.pricing === 'manual')) return '报价未改变'
@@ -361,13 +359,13 @@ function apply(g: Match, p: Plan, a: Action) {
       if (c.cluster >= 5) return '集群已满级'
       cost = b.expand
       c.cluster++
-      label = '算力集群升至 Lv.' + (c.cluster + 1)
+      label = '自建集群升至 ' + (c.cluster + 1) + ' 级'
       break
     case 'lab':
       if (c.labLevel >= 4) return '研究所已满级'
       cost = b.upgrade
       c.labLevel++
-      label = '研究所升至 Lv.' + (c.labLevel + 1)
+      label = '研究所升至 ' + (c.labLevel + 1) + ' 级'
       break
     case 'program':{
       const reason=programReason(c,a.sector,a.service)
@@ -389,7 +387,7 @@ function apply(g: Match, p: Plan, a: Action) {
       break
     }
     case 'supply': {
-      if(!canSell(c))return '先将集群升至 Lv.3 或掌握 2 项计算系统技术'
+      if(!canSell(c))return '先将集群升至 3 级或掌握 2 项计算系统技术'
       if(c.stock)return '先处理已有库存'
       if(!cardUses.includes(a.use))return '用途无效'
       const terms=cardTerms(g,c,a.use)
@@ -429,7 +427,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!legalInt(a.units, 1, idleCompute(c, p.used, b.supply))) return '闲置自有算力不足'
       if (!CLOUD_RATES.includes(a.rate)) return '报价档位不合法'
       p.used += a.units
-      label = '挂牌 ' + a.units + ' 算力 · 市价 ' + a.rate + '%'
+      label = '挂牌出售 ' + a.units + ' 点算力 · 市价 ' + a.rate + '%'
       break
     }
     case 'lease':
@@ -459,7 +457,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'recruit':{
       const reason=recruitReason(g,c,a.talent,a.amount)
       if(reason)return reason
-      if(done.some(x=>x.kind==='bid'&&x.which==='talent'))return '每轮可竞聘一名专家'
+      if(done.some(x=>x.kind==='bid'&&x.which==='talent'))return '每轮限竞聘一名专家'
       cost=a.amount
       label='提前竞聘 '+TALENTS[a.talent].name
       break
@@ -474,7 +472,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'bid': {
       if (done.some((o) => o.kind === 'bid' && o.which === a.which)) return '同类竞价每轮限一次'
       if (a.which === 'talent') {
-        if (has('recruit')) return '每轮可竞聘一名专家'
+        if (has('recruit')) return '每轮限竞聘一名专家'
         if (!g.env.talent.includes(a.target) || openSeats(g, c) <= 0) return '人选不可用或团队已满'
         const who = TALENTS[a.target]
         if (!legalInt(a.amount, who.base, 60)) return '签约金超出范围'
@@ -627,7 +625,7 @@ function apply(g: Match, p: Plan, a: Action) {
 }
 // 预演和权威结算使用同一入口。失败计划整体作废，不将半成品写回比赛。
 export function preview(g: Match, id: number, actions: Action[]): Plan {
-  // 历次财报与已公开的权重不可变。保留快照，只复制可能变化的数组和在售版本。
+  // 历次财报与已开放的权重不可变。保留快照，只复制可能变化的数组和在售版本。
   const c = g.companies[id]
   const me: Company = {
     ...c,

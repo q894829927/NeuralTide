@@ -13,7 +13,7 @@ const indicators = [
     name: '大众助手',
     unit: '万',
     target: 2,
-    game: '搜索助手赛道年末一轮的用户量，合并商业 API、开源托管和私有部署。',
+    game: '搜索助手领域年末一轮的用户量，合并商业 API、开源托管和私有部署。',
     scope: '网站访问量会计入重复访问，移动应用流量另计。',
     facts: [
       [
@@ -35,8 +35,8 @@ const indicators = [
     name: '企业 API',
     unit: 'M',
     target: 5,
-    game: '企业办公与科研编程两条赛道的商业 API 全年营收，合计两个半年。',
-    scope: '公开调查覆盖企业在各类任务上的大模型 API 支出，游戏仅统计两条赛道。',
+    game: '企业办公与科研编程两个领域的商业 API 全年营收，合计两个半年。',
+    scope: '公开调查覆盖企业在各类任务上的大模型 API 支出，游戏仅统计两个领域。',
     facts: [
       [
         '2025 年度报告',
@@ -54,7 +54,7 @@ const indicators = [
   },
   {
     key: 'forks',
-    name: '开源衍生',
+    name: '同行衍生',
     unit: '款',
     target: 6,
     game: '从开局到该年末，其他七家公司在本公司的开放版本上训练并发布的模型总数。',
@@ -62,13 +62,13 @@ const indicators = [
     facts: [
       [
         '2025 年年中',
-        '按 Hugging Face 的回顾，Qwen 已成为衍生模型最多的底座系列。',
+        '按 Hugging Face 的回顾，Qwen 已成为衍生模型最多的基础模型系列。',
         'Hugging Face',
         'https://huggingface.co/blog/huggingface/one-year-since-the-deepseek-moment-blog-3',
       ],
       [
         '2026 年 11 月',
-        'Qwen 仍是开发者最常用的衍生底座，衍生模型已超过 18 万。',
+        'Qwen 仍是开发者最常用的衍生基础模型，衍生模型已超过 18 万。',
         'Hugging Face',
         'https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026',
       ],
@@ -84,13 +84,13 @@ const indicators = [
     facts: [
       [
         '2025 年 8 月',
-        'Omdia 将 NVIDIA 列为数据中心 AI 芯片市场的主导厂商。',
+        'Omdia 将英伟达列为数据中心 AI 芯片市场的主导厂商。',
         'Omdia',
         'https://omdia.tech.informa.com/pr/2025/aug/ai-data-center-chip-market-to-hit-286bn-growth-likely-peaking-as-custom-asics-gain-ground',
       ],
       [
         '2026 年 10 月',
-        'TrendForce 的 AI 服务器研究仍将 NVIDIA 列为领先供应商。',
+        'TrendForce 的 AI 服务器研究仍将英伟达列为领先供应商。',
         'TrendForce',
         'https://www.trendforce.com/research/download/RP261030IA3',
       ],
@@ -108,8 +108,8 @@ const fieldNames: Record<Column, string> = {
   api: '企业 API（M）',
   forks: '同行衍生（款）',
   cards: '累计销量（批）',
-  community: '社区衍生（次）',
-  allForks: '合计衍生',
+  community: '社区采用（次）',
+  allForks: '两项合计（次）',
   yearly: '当年销量（批）',
   peer: '卖给同行（批）',
   external: '卖给外部客户（批）',
@@ -521,7 +521,7 @@ function Inspect({ rows, mode, year, changeMode }: Group & { changeMode: (mode: 
               <span>{visible.length} 项</span>
             </div>
             <p>
-              首列日期为安排操作的半年。上半年没完成的研究、供货、合作和发布可在同年下半年补做。每局抽换八项技术，若原研究被替换，表里会标出该位置的技术名称。右侧各列统计本组{' '}
+              首列日期为安排操作的半年。上半年没完成的研究、供货、合作和发布可在同年下半年补做。每局抽换 8 项技术，若原研究被替换，表里会标出该位置的技术名称。右侧各列统计本组{' '}
               {rows.length} 局的结果。
             </p>
             <div className="tablebox">
@@ -638,13 +638,13 @@ function Story({
               <span style={{ width: pct(peer, peer + external) }} />
             </div>
             <div className="legend">
-              <span>NVIDIA → 同行　{n(peer)} 批</span>
-              <span>NVIDIA → 外部客户　{n(external)} 批</span>
+              <span>英伟达 → 同行　{n(peer)} 批</span>
+              <span>英伟达 → 外部客户　{n(external)} 批</span>
             </div>
             <p>
               {values.filter((x) => x.cards.filter((v) => v > 0).length >= 2).length}{' '}
               局有多家参赛公司卖出显卡。外部经销商向席位另售 {n(sum(values.map((x) => x.outside)))}{' '}
-              批。将它纳入销售排名，NVIDIA 有{' '}
+              批。将它纳入销售排名，英伟达有{' '}
               {values.filter((x) => top([...x.cards, x.outside]) === 0).length} 局独占第一。
             </p>
           </>
@@ -652,7 +652,7 @@ function Story({
         {id === 2 && (
           <p>
             {channel === 'newForks' && '新增量用同一世界 2026 年末的同行衍生总数减去 2025 年末的总数。'}
-            社区衍生统计开发小组为项目选用底座的次数。同行与社区合计后，阿里巴巴独占第一{' '}
+            社区采用统计开发小组为项目选用基础模型的次数。同行与社区合计后，阿里巴巴独占第一{' '}
             {values.filter((x) => top(x.allForks) === 6).length} 局。
           </p>
         )}
@@ -825,18 +825,18 @@ function ReportApp() {
             <div>
               <h3>同一起点换选择</h3>
               <p>
-                每局使用普通难度、标准环境、每年两轮，八家公司保持相同席位和经营偏好。2012 年上半年到 2026
+                每局使用标准难度、标准环境、每年 2 轮，八家公司保持相同席位和经营偏好。2012 年上半年到 2026
                 年下半年共 30 轮。每次提交均消耗正常行动、资金和算力，未列出的行动由电脑经营。
               </p>
               <p>
-                「转折之年」从同一份 2025 年末里程碑局面继续两轮，比较 2026
+                「转折之年」从同一份 2025 年末里程碑局面继续 2 轮，比较 2026
                 年沿用里程碑与自由经营的差异。分期入场只推迟三家公司的行动，等待期间仍有科研与补贴收入。
               </p>
             </div>
             <div>
               <h3>把产品记录转成操作</h3>
               <p>
-                模型按资料中的时间、产品名和交付方式安排到相应赛道。训练使用当时可用的配方和预算，旗舰费用过高时逐档缩小。低价产品的报价、服务费用和设备能力都使用游戏单位。
+                模型按资料中的时间、产品名和交付方式安排到相应领域。训练使用当时可用的配置和预算，旗舰费用过高时逐档缩小。低价产品的报价、服务成本和设备能力都使用游戏单位。
               </p>
               <p>
                 史料日期截至 2026 年 12 月 26
@@ -847,10 +847,10 @@ function ReportApp() {
               <h3>为什么结果可能不同</h3>
               <p>
                 其他公司在 2012 年就能开放模型，Qwen 的首项指定开源发布安排在 2023
-                年下半年。早发的模型已有多轮积累衍生。同行数量有限，率先开放、质量较强的底座容易延续优势。公司从同一起点竞争，起始用户、资本和软件分发渠道也与现实中的积累不同。
+                年下半年。早发的模型已有多轮积累衍生。同行数量有限，率先开放、质量较强的基础模型容易延续优势。公司从同一起点竞争，起始用户、资本和软件分发渠道也与现实中的积累不同。
               </p>
               <p>
-                显卡主要由首轮便能委托生产的 NVIDIA
+                显卡主要由首轮便能委托生产的英伟达
                 供货。其他公司解锁经销后需要用行动和资金备货，参赛阵容中没有另一家独立显卡生产商。该项对真实供货竞争的检验较弱。
               </p>
             </div>
@@ -862,7 +862,7 @@ function ReportApp() {
                 项次。多家参赛公司卖出显卡的世界有 {base.suppliers} 个。
               </p>
               <p>
-                随后加入专项计划和独立开发小组，调整经销选择、公司特长和技术树。研究按前置技术和已达成绩开放。相同
+                随后加入专项计划和独立开发小组，调整经销选择、公司特长和科技树。研究按前置技术和已达成绩开放。相同
                 200 个世界中，多家显卡卖家出现了 {count} 次。单独保留 history-1000 至 1199
                 做复核。当前世界组的里程碑走法在 2026 年末累计达成 {n(reached)} / {n(attempts)} 项次。
               </p>

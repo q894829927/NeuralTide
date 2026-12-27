@@ -34,15 +34,15 @@ export const BRANCHES: Branch[] = [
     effects: [{ lab: 2 }, { lab: 3 }],
   },
   {
-    name: '计算中心',
-    short: '计算',
+    name: '区域算力站',
+    short: '算力',
     summary: ['常驻算力 +4', '常驻算力 +6'],
     effects: [{ extraGpu: 4 }, { extraGpu: 6 }],
   },
   {
-    name: '集成服务中心',
-    short: '集成',
-    summary: ['服务费率 −6%，投标 +1', '服务费率 −10%，投标 +2'],
+    name: '技术服务中心',
+    short: '服务',
+    summary: ['服务成本 −6%，投标评分 +1', '服务成本 −10%，投标评分 +2'],
     effects: [
       { serve: 0.06, tender: 1 },
       { serve: 0.1, tender: 2 },
@@ -55,9 +55,9 @@ export const BRANCHES: Branch[] = [
     effects: [{ open: 0.1 }, { open: 0.16, lab: 1 }],
   },
   {
-    name: '独立评测中心',
+    name: '合规评测站',
     short: '评测',
-    summary: ['新模型可信 +4，投标 +1', '新模型可信 +6，投标 +2'],
+    summary: ['新模型可信 +4，投标评分 +1', '新模型可信 +6，投标评分 +2'],
     effects: [
       { stat: [0, 0, 0, 0, 4], tender: 1 },
       { stat: [0, 0, 0, 0, 6], tender: 2 },
@@ -68,7 +68,7 @@ export function cityLayout(seed: string): City[] {
   const random = rng(seed + '/cities')
   const types = shuffled(range(5), random),
     offsets = shuffled(range(5), random)
-  // 每条领域有三种不同机会，每种分部也恰好有三座城市。
+  // 每个领域有三种不同机会，每种分部也恰好有三座城市。
   const choices = range(15).map((i) => ({
     sector: i % 5,
     type: types[((i % 5) + offsets[Math.floor(i / 5)]) % 5],
@@ -118,7 +118,7 @@ export function cityOffer(g: Match, c: Company, site: City, tier: number) {
             ? '已拥有三处分部'
             : CITIES_OPEN[limit] + ' 年开放' + (limit === 0 ? '首个' : '下个') + '名额'
           : held.some((x) => x.sector === site.sector)
-            ? '本公司已有该赛道分部'
+            ? '本公司已有该领域分部'
             : !model
               ? '需先发布' + SECTORS[site.sector].name + '模型'
               : cost > c.cash

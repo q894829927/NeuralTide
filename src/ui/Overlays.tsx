@@ -139,7 +139,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
       return (
         <Modal
           title={net ? '提交本轮计划？' : '结束本轮经营？'}
-          superTitle={'TURN ' + (g.turn + 1) + '　/　' + turnLabel(g)}
+          superTitle={'第 ' + (g.turn + 1) + ' 轮　/　' + turnLabel(g)}
           close={close}
           footer={
             <>
@@ -182,7 +182,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
             )}
             {me.cash + fx.profit < 0 && (
               <div className="note">
-                <h4 className="danger">预计出现现金缺口</h4>
+                <h4 className="danger">预计出现资金缺口</h4>
                 <p>
                   结算为负会触发紧急融资。
                   <button className="link" onClick={() => open('finance')}>
@@ -516,7 +516,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <Scene id={era(g)} era />
               <div className="stack tight">
                 <div className="eyebrow">
-                  {g.config.seed}　/　{g.turn + 1} 经营回合
+                  {g.config.seed}　/　{g.turn + 1} 轮
                   {g.origins ? ' + ' + g.origins.records.length + ' 轮序章' : ''}
                 </div>
                 <h2>
@@ -581,7 +581,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <div className="stack">
                 <p>
                   带领{me.name}收获 {score(g, me)} 分，累计营收 {money(me.revenue)}，赢得 {me.tenders}{' '}
-                  份采购合同。公开的 {me.openCount} 份权重被同行衍生 {me.forks} 次。
+                  份采购合同。开放权重 {me.openCount} 份，同行衍生 {me.forks} 次，社区采用 {me.communityForks ?? 0} 次。
                 </p>
                 <div className="flow">
                   {me.medals.map((x) => (

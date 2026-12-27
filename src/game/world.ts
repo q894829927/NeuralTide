@@ -19,24 +19,24 @@ export const NEWS: News[] = [
     perk: { stat: [0, 0, 3, 0, 0] },
   },
   { title: '芯片厂扩大交付', text: '芯片和云算力价格下调 28%。', chip: 0.72 },
-  { title: '显存交付延误', text: '芯片和云算力价格上涨 38%。', chip: 1.38 },
-  { title: '托管平台补贴', text: '开源服务吸引力 +30%。', perk: { open: 0.3 } },
+  { title: '芯片供货延误', text: '芯片和云算力价格上涨 38%。', chip: 1.38 },
+  { title: '开源平台补贴', text: '开源吸引力 +30%。', perk: { open: 0.3 } },
   { title: '企业收紧数据权限', text: '私有部署收入 +28%，其他渠道维持原价。', perk: { license: 0.28 } },
-  { title: '顶会论文公开', text: '本轮研究消耗降低 15%。', perk: { research: 0.15 } },
-  { title: '云平台优化调度', text: '全行业服务成本降低 28%。', perk: { serve: 0.28 } },
+  { title: '重要论文公开', text: '本轮研究消耗 −15%。', perk: { research: 0.15 } },
+  { title: '云平台优化调度', text: '全行业服务成本 −28%。', perk: { serve: 0.28 } },
   {
     title: '开发者大会',
-    text: '所有公司的吸引力 +15%，创意需求 +20%。',
+    text: '所有公司的市场吸引力 +15%，创意需求 +20%。',
     sector: 2,
     factor: 1.2,
     perk: { sales: 0.15 },
   },
   { title: '夜间错峰用电', text: '闲置机房回流，本轮可用算力 +5。', perk: { extraGpu: 5 } },
-  { title: '区域电力检修', text: '服务成本上浮 18%，云价上涨 12%。', chip: 1.12, perk: { serve: -0.18 } },
-  { title: '开放评测榜单', text: '可信数据集开放，新模型可信 +6。', perk: { stat: [0, 0, 0, 0, 6] } },
+  { title: '区域电力检修', text: '服务成本上浮 18%，算力租价上涨 12%。', chip: 1.12, perk: { serve: -0.18 } },
+  { title: '公开评测数据集', text: '可信数据集开放，新模型可信 +6。', perk: { stat: [0, 0, 0, 0, 6] } },
   {
     title: '海外订单回落',
-    text: '工业需求 −30%，企业寻求本地化部署，私有收入 +15%。',
+    text: '工业需求 −30%，企业寻求私有部署，私有部署收入 +15%。',
     sector: 0,
     factor: 0.7,
     perk: { license: 0.15 },
@@ -48,7 +48,7 @@ export const NEWS: News[] = [
     factor: 0.75,
     perk: { lab: 3 },
   },
-  { title: '训练框架更新', text: '新版本优化反向传播，本轮训练费用 −15%。', perk: { train: 0.15 } },
+  { title: '训练框架更新', text: '新版本优化反向传播，本轮训练成本 −15%。', perk: { train: 0.15 } },
   {
     title: '跨国合作项目',
     text: '企业需求 +35%，采购评分普遍提高 3 点。',
@@ -76,9 +76,9 @@ export const DECISIONS: Decision[] = [
   },
   {
     title: '凌晨的机房',
-    text: '云厂商为一个取消的订单寻找下家，条件只保留到天亮。',
+    text: '云服务商为一个取消的订单寻找下家，条件只保留到天亮。',
     options: [
-      { name: '接下算力', detail: '资金 −4M，当前及随后两轮算力 +6', cash: -4, gpu: 6 },
+      { name: '接下算力', detail: '资金 −4M，3 轮算力 +6', cash: -4, gpu: 6 },
       { name: '转介同行', detail: '声誉 +4', rep: 4 },
       { name: '帮忙调试', detail: '资金 +7M，科研 +3', cash: 7, science: 3 },
     ],
@@ -105,7 +105,7 @@ export const DECISIONS: Decision[] = [
     title: '发布会的最后五分钟',
     text: '演讲者提前结束，主持人问你愿不愿意补上空档。',
     options: [
-      { name: '演示新品', detail: '全赛道品牌 +4', brand: 4 },
+      { name: '演示新品', detail: '全领域品牌 +4', brand: 4 },
       { name: '介绍技术细节', detail: '科研 +4，声誉 +3', science: 4, rep: 3 },
       { name: '让给合作伙伴', detail: '资金 +10M', cash: 10 },
     ],
@@ -115,7 +115,7 @@ export const DECISIONS: Decision[] = [
     text: '社区维护者想把文档翻成六种语言。',
     options: [
       { name: '支付翻译费', detail: '资金 −5M，生态 +5', cash: -5, eco: 5 },
-      { name: '派工程师协助', detail: '科研 −4，全赛道品牌 +6', science: -4, brand: 6 },
+      { name: '派工程师协助', detail: '科研 −4，全领域品牌 +6', science: -4, brand: 6 },
       { name: '整理词表', detail: '科研 +5，生态 +1', science: 5, eco: 1 },
     ],
   },
@@ -125,7 +125,7 @@ export const DECISIONS: Decision[] = [
     options: [
       { name: '拆解回收', detail: '资金 +11M', cash: 11 },
       { name: '捐赠社区', detail: '生态 +2，声誉 +3', eco: 2, rep: 3 },
-      { name: '改造为实验集群', detail: '当前及随后两轮算力 +4，科研 +5', gpu: 4, science: 5 },
+      { name: '改造为实验集群', detail: '3 轮算力 +4，科研 +5', gpu: 4, science: 5 },
     ],
   },
   {
@@ -133,7 +133,7 @@ export const DECISIONS: Decision[] = [
     text: '团队提前完成里程碑，空出了一周时间。',
     options: [
       { name: '举办黑客松', detail: '科研 +8，生态 +1', science: 8, eco: 1 },
-      { name: '走访大客户', detail: '资金 +4M，全赛道品牌 +3', cash: 4, brand: 3 },
+      { name: '走访大客户', detail: '资金 +4M，全领域品牌 +3', cash: 4, brand: 3 },
       { name: '全员充电', detail: '声誉 +4，科研 +2', rep: 4, science: 2 },
     ],
   },
@@ -143,16 +143,16 @@ export const DECISIONS: Decision[] = [
     options: [
       { name: '接受冠名', detail: '资金 +17M，声誉 −4', cash: 17, rep: -4 },
       { name: '换成联合赞助', detail: '资金 +6M，生态 +2', cash: 6, eco: 2 },
-      { name: '独立发布', detail: '全赛道品牌 +3，声誉 +1', brand: 3, rep: 1 },
+      { name: '独立发布', detail: '全领域品牌 +3，声誉 +1', brand: 3, rep: 1 },
     ],
   },
   {
     title: '跨海光缆接通',
     text: '园区拿到首批高速端口，可以分给不同项目。',
     options: [
-      { name: '支持远程训练', detail: '当前及随后两轮算力 +5，科研 +3', gpu: 5, science: 3 },
+      { name: '支持远程训练', detail: '3 轮算力 +5，科研 +3', gpu: 5, science: 3 },
       { name: '赞助镜像站', detail: '生态 +4', eco: 4 },
-      { name: '拓展海外客户', detail: '全赛道品牌 +5', brand: 5 },
+      { name: '拓展海外客户', detail: '全领域品牌 +5', brand: 5 },
     ],
   },
 ]
@@ -230,7 +230,7 @@ export function createRound(g: Match): Round {
   ]
   const event = NEWS[news],
     focus = yearEntry(year)[3]
-  // 以同一时间点的产业规模校正玩家人数。热度和上一回合价格变化都参与需求。
+  // 以同一时间点的产业规模校正玩家人数。热度和上一轮价格变化都参与需求。
   const demand = SECTORS.map((s, i) => {
     const growth = Math.min(1.28, (year - 2012) / 13)
     const interest = (s.interest + growth * s.growth) * phaseInfo(g).demand * sectorMultiplier(g, i)

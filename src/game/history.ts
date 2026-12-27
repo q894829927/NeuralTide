@@ -107,7 +107,7 @@ export const END_YEAR = 2035
 export const AGI_STAGE = ERAS.length - 1
 export const eraAt = (year: number) => ERAS.findLastIndex((e) => year >= e.year)
 type Calendar = { config: { speed: number; golden?: boolean } }
-// 黄金时代前八年逐年经营，2028 年起每半年结算，合计二十四轮。
+// 黄金时代前 8 年逐年经营，2028 年起每半年结算，合计 24 轮。
 export const turnsPerYear = (g: Calendar & { turn: number }) =>
   g.config.golden ? (g.turn < 8 ? 1 : 2) : g.config.speed
 // 2028 年开始按半年计时。模型寿命、专项计划和分部租期按历年计算。

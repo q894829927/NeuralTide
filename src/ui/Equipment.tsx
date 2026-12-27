@@ -30,7 +30,7 @@ function Board({item}:{item:Card}) {
  <circle r="9" fill="#17313e" stroke="#7d9ca0"/><circle r="4" fill={tint}/>
  </g>
  <rect x="142" y="36" width="86" height="36" rx="3" fill="#0a1920" stroke="#789098"/>
- <text x="185" y="52" textAnchor="middle" fill={gold} fontFamily="monospace" fontSize={k>=7?10:12} fontWeight="bold">{k>=7?'GPU '+chip(item).year:chip(item).name.replace('Tesla ','')}</text>
+ <text x="185" y="52" textAnchor="middle" fill={gold} fontFamily="monospace" fontSize={k>=7?10:12} fontWeight="bold">{k>=7?'显卡 '+chip(item).year:chip(item).name.replace('Tesla ','')}</text>
  <text x="185" y="64" textAnchor="middle" fill="#b4d4df" fontFamily="monospace" fontSize="7" letterSpacing="1.4">{item.use==='training'?'TRAINING':'INFERENCE'}</text>
  {range(3+Math.floor(k/2)).map(i=><rect key={i} x={219-10*i} y="10" width="8" height="7" fill="#09151d" stroke="#648590"/>)}
  {range(4).map(i=><circle key={i} cx={i%2?231:25} cy={i>1?86:24} r="2" fill="#9aa8ab"/>)}
@@ -67,7 +67,7 @@ function Shop(){
  const old=carried[slot]
  return <div className="hardware-columns">
  <section className="stack">
- <div className="spread"><h3>今日在售</h3><span className="fine">每轮可购 1 批</span></div>
+ <div className="spread"><h3>本轮在售</h3><span className="fine">每轮可购 1 批</span></div>
  <div className="stack tight offers-list">
  {[...open.map(v=>v.id),-1].map(id=>{
   const x=listing(g,id)!
@@ -137,7 +137,7 @@ function Supply(){
  <section className="panel stack">
  <h3>供货计划</h3>
  {locked?<div className="note stack"><b>尚未取得经销资格</b>
- <p>英伟达可从首轮供货。其他公司掌握两项「计算系统」技术，或将自建集群升至 Lv.3 后可经销显卡。</p>
+ <p>英伟达可从首轮供货。其他公司掌握 2 项「计算系统」技术或将自建集群升至 3 级后，即可经销显卡。</p>
  <div className="flow"><Jump to="research" tab="tree">研究技术</Jump><Jump to="resources" tab="compute">扩建集群</Jump></div>
  </div>:<>
  <Field label="销售对象" value={to} set={deliver} options={[[-1,'公开出售 · 全行业'],...g.companies.filter(x=>x.id!==me.id).map(x=>[x.id,x.name+(estranged(g,me.id,x.id)?' · 争端中':friendly(g,me.id,x.id)?' · 友好':''),estranged(g,me.id,x.id)] as [number,string,boolean])]}/>
@@ -175,10 +175,10 @@ function Stockbook(){
  {g.trades?.length?g.trades.slice().reverse().map((x,i)=><div className="gpu-trade" key={i}>
  <small>{turnLabel(g,x.turn)}</small>
  <b>{sellerName(g,x.vendor)} <ArrowRight size={13}/> {x.customer||sellerName(g,x.buyer)}</b>
- <span>{cardName(x)} × {x.quantity}</span><b className="amber">{x.price*x.quantity}M</b></div>):<p>还没有成交记录。显卡交易按回合统一结算。</p>}
+ <span>{cardName(x)} × {x.quantity}</span><b className="amber">{x.price*x.quantity}M</b></div>):<p>还没有成交记录。显卡交易按轮次统一结算。</p>}
  <button className="link" onClick={()=>go('business','diplomacy')}><Handshake size={16}/>查看公司关系</button>
  </section>
- <Section title="GPU 换代">
+ <Section title="显卡换代">
  <p>换代后，旧卡可以继续使用。训练卡提升算力，推理卡还能降低服务成本。</p>
  <div className="gpu-series">
  {GPUS.map((x,i)=><div key={x.year} className={i===currentGen(g)?'active':''}>

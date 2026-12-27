@@ -75,7 +75,7 @@ function MoneyReport() {
       {!!c.sales.length && (
         <div className="report-products">
           <h4>产品贡献</h4>
-          <small>产品收入扣除服务费后的余额，尚未扣除全公司的工资和维护费。</small>
+          <small>产品收入扣除服务成本（含版本维护费）后的余额，尚未扣除公司工资和设施维护费。</small>
           {c.sales.map((s) => (
             <div className="spread receipt" key={s.id}>
               <SectorName i={s.sector} />
@@ -135,7 +135,7 @@ export function RoundReport({ close }: { close: () => void }) {
         <Tabs
           items={[
             ['summary', '本轮要闻'],
-            ...(current ? [['market', '赛道复盘'] as [string, string]] : []),
+            ...(current ? [['market', '领域复盘'] as [string, string]] : []),
             ['money', '经营明细'],
             ['competitors', '竞争动态', news.length],
           ]}
@@ -143,7 +143,7 @@ export function RoundReport({ close }: { close: () => void }) {
           set={select}
         />
         {(tab === 'market' || tab === 'summary') && stories.length > 1 && (
-          <div className="story-picker" aria-label="选择复盘赛道">
+          <div className="story-picker" aria-label="选择复盘领域">
             {stories.map((x, i) => (
               <button key={x.sale.id} aria-pressed={index === i} onClick={() => choose(i)}>
                 {SECTORS[x.sale.sector].name}
@@ -197,9 +197,9 @@ export function RoundReport({ close }: { close: () => void }) {
                       signed(contribution(result)) +
                       'M。' +
                       (result.share >= task.share && contribution(result) > 0
-                        ? '你守住了市场，产品收入也超过了服务费。'
-                        : '目标是保住份额且贡献为正。可以在赛道复盘里试试其他报价。')
-                    : '本轮没有在售产品。你可以换个赛道继续经营。'}
+                        ? '你守住了市场，产品收入也超过了服务成本。'
+                        : '目标是保住份额且贡献为正。可以在领域复盘里试试其他报价。')
+                    : '本轮没有在售产品。你可以换个领域继续经营。'}
                 </p>
               </div>
             )}
@@ -236,7 +236,7 @@ export function RoundReport({ close }: { close: () => void }) {
               {lesson?.state === 'active' && (
                 <p>营业利润看日常经营。训练、咨询等其他收支合计 {signed(amount)}M，也计入资金净变化。</p>
               )}
-              <small>全公司用户份额按参赛公司各赛道合计用户量计算。</small>
+              <small>全公司用户份额按参赛公司各领域合计用户量计算。</small>
             </div>
             <div className="brief-list">
               {r.lines.map((x, i) =>
@@ -264,7 +264,7 @@ export function RoundReport({ close }: { close: () => void }) {
               </div>
               {!g.finish && (
                 <div className="inset next-news">
-                  <span className="pill amber">新回合</span> {NEWS[g.env.news].text}
+                  <span className="pill amber">新一轮</span> {NEWS[g.env.news].text}
                 </div>
               )}
             </div>

@@ -44,16 +44,16 @@ function CityArt({ index }: { index: number }) {
 export function NetworkGuide() {
   return (
     <div className="stack">
-      <h3>第一处选赛道，第二处看邻居</h3>
+      <h3>第一处选领域，第二处看邻居</h3>
       <p>
-        2016、2021 和 2026 年分别开放一个名额。选中一座无人入驻的城市，准备对应赛道的在售模型，花 1 行动申请分部。同一家公司每个赛道最多设一处，合约生效后不影响产品换代或下架。
+        2016、2021 和 2026 年分别开放一个名额。选中一座无人入驻的城市，准备对应领域的在售模型，花 1 行动申请分部。同一家公司每个领域最多设一处，合约生效后不影响产品换代或下架。
       </p>
       <p>
         每轮最多申请一座城市。按产品的通用评测分竞标，追加 25% 预算加 5 分，追加 50% 加 10
         分。同分按种子抽签，落选退回全部预算并获得 2 科研。寒冬时成本降 20%，泡沫期涨 20%。
       </p>
       <p>
-        下轮起生效，持续 {CITY_YEARS} 年。所在赛道的产品吸引力提高 10%。与上下左右的自有分部或合作公司分部连通时提高 20%，还会增强该分部的专长。一处邻居就能激活，多个邻居不叠加。合作结束后重新计算。
+        下轮起生效，持续 {CITY_YEARS} 年。所在领域的产品吸引力提高 10%。与上下左右的自有分部或合作公司分部连通时提高 20%，还会增强该分部的专长。一处邻居就能激活，多个邻居不叠加。合作结束后重新计算。
       </p>
       {BRANCHES.map((v, i) => (
         <div key={i} className="rule">
@@ -232,12 +232,12 @@ export function Cities() {
               <small>{owner ? (links ? '已连通' : '独立') : links ? '预期连通' : '预期独立'}</small>
             </div>
             <p>
-              {type.summary[+links]}。{SECTORS[site.sector].short}吸引力 +{links ? 20 : 10}%。
+              {type.summary[+links]}。{SECTORS[site.sector].short}市场吸引力 +{links ? 20 : 10}%。
             </p>
             {links ? (
               <small className="mint">连接{adjacency.map((j) => CITIES[j]).join('、')}</small>
             ) : (
-              <small>连通后 · {type.summary[1]}，赛道吸引力 +20%</small>
+              <small>连通后 · {type.summary[1]}，领域市场吸引力 +20%</small>
             )}
           </div>
           {owner ? (

@@ -125,7 +125,7 @@ export const ARCH: Tool[] = [
     desc: '可追溯的判断过程，适合企业审校',
   },
   { id: 'cnn', name: '卷积网络', tech: '0.0', stat: [14, 0, 1, 4, 1], load: 1, desc: '擅长图像识别' },
-  { id: 'rnn', name: '循环网络', tech: '1.0', stat: [0, 14, 2, 1, 2], load: 1, desc: '适合序列数据' },
+  { id: 'rnn', name: '循环神经网络', tech: '1.0', stat: [0, 14, 2, 1, 2], load: 1, desc: '适合序列数据' },
   {
     id: 'gan',
     name: '生成对抗网络',
@@ -142,7 +142,7 @@ export const ARCH: Tool[] = [
     tech: '3.4',
     stat: [8, 6, 3, 19, 5],
     load: -2,
-    desc: '低算力、低服务费',
+    desc: '算力需求和服务成本低',
     power: 0.62,
   },
   { id: 'diff', name: '扩散模型', tech: '0.4', stat: [23, 8, 4, -3, 2], load: 5, desc: '以算力换取视觉质量' },
@@ -188,13 +188,13 @@ export const ARCH: Tool[] = [
     tech: 'fusion',
     stat: [18, 18, 18, 7, 14],
     load: 10,
-    desc: '任一第十阶技术解锁，适合跨域试验',
+    desc: '任一第 10 阶技术解锁，适合跨域试验',
     power: 1.35,
   },
 ]
 export const METHODS: Tool[] = [
   { id: 'basic', name: '标准训练', stat: [0, 0, 0, 0, 0], load: 0, desc: '额外开销为零' },
-  { id: 'fine', name: '领域精调', stat: [2, 2, 2, -1, 5], load: 2, desc: '增强可信与三项能力' },
+  { id: 'fine', name: '专项微调', stat: [2, 2, 2, -1, 5], load: 2, desc: '增强可信与三项能力' },
   {
     id: 'lite',
     name: '知识蒸馏',
@@ -204,19 +204,19 @@ export const METHODS: Tool[] = [
     desc: '精度略降，显著节能',
     power: 0.67,
   },
-  { id: 'few', name: '少样本适配', tech: '1.5', stat: [3, 6, 5, 3, 0], load: 1, desc: '低成本适配场景' },
+  { id: 'few', name: '少样本学习', tech: '1.5', stat: [3, 6, 5, 3, 0], load: 1, desc: '低成本适配场景' },
   { id: 'rag', name: '检索增强', tech: '4.4', stat: [0, 6, 4, 1, 10], load: 2, desc: '用外部知识提升可信' },
   { id: 'align', name: '偏好对齐', tech: '4.5', stat: [3, 5, 5, 0, 13], load: 4, desc: '优先减少错误与偏差' },
   {
     id: 'cot',
-    name: '分步推演',
+    name: '分步推理',
     tech: '2.5',
     stat: [0, 3, 12, -2, 5],
     load: 3,
     desc: '推理与可信提升',
     power: 1.15,
   },
-  { id: 'lifelong', name: '连续学习', tech: '1.8', stat: [4, 8, 8, 5, 4], load: 4, desc: '综合语言与推理' },
+  { id: 'lifelong', name: '持续学习', tech: '1.8', stat: [4, 8, 8, 5, 4], load: 4, desc: '综合语言与推理' },
   {
     id: 'elastic',
     name: '弹性计算',
@@ -267,7 +267,7 @@ export function parameters(g: Match, size: number) {
   return ranges[size]
 }
 export function openBases(g: Match, c: Company) {
-  // 退役不删除权重。使用对手的模型时只取上一回合已经公开的版本。
+  // 退役不删除权重。使用对手的模型时只取上轮已开放权重的版本。
   return [
     ...c.models,
     ...c.retired,
@@ -329,7 +329,7 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     margin: 0,
   }
 }
-// 模板只替玩家选架构和配方，报价、规模、许可与数据仍可自由改动。
+// 模板只替玩家选架构和配置，报价、规模、许可与数据仍可自由改动。
 export function template(
   g: Match,
   c: Company,
@@ -569,7 +569,7 @@ export function prerequisites(c: Company, path: Route): Requirement[] {
       return [
         {
           key: 'level',
-          label: '最高技术阶位',
+          label: '研究至第 8 阶',
           current: Math.max(0, ...c.techs.map((k) => TECH[k].level + 1)),
           goal: 8,
         },
@@ -583,18 +583,18 @@ export function prerequisites(c: Company, path: Route): Requirement[] {
       ]
     case 'eco':
       return [
-        { key: 'open', label: '开源覆盖赛道', current: new Set(c.opened.map((m) => m.sector)).size, goal: 3 },
+        { key: 'open', label: '开源覆盖领域', current: new Set(c.opened.map((m) => m.sector)).size, goal: 3 },
         { key: 'meetups', label: '举办开发者日', current: c.meetups, goal: 3 },
         {
           key: 'forks',
-          label: '衍生次数（含社区折算）',
+          label: '衍生成就（含社区折算）',
           current: c.forks + Math.floor((c.communityForks ?? 0) / 4),
           goal: 3,
         },
       ]
     case 'civic':
       return [
-        { key: 'audit', label: '曾获认证的赛道', current: c.sectorsAudited.length, goal: 3 },
+        { key: 'audit', label: '曾获认证的领域', current: c.sectorsAudited.length, goal: 3 },
         { key: 'votes', label: '支持的议案通过', current: c.votes, goal: 2 },
         { key: 'deals', label: '达成商业合作', current: c.deals, goal: 3 },
       ]

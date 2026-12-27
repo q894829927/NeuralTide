@@ -44,25 +44,25 @@ const steps: Record<Metric, [string, Page, string?, number?]> = {
   logic: ['增加逻辑数据，训练推理能力更强的模型。', 'model', 'editor', 4],
   efficiency: ['选择精简的规模，试试高效率的架构。', 'model', 'editor', 0],
   trust: ['增加审校数据，提高新版本的可信表现。', 'model', 'editor', 3],
-  quality: ['按目标赛道的能力权重设计模型，提升通用评测。', 'model', 'editor'],
+  quality: ['按目标领域的能力权重设计模型，提升通用评测。', 'model', 'editor'],
   lab: ['扩建研究所，提高每轮的科研产出。', 'research', 'lab'],
   cluster: ['扩建自有集群，增加每轮可用算力。', 'resources', 'compute'],
   models: ['发布新模型，已有产品换代也计入。', 'model', 'editor'],
   compute: ['累计各代模型的训练算力，补租的部分也计入。', 'model', 'editor'],
   architectures: ['用不同的模型架构完成训练。', 'model', 'editor'],
-  fields: ['将模型发布到尚未进入过的赛道。', 'model', 'editor'],
+  fields: ['将模型发布到尚未进入过的领域。', 'model', 'editor'],
   strongFields: [
-    '在多个赛道发布评测达到 ' + FIELD_QUALITY + ' 的产品，每个赛道只计一次。',
+    '在多个领域发布评测达到 ' + FIELD_QUALITY + ' 的产品，每个领域只计一次。',
     'model',
     'editor',
   ],
   experts: ['竞聘专家，签约后计入在职人数。', 'resources', 'team'],
   review: ['训练模型时多分配审校数据，历代用量可以累加。', 'model', 'editor', 3],
-  open: ['发布开源模型，或公开已有版本的权重。', 'model', 'versions'],
+  open: ['发布开源模型，或开放已有版本的权重。', 'model', 'versions'],
   techs: ['研究其他分支的技术，拓宽团队的知识面。', 'research', 'tree'],
-  audits: ['为在售产品申请独立审查。', 'market', 'portfolio'],
+  audits: ['为在售产品申请可信认证。', 'market', 'portfolio'],
   deals: ['与其他公司达成合作，双方签约后计入。', 'business', 'partners'],
-  teacher: ['自研一款高分模型，或使用同行公开的模型作为老师。', 'model', 'library'],
+  teacher: ['自研一款高分模型，或选用同行开放权重的模型作为教师模型。', 'model', 'library'],
 }
 // 与指标一起显示纪录来自哪个版本。同分时优先显示自己的在售产品。
 const abilities: Metric[] = ['vision', 'language', 'logic', 'efficiency', 'trust']
@@ -78,7 +78,7 @@ function MetricSource({ metric, value }: { metric: Metric; value: number }) {
       : undefined)
   if (!model) return null
   const source = !own
-    ? g.companies[model.owner].name + ' 公开权重'
+    ? g.companies[model.owner].name + ' 开放权重'
     : model.retired !== undefined
       ? '已下架'
       : model.released === g.turn
@@ -369,7 +369,7 @@ export function Research() {
     return (
       <div className="page opening-research">
         <Head name="第一项研究" en="RESEARCH" icon={FlaskConical}>
-          <button className="subtle" onClick={() => showIntro(false)}>完整技术树 <ChevronRight size={16} /></button>
+          <button className="subtle" onClick={() => showIntro(false)}>完整科技树 <ChevronRight size={16} /></button>
         </Head>
         <div className="first-study">
           <div className="tech-grid" aria-label="起步技术">
@@ -452,7 +452,7 @@ export function Research() {
       <Head name="研究院" en="RESEARCH" icon={FlaskConical}>
         <Tabs
           items={[
-            ['tree', '技术树'],
+            ['tree', '科技树'],
             ['lab', '科研设施'],
             ['papers', '前沿研究', PAPERS.filter((_, i) => !paperInfo(g, me, i).reason).length],
           ]}
@@ -599,7 +599,7 @@ export function Research() {
                 <em className="pill">
                   {BRANCHES[t.branch]} {LEVELS[t.level]}
                 </em>
-                {t.option && <em className="pill amber">本局变体</em>}
+                {t.option && <em className="pill amber">本局备选技术</em>}
                 {!owner && !cur.learned && <em className="pill mint">可争首研</em>}
                 {cur.cross && !cur.learned && <em className="pill amber">交叉研究</em>}
                 <button className="link research-more" onClick={() => inspect(true)}>
@@ -867,7 +867,7 @@ export function Research() {
       ) : tab === 'papers' ? (
         <>
           <div className="spread">
-            <p>每通过一项 AGI 试验，便能投资一次延伸研究。保留技术优势，或公开成果获得生态支持。</p>
+            <p>每通过一项 AGI 试验，便能投资一次前沿研究。保留技术优势，或公开成果获得生态支持。</p>
             <Jump to="industry" tab="trials">
               AGI 试验 {me.proofs.length} / 3
             </Jump>
@@ -918,14 +918,14 @@ export function Research() {
               )
             })}
           </div>
-          <small>每回合可完成一项延伸研究。同一课题的两种处理方式互斥。</small>
+          <small>每轮可完成一项前沿研究。同一课题的两种处理方式互斥。</small>
         </>
       ) : (
         <div className="cols two lab-grid">
           <div className="panel stack">
             <Scene id={0} />
             <div className="spread">
-              <h3>科研设施 · Lv.{me.labLevel + 1}</h3>
+              <h3>研究所 {me.labLevel + 1} 级</h3>
               <strong className="mint">+{fx.lab} 科研 / 轮</strong>
             </div>
             <p>每次扩建让科研产出永久增加 2，维护费每轮增加 2M。从本轮结算起生效。</p>

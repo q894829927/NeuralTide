@@ -22,7 +22,7 @@ export function AdvancedCenters() {
         <span className="pill">{me.center ? CENTERS[me.center].name : '可建设一座'}</span>
       </div>
       <p>
-        第五次变革或掌握八阶技术后开放。
+        第 5 次变革或掌握第 8 阶技术后开放。
         {centerUpkeep(me) ? '每轮维护 ' + centerUpkeep(me) + 'M' : '工业视觉在售，免维护费'}，运行满 3
         轮可改建。
       </p>
@@ -119,7 +119,7 @@ export function TalentMoves() {
       {candidates.length > 0 && g.turn + 2 < lengthOf(g) && (
         <>
           <p>
-            合约最后两轮可提前报价，与公开竞聘共用名额。最高报价入选，原公司下轮可同价留人一次。新合约从答复后下一轮起生效，服务
+            合约最后 2 轮可提前报价，与公开竞聘共用名额。最高报价入选，原公司下轮可同价续约一次。新合约从答复后下一轮起生效，服务
             5 轮。续约到期后回到公开人才池。落选退回全款，科研 +2。
           </p>
           <div className="cols two">

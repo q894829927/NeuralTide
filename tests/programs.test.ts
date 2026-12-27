@@ -68,7 +68,7 @@ test('免费体验扩大覆盖面，改变平均单价。切换、停止和被�
   assert.equal(programFee(c.companies[0]), 3)
   assert.ok(modelAppeal(c, m, enterprise) > modelAppeal(c, { ...m, program: undefined }, enterprise))
 })
-test('专项指令校验渠道、产品、重复切换和异常参数，现金紧张时电脑结束计划', () => {
+test('专项指令校验渠道、产品、重复切换和异常参数，资金紧张时电脑结束计划', () => {
   const g = create()
   const a = next(g, [train(g, 0, 1, 'api'), train(g, 0, 4, 'open')])
   const valid = run('free', 1)
@@ -136,7 +136,7 @@ test('社区开发者先看设备和任务，再看维护与开发者日。旧�
   }
   assert.deepEqual(next(tie).community, next(tie).community)
 })
-test('30 家产品系列按年份、赛道和规模命名。保留自定名，避开在售与退役的同名版本', () => {
+test('30 家产品系列按年份、领域和规模命名。保留自定名，避开在售与退役的同名版本', () => {
   const g = create()
   assert.equal(FAMILIES.length, FACTIONS.length)
   assert.equal(FACTIONS.length, 30)

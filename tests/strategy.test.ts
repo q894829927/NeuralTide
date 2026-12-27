@@ -316,7 +316,7 @@ test('有据谴责免行动，并能在同一轮阻止治理验收，扣分不�
   assert.ok(review({ ...clear, turn: g.turn + 3 }, { ...c, lastBreach: g.turn }, 'civic').met)
 })
 
-test('降价时已认证且能覆盖成本，可在谴责当轮或下一轮多花一点行动听证', () => {
+test('降价时已认证且能覆盖成本，可在谴责当轮或下一轮多花 1 点行动听证', () => {
   const g = match([0, 1], 2031)
   const model = addModel(g, g.companies[0])
   model.price = 26
@@ -397,7 +397,7 @@ test('低于成本、撕毁协议与多家公司同时举证时，听证不能�
   assert.match(preview(g, 0, [hearing]).error!, /没有符合/)
 })
 
-test('托管避让友好公司，手调覆盖当轮，降价确实抢走份额才违约', () => {
+test('自动定价避让友好公司，手调覆盖当轮，降价确实抢走份额才违约', () => {
   const g = match([0, 1], 2022)
   const [a, b] = g.companies
   const m = addModel(g, a),
@@ -409,7 +409,7 @@ test('托管避让友好公司，手调覆盖当轮，降价确实抢走份额�
   const promised = last.companies[0]
   assert.ok(friendly(last, 0, 1))
   assert.equal(priceWarning(last, 0, 1, 9), '')
-  assert.match(priceWarning(last, 0, 1, 8), /Google DeepMind/)
+  assert.match(priceWarning(last, 0, 1, 8), /谷歌 DeepMind/)
   assert.ok(friendly(play(last, [{ kind: 'price', sector: 1, value: 25 }]), 0, 1))
   const auto: Action = { kind: 'pricing', policy: 'undercut', sector: 1 }
   const manual: Action = { kind: 'price', sector: 1, value: 8 }
@@ -488,7 +488,7 @@ test('AGI 可在 2028 年通过高投入触发，仍需三个公开试验', () =
   assert.equal(yearOf(next), 2028)
 })
 
-test('定价托管使用上轮公开价，手调只覆盖当轮，重复设置可以撤销和替换', () => {
+test('自动定价使用上轮公开价，手调只覆盖当轮，重复设置可以撤销和替换', () => {
   const g = match([0, 1, 2], 2020),
     [a, b, c] = g.companies
   const m = addModel(g, a)
@@ -576,7 +576,7 @@ test('历史用户、联合研究和实验室分享三份额外数据，两款�
   assert.ok(preview(g, 0, [launch(0, 12)]).error)
 })
 
-test('专项中心开放需技术或行业进度，三轮后可改建，奖励不能并存', () => {
+test('专项中心开放需技术或行业进度，3 轮后可改建，奖励不能并存', () => {
   const g = match([0, 1], 2022),
     a = g.companies[0]
   const center: Action = { kind: 'center', option: 'lab' }
@@ -698,7 +698,7 @@ test('签约金只划拨一次，未签约退还，附款共享集群优先于�
   charge(done)
 })
 
-test('高价竞聘冻结岗位，原公司可同价留任，放弃后人才只在新公司服务五轮', () => {
+test('高价竞聘冻结岗位，原公司可同价续约，放弃后人才只在新公司服务 5 轮', () => {
   const g = match([0, 1, 2], 2020)
   g.companies[0].team = [{ talent: 1, end: g.turn + 1 }]
   const bid = reserveBid(1)
@@ -734,7 +734,7 @@ test('高价竞聘冻结岗位，原公司可同价留任，放弃后人才只�
   assert.equal(joined.companies[2].team.length, 0)
 })
 
-test('黄金时代八席各带一款产品和十项技术，前八年逐年、后八年按半年推进', () => {
+test('黄金时代八席各带一款产品和 10 项技术，前 8 年逐年、后 8 年按半年推进', () => {
   const g = match([0, 1, 2, 3, 4, 5, 6, 7], 2020, true)
   assert.equal(lengthOf(g), 24)
   assert.equal(g.turn, 0)
@@ -791,7 +791,7 @@ test('首屏八家公司各自改变发布、试验、开源、显卡、认证�
   assert.equal(fitProject(g, open, meet, job, false), undefined)
 })
 
-test('IBM 可以通过一次认证或中标转型，同行底座和端侧模型保留公司特色', () => {
+test('IBM 可以通过一次认证或中标转型，同行基础模型和端侧模型保留公司特色', () => {
   const g = match([20, 15, 23, 19], 2020)
   const [ibm, hugging, search, apple] = g.companies
   assert.equal(FACTIONS[ibm.faction].name, 'IBM')
@@ -820,7 +820,7 @@ test('IBM 可以通过一次认证或中标转型，同行底座和端侧模型�
   assert.ok(local.load <= ordinary.load)
 })
 
-test('企业订阅增加办公和编程的续约，讯飞转型需要覆盖两个认证赛道或赢得一次采购', () => {
+test('企业订阅增加办公和编程的续约，讯飞转型需要覆盖两个认证领域或赢得一次采购', () => {
   const g = match([13, 26], 2022)
   const [ms, fly] = g.companies
   assert.equal(DOSSIERS[26].ready({ ...fly, sectorsAudited: [0] }), false)
@@ -897,7 +897,7 @@ test('换代和下架保留历代用户，开放旧版不重复累计', () => {
   assert.equal(feedback(g, a).reach, 320)
 })
 
-test('换代后的同行衍生仍计入两轮验收窗口，过期或受谴责后失效', () => {
+test('换代后的同行衍生仍计入 2 轮验收窗口，过期或受谴责后失效', () => {
   const g = match([0, 1, 2], 2024)
   const [a, b] = g.companies
   const base = addModel(g, a, 1, 'open')
@@ -913,7 +913,7 @@ test('换代后的同行衍生仍计入两轮验收窗口，过期或受谴责�
   assert.ok(review({ ...g, turn: g.turn + 1 }, a, 'eco', { ...settled, forks: 1 }).met)
 })
 
-test('三项压力同时出现仍有两项常规议案，旧事故四轮后退出议程', () => {
+test('三项压力同时出现仍有两项常规议案，旧事故 4 轮后退出议程', () => {
   const g = match([0, 1, 2], 2022)
   const a = g.companies[0]
   const m = addModel(g, a, 1, 'api', 3)
@@ -947,7 +947,7 @@ test('三项压力同时出现仍有两项常规议案，旧事故四轮后退�
   }
 })
 
-test('四种托管都避开最贵的友好伙伴，原价偏低时每轮仍可降一元', () => {
+test('4 种自动定价规则都避开最贵的友好伙伴，原价偏低时每轮仍可降 ¥1', () => {
   const g = match([0, 1, 2, 3], 2020)
   const [a, b, c, d] = g.companies
   const m = addModel(g, a)
@@ -969,7 +969,7 @@ test('四种托管都避开最贵的友好伙伴，原价偏低时每轮仍可�
   assert.ok(quoteFor({ ...g, turn: g.turn + 2 }, a, m, fx, 'undercut') < 8)
 })
 
-test('电脑会在行动用尽后安排新 API 推广，也能免费公开已下架的模型', () => {
+test('电脑会在行动用尽后安排新 API 推广，也能免费开放旧版', () => {
   const g = match([0, 15, 1, 2])
   const [open, hub] = g.companies
   const old = addModel(g, hub)
@@ -1057,7 +1057,7 @@ test('小额挂牌免行动需要私有产品，超额挂牌正常计费', () =>
   assert.equal(preview(g, 0, [{ ...host, units: 6 }]).ap, 2)
 })
 
-test('认证奖励按赛道计首发，随后看新版本与实际用户', () => {
+test('认证奖励按领域计首发，随后看新版本与实际用户', () => {
   for (const [history, points] of [
     [[], 4],
     [[0], 4],

@@ -34,17 +34,17 @@ export const DOSSIERS: Dossier[] = [
     theme: '从接口到大众产品',
     facts: [
       [2019, '与微软达成投资与算力平台合作。', source.ms],
-      [2020, '发布通用文本 API，由开发者把同一底座接到不同应用。', source.api],
+      [2020, '发布通用文本 API，由开发者把同一基础模型接到不同应用。', source.api],
       [2022, 'ChatGPT 开放研究预览，用户可直接对话和追问。', HISTORY[10][2]],
     ],
     lesson:
       '通用接口把产品交给开发者扩散，直接面向消费者则能迅速观察真实使用场景。新版本越多，训练折扣越有价值。',
-    risk: '只顾扩大用户规模，可能被高推理费用吃掉利润。先站稳搜索，再选第二个市场。',
-    trigger: '进入两个赛道',
+    risk: '只顾扩大用户规模，可能被高额服务成本吃掉利润。先站稳搜索，再选第二个市场。',
+    trigger: '进入 2 个领域',
     ready: (c) => c.models.length >= 2,
     choices: [
-      { name: '开发者平台', benefit: '科研 +2，训练便宜 8%', effect: { lab: 2, train: 0.08 } },
-      { name: '大众应用', benefit: '全市场吸引力 +15%', effect: { sales: 0.15 } },
+      { name: '开发者平台', benefit: '科研 +2，训练成本 −8%', effect: { lab: 2, train: 0.08 } },
+      { name: '大众应用', benefit: '市场吸引力 +15%', effect: { sales: 0.15 } },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const DOSSIERS: Dossier[] = [
       [2016, 'AlphaGo 在五局围棋对决中取得四胜。', HISTORY[4][2]],
       [2020, 'AlphaFold 在 CASP14 结构预测评测中取得突破。', source.fold],
     ],
-    lesson: '用可量化的困难任务检验算法，再把研究能力迁移到新领域。抢占推理支线首发能更快积累技术分。',
+    lesson: '用可量化的困难任务检验算法，再把研究能力迁移到新领域。争取推理分支的首研能更快积累技术分。',
     risk: '研究所与人才要持续付费。科研成果要重新训练成产品，才能转为收入。',
     trigger: '掌握 4 项技术',
     ready: (c) => c.techs.length >= 4,
@@ -69,13 +69,13 @@ export const DOSSIERS: Dossier[] = [
       [2023, 'Meta 与微软推进 Llama 2 分发，许可覆盖研究及商业用途，并附适用条件。', source.llama],
     ],
     lesson:
-      '开发者可以直接用已开放的模型训练新版本。每有一家同行采用你的底座，就能积累更多生态分。',
+      '开发者可以直接用已开放的模型训练新版本。每有一家同行采用你的基础模型，就能积累更多生态分。',
     risk: '竞争者也会用你的成果缩短差距。可以先收取商业 API 费用，再把上一代转为开源。',
-    trigger: '公开 2 款模型',
+    trigger: '开放 2 款模型的权重',
     ready: (c) => c.openCount >= 2,
     choices: [
       { name: '社区标准', benefit: '开源吸引力 +23%', effect: { open: 0.23 } },
-      { name: '托管服务', benefit: '服务费成本 −18%，每轮资金 +2M', effect: { serve: 0.18, grant: 2 } },
+      { name: '托管服务', benefit: '服务成本 −18%，每轮固定收入 +2M', effect: { serve: 0.18, grant: 2 } },
     ],
   },
   {
@@ -83,25 +83,25 @@ export const DOSSIERS: Dossier[] = [
     facts: [
       [2016, '公布 DGX-1，把 GPU、互连与深度学习软件集成到一台系统。', source.dgx],
       [2020, 'A100 上线，支持把一块 GPU 划分成多个独立实例。', source.a100],
-      [2024, '发布 Nemotron-4 340B 系列，包含基础模型、按指令回答问题的模型和给回答打分的模型。', source.nemotron],
+      [2024, '发布 Nemotron-4 340B 系列，包含基础模型、指令微调模型和奖励模型。', source.nemotron],
     ],
-    lesson: '开局就能委托生产 GPU。看准下轮订单公开卖卡，或给伙伴单独报价，再把回款投进自有集群。',
+    lesson: '开局就能委托生产显卡。看准下轮订单公开卖卡，或给伙伴单独报价，再把回款投进自有集群。',
     risk: '给对手卖卡会让它的训练更便宜。供货前先比较买家的实力和你的利润。',
     trigger: '扩建集群并发布大型或旗舰模型',
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.size >= 2),
     choices: [
-      { name: '整机平台', benefit: '算力 +5，效率 +4', effect: { extraGpu: 5, stat: [0, 0, 0, 4, 0] } },
-      { name: '弹性云', benefit: '每轮资金 +4M，竞拍评分 +3', effect: { grant: 4, bid: 3 } },
+      { name: '整机平台', benefit: '常驻算力 +5，效率 +4', effect: { extraGpu: 5, stat: [0, 0, 0, 4, 0] } },
+      { name: '弹性云', benefit: '每轮固定收入 +4M，竞拍评分 +3', effect: { grant: 4, bid: 3 } },
     ],
   },
   {
     theme: '把可信性带入企业',
     facts: [
-      [2022, 'Constitutional AI 论文探索用一组原则和 AI 反馈来改进模型行为。', source.cai],
+      [2022, '宪法 AI 论文探索用一组原则和 AI 反馈来改进模型行为。', source.cai],
       [2024, 'Claude 企业版推出单点登录、分级权限等组织管控能力。', source.enterprise],
     ],
     lesson: '企业采购会衡量模型能力、权限和可控性。可信加成适合高客单价的办公服务和有门槛的采购项目。',
-    risk: '私有部署的效率优势未必适合大众市场。在创作和搜索赛道尝试 API，保留利润空间。',
+    risk: '私有部署的效率优势未必适合大众市场。在创作和搜索领域尝试 API，保留利润空间。',
     trigger: '获得 1 份采购合同',
     ready: (c) => c.tenders > 0,
     choices: [
@@ -110,17 +110,17 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '控制每次推理的成本',
+    theme: '控制每次调用的服务成本',
     facts: [
       [2024, 'DeepSeek-V2 结合混合专家与多头潜在注意力，减少激活参数及缓存开销。', source.v2],
-      [2025, 'DeepSeek-R1 论文展示强化学习推理与小模型蒸馏结果。', HISTORY[13][2]],
+      [2025, 'DeepSeek-R1 论文展示强化学习推理与小模型的知识蒸馏结果。', HISTORY[13][2]],
     ],
     lesson: '让每次请求只用到部分参数，能把节省的成本转为更低的报价。蒸馏还能让小模型承担高频调用。',
     risk: '价格战会同时压缩自己的毛利。先降服务成本，再观察降价带来的份额变化。',
     trigger: '掌握 2 项计算系统技术',
     ready: (c) => c.techs.filter((k) => k.startsWith('3.')).length >= 2,
     choices: [
-      { name: '稀疏推理', benefit: '服务成本 −20%，效率 +4', effect: { serve: 0.2, stat: [0, 0, 0, 4, 0] } },
+      { name: '稀疏计算', benefit: '服务成本 −20%，效率 +4', effect: { serve: 0.2, stat: [0, 0, 0, 4, 0] } },
       { name: '推理蒸馏', benefit: '推理 +6，研究消耗 −7%', effect: { stat: [0, 0, 6, 0, 0], research: 0.07 } },
     ],
   },
@@ -132,12 +132,12 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson:
       '云渠道让同一组能力适配多类客户，多个规格则能覆盖不同预算。先用标准模型进入多个市场，再把旗舰留给高毛利客户。',
-    risk: '同时面对五个赛道，模型很快会老化。优先更新份额下降最快的服务。',
-    trigger: '进入三个赛道',
+    risk: '同时面对 5 个领域，模型很快会老化。优先更新份额下降最快的服务。',
+    trigger: '进入 3 个领域',
     ready: (c) => c.models.length >= 3,
     choices: [
-      { name: '云上应用', benefit: '算力 +3，吸引力 +9%', effect: { extraGpu: 3, sales: 0.09 } },
-      { name: '行业定制', benefit: '私有部署收入 +10%，投标 +4', effect: { license: 0.1, tender: 4 } },
+      { name: '云上应用', benefit: '常驻算力 +3，市场吸引力 +9%', effect: { extraGpu: 3, sales: 0.09 } },
+      { name: '行业定制', benefit: '私有部署收入 +10%，投标评分 +4', effect: { license: 0.1, tender: 4 } },
     ],
   },
   {
@@ -147,12 +147,12 @@ export const DOSSIERS: Dossier[] = [
       [2024, 'Mistral Large 通过自有平台与 Azure 分发。', source.large],
     ],
     lesson: '小模型争取开发者，旗舰用商业渠道回收研发费用。两种许可可以在不同产品线上互补。',
-    risk: '低价小模型的生命周期较短。通过借用开放底座和快速迭代，保持评测竞争力。',
-    trigger: '发布开源模型并进入两个赛道',
+    risk: '低价小模型的生命周期较短。通过借用开放基础模型和快速迭代，保持评测竞争力。',
+    trigger: '发布开源模型并进入 2 个领域',
     ready: (c) => c.openCount > 0 && c.models.length >= 2,
     choices: [
-      { name: '轻量产品线', benefit: '训练便宜 16%，效率 +4', effect: { train: 0.16, stat: [0, 0, 0, 4, 0] } },
-      { name: '双轨分发', benefit: '吸引力 +10%，开源额外 +10%', effect: { sales: 0.1, open: 0.1 } },
+      { name: '轻量产品线', benefit: '训练成本 −16%，效率 +4', effect: { train: 0.16, stat: [0, 0, 0, 4, 0] } },
+      { name: '双轨分发', benefit: '市场吸引力 +10%，开源吸引力 +10%', effect: { sales: 0.1, open: 0.1 } },
     ],
   },
   {
@@ -171,7 +171,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '搜索入口奖励回答速度和相关性。知识积累还能用于企业检索。两类客户对定价与交付方式的要求不同。',
     risk: '所有产品都用大模型会拖慢高频服务。设备客户增加时，试试蒸馏或较小规模。',
-    trigger: '在搜索赛道发布并掌握 2 项语言技术',
+    trigger: '在搜索领域发布并掌握 2 项语言技术',
     ready: (c) => c.models.some((m) => m.sector === 1) && c.techs.filter((k) => k[0] === '1').length >= 2,
     choices: [
       { name: '知识搜索', benefit: '语言 +6，服务成本 −12%', effect: { stat: [0, 6, 0, 0, 0], serve: 0.12 } },
@@ -188,12 +188,12 @@ export const DOSSIERS: Dossier[] = [
       ],
       [2025, '混元 3D 2.0 论文介绍了从几何形状到纹理的分阶段生成方法。', 'https://arxiv.org/abs/2501.12202'],
     ],
-    lesson: '同一底座可接入办公软件和内容生产工具。企业重视交付，创作者更在意视觉效果和单价。',
+    lesson: '同一基础模型可接入办公软件和内容生产工具。企业重视交付，创作者更在意视觉效果和单价。',
     risk: '推广需要占用行动。用客户画像判断从办公切到创作的时机，避免多头扩张。',
-    trigger: '赢得 1 份合同或发布 2 款不同赛道的 API 产品',
+    trigger: '赢得 1 份合同或发布 2 款不同领域的 API 产品',
     ready: (c) => c.tenders > 0 || c.models.filter((m) => m.license === 'api').length >= 2,
     choices: [
-      { name: '协作套件', benefit: '投标 +4，私有收入 +10%', effect: { tender: 4, license: 0.1 } },
+      { name: '协作套件', benefit: '投标评分 +4，私有部署收入 +10%', effect: { tender: 4, license: 0.1 } },
       { name: '三维创作', benefit: '视觉 +8，开源吸引力 +10%', effect: { stat: [8, 0, 0, 0, 0], open: 0.1 } },
     ],
   },
@@ -212,12 +212,12 @@ export const DOSSIERS: Dossier[] = [
       ],
     ],
     lesson: '图像和文字的联合训练有利于创作工具。推广可抢到用户，足够低的单位成本才能把需求转化成利润。',
-    risk: '创作市场对价格敏感。降价前先看报价与服务费的差额，以及用户能否覆盖训练费。',
+    risk: '创作市场对价格敏感。降价前先看报价与服务成本的差额，以及用户能否覆盖训练费。',
     trigger: '持有创作产品，且已发布 3 个版本',
     ready: (c) => c.count >= 3 && c.models.some((m) => m.sector === 2),
     choices: [
       { name: '创作工具', benefit: '视觉 +7，语言 +4', effect: { stat: [7, 4, 0, 0, 0] } },
-      { name: '内容分发', benefit: '吸引力 +10%，服务成本 −10%', effect: { sales: 0.1, serve: 0.1 } },
+      { name: '内容分发', benefit: '市场吸引力 +10%，服务成本 −10%', effect: { sales: 0.1, serve: 0.1 } },
     ],
   },
   {
@@ -226,13 +226,13 @@ export const DOSSIERS: Dossier[] = [
       [2024, 'ChatGLM 回顾从 GLM-130B 到 GLM-4 工具调用的演进。', 'https://arxiv.org/abs/2406.12793'],
       [2025, 'GLM-4.5 同时训练智能体、推理和编程能力。', 'https://arxiv.org/abs/2508.06471'],
     ],
-    lesson: '科研编程看重推理，问答看重语言。两条技术线的结合可以用共同底座覆盖不同任务。',
+    lesson: '科研编程看重推理，问答看重语言。两条技术线的结合可以用共同基础模型覆盖不同任务。',
     risk: '齐头并进会延缓高阶技术。关注启发和交叉研究，尽量别错过首研窗口。',
     trigger: '语言与推理技术各 2 项',
     ready: (c) => ['1', '2'].every((i) => c.techs.filter((k) => k[0] === i).length >= 2),
     choices: [
       { name: '智能体研究', benefit: '推理 +6，科研 +2', effect: { stat: [0, 0, 6, 0, 0], lab: 2 } },
-      { name: '开发平台', benefit: '训练便宜 10%，开源吸引力 +14%', effect: { train: 0.1, open: 0.14 } },
+      { name: '开发平台', benefit: '训练成本 −10%，开源吸引力 +14%', effect: { train: 0.1, open: 0.14 } },
     ],
   },
   {
@@ -240,7 +240,7 @@ export const DOSSIERS: Dossier[] = [
     facts: [
       [
         2019,
-        '华为年报介绍昇腾 910 训练处理器与 MindSpore 计算框架。',
+        '华为年报介绍昇腾 910 训练处理器与昇思 MindSpore 计算框架。',
         'https://solar.huawei.com/~/media/Solar/company/AnnualReport2019_en.pdf#page=65',
       ],
       [
@@ -254,8 +254,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '扩建集群并有私有部署模型',
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.license === 'private'),
     choices: [
-      { name: '昇腾集群', benefit: '算力 +4，训练便宜 8%', effect: { extraGpu: 4, train: 0.08 } },
-      { name: '行业解决方案', benefit: '可信 +8，投标 +4', effect: { stat: [0, 0, 0, 0, 8], tender: 4 } },
+      { name: '昇腾集群', benefit: '常驻算力 +4，训练成本 −8%', effect: { extraGpu: 4, train: 0.08 } },
+      { name: '行业解决方案', benefit: '可信 +8，投标评分 +4', effect: { stat: [0, 0, 0, 0, 8], tender: 4 } },
     ],
   },
   {
@@ -273,12 +273,12 @@ export const DOSSIERS: Dossier[] = [
       ],
     ],
     lesson: '企业席位提供持续渠道。与模型供应商合作能减少重复投入，编程助手和办公产品也能共用部分技术。',
-    risk: '大客户合同有交付间隔。空档期依靠日常订阅和其他赛道维持现金流。',
+    risk: '大客户合同有交付间隔。空档期依靠日常订阅和其他领域维持现金流。',
     trigger: '达成合作或拿下 2 份采购合同',
     ready: (c) => c.deals > 0 || c.tenders >= 2,
     choices: [
-      { name: '办公订阅', benefit: '私有收入 +9%，可信 +5', effect: { license: 0.09, stat: [0, 0, 0, 0, 5] } },
-      { name: '开发者云', benefit: '科研 +1，吸引力 +10%', effect: { lab: 1, sales: 0.1 } },
+      { name: '办公订阅', benefit: '私有部署收入 +9%，可信 +5', effect: { license: 0.09, stat: [0, 0, 0, 0, 5] } },
+      { name: '开发者云', benefit: '科研 +1，市场吸引力 +10%', effect: { lab: 1, sales: 0.1 } },
     ],
   },
   {
@@ -289,10 +289,10 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '暂时的算力优势能转化为更早的旗舰发布。训练前抢到租约，常比长期持有闲置设备省钱。',
     risk: '竞拍金与固定维护费都会挤压研发预算。注意资本周期，不要依赖下一轮融资解围。',
-    trigger: '发布旗舰或把集群扩建至 Lv.3',
+    trigger: '发布旗舰或把集群扩建至 3 级',
     ready: (c) => c.models.some((m) => m.size === 3) || c.cluster >= 2,
     choices: [
-      { name: '超级集群', benefit: '扩建便宜 20%，算力 +4', effect: { build: 0.2, extraGpu: 4 } },
+      { name: '超级集群', benefit: '扩建成本 −20%，常驻算力 +4', effect: { build: 0.2, extraGpu: 4 } },
       { name: '推理前沿', benefit: '推理 +8，每轮科研 +1', effect: { stat: [0, 0, 8, 0, 0], lab: 1 } },
     ],
   },
@@ -302,13 +302,13 @@ export const DOSSIERS: Dossier[] = [
       [2019, 'Transformers 论文介绍用于调用多种预训练模型的统一工具库。', 'https://arxiv.org/abs/1910.03771'],
       [2021, 'Hugging Face 介绍用 Spaces 和 Gradio 托管互动演示。', 'https://huggingface.co/blog/gradio-spaces'],
     ],
-    lesson: '工具、模型和可运行演示共同降低试用成本。适合在技术更新前建立权重标准，让同行沿用你的底座。',
-    risk: '开放托管的单价收入较低。保证文档与模型吸引用户，同时用商业产品支撑社区开支。',
+    lesson: '工具、模型和可运行演示共同降低试用成本。适合在技术更新前建立权重标准，让同行沿用你的基础模型。',
+    risk: '开源托管的单价收入较低。保证文档与模型吸引用户，同时用商业产品支撑社区开支。',
     trigger: '举办 1 场开发者日',
     ready: (c) => c.meetups > 0,
     choices: [
       { name: '模型仓库', benefit: '研究消耗 −7%，开源吸引力 +12%', effect: { research: 0.07, open: 0.12 } },
-      { name: '托管推理', benefit: '服务成本 −16%，每轮资金 +2M', effect: { serve: 0.16, grant: 2 } },
+      { name: '托管推理', benefit: '服务成本 −16%，每轮固定收入 +2M', effect: { serve: 0.16, grant: 2 } },
     ],
   },
   {
@@ -317,7 +317,7 @@ export const DOSSIERS: Dossier[] = [
       [2025, 'Kimi k1.5 报告探讨强化学习、上下文扩展和长短推理。', 'https://arxiv.org/abs/2501.12599'],
       [2025, 'Kimi K2 报告展示面向工具调用与智能体任务的混合专家模型。', 'https://arxiv.org/abs/2507.20534'],
     ],
-    lesson: '长任务要把理解和推理接起来。既要训练出大模型，也要关注在高频请求里如何节省服务成本。',
+    lesson: '多步任务要把理解和推理接起来。既要训练出大模型，也要关注在高频请求里如何节省服务成本。',
     risk: '过早做大规模训练容易透支。尽可能先找到愿意付溢价的专业客户。',
     trigger: '发布评测达到 50 的模型',
     ready: (c) => c.best >= 50,
@@ -332,12 +332,12 @@ export const DOSSIERS: Dossier[] = [
       [2025, 'MiniMax-01 论文讨论闪电注意力与混合专家的结合。', 'https://arxiv.org/abs/2501.08313'],
       [2025, 'MiniMax-Speech 论文介绍利用说话人编码器合成语音。', 'https://arxiv.org/abs/2505.07916'],
     ],
-    lesson: '对长序列的投入可以支撑文档与内容服务。跨赛道时要区分买方是在意延迟、语义，还是可定制性。',
+    lesson: '对长序列的投入可以支撑文档与内容服务。跨领域时要区分买方是在意延迟、语义，还是可定制性。',
     risk: '多种模态同时投入很难保持领先。选择市场缺口最大的方向先迭代。',
-    trigger: '掌握计算系统和语言建模技术，并进入两个赛道',
+    trigger: '掌握计算系统和语言建模技术，并进入 2 个领域',
     ready: (c) => c.models.length >= 2 && ['1', '3'].every((i) => c.techs.some((k) => k[0] === i)),
     choices: [
-      { name: '实时交互', benefit: '效率 +6，吸引力 +8%', effect: { stat: [0, 0, 0, 6, 0], sales: 0.08 } },
+      { name: '实时交互', benefit: '效率 +6，市场吸引力 +8%', effect: { stat: [0, 0, 0, 6, 0], sales: 0.08 } },
       { name: '长序列研发', benefit: '科研 +2，语言 +5', effect: { lab: 2, stat: [0, 5, 0, 0, 0] } },
     ],
   },
@@ -355,14 +355,14 @@ export const DOSSIERS: Dossier[] = [
         'https://stability.ai/news-updates/stable-video-diffusion-open-ai-video-model',
       ],
     ],
-    lesson: '开放视觉底座能让社区补全插件和工作流，也给其他团队提供低成本训练起点。',
+    lesson: '开放的基础视觉模型能让社区补全插件和工作流，也给其他团队提供低成本训练起点。',
     risk: '如果视觉需求没有增长，单一技术优势很快饱和。可以把成果移植到工业检测或图文检索。',
     trigger: '开放工业或创意模型，并掌握 2 项感知技术',
     ready: (c) =>
       c.opened.some((m) => [0, 2].includes(m.sector)) && c.techs.filter((k) => k[0] === '0').length >= 2,
     choices: [
       { name: '社区插件', benefit: '开源吸引力 +15%，科研 +1', effect: { open: 0.15, lab: 1 } },
-      { name: '专业工作室', benefit: '视觉 +6，训练便宜 10%', effect: { stat: [6, 0, 0, 0, 0], train: 0.1 } },
+      { name: '专业工作室', benefit: '视觉 +6，训练成本 −10%', effect: { stat: [6, 0, 0, 0, 0], train: 0.1 } },
     ],
   },
   {
@@ -370,7 +370,7 @@ export const DOSSIERS: Dossier[] = [
     facts: [
       [
         2024,
-        'Apple 介绍设备端计算与 Private Cloud Compute 的分工。',
+        '苹果介绍设备端计算与私密云计算的分工。',
         'https://security.apple.com/blog/private-cloud-compute/',
       ],
       [
@@ -380,12 +380,12 @@ export const DOSSIERS: Dossier[] = [
       ],
     ],
     lesson: '设备端应用在本地处理常见需求，能兼顾延迟与隐私。适合从轻量模型起步，争取可信认证。',
-    risk: '小规模不容易刷新通用评测纪录。通过精调与审校数据，在目标客户群提高实际匹配。',
+    risk: '小规模不容易刷新通用评测纪录。通过微调与审校数据，在目标客户群提高实际匹配。',
     trigger: '完成一次模型认证或有 2 款微型模型在售',
     ready: (c) => c.audits > 0 || c.models.filter((m) => m.size === 0).length >= 2,
     choices: [
       { name: '端侧框架', benefit: '效率 +7，服务成本 −12%', effect: { stat: [0, 0, 0, 7, 0], serve: 0.12 } },
-      { name: '私密计算', benefit: '可信 +7，私有收入 +9%', effect: { stat: [0, 0, 0, 0, 7], license: 0.09 } },
+      { name: '私密计算', benefit: '可信 +7，私有部署收入 +9%', effect: { stat: [0, 0, 0, 0, 7], license: 0.09 } },
     ],
   },
   {
@@ -408,7 +408,7 @@ export const DOSSIERS: Dossier[] = [
     ready: (c) => c.audits >= 1 || c.tenders >= 1,
     choices: [
       { name: '治理工具链', benefit: '可信 +5，投标评分 +5', effect: { stat: [0, 0, 0, 0, 5], tender: 5 } },
-      { name: '开放企业套件', benefit: '开源吸引力 +12%，私有收入 +8%', effect: { open: 0.12, license: 0.08 } },
+      { name: '开放企业套件', benefit: '开源吸引力 +12%，私有部署收入 +8%', effect: { open: 0.12, license: 0.08 } },
     ],
   },
   {
@@ -430,8 +430,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '累计卖出 6 点算力，或扩建 2 次集群',
     ready: (c) => c.hosted >= 6 || c.cluster >= 2,
     choices: [
-      { name: '芯片自研', benefit: '常驻算力 +3，训练便宜 9%', effect: { extraGpu: 3, train: 0.09 } },
-      { name: '多模型平台', benefit: '全市场吸引力 +9%，每轮资金 +2M', effect: { sales: 0.09, grant: 2 } },
+      { name: '芯片自研', benefit: '常驻算力 +3，训练成本 −9%', effect: { extraGpu: 3, train: 0.09 } },
+      { name: '多模型平台', benefit: '市场吸引力 +9%，每轮固定收入 +2M', effect: { sales: 0.09, grant: 2 } },
     ],
   },
   {
@@ -454,7 +454,7 @@ export const DOSSIERS: Dossier[] = [
     ready: (c) => c.models.filter((m) => m.license === 'private').length >= 2,
     choices: [
       { name: '多语言检索', benefit: '语言 +6，每轮科研 +1', effect: { stat: [0, 6, 0, 0, 0], lab: 1 } },
-      { name: '内网交付', benefit: '私有收入 +11%，投标评分 +4', effect: { license: 0.11, tender: 4 } },
+      { name: '内网交付', benefit: '私有部署收入 +11%，投标评分 +4', effect: { license: 0.11, tender: 4 } },
     ],
   },
   {
@@ -471,12 +471,12 @@ export const DOSSIERS: Dossier[] = [
         'https://www.perplexity.ai/en-GB/hub/blog/introducing-perplexity-labs',
       ],
     ],
-    lesson: '有合适的公开底座时，可以省下早期训练支出。资金腾出来后，尽快触及科研或办公客户。',
+    lesson: '有合适的开源模型时，可以省下早期训练支出。资金腾出来后，尽快触及科研或办公客户。',
     risk: '只靠外部权重会受到供给与能力上限限制。储备一条自己的语言或推理路线。',
     trigger: '使用过同行权重或同时经营搜索和科研',
     ready: (c) => c.licensed > 0 || [1, 4].every((i) => c.models.some((m) => m.sector === i)),
     choices: [
-      { name: '实时答案', benefit: '服务成本 −14%，全市场吸引力 +7%', effect: { serve: 0.14, sales: 0.07 } },
+      { name: '实时答案', benefit: '服务成本 −14%，市场吸引力 +7%', effect: { serve: 0.14, sales: 0.07 } },
       { name: '研究工作台', benefit: '推理 +6，可信 +5', effect: { stat: [0, 0, 6, 0, 5] } },
     ],
   },
@@ -490,8 +490,8 @@ export const DOSSIERS: Dossier[] = [
         'https://runway.com/research/introducing-gen-3-alpha',
       ],
     ],
-    lesson: '创作赛道能放大视觉优势。想把领先转化为长期订单，需在渲染成本与版本更新中取舍。',
-    risk: '单一赛道会跟着创作工具的热度起伏。用同一批感知技术开拓工业视觉可以分散风险。',
+    lesson: '创作领域能放大视觉优势。想把领先转化为长期订单，需在渲染成本与版本更新中取舍。',
+    risk: '单一领域会跟着创作工具的热度起伏。用同一批感知技术开拓工业视觉可以分散风险。',
     trigger: '有评测至少 43 分的创意产品',
     ready: (c) => c.models.some((m) => m.sector === 2 && m.quality >= 43),
     choices: [
@@ -518,7 +518,7 @@ export const DOSSIERS: Dossier[] = [
     trigger: '扩建一次集群并进入工业视觉',
     ready: (c) => c.cluster > 0 && c.models.some((m) => m.sector === 0),
     choices: [
-      { name: '公共算力设施', benefit: '常驻算力 +3，每轮资金 +2M', effect: { extraGpu: 3, grant: 2 } },
+      { name: '公共算力设施', benefit: '常驻算力 +3，每轮固定收入 +2M', effect: { extraGpu: 3, grant: 2 } },
       {
         name: '多模态实验室',
         benefit: '视觉 +4，语言 +5，研究消耗 −5%',
@@ -542,11 +542,11 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '用语言专长切入问答，在强调可靠性的客户面前，认证与采购记录可以巩固优势。',
     risk: '采购订单需要交付，不能每轮连续投标。同一套语料也可以做面向个人的助手来平滑收入。',
-    trigger: '在 2 个赛道通过认证或拿下一份采购合同',
+    trigger: '在 2 个领域通过认证或拿下一份采购合同',
     ready: (c) => c.sectorsAudited.length >= 2 || c.tenders > 0,
     choices: [
       { name: '教学助手', benefit: '语言 +5，可信 +4', effect: { stat: [0, 5, 0, 0, 4] } },
-      { name: '场景交付', benefit: '私有收入 +10%，服务成本 −9%', effect: { license: 0.1, serve: 0.09 } },
+      { name: '场景交付', benefit: '私有部署收入 +10%，服务成本 −9%', effect: { license: 0.1, serve: 0.09 } },
     ],
   },
   {
@@ -568,7 +568,7 @@ export const DOSSIERS: Dossier[] = [
     trigger: '创意产品在售并取得一次全行业用户领先，或累计发布 4 款',
     ready: (c) => (c.roundsLed > 0 && c.models.some((m) => m.sector === 2)) || c.count >= 4,
     choices: [
-      { name: '大众创作', benefit: '全市场吸引力 +10%，效率 +4', effect: { sales: 0.1, stat: [0, 0, 0, 4, 0] } },
+      { name: '大众创作', benefit: '市场吸引力 +10%，效率 +4', effect: { sales: 0.1, stat: [0, 0, 0, 4, 0] } },
       { name: '专业生成', benefit: '视觉 +6，常驻算力 +2', effect: { stat: [6, 0, 0, 0, 0], extraGpu: 2 } },
     ],
   },
@@ -583,8 +583,8 @@ export const DOSSIERS: Dossier[] = [
       [2025, 'MiMo-VL 技术报告展示视觉语言理解和多模态推理路线。', 'https://arxiv.org/abs/2506.03569'],
     ],
     lesson: '效率与推理可以同时积累。开放一款成本可控的小模型，再决定加大训练还是扩大终端覆盖。',
-    risk: '普及之后，托管服务的薄利容易被维护费吃掉。跟踪各赛道的成本，把预算留给第二代。',
-    trigger: '有微型或轻量开源模型在售且掌握 3 项技术',
+    risk: '普及之后，托管服务的薄利容易被维护费吃掉。跟踪各领域的成本，把预算留给第二代。',
+    trigger: '有微型或标准开源模型在售且掌握 3 项技术',
     ready: (c) => c.models.some((m) => m.size <= 1 && m.license === 'open') && c.techs.length >= 3,
     choices: [
       { name: '设备协同', benefit: '效率 +6，视觉 +4', effect: { stat: [4, 0, 0, 6, 0] } },
@@ -592,7 +592,7 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '开放底座与专业知识',
+    theme: '开放基础模型与专业知识',
     facts: [
       [2023, 'Baichuan 2 研究介绍开放的中英文大语言模型系列。', 'https://arxiv.org/abs/2309.10305'],
       [2025, 'Baichuan-M1 报告讨论面向专业医学知识的模型训练与评价。', 'https://arxiv.org/abs/2502.12671'],
@@ -628,10 +628,10 @@ export const CASES: Decision[] = [
     year: 2016,
     title: '整机进入实验室',
     source: source.dgx,
-    fact: 'NVIDIA 公布集成 GPU 和深度学习软件的 DGX-1。',
+    fact: '英伟达公布集成 GPU 和深度学习软件的 DGX-1。',
     text: '本地代理商开放首批试用名额。',
     options: [
-      { name: '预订一台', detail: '资金 −5M，当前及随后两轮算力 +8', cash: -5, gpu: 8 },
+      { name: '预订一台', detail: '资金 −5M，3 轮算力 +8', cash: -5, gpu: 8 },
       { name: '合作评测', detail: '科研 +6，声誉 +2', science: 6, rep: 2 },
       { name: '帮忙集成', detail: '资金 +10M', cash: 10 },
     ],
@@ -643,20 +643,20 @@ export const CASES: Decision[] = [
     fact: '谷歌宣布第二代 TPU 将登陆 Google Cloud，用于模型训练与运行。',
     text: '是迁移工具链，还是保留通用硬件？',
     options: [
-      { name: '适配云端', detail: '当前及随后两轮算力 +5，科研 +2', gpu: 5, science: 2 },
+      { name: '适配云端', detail: '3 轮算力 +5，科研 +2', gpu: 5, science: 2 },
       { name: '维护兼容层', detail: '生态 +2，声誉 +2', eco: 2, rep: 2 },
       { name: '优化现有系统', detail: '科研 +8', science: 8 },
     ],
   },
   {
     year: 2019,
-    title: '云厂商的支票',
+    title: '云服务商的支票',
     source: source.ms,
     fact: '微软宣布向 OpenAI 投资 10 亿美元，双方合作开发软硬件平台。',
-    text: '本地云商也来谈合作，正等一封回复。',
+    text: '本地云服务商也来谈合作，正等一封回复。',
     options: [
       { name: '接受独家赞助', detail: '资金 +18M，声誉 −4', cash: 18, rep: -4 },
-      { name: '共建算力', detail: '当前及随后两轮算力 +6，科研 +3', gpu: 6, science: 3 },
+      { name: '共建算力', detail: '3 轮算力 +6，科研 +3', gpu: 6, science: 3 },
       { name: '坚持独立', detail: '生态 +3，声誉 +2', eco: 3, rep: 2 },
     ],
   },
@@ -667,7 +667,7 @@ export const CASES: Decision[] = [
     fact: 'OpenAI 发布通用文本 API，开发者可以把能力接入自己的产品。',
     text: '下一笔预算该花在哪里？',
     options: [
-      { name: '补贴开发者', detail: '资金 −5M，全赛道品牌 +8', cash: -5, brand: 8 },
+      { name: '补贴开发者', detail: '资金 −5M，全领域品牌 +8', cash: -5, brand: 8 },
       { name: '预售调用额度', detail: '资金 +12M', cash: 12 },
       { name: '发布示例库', detail: '生态 +3，科研 +4', eco: 3, science: 4 },
     ],
@@ -679,7 +679,7 @@ export const CASES: Decision[] = [
     fact: 'ChatGPT 研究预览上线，用自然语言连续追问成为产品入口。',
     text: '试用申请比预期多了十倍，如何应对？',
     options: [
-      { name: '投入扩容', detail: '资金 −4M，当前及随后两轮算力 +6，品牌 +3', cash: -4, gpu: 6, brand: 3 },
+      { name: '投入扩容', detail: '资金 −4M，3 轮算力 +6，全领域品牌 +3', cash: -4, gpu: 6, brand: 3 },
       { name: '限量邀请', detail: '科研 +8，声誉 +2', science: 8, rep: 2 },
       { name: '公布评测集', detail: '生态 +4', eco: 4 },
     ],
@@ -692,7 +692,7 @@ export const CASES: Decision[] = [
     text: '合作伙伴急着了解你的分发策略。',
     options: [
       { name: '建立模型镜像', detail: '生态 +5，资金 −5M', eco: 5, cash: -5 },
-      { name: '代管推理服务', detail: '资金 +12M，全赛道品牌 +2', cash: 12, brand: 2 },
+      { name: '提供模型托管服务', detail: '资金 +12M，全领域品牌 +2', cash: 12, brand: 2 },
       { name: '适配行业数据', detail: '科研 +11', science: 11 },
     ],
   },
@@ -703,7 +703,7 @@ export const CASES: Decision[] = [
     fact: 'OpenAI 下调 GPT-3.5 Turbo 的输入与输出价格。',
     text: '行业开始比拼单位成本。产品价格可在市场单独调整。',
     options: [
-      { name: '投入推广', detail: '资金 −5M，全赛道品牌 +10', cash: -5, brand: 10 },
+      { name: '投入推广', detail: '资金 −5M，全领域品牌 +10', cash: -5, brand: 10 },
       { name: '优化缓存', detail: '科研 +12', science: 12 },
       { name: '增加服务保障', detail: '声誉 +5，资金 +4M', rep: 5, cash: 4 },
     ],
@@ -729,7 +729,7 @@ export const CASES: Decision[] = [
     options: [
       { name: '继续优先合作', detail: '治理 +5，声誉 +2，资金 −8M', cash: -8, civic: 5, rep: 2 },
       { name: '同时接入多家平台', detail: '生态 +4，科研 +6', eco: 4, science: 6 },
-      { name: '换取算力折扣', detail: '当前及随后两轮算力 +8，资金 +5M', gpu:8, cash:5 },
+      { name: '换取算力折扣', detail: '3 轮算力 +8，资金 +5M', gpu:8, cash:5 },
     ],
   },
 ]

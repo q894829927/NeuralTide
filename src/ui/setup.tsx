@@ -28,7 +28,7 @@ import { seed, copyText } from '../storage'
 import { defaultAddress, type Net } from '../network'
 import { Modal, Field, Brand, IconButton, mark } from './common'
 export const DIFFICULTY: Record<Difficulty, string> = { easy: '新锐', normal: '标准', hard: '专家' }
-export const SPEED = ['', '快速 · 24 回合', '标准 · 48 回合', '长局 · 72 回合']
+export const SPEED = ['', '快速 · 24 轮', '标准 · 48 轮', '长局 · 72 轮']
 const timeText = (v: number) => (v ? '首人提交后 ' + v / 60 + ' 分钟' : '不限时')
 const perPage = 10
 function Rivals({
@@ -304,7 +304,7 @@ export function Setup({
                 />
               )}
               <Field
-                label={config.golden?'游戏节奏 · 2020–2035 · 三级集群、十项技术、一款产品':online?'游戏节奏 · 联机推荐黄金时代':'游戏节奏 · 2012 至 2035 年'}
+                label={config.golden?'游戏节奏 · 2020–2035 · 3 级集群、10 项技术、一款产品':online?'游戏节奏 · 联机推荐黄金时代':'游戏节奏 · 2012 至 2035 年'}
                 value={config.golden?4:config.speed}
                 options={[[1,SPEED[1]],[2,SPEED[2]],[3,SPEED[3]],[4,'黄金时代 · 24 轮'+(online?'（联机推荐）':'')]]}
                 set={(v) => setConfig({...config,golden:v===4,speed:(v===4?1:v) as Config['speed'],origins:v===4?false:config.origins})}
@@ -607,7 +607,7 @@ export function Lobby({ net }: { net: Net }) {
                             <small>{FACTIONS[m.faction].models}</small>
                           </div>
                           <span className={'pill ' + (m.online && (m.ready || i === s.host) ? 'mint' : '')}>
-                            {!m.online ? '离线' : i === s.host ? '房主' : m.ready ? '已就绪' : '准备中'}
+                            {!m.online ? '离线' : i === s.host ? '房主' : m.ready ? '已准备' : '准备中'}
                           </span>
                           {isHost && !m.online && (
                             <button
@@ -624,7 +624,7 @@ export function Lobby({ net }: { net: Net }) {
                             <UserRound size={18} />
                           </span>
                           <div className="muted">等待加入</div>
-                          <small>开局后由 AI 补位</small>
+                          <small>开局后由电脑补位</small>
                         </>
                       )}
                     </div>
@@ -676,7 +676,7 @@ export function Lobby({ net }: { net: Net }) {
         </div>
         <footer className="setup-footer">
           <span className="subtle-text">
-            {!canStart && isHost ? '需要至少两人，等待其他玩家就绪' : '回合同时结算 · 房主自动保存进度'}
+            {!canStart && isHost ? '需要至少两人，等待其他玩家准备' : '每轮同时结算 · 房主自动保存进度'}
           </span>
           {isHost && !changed ? (
             <button className="primary large" disabled={!canStart} onClick={() => net.send({ type: 'start' })}>
@@ -684,7 +684,7 @@ export function Lobby({ net }: { net: Net }) {
             </button>
           ) : (
             <button className="primary large" onClick={apply}>
-              {isHost ? '应用修改' : changed ? '保存并就绪' : self.ready ? '取消就绪' : '准备就绪'}
+              {isHost ? '应用修改' : changed ? '保存并准备' : self.ready ? '取消准备' : '准备'}
             </button>
           )}
         </footer>
@@ -699,10 +699,10 @@ export function MatchRoom({ net, close, menu }: { net: Net; close: () => void; m
       <div className="stack">
         <span className="fine">
           {net.recent.find((seat) => seat.code === s.code)?.address || s.urls[0]} · {s.submitted.length} /{' '}
-          {s.members.length} 已就绪
+          {s.members.length} 已提交计划
         </span>
         {s.config.grace && !s.game?.finish ? (
-          <p className="fine">{timeText(s.config.grace)}，无人提交时不计时。超时后由电脑代行当前回合。</p>
+          <p className="fine">{timeText(s.config.grace)}，无人提交时不计时。超时后由电脑代行本轮。</p>
         ) : null}
         {!!s.clock?.late.length && (
           <p className="amber">上轮超时代行　{s.clock.late.map((id) => s.members[id].name).join('、')}</p>
@@ -738,20 +738,20 @@ export function MatchRoom({ net, close, menu }: { net: Net; close: () => void; m
                   {m.id === i ? ' · 你' : ''}
                 </small>
               </div>
-              <em className="pill">{m.auto ? '托管' : s.submitted.includes(m.id) ? '已提交' : '思考中'}</em>
+              <em className="pill">{m.auto ? '代管' : s.submitted.includes(m.id) ? '已提交' : '思考中'}</em>
               {!s.game?.finish && (m.id === i || (s.host === i && !m.online)) && (
                 <button
                   className="link"
                   onClick={() => net.send({ type: 'delegate', id: m.id, enabled: !m.auto })}
                 >
-                  {m.auto ? '接管' : '电脑托管'}
+                  {m.auto ? '恢复手动' : '电脑代管'}
                 </button>
               )}
             </div>
           ))}
         </div>
         <Chat net={net} />
-        <p className="fine">主机在每次结算后写入本地存档。房主可将离线席位临时交给电脑，玩家重连后可自行接管。</p>
+        <p className="fine">主机在每次结算后写入本地存档。房主可将离线席位临时交给电脑，玩家重连后可自行恢复手动。</p>
       </div>
     </Modal>
   )

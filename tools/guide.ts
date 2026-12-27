@@ -67,7 +67,7 @@ const pages: Record<string, string> = {
       <th scope="row" style="color:${r.color}">${r.name}<small>${r.project}</small></th>
       <td data-label="路线分"><b id="${k}">${data[k]}</b><small>提前 <b id="${k}-early">${data[k + '-early']}</b></small></td>
       <td data-label="前置成就">${r.need}</td>
-      <td data-label="每期费用">${projectCost[k]}M<small>抢先开工 ${projectFee(opening, opening.companies[0], k)}M</small></td>
+      <td data-label="每期费用">${projectCost[k]}M<small>提前立项 ${projectFee(opening, opening.companies[0], k)}M</small></td>
       <td data-label="二期验收" id="${k}-review">${data[k + '-review']}</td>
     </tr>`
   }).join(''),

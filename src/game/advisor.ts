@@ -49,7 +49,7 @@ export type Recipe = {
 const approaches = [
   { name: '精简上线', reason: '控制首发成本，预留运营资金。', budget: 0.25 },
   { name: '冲击评测', reason: '优先通用评测，兼顾当前客户。', budget: 0.82 },
-  { name: '开源扩散', reason: '公开权重，用较低报价争取用户。', budget: 0.48 },
+  { name: '开源扩散', reason: '开放权重，用较低报价争取用户。', budget: 0.48 },
 ]
 // 估算只读取已经公开的上轮竞品。采用离散报价，保留玩家自行微调的空间。
 export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[] {

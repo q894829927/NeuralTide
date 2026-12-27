@@ -22,7 +22,7 @@ function marketHeadline(x: MarketStory) {
 
 function competitorLine(x: MarketStory, turn: number) {
   const r = x.rival
-  if (!r) return '其他参赛公司尚未进入该赛道，客户也可以选择场外产品。'
+  if (!r) return '其他参赛公司尚未进入该领域，客户也可以选择场外产品。'
   const gap = round(x.sale.share - r.share)
   const move =
     r.model.released === turn
@@ -73,7 +73,7 @@ function Premiere({ story: x }: { story: MarketStory }) {
         </div>
         <h3>{model.name}</h3>
         <p>
-          {x.quality !== model.quality ? '双档服务评测' : '评测'} <b>{x.quality}</b> · 在售模型中
+          {x.quality !== model.quality ? '双档通用评测' : '通用评测'} <b>{x.quality}</b> · 在售模型中
           {rankText(x.qualityRank, x.qualityTie)}
         </p>
         <div className="premiere-stats">
@@ -86,7 +86,7 @@ function Premiere({ story: x }: { story: MarketStory }) {
             <b>{money(sale.revenue)}</b>
           </div>
           <div>
-            <small>扣服务费后</small>
+            <small>扣除服务成本后</small>
             <b>{signed(contribution(sale))}M</b>
           </div>
         </div>
@@ -119,7 +119,7 @@ function ShareComparison({ story: x }: { story: MarketStory }) {
         </div>
       )}
       <div>
-        <small>实际赛道份额</small>
+        <small>实际领域份额</small>
         <b className="mint">{sale.share}%</b>
       </div>
       {prior ? (
@@ -142,21 +142,21 @@ export function Spotlight({ story: x, open }: { story: MarketStory; open: () => 
   const turn = g.reports[original.id].turn
   const learning = lesson?.state === 'active'
   return (
-    <section className={'spotlight' + (learning ? ' lesson-report' : '')} aria-label="赛道战报">
+    <section className={'spotlight' + (learning ? ' lesson-report' : '')} aria-label="领域战报">
       {x.launched && <Premiere story={x} />}
       <div className="story-body">
         <div className="spread">
           <h3>{marketHeadline(x)}</h3>
           <button className="link review-link" onClick={open}>
-            {x.sale.replay ? '换个报价试试' : '查看赛道'} <ArrowRight size={15} />
+            {x.sale.replay ? '换个报价试试' : '查看领域'} <ArrowRight size={15} />
           </button>
         </div>
         {!x.launched && (
           <p>
-            {x.model.name} · {x.sale.units} 万用户，扣除服务费后贡献 {money(contribution(x.sale))}。
+            {x.model.name} · {x.sale.units} 万用户，扣除服务成本后，产品贡献为 {money(contribution(x.sale))}。
           </p>
         )}
-        {x.model.incident && x.launched && <p className="danger">模型出现错误回答，声誉和各赛道品牌受损。</p>}
+        {x.model.incident && x.launched && <p className="danger">模型出现错误回答，声誉 −5，全领域品牌 −6。</p>}
         <ShareComparison story={x} />
         <p>{competitorLine(x, turn)}</p>
         {priceImpact(x)}
@@ -181,7 +181,7 @@ function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketRe
       ? { price: rival.model.price, label: '与 ' + rival.name + ' 同价' }
       : prior && prior[0] !== model.price
         ? { price: prior[0], label: '沿用上轮价格' }
-        : { price: model.price > 3 ? model.price - 1 : 4, label: model.price > 3 ? '降一元' : '涨一元' }
+        : { price: model.price > 3 ? model.price - 1 : 4, label: model.price > 3 ? '降 ¥1' : '涨 ¥1' }
   const board = result.board.slice().sort((a, b) => b.share - a.share)
   return (
     <div className="trial">
@@ -210,7 +210,7 @@ function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketRe
         </button>
         <div className="trial-impact" aria-live="polite">
           <div>
-            <span>赛道份额</span>
+            <span>领域份额</span>
             <b>{result.share}%</b>
             <em>{changed ? signed(shareDelta) + ' 个百分点' : '实际'}</em>
           </div>
@@ -287,7 +287,7 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
         <>
           <PricingTrial story={x} frame={sale.replay} />
           <small>
-            固定这次成交时的需求、对手和其他条件，只试算你这款产品的价格。产品贡献为收入减服务费。回放不会改变结算或下轮计划。
+            固定这次成交时的需求、对手和其他条件，只试算你这款产品的价格。产品贡献为收入减服务成本（含版本维护费）。回放不会改变结算或下轮计划。
           </small>
         </>
       ) : (

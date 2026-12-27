@@ -64,7 +64,7 @@ export function marketStories(g: Match, c: Company) {
       lostLead: !!wasTop && rank > 1,
     }
   })
-  // 先展示事故、纪录和新品，其次是易主或变动最明显的赛道。
+  // 先展示事故、纪录和新品，其次是易主或变动最明显的领域。
   const priority = (x: (typeof stories)[number]) =>
     x.launched ? (x.model.incident ? 5 : x.record ? 4 : 3) : x.tookLead || x.lostLead ? 2 : 1
   return stories.sort((a, b) => priority(b) - priority(a) || Math.abs(b.swing) - Math.abs(a.swing))

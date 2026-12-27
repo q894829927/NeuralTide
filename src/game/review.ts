@@ -9,7 +9,7 @@ export const REVIEW: Record<Route, string> = {
   tech: '在售模型最高评测与榜首相差不超过 3 分',
   market:
     '用户数排前二，或产品收入扣除服务、薪资与运营费后有结余。累计出租 36 点算力可计入本轮出租收入。售卡满 10 批且本轮售卡、营业不亏也可通过',
-  eco: '开源用户第一，或近 2 轮有同行或社区衍生且未受有效谴责',
+  eco: '开源用户第一，或近 2 轮有同行衍生或社区采用且未受有效谴责',
   civic: '声誉至少 45，近 3 轮无违约，近 2 轮无有效谴责',
 }
 export const frozen = (g: Match, c: Company) => (c.freezeUntil ?? 0) > g.turn
@@ -101,8 +101,8 @@ export function review(
       detail:
         (users ? '开源用户第 ' + rank : '暂无开源用户') +
         ' · ' +
-        (settled || g.finish ? '近两轮' : '') +
-        '衍生 ' +
+        (settled || g.finish ? '近 2 轮' : '') +
+        '同行衍生与社区采用共 ' +
         forks +
         ' 次' +
         (sanctioned(g, c) ? ' · 受谴责' : ''),

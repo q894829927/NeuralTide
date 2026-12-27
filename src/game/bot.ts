@@ -301,7 +301,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     eco = route === 'eco',
     sales = route === 'market',
     guard = route === 'civic'
-  // 领先者有时只是某一赛道的特例。多家同行拉开差距且预算充足时，商业路线先补研发。
+  // 领先者有时只是某一领域的特例。多家同行拉开差距且预算充足时，商业路线先补研发。
   const catchingUp =
     sales &&
     !easy &&
@@ -319,7 +319,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     const next = queue(orders, a),
       test = preview(g, id, next)
     if (test.error) return false
-    // 现金吃紧时先估算本轮营业结果，避免用完行动才发现还得融资。
+    // 资金吃紧时先估算本轮营业结果，避免用完行动才发现还得融资。
     if (
       !easy &&
       test.me.cash < 18 &&

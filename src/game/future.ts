@@ -3,16 +3,16 @@ import { AGI_STAGE, HISTORY, LAST_REAL } from './history'
 import { auditLine } from './products'
 import { round, rng } from './math'
 
-// 逐年开会，议题同时影响赛道热度。
+// 逐年开会，议题同时影响领域热度。
 export const FUTURE: Decision[] = [
   {
     year: 2027,
     title: '超长任务的账单',
     text: '买方只愿为完成的任务付费。几小时的自主执行把服务器占满了。',
     options: [
-      { name: '预购闲时算力', detail: '资金 −12M，当前及随后两轮算力 +12', cash: -12, gpu: 12 },
+      { name: '预购闲时算力', detail: '资金 −12M，3 轮算力 +12', cash: -12, gpu: 12 },
       { name: '发布调度器', detail: '科研 +9，生态 +3', science: 9, eco: 3 },
-      { name: '承诺透明账单', detail: '治理 +4，全赛道品牌 +3', civic: 4, brand: 3 },
+      { name: '承诺透明账单', detail: '治理 +4，全领域品牌 +3', civic: 4, brand: 3 },
     ],
   },
   {
@@ -21,7 +21,7 @@ export const FUTURE: Decision[] = [
     text: '港口邀请几家公司共同优化调度方案，跨城数据如何交换成了争论焦点。',
     options: [
       { name: '建立互认规则', detail: '资金 −10M，治理 +6，声誉 +3', cash: -10, civic: 6, rep: 3 },
-      { name: '分区运营', detail: '资金 +20M，全赛道品牌 +1', cash: 20, brand: 1 },
+      { name: '分区运营', detail: '资金 +20M，全领域品牌 +1', cash: 20, brand: 1 },
       { name: '共享模拟器', detail: '科研 +8，生态 +4', science: 8, eco: 4 },
     ],
   },
@@ -32,7 +32,7 @@ export const FUTURE: Decision[] = [
     options: [
       { name: '补采夜间样本', detail: '资金 −9M，科研 +22', cash: -9, science: 22 },
       { name: '公开失效样本', detail: '治理 +3，生态 +4', civic: 3, eco: 4 },
-      { name: '追加服务保障', detail: '资金 −8M，全赛道品牌 +10', cash: -8, brand: 10 },
+      { name: '追加服务保障', detail: '资金 −8M，全领域品牌 +10', cash: -8, brand: 10 },
     ],
   },
   {
@@ -42,7 +42,7 @@ export const FUTURE: Decision[] = [
     options: [
       { name: '独立公证题库', detail: '治理 +5，科研 +5', civic: 5, science: 5 },
       { name: '建设公共基准', detail: '资金 −12M，生态 +7，声誉 +2', cash: -12, eco: 7, rep: 2 },
-      { name: '投资测试设施', detail: '资金 −8M，科研 +15，短期算力 +6', cash: -8, science: 15, gpu: 6 },
+      { name: '投资测试设施', detail: '资金 −8M，科研 +15，3 轮算力 +6', cash: -8, science: 15, gpu: 6 },
     ],
   },
   {
@@ -62,7 +62,7 @@ export const FUTURE: Decision[] = [
     options: [
       { name: '开放审计工具', detail: '治理 +5，生态 +3', civic: 5, eco: 3 },
       { name: '开发解释模块', detail: '科研 +17，声誉 +2', science: 17, rep: 2 },
-      { name: '提供本地服务', detail: '资金 +22M，全赛道品牌 +3', cash: 22, brand: 3 },
+      { name: '提供本地服务', detail: '资金 +22M，全领域品牌 +3', cash: 22, brand: 3 },
     ],
   },
   {
@@ -72,7 +72,7 @@ export const FUTURE: Decision[] = [
     options: [
       { name: '支持基础研究', detail: '科研 +24', science: 24 },
       { name: '社区共享', detail: '生态 +6，治理 +2', eco: 6, civic: 2 },
-      { name: '承接商用实验', detail: '资金 +25M，短期算力 +6', cash: 25, gpu: 6 },
+      { name: '承接商用实验', detail: '资金 +25M，3 轮算力 +6', cash: 25, gpu: 6 },
     ],
   },
   {
@@ -81,8 +81,8 @@ export const FUTURE: Decision[] = [
     text: '新一代模型服务要走向不同地区，合作方希望你选定优先投入的交付方式。',
     options: [
       { name: '参与互认', detail: '治理 +6，声誉 +3', civic: 6, rep: 3 },
-      { name: '开放语言包', detail: '生态 +5，全赛道品牌 +4', eco: 5, brand: 4 },
-      { name: '先建海外节点', detail: '短期算力 +12，科研 +10', gpu: 12, science: 10 },
+      { name: '开放语言包', detail: '生态 +5，全领域品牌 +4', eco: 5, brand: 4 },
+      { name: '先建海外节点', detail: '3 轮算力 +12，科研 +10', gpu: 12, science: 10 },
     ],
   },
   {
@@ -92,7 +92,7 @@ export const FUTURE: Decision[] = [
     options: [
       { name: '资助研究员', detail: '科研 +20，声誉 +4', science: 20, rep: 4 },
       { name: '设立公共信托', detail: '生态 +4，治理 +4', eco: 4, civic: 4 },
-      { name: '签订长期授权', detail: '资金 +32M，全赛道品牌 +4', cash: 32, brand: 4 },
+      { name: '签订长期授权', detail: '资金 +32M，全领域品牌 +4', cash: 32, brand: 4 },
     ],
   },
 ]
@@ -154,7 +154,7 @@ export function trialInfo(g: Match, c: Company, test: number, m?: Model) {
               : ''
   return { value, required, reason }
 }
-// 同一赛道即使下架或换代，首次认证也只计一次。
+// 同一领域即使下架或换代，首次认证也只计一次。
 export const auditPoints = (c: Company, sector: number) => c.sectorsAudited.includes(sector) ? 3 : 4
 export function auditInfo(g: Match, c: Company, m?: Model) {
   const required = auditLine(g)

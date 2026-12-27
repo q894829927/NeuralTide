@@ -96,14 +96,14 @@ function CloudExchange() {
           <div className="spread">
             <h3>同行算力交易</h3>
             <strong className="mint display">
-              {g.env.spot}M <small>外部云价 / 点</small>
+              {g.env.spot}M <small>外部租价 / 点</small>
             </strong>
           </div>
-          <p>训练超额时自动按外部云价预留资金。结算时先买同行的低价算力，差价自动退还。卖家支付两成电费。</p>
+          <p>训练超额时自动按外部租价预留资金。结算时先买同行的低价算力，差价自动退还。卖家支付 20% 电费。</p>
           <div className="flow fine">
             <span>本轮补租 {plan.overflow} 点</span>
             <span>历次供货 {me.hosted} 点</span>
-            <span>上轮供需让本期硬件与云价 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
+            <span>上轮供需让本轮硬件与算力租价 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
           </div>
         </div>
       </div>
@@ -123,7 +123,7 @@ function CloudExchange() {
       <div className="cols two">
         <section className="panel stack">
           <div className="spread">
-            <h3>挂牌闲置算力</h3>
+            <h3>挂牌出售闲置算力</h3>
             <em className="pill">本轮有效</em>
           </div>
           {me.faction === 6 && me.models.some((m) => m.license === 'private') && (
@@ -172,7 +172,7 @@ function CloudExchange() {
                 <small className="amber">高于外部订单限价，只能卖给同行。</small>
               )}
               <Act primary a={{ kind: 'host', units, rate }}>
-                挂牌 {units} 点算力
+                挂牌出售 {units} 点算力
               </Act>
             </>
           )}
@@ -218,7 +218,7 @@ function CloudExchange() {
             <p>首轮结算后显示历史补租量、挂牌量与成交价。</p>
           )}
           <p className="fine">
-            供不应求将抬高下一轮的设备与云价，最多上涨 24%。供过于求时最多下降
+            供不应求将抬高下一轮的设备与算力租价，最多上涨 24%。供过于求时最多下降
             16%。资本周期和行业快讯也会影响最终价格。
           </p>
         </section>
@@ -265,7 +265,7 @@ export function Resources() {
             <Scene id={1} />
             <div className="stack tight">
               <div className="spread">
-                <h3>自建集群 Lv.{me.cluster + 1}</h3>
+                <h3>自建集群 {me.cluster + 1} 级</h3>
                 <strong className="display">
                   {left} <small>/ {fx.supply} 点可用</small>
                 </strong>
@@ -292,11 +292,11 @@ export function Resources() {
                     installed(me) -
                     sum(me.leased.map((x) => x.units))}
                 </span>
-                <span>推理预留 −{fx.reserved}</span>
+                <span>服务预留 −{fx.reserved}</span>
                 <span>已用及挂牌 {plan.used}</span>
               </div>
               <p>
-                上轮客户按调用量和单次成本占用推理容量，剩余额度可训练，超额自动补租。当前临时云价{' '}
+                服务占用算力取决于上轮调用量和单次成本。剩余算力可用于训练，超额自动补租。当前外部租价{' '}
                 <b className="amber">{g.env.spot}M / 点</b>。集群维护 {me.cluster * 2}M / 轮。{' '}
                 <button className="link" onClick={() => go('resources', 'cloud')}>
                   出售闲置算力 <ArrowRight size={14} />
@@ -352,7 +352,7 @@ export function Resources() {
               }
               extra={<strong className="mint">+{g.env.lot}</strong>}
             >
-              <p>密封出价争夺一组闲置芯片。从下一轮起可用 {LEASE} 轮，落标全额退款并获得 2 科研。</p>
+              <p>保密出价争夺一组闲置芯片。从下一轮起可用 {LEASE} 轮，落标全额退款并获得 2 科研。</p>
               <Auction key={g.turn} />
             </Section>
           </div>
@@ -407,7 +407,7 @@ export function Resources() {
           </div>
           <div className="spread">
             <h3>本期候选人</h3>
-            <small>所有公司共享候选池 · 回合结束后刷新</small>
+            <small>所有公司共享候选池 · 本轮结束后刷新</small>
           </div>
           {g.env.talent.length ? (
             <div className={'cols ' + (g.env.talent.length === 3 ? 'three' : 'two') + ' talent-cards'}>
@@ -501,7 +501,7 @@ function SectorHistory({ sector }: { sector: number }) {
       </div>
       {now && then && (
         <div className="flow fine">
-          最近两轮　报价 {signed(now[0] - then[0])}　份额 {signed(round(now[1] - then[1]))} 个百分点　贡献{' '}
+          最近 2 轮　报价 {signed(now[0] - then[0])}　份额 {signed(round(now[1] - then[1]))} 个百分点　贡献{' '}
           {signed(round(now[2] - then[2]))}M
         </div>
       )}
@@ -525,10 +525,10 @@ function SectorHistory({ sector }: { sector: number }) {
       )}
       <small>
         {metric === 'contribution'
-          ? '贡献为收入减推理和版本维护费，尚未扣除训练支出、工资与设施费用。'
+          ? '产品贡献为收入减服务成本（含版本维护费），尚未扣除训练支出、工资与设施费用。'
           : metric === 'share'
-            ? '各公司在该赛道的用户占比，余下的客户由场外供应商服务。'
-            : '同一回合一起公布报价。将指针移到折线查看历史数据。'}
+            ? '各公司在该领域的用户占比，余下的客户由场外产品服务。'
+            : '每轮同时公布报价。将指针移到折线查看历史数据。'}
         　空白表示该轮未营业。
       </small>
     </section>
@@ -559,20 +559,20 @@ function PricingPolicy({ m }: { m: Model }) {
       />
       <small>
         {manual && policy !== 'manual'
-          ? '本轮按手动价结算，下轮恢复托管。'
+          ? '本轮按手动价结算，下轮恢复自动定价。'
           : policy === 'manual'
-            ? '托管会避让友好伙伴，手动报价可覆盖当轮。'
-            : '参考上轮报价与成本，最高 ¥28。跌破友好伙伴报价时，托管每轮最多降 ¥1。'}
-        {keep > 0 ? ' 续约保留 ' + keep + '% 赛道份额。' : ''}
+            ? '自动定价会避让友好伙伴，手动报价可覆盖当轮。'
+            : '参考上轮报价与成本，最高 ¥28。跌破友好伙伴报价时，自动定价每轮最多降 ¥1。'}
+        {keep > 0 ? ' 续约保留 ' + keep + '% 领域份额。' : ''}
       </small>
       {m.size > 0 &&
         (knows(me, '3.2') ? (
           <div className="inset stack tight routing-choice">
             <div className="spread">
               <b>{dual ? '蒸馏双档' : '标准单档'}</b>
-              <span>服务评测 {ratedQuality(m)}</span>
+              <span>通用评测 {ratedQuality(m)}</span>
             </div>
-            <small>双档由小模型接手简单任务，服务成本 −30%，服务评测与客户匹配 −3 分。</small>
+            <small>双档由小模型接手简单任务，服务成本 −30%，通用评测与客户匹配各 −3 分。</small>
             {switchRoute >= 0 ? (
               <button className="minor" disabled={locked} onClick={() => undo(switchRoute)}>
                 撤销服务调整
@@ -584,7 +584,7 @@ function PricingPolicy({ m }: { m: Model }) {
             )}
           </div>
         ) : (
-          <small>研究「模型蒸馏」可开通双档服务。</small>
+          <small>研究「知识蒸馏」可开通双档服务。</small>
         ))}
     </div>
   )
@@ -648,7 +648,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
       {warning && <p className="fine amber">{warning}</p>}
       <div className="cols two">
         <div className="inset">
-          <small>{g.finish ? '末轮赛道份额' : '预计赛道份额'}</small>
+          <small>{g.finish ? '末轮领域份额' : '预计领域份额'}</small>
           <h3 className="mint">{sale.share}%</h3>
           {!g.finish && <small>{m.price === val ? '约 ' + sale.units + ' 万用户' : '比现价 ' + signed(sale.share - baseline.share) + ' 个百分点'}</small>}
         </div>
@@ -667,7 +667,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
               试试 {rival.c.name} 的报价 ¥{rival.m.price}
             </button>
           )}
-          <small>按同行已公开的产品和报价预估。产品贡献已扣服务费。</small>
+          <small>按同行已公开的产品和报价预估。产品贡献已扣除服务成本。</small>
         </div>
       )}
       <div className="spread fine">
@@ -702,11 +702,11 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
       )}
       {practicing && <PricingPolicy m={m} />}
       <Act a={{ kind: 'promote', sector: m.sector }}>
-        {promotionPartner(me, m.sector) !== undefined ? '创意与办公同步推广三轮' : '推广三轮'}　7M
+        {promotionPartner(me, m.sector) !== undefined ? '创意与办公同步推广 3 轮' : '推广 3 轮'}　7M
       </Act>
       {m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
       <Certificate m={m} />
-      <p className="fine">开源后客户可下载权重，托管收入为报价的 62%。发布后不能撤回已公开的权重。</p>
+      <p className="fine">开源后客户可下载权重，托管收入为报价的 62%。发布后不能撤回已开放的权重。</p>
     </section>
   )
 }
@@ -853,7 +853,7 @@ export function Market() {
                 <div className="panel stack">
                   <Scene id={3} />
                   <h3>进入{clients.name}</h3>
-                  <p>设计符合{clients.buyer.name}偏好的模型，填补这个赛道的空位。</p>
+                  <p>设计符合{clients.buyer.name}偏好的模型，填补这个领域的空位。</p>
                   <button className="primary" onClick={() => design(sector)}>
                     设计首款产品 <ArrowRight size={16} />
                   </button>
@@ -880,7 +880,7 @@ export function Market() {
             {[
               [g.finish ? '末轮营收' : '预计营收', money(fx.revenue)],
               [g.finish ? '末轮服务成本' : '预计服务成本', money(fx.service)],
-              ['经营中的赛道', me.models.length + ' / 5'],
+              ['经营中的领域', me.models.length + ' / 5'],
             ].map(([x, v]) => (
               <div className="panel" key={x}>
                 <small>{x}</small>
@@ -933,8 +933,8 @@ export function Market() {
             })}
           </section>
           <small>
-            服务成本包括版本维护费。每轮服务量越大、模型越耗资源，下轮推理预留越高，最多占用 13
-            点。每轮可免费下架一个产品，停止收取费用与获取收入。已公开的权重依然保留。
+            服务成本包括版本维护费。每轮服务量越大、模型越耗资源，下轮服务算力预留越高，最多占用 13
+            点。每轮可免费下架一个产品，停止收取费用与获取收入。已开放的权重依然保留。
           </small>
         </>
       )}
@@ -1188,7 +1188,7 @@ export function Business() {
           <div className="stack">
             <Section title="社区足迹">
               <div className="spread rule">
-                <span>公开模型</span>
+                <span>开放权重</span>
                 <b>{me.openCount}</b>
               </div>
               <div className="spread rule">
@@ -1196,7 +1196,7 @@ export function Business() {
                 <b>{me.forks}</b>
               </div>
               <div className="spread rule">
-                <span>社区衍生</span>
+                <span>社区采用</span>
                 <b>{me.communityForks || 0}</b>
               </div>
               <div className="spread rule">
@@ -1211,7 +1211,7 @@ export function Business() {
             <Section title="开源竞争">
               <div className="stack">
                 <p>
-                  公开后，同行下轮起可复用权重。每衍生一款，你获得 {openRewards(me).peer} 生态、 0.5 声誉
+                  开放权重后，同行下轮起可复用。每衍生一款，你获得 {openRewards(me).peer} 生态、0.5 声誉
                   {openRewards(me).peerResearch > 0 && '、1 科研'}。你的开源模型仍可收取托管费用。
                 </p>
                 <Jump to="market" tab="projects">

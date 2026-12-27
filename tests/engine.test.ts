@@ -76,7 +76,7 @@ test('30 家原型、两条转型、三种节奏和年表完整', () => {
   }
   for (const speed of [1, 2, 3] as const) assert.equal(lengthOf({ config: { speed } }), 24 * speed)
 })
-test('同种子能复现，旧回合快照不被试算、电脑决策或结算篡改', () => {
+test('同种子能复现，旧轮次快照不被试算、电脑决策或结算篡改', () => {
   let g = init('双盲'),
     h = init('双盲')
   assert.deepEqual(g, h)
@@ -145,7 +145,7 @@ test('新一轮经营方针免费，财务和行动预算随计划顺序重算',
   assert.ok(preview(q, 0, [{ kind: 'finance' }]).error)
   assert.equal(q.reports[0].delta, Math.round((q.companies[0].cash - g.companies[0].cash) * 10) / 10)
 })
-test('人才与算力密封竞价，同价可复现，未中标不扣费，租约到期', () => {
+test('人才与算力保密竞价，同价可复现，未中标不扣费，租约到期', () => {
   let g = init('密封')
   const t = g.env.talent[0],
     talent: Action = { kind: 'bid', which: 'talent', amount: TALENTS[t].base + 1, target: t }
@@ -167,7 +167,7 @@ test('人才与算力密封竞价，同价可复现，未中标不扣费，租�
   }
   assert.equal(g.companies.flatMap((c) => c.team).length, 0)
 })
-test('权重公开在下一轮可见，衍生节约算力、贡献给原作者，下架不撤回公开权重', () => {
+test('权重开放在下一轮可见，衍生节约算力、贡献给原作者，下架不撤回开放权重', () => {
   let g = init('开放')
   const d = template(g, g.companies[0], 0, 1, 0, 'open')
   g = run(g, [launch(d)])
@@ -258,7 +258,7 @@ test('标准被采用并固化，成员获得兼容增益', () => {
   assert.equal(g.industry.standards[0].terms, 1)
   assert.ok(g.industry.standards[0].strength < g.industry.waves[0].share)
 })
-test('跨线技术可跳过前置但不会赠送，模型配方可负担且可验证', () => {
+test('跨线技术可跳过前置但不会赠送，模型配置可负担且可验证', () => {
   const g = toYear(init('交叉'), 2019),
     c = g.companies[0]
   const slot = (s: string) => g.available.find((k) => slotId(k) === s)!
@@ -352,7 +352,7 @@ test('算力交易优先低价、超额预留、无买家到期、两端流水�
   assert.equal(none.companies[3].hosted, 0)
   assert.equal(g.industry.grid.length, 0)
 })
-test('试验后的延伸研究有互斥收益，公开材料只能从下轮起复用', () => {
+test('试验后的前沿研究有互斥收益，公开材料只能从下轮起复用', () => {
   const g = init('课题')
   const a: Action = { kind: 'paper', topic: 2, published: true }
   assert.ok(preview(g, 0, [a]).error)
@@ -404,7 +404,7 @@ test('序章密封选题，过半拥挤与独选奖励，空提交和非法计�
   )
   assert.deepEqual(divided.origins!.records[0].gains, [3, 3, 2, 2])
 })
-test('重读六轮科研选择后，传承加成、四项起始资源和客户需求同步兑现', () => {
+test('重读 6 轮科研选择后，传承加成、四项起始资源和客户需求同步兑现', () => {
   const players = [0, 1, 15, 19].map((i, j) => ({ name: FACTIONS[i].name, faction: i, bot: j !== 0 }))
   const config = { ...STANDARD, seed: 'MOONTOUR', speed: 1 as const, difficulty: 'easy' as const, seats: 4 }
   const base = newMatch(config, players)
@@ -449,7 +449,7 @@ test('重读六轮科研选择后，传承加成、四项起始资源和客户�
   assert.deepEqual(g.env, createRound(g))
   assert.equal(resolve(g, playTurn(g)).turn, 1)
 })
-test('城市布局可复现，赛道与分部均匀分布，边缘不错误相连', () => {
+test('城市布局可复现，领域与分部均匀分布，边缘不错误相连', () => {
   const sites = cityLayout('archipelago')
   assert.deepEqual(sites, cityLayout('archipelago'))
   assert.notDeepEqual(sites, cityLayout('other'))
@@ -520,6 +520,15 @@ test('相邻分部可借合作协议连通，合约到期后解除联动，不�
   assert.ok(!linked(pass(contract), site))
   g.cities[j].owner = 0
   assert.ok(linked(g, site))
+})
+test('同一领域先下架再发布时，提示撤销下架', () => {
+  const start = init('retire-before-launch')
+  const design = template(start, start.companies[0], 2, 0, 0, 'api')
+  const g = run(start, [launch(design)])
+  const retire: Action = { kind: 'retire', sector: design.sector }
+  const next = launch({ ...design, name: '第二版' })
+  assert.equal(preview(g, 0, [retire, next]).error, '该领域已安排下架，请先撤销')
+  assert.ok(!preview(g, 0, [next]).error)
 })
 test('模型替换保留经营数据和自有权重，旧版开源不会影响在售许可或提前泄露', () => {
   const start = init('versions')
@@ -601,7 +610,7 @@ test('同一轮建成治理工程且路线达标率相同时，综合分决胜�
   assert.ok(ending(w).includes('领先' + second.name + ' ' + (top.score - second.score) + ' 分'))
 })
 
-test('六轮序章计入生涯，同局重读不重复计数，最近五十局可重演', () => {
+test('6 轮序章计入生涯，同局重读不重复计数，最近50 局可重演', () => {
   let g = newMatch({ ...STANDARD, seed: '生涯', origins: true, seats: 2, speed: 1 }, [
     { name: FACTIONS[3].name, faction: 3, bot: false },
   ])

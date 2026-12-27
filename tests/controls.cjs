@@ -146,14 +146,14 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await btn('市价 ' + a.rate + '%')
         const val = Number(await l('.resources-page .numeric strong').innerText())
         for (let j = val; j > a.units; j--) await btn('减少挂牌量')
-        await btn(/挂牌 .* 点算力/)
+        await btn(/挂牌出售 .* 点算力/)
         break
       }
       case 'publishArchive': {
         await nav(2, 2)
         const entry = me.retired.find((m) => m.id === a.model)
         await l('.model-index').getByText(entry.name, { exact: true }).first().click()
-        await btn(/公开旧版/)
+        await btn(/开放旧版/)
         break
       }
       case 'launch': {
@@ -192,7 +192,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         if (a.kind === 'price') {
           await setPrice('input[aria-label="调整报价"]', a.value)
           await btn(/确认调价/)
-        } else await btn(a.kind === 'release' ? /转为开源/ : a.kind === 'audit' ? /申请独立审查/ : /推广三轮/)
+        } else await btn(a.kind === 'release' ? /转为开源/ : a.kind === 'audit' ? /申请可信认证/ : /推广 3 轮/)
         break
       case 'retire':
         await nav(4, 1)

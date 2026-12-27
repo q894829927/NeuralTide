@@ -112,7 +112,7 @@ issue(
   'https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/'
 )
 board(0, 2019, 1)
-mark(0, 2019, 'OpenAI × Microsoft', source.ms, { type: 'pact', other: 13, deal: 'cloud' })
+mark(0, 2019, 'OpenAI × 微软', source.ms, { type: 'pact', other: 13, deal: 'cloud' })
 issue(0, 2019.5, 'GPT-2', 1, 'open', HISTORY[7][2])
 issue(0, 2020, 'GPT-3 API', 3, 'api', source.api)
 issue(0, 2022.5, 'ChatGPT', 1, 'api', HISTORY[10][2])
@@ -149,7 +149,7 @@ issue(
   'https://blogs.microsoft.com/blog/2026/09/25/introducing-the-new-copilot-with-home-code-and-autopilot/'
 )
 board(2, 2015, 0)
-mark(2, 2023, 'Meta × Microsoft', source.llama, { type: 'pact', other: 13, deal: 'channel' })
+mark(2, 2023, 'Meta × 微软', source.llama, { type: 'pact', other: 13, deal: 'channel' })
 issue(2, 2023.5, 'Llama 2', 1, 'open', source.llama)
 issue(2, 2024, 'Llama 3', 1, 'open', 'https://ai.meta.com/blog/meta-Llama-3/')
 issue(
@@ -162,7 +162,7 @@ issue(
 )
 issue(2, 2025, 'Llama 4 Maverick', 2, 'open', 'https://ai.meta.com/blog/llama-4-multimodal-intelligence/')
 issue(2, 2026.5, 'Muse Wonder', 4, 'api', 'https://about.fb.com/news/2026/10/introducing-muse-wonder-models/')
-mark(4, 2022.5, 'Constitutional AI', source.cai, { type: 'research', tech: '4.5' })
+mark(4, 2022.5, '宪法 AI', source.cai, { type: 'research', tech: '4.5' })
 issue(4, 2023, 'Claude', 1, 'api', 'https://www.anthropic.com/news/introducing-claude')
 issue(4, 2024, 'Claude 3.5 Sonnet', 4, 'api', 'https://www.anthropic.com/news/claude-3-5-sonnet')
 issue(4, 2024.5, 'Claude for Enterprise', 3, 'private', source.enterprise)
@@ -297,7 +297,7 @@ function intervention(g: Match, id: number, book: Notebook): Action[] {
         if (add({ kind: 'supply', use: buyer.use, price, to: -1, quantity: n })) break
     }
     if (t.type === 'model') {
-      // 使用模型工坊同款配方，优先训练旗舰，资金或算力不足时依次缩小规模。
+      // 使用模型工坊同款配置，优先训练旗舰，资金或算力不足时依次缩小规模。
       const recent = p.me.models.find((x) => x.sector === t.sector)
       pending--
       for (let size = 3; size >= 0; size--) {

@@ -6,8 +6,8 @@ import {weightedAccuracy} from './demand'
 
 export const SERVICES:Record<Service,{title:string;cost:number;description:string}>={
  free:{title:'免费体验',cost:1,description:'为搜索助手或创意内容开通免费版，扩大用户群。每次使用平均收取原价的 55%，服务成本照付。'},
- priority:{title:'企业保供',cost:3,description:'为工业、办公或科研客户提供优先服务，单价提高 15%。可信表现和认证带来额外吸引力。'},
- support:{title:'开源维护',cost:2,description:'提升在售开源产品的吸引力，为同赛道的开放版本提供部署支持。社区选用评分 +6，设备上限放宽一档。'}
+ priority:{title:'企业专享',cost:3,description:'为工业、办公或科研客户提供优先服务，单价提高 15%。可信表现和认证带来额外吸引力。'},
+ support:{title:'开源维护',cost:2,description:'提升在售开源产品的吸引力，为同领域的开放版本提供部署支持。社区采用评分 +6，设备上限放宽一档。'}
 }
 export const serviceKeys=Object.keys(SERVICES) as Service[]
 export function availableProgram(c:Company,sector:number):Service|undefined{
@@ -16,8 +16,8 @@ export function availableProgram(c:Company,sector:number):Service|undefined{
  if(m?.license==='open')return 'support'
 }
 export function programReason(c:Company,sector:number,service:Service|'off'){
- if(!Number.isInteger(sector)||!SECTORS[sector])return '请选择赛道'
- if(service==='off')return c.program?.sector===sector?'':'本赛道还没有专项计划'
+ if(!Number.isInteger(sector)||!SECTORS[sector])return '请选择领域'
+ if(service==='off')return c.program?.sector===sector?'':'本领域还没有专项计划'
  if(!serviceKeys.includes(service))return '请选择有效方案'
  if(service===c.program?.service&&sector===c.program.sector)return '正在执行'
  if(availableProgram(c,sector)!==service)return service==='support'?'需要在售的开源模型':'请选择对应的商业 API'
@@ -51,7 +51,7 @@ const PROJECTS=[
  ['政务热线','发票助手','工单分类','会议纪要'],
  ['开源编辑器','单元测试','实验室助手','课堂编程']
 ]
-// 社区面向不同设备的开发小组。每项只选一个底座，权重自开放的下一轮参与。
+// 社区面向不同设备的开发小组。每项只选一个基础模型，权重自开放的下一轮参与。
 export function communityJobs(g:Match):CommunityJob[]{
  if(g.turn<=0)return []
  const roll=rng(g.config.seed+'/community/'+g.turn)
@@ -103,7 +103,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   r.lines.push({
     kind: 'good',
     text:
-      job.name + ' 采用 ' + model.name + '，社区衍生 +1，生态 +' + community + '，科研 +' + research + '。',
+      job.name + ' 采用 ' + model.name + '，社区采用 +1，生态 +' + community + '，科研 +' + research + '。',
   })
  }
  if(current.length)g.community=[...(old.community||[]),...current].slice(-40)

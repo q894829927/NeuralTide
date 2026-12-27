@@ -466,8 +466,8 @@ function App() {
                 set={(motion) => settings({ motion })}
               />
               <Toggle
-                label="创业指引"
-                hint="前 3 轮根据你的计划讲解经营操作"
+                label="开局提示"
+                hint="前 3 轮根据当前计划提示经营操作"
                 value={prefs.coach}
                 set={(coach) => settings({ coach })}
               />
@@ -571,7 +571,7 @@ function App() {
           >
             <p>
               {online
-                ? '已提交的计划保留在房间，离开后可在联机菜单重连。其他人可在你离线时启用托管。'
+                ? '已提交的计划保留在房间，离开后可在联机菜单重连。房主可在你离线时启用代管。'
                 : lesson
                   ? '从主菜单的「新手指导」可继续本局。'
                   : '本局与尚未提交的计划已经自动保存。'}

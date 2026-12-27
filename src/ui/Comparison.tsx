@@ -27,7 +27,7 @@ export function Comparison() {
   const [opponent, compare] = useState(view.index != null && view.index !== me.id ? view.index : -1)
   const [position, setPosition] = useState(-1)
   const when = position < 0 ? last : Math.min(last, position)
-  if (last < 0) return <div className="panel muted">完成一次结算后，即可按回合对比公司表现。</div>
+  if (last < 0) return <div className="panel muted">完成一次结算后，即可按轮次对比公司表现。</div>
   const rivals = g.companies.filter((c) => c.id !== me.id)
   const other = g.companies[opponent]
   const order = other ? [me, other] : [me, ...rivals]
@@ -66,7 +66,7 @@ export function Comparison() {
         onSelect={select}
       />
       <div className="scrub">
-        <IconButton label="上一回合走势" icon={ChevronLeft} click={() => select(when - 1)} />
+        <IconButton label="上一轮走势" icon={ChevronLeft} click={() => select(when - 1)} />
         <input
           type="range"
           min={0}
@@ -74,10 +74,10 @@ export function Comparison() {
           disabled={!last}
           value={when}
           aria-valuetext={turnLabel(g, when)}
-          aria-label="回看已结算的回合"
+          aria-label="回看已结算的轮次"
           onChange={(e) => select(+e.target.value)}
         />
-        <IconButton label="下一回合走势" icon={ChevronRight} click={() => select(when + 1)} />
+        <IconButton label="下一轮走势" icon={ChevronRight} click={() => select(when + 1)} />
         <button className="link" disabled={when === last} onClick={() => select(last)}>
           最新
         </button>
@@ -125,7 +125,7 @@ export function Comparison() {
         </div>
       </div>
       <small>
-        点击折线或移动时间轴可固定回合。选定对手后，只列出双方和行业的公开动态。用户份额按参赛公司的合计客户量计算。
+        点击折线或移动时间轴可选定轮次。选定对手后，只列出双方和行业的公开动态。用户份额按参赛公司的合计客户量计算。
       </small>
     </section>
   )

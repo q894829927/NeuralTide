@@ -2,8 +2,8 @@ import { DOSSIERS } from './dossiers'
 import { round } from './math'
 import type { Company, Episode, Match, Model, Scenario } from './types'
 
-// 每个挑战都从正常世界的一个回合接手，不修改角色加成或胜利规则。
-// 同一条件在多个回合内反复达到仍只计一星，已达标不会因版本下架而丢失。
+// 每个挑战都从正常世界的某一轮接手，不修改角色加成或胜利规则。
+// 同一条件在多轮内反复达到仍只计一星，已达标不会因版本下架而丢失。
 export const WINDOW = 6
 type Point = { was: Company; now: Company; newModels: Model[]; profit: number }
 export type Objective = {
@@ -58,7 +58,7 @@ export const EPISODES: EpisodeSpec[] = [
     scenario: 'silicon',
     roster: [3, 1, 13, 21, 12, 19],
     fact: fact(3, 0),
-    question: '硅片供给充裕，客户可以自建机房。把闲置算力卖给对手，会不会比自己训练更赚钱？',
+    question: '芯片供给充裕，客户可以自建机房。把闲置算力卖给对手，会不会比自己训练更赚钱？',
     tip: '扩建后按低价挂牌试探需求，查看外部采购的出价上限。服务与训练都会占用算力，适合错峰安排。',
     objectives: [
       { title: '自有算力集群达到', target: 4, unit: '级', value: (p) => p.now.cluster + 1 },
@@ -74,7 +74,7 @@ export const EPISODES: EpisodeSpec[] = [
     roster: [13, 0, 1, 21, 20],
     fact: fact(0, 0),
     question: '当算力平台成为模型公司的合作伙伴，谁来经营最终的客户关系？在企业与科研两个市场同时落脚。',
-    tip: '提前发出合作邀请或接受来信。看准采购合同的门槛及偏好许可，留出中标后的交付回合。',
+    tip: '提前发出合作邀请或接受来信。看准采购合同的门槛和许可偏好，中标后要在下轮交付。',
     objectives: [
       { title: '新达成的商业合作', target: 2, unit: '份', accumulate: true, value: sum('deals') },
       {
@@ -93,7 +93,7 @@ export const EPISODES: EpisodeSpec[] = [
     scenario: 'standard',
     roster: [0, 1, 8, 13, 2, 9],
     fact: fact(0, 1),
-    question: '从开发者接口走向大众产品。把一个语言底座拆成多个服务，还是集中预算占领搜索入口？',
+    question: '从开发者接口走向大众产品。把一个基础语言模型拆成多个服务，还是集中预算占领搜索入口？',
     tip: '搜索助手重视语言和效率。先推出有优势的模型，再用它的权重降低下一轮的训练成本。渠道选择商业 API。',
     objectives: [
       {
@@ -118,26 +118,26 @@ export const EPISODES: EpisodeSpec[] = [
     roster: [4, 0, 1, 13, 22, 20],
     fact: fact(4, 0),
     question: '市场资金紧张。怎样向谨慎的客户证明，可信与审查也能带来商业回报？',
-    tip: '先做高可信版本，再花行动申请认证。认证跟随单个版本，及时调价比急于替换刚认证的产品更划算。',
+    tip: '先做高可信版本，再花行动申请可信认证。认证仅对当前版本有效，及时调价比急于替换刚认证的产品更划算。',
     objectives: [
       {
         title: '新模型的最高可信能力',
         target: 100,
         value: (p) => Math.max(0, ...p.newModels.map((m) => m.stat[4])),
       },
-      { title: '新增独立认证', target: 3, unit: '次', accumulate: true, value: sum('audits') },
+      { title: '新增可信认证', target: 3, unit: '次', accumulate: true, value: sum('audits') },
       { title: '接手后新增治理分', target: 40, accumulate: true, value: sum('civic') },
     ],
   },
   {
-    title: '打开权重',
+    title: '开放权重',
     year: 2023,
     seed: 'COMMONS-23',
     scenario: 'public',
     roster: [2, 0, 1, 7, 15, 6, 11, 18],
     fact: fact(2, 1),
-    question: '八家公司共用一个开发者社区。如何让公开的模型持续被使用，同时保住训练下一代的资金？',
-    tip: '同时提供多个开源版本，只把有需求的产品留在线上。开发者日需要一轮筹备，可以在空档公开退役模型。',
+    question: '八家公司共用一个开发者社区。怎样让开发者持续使用你的开源模型，同时留够训练下一代模型的资金？',
+    tip: '同时提供多个开源版本，只把有需求的产品留在线上。开发者日需要 1 轮筹备，期间可以开放旧版。',
     objectives: [
       {
         title: '同时提供的新版开源模型',
@@ -182,7 +182,7 @@ export const EPISODES: EpisodeSpec[] = [
     roster: [5, 0, 1, 2, 4, 6, 7, 14],
     fact: fact(5, 1),
     question: '当推理走进小模型，同行也会跟进降价。能否在低价服务与高能力之间找到平衡？',
-    tip: '推理能力和低价份额可以分轮达成。可以先发布高能力版本，再以它为底座训练小模型。注意服务成本和对手报价。',
+    tip: '推理能力和低价份额可以分轮达成。可以先发布高能力版本，再基于它训练小模型。注意服务成本和对手报价。',
     objectives: [
       {
         title: '新科研编程模型的推理能力',

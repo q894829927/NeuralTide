@@ -30,9 +30,9 @@ export function Certificate({ m }: { m: Model }) {
           </small>
         )}
       </div>
-      {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请独立审查　{cost}M</Act>}
+      {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请可信认证　{cost}M</Act>}
       <small>
-        {!m.certified && '治理 +' + points + '。'}认证免事故，投标 +3。认证用户每轮贡献治理分。
+        {!m.certified && '治理 +' + points + '，声誉 +1。'}认证后免发布事故，投标评分 +3。认证用户每轮贡献治理分。
       </small>
     </div>
   )

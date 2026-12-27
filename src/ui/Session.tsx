@@ -60,7 +60,7 @@ import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
 import { InboxButton, InboxPanel } from './Inbox'
 import { canHear, counterPlay, reviewText, sanctioned } from '../game/review'
-import { preview, queue, AP } from '../game/plan'
+import { preview, queue, AP, tenderScore } from '../game/plan'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
@@ -237,7 +237,7 @@ function Header() {
       money(me.cash),
       '#ffc279',
       () => open('finance'),
-      '已扣除计划支出与竞拍预留。M 为百万游戏币。',
+      '已扣除计划支出与竞拍预留款。M 为百万资金。',
       g.finish ? undefined : signed(fx.profit),
     ],
     [
@@ -398,7 +398,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
       true
     )
   if (g.env.decision >= 0 && !has('choice'))
-    add(DECISIONS[g.env.decision].title, '免行动 · 仅限本回合', () => open('choice'), true)
+    add(DECISIONS[g.env.decision].title, '免行动 · 仅限本轮', () => open('choice'), true)
   if (g.env.ballot.length && !has('vote'))
     add('产业议会正在投票', '影响整个行业的下期规则。', () => open('congress'), true)
   const invitation = incoming(g, me.id)
@@ -440,7 +440,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
   const paper = PAPERS.find((_, i) => !paperInfo(g, me, i).reason)
   if (paper && !has('paper'))
     add(
-      '延伸研究 · ' + paper.name,
+      '前沿研究 · ' + paper.name,
       '试验已通过，可选择内部应用或公开成果。',
       () => go('research', 'papers'),
       true
@@ -454,7 +454,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
     )
   if (!me.techs.length && !me.models.length)
     add('选定技术方向', '先研究一项基础技术，给首款产品打好基础。', () => go('research'))
-  if (!me.models.length) add('发布首款模型', '挑选赛道，按需配方即可训练。', () => go('model'))
+  if (!me.models.length) add('发布首款模型', '选好领域，用「推荐方案」开始训练。', () => go('model'))
   const company = DOSSIERS[me.faction]
   if (me.pivot < 0 && company.ready(me))
     add('可进行战略转型', '永久选择一项公司专长。', () => open('profile'))
@@ -463,9 +463,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
     if (fresh || me.cash > 120)
       add('可设立城市分部', '用在售产品竞标，连接自有分部或伙伴。', () => go('business', 'cities'))
   }
-  const possible = g.env.tenders.find((t) =>
-    me.models.some((m) => m.sector === t.sector && m.quality >= t.threshold)
-  )
+  const possible = g.env.tenders.find((t) => !tenderScore(g, me, t, 0).reason)
   if (possible && !has('tender') && me.nextBid <= g.turn)
     add('可投标 · ' + possible.client, '最高 ' + possible.reward + 'M，按质量与让价竞争。', () =>
       go('business')
@@ -473,7 +471,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
   if (me.models.length && me.standard < 0 && era(g) < AGI_STAGE)
     add('争夺行业标准', '发起自己的规范，或加入同行。', () => go('industry', 'standards'))
   if (!me.team.length && !has('bid') && g.env.talent.length)
-    add('招募科研伙伴', '密封出价，竞聘失败全额退回。', () => go('resources', 'team'))
+    add('招募科研伙伴', '保密出价，竞聘失败全额退回。', () => go('resources', 'team'))
   const available = g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research).reason)
   if (available.length)
     add('有 ' + available.length + ' 项技术可研究', '抢先突破能获得声誉和技术分。', () => go('research'))
@@ -535,9 +533,9 @@ function Coach() {
           click: () => open('finance'),
         }
       if (here('model') && view.tab !== 'library')
-        return { hint: '点「按需配方」比较三个方案。选好可继续调参数，最后点「训练并发布」。' }
+        return { hint: '点「推荐方案」比较 3 个方案。选好可继续调参数，最后点「训练并发布」。' }
       return {
-        hint: '试试' + SECTORS[sector].name + '。选择「按需配方」便能查看成本、报价和评测。',
+        hint: '试试' + SECTORS[sector].name + '。选择「推荐方案」便能查看成本、报价和评测。',
         label: '去模型工坊',
         click: path('model', 'editor', sector),
       }
@@ -569,7 +567,7 @@ function Coach() {
       const product = me.models[0]
       if (fx.profit < 0 && me.cash < 20)
         return {
-          hint: '预计亏损。先接单或融资，避免现金为负时被迫融资。',
+          hint: '预计亏损。先接单或融资，避免资金为负时被迫融资。',
           label: '筹措资金',
           click: () => open('finance'),
         }
@@ -590,7 +588,7 @@ function Coach() {
     }
     if (here('victory'))
       return {
-        hint: '路线可以随时换。先积累路线分、完成成就，后期再用两轮建成胜利工程。',
+        hint: '路线可以随时换。先积累路线分、完成成就，后期再用 2 轮建成胜利工程。',
         label: '看产业走向',
         click: path('industry'),
       }
@@ -606,10 +604,10 @@ function Coach() {
       <div className="spread">
         <b>
           <Lightbulb size={14} />
-          创业指引 {g.turn + 1}/3 · {pageTitle}
+          开局提示 {g.turn + 1}/3 · {pageTitle}
         </b>
         <button
-          aria-label="关闭创业指引"
+          aria-label="关闭开局提示"
           title="可在游戏设置里重新开启"
           onClick={() => changePrefs({ coach: false })}
         >
@@ -642,7 +640,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
         <div className="spread">
           <h3>回合计划</h3>
           <span className="mono">
-            TURN <strong>{String(g.turn + 1).padStart(2, '0')}</strong> / {lengthOf(g)}
+            第 <strong>{g.turn + 1}</strong> / {lengthOf(g)} 轮
           </span>
         </div>
         <div className="ap-row">
@@ -834,7 +832,7 @@ function Navigation({ mobile }: { mobile: () => void }) {
             查看结局
           </>
         ) : auto ? (
-          '取消托管'
+          '取消代管'
         ) : locked ? (
           <>
             <Undo2 size={19} />
@@ -875,7 +873,7 @@ export function Session(props: SessionProps) {
   const { turn, finish } = props.game
   const [firstTurn] = useState(turn)
   if (turn < 0) return <Origins key={turn} {...props} />
-  // 新回合独立持有计划和弹窗，上一轮提交时排队的关闭操作不能关掉本轮简报。
+  // 新一轮独立持有计划和弹窗，上一轮提交时排队的关闭操作不能关掉本轮简报。
   return <Campaign key={turn + ':' + !!finish} {...props} advanced={turn > 0 && turn !== firstTurn} />
 }
 function Campaign(props: SessionProps & { advanced: boolean }) {

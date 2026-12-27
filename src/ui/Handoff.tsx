@@ -12,7 +12,7 @@ import {Bar, Brand, CompanyLabel, IconButton, Link, Modal, Scene, Tabs, mark, mo
 import './handoff.css'
 
 type History={key:string;g:Match;stats:ReturnType<typeof annualStandings>;book:Notebook}
-const columns=[['units','助手用户'],['api','企业 API'],['forks','同行衍生'],['community','社区衍生'],['cards','显卡销量']] as const
+const columns=[['units','助手用户'],['api','企业 API'],['forks','同行衍生'],['community','社区采用'],['cards','显卡销量']] as const
 const years=range(LAST_REAL-2015+1).map(i=>2015+i).reverse()
 
 function Board({data,seat,pick}:{data:History;seat:number;pick:(id:number)=>void}){

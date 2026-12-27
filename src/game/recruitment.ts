@@ -15,7 +15,7 @@ export function recruitReason(g: Match, c: Company, talent: number, amount: numb
   const seller = incumbent(g, talent),
     slot = seller?.team.find((x) => x.talent === talent)
   if (!seller || seller.id === c.id || !slot || slot.end <= g.turn || slot.end > g.turn + 2)
-    return '只可竞聘合约最后两轮的同行专家'
+    return '只可竞聘合约最后 2 轮的同行专家'
   if (slot.renewed) return '这位专家已续约一次，合约到期后回到公开人才池'
   if (g.recruiting?.some((o) => o.talent === talent || o.bidder === c.id)) return '正在等待续约答复'
   if (openSeats(g, c) < 1) return '团队已满'
