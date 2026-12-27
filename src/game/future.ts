@@ -8,7 +8,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2027,
     title: '超长任务的账单',
-    text: '买方只愿为完成的任务付费。几小时的自主执行把服务器占满了。',
+    text: '客户只愿按完成的结果付费，长达数小时的自主运行却占满了服务器。',
     options: [
       { name: '预购闲时算力', detail: '资金 −12M，3 轮算力 +12', cash: -12, gpu: 12 },
       { name: '发布调度器', detail: '科研 +9，生态 +3', science: 9, eco: 3 },
@@ -17,8 +17,8 @@ export const FUTURE: Decision[] = [
   },
   {
     year: 2028,
-    title: '两座互联的城市',
-    text: '港口邀请几家公司共同优化调度方案，跨城数据如何交换成了争论焦点。',
+    title: '跨城港口调度',
+    text: '港口邀请多家公司联合优化调度方案，跨城数据该如何交换成了争论焦点。',
     options: [
       { name: '建立互认规则', detail: '资金 −10M，治理 +6，声誉 +3', cash: -10, civic: 6, rep: 3 },
       { name: '分区运营', detail: '资金 +20M，全领域品牌 +1', cash: 20, brand: 1 },
@@ -28,7 +28,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2029,
     title: '模拟世界的偏差',
-    text: '一套物流系统在仿真中很稳定，到了真实码头却认错了反光的货柜。客户要求说明。',
+    text: '一套物流系统在仿真环境里表现稳定，到了真实码头却认错了反光的货柜，客户要求给出解释。',
     options: [
       { name: '补采夜间样本', detail: '资金 −9M，科研 +22', cash: -9, science: 22 },
       { name: '公开失效样本', detail: '治理 +3，生态 +4', civic: 3, eco: 4 },
@@ -47,8 +47,8 @@ export const FUTURE: Decision[] = [
   },
   {
     year: 2031,
-    title: '一份共同署名的成果',
-    text: '使用多家公司工具的研究团队交出了一份出色的设计。谁来领取第一笔授权收入？',
+    title: '联合成果的归属',
+    text: '一家研究团队借助多家公司的工具做出了亮眼设计，第一笔授权费该归谁？',
     options: [
       { name: '共建开源项目', detail: '生态 +6，科研 +4', eco: 6, science: 4 },
       { name: '平分收益', detail: '治理 +4，资金 +12M', civic: 4, cash: 12 },
@@ -67,8 +67,8 @@ export const FUTURE: Decision[] = [
   },
   {
     year: 2033,
-    title: '一座无人值守的实验室',
-    text: '自动化研究设施只剩最后一间实验室。科学家、企业和公共组织都在申请。',
+    title: '无人值守实验室',
+    text: '自动化科研设施只剩最后一间实验室，学界、企业和公共机构都在争相申请。',
     options: [
       { name: '支持基础研究', detail: '科研 +24', science: 24 },
       { name: '社区共享', detail: '生态 +6，治理 +2', eco: 6, civic: 2 },
@@ -78,7 +78,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2034,
     title: '跨境服务公约',
-    text: '新一代模型服务要走向不同地区，合作方希望你选定优先投入的交付方式。',
+    text: '新一代模型服务准备推向海外市场，合作方请你敲定优先投入的交付方式。',
     options: [
       { name: '参与互认', detail: '治理 +6，声誉 +3', civic: 6, rep: 3 },
       { name: '开放语言包', detail: '生态 +5，全领域品牌 +4', eco: 5, brand: 4 },
@@ -88,7 +88,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2035,
     title: '留给下一代的接口',
-    text: '董事会讨论长期遗产。最后一笔专项预算只能拨给一个项目。',
+    text: '董事会商议公司的长远布局，最后一笔专项预算只能投给一个项目。',
     options: [
       { name: '资助研究员', detail: '科研 +20，声誉 +4', science: 20, rep: 4 },
       { name: '设立公共信托', detail: '生态 +4，治理 +4', eco: 4, civic: 4 },

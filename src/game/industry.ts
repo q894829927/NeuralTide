@@ -165,7 +165,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '效率 +5，服务成本 −8%',
     perk: { stat: [0, 0, 0, 5, 0], serve: 0.08 },
-    tail: '现场计算取代远程操控，码头与车间成了训练新技能的课堂。',
+    tail: '现场计算取代远程操控，码头与车间成了实战训练场。',
   },
   {
     name: '开放工具协议',
@@ -215,7 +215,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '全能力 +4',
     perk: { stat: [4, 4, 4, 4, 4] },
-    tail: '一个系统接手了原先需要多个专家协作的任务。人们重新讨论教育与创造力。',
+    tail: '单个系统就能承接原先要多名专家配合的工作，教育与创作方式随之改写。',
   },
   {
     name: '自主发现',
@@ -225,7 +225,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '推理 +8，常驻算力 +6',
     perk: { stat: [0, 0, 8, 0, 0], extraGpu: 6 },
-    tail: '通用系统开始独立设计、执行和校验实验。人与机器共同选择值得追问的问题。',
+    tail: '通用系统开始独立设计、执行并校验实验，人类则专注提出真正关键的问题。',
   },
   {
     name: '分布式共智',
@@ -235,7 +235,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '可靠性 +7，开源吸引力 +15%',
     perk: { stat: [0, 0, 0, 0, 7], open: 0.15 },
-    tail: '众多可互相校验的智能体协同工作。通用能力属于整个网络。',
+    tail: '大批智能体彼此校验、分工协作，通用智能由此融入整张网络。',
   },
 ]
 export const CYCLES: Record<

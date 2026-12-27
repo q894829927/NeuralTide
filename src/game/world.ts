@@ -33,7 +33,7 @@ export const NEWS: News[] = [
   },
   { title: '夜间错峰用电', text: '闲置机房回流，本轮可用算力 +5。', perk: { extraGpu: 5 } },
   { title: '区域电力检修', text: '服务成本上浮 18%，算力租价上涨 12%。', chip: 1.12, perk: { serve: -0.18 } },
-  { title: '公开评测数据集', text: '开放可靠的评测数据集，新模型可靠性 +6。', perk: { stat: [0, 0, 0, 0, 6] } },
+  { title: '公开评测数据集', text: '业界公开可靠评测集，新模型可靠性 +6。', perk: { stat: [0, 0, 0, 0, 6] } },
   {
     title: '海外订单回落',
     text: '工业需求 −30%，企业寻求私有部署，私有部署收入 +15%。',
@@ -66,8 +66,8 @@ export const NEWS: News[] = [
 ]
 export const DECISIONS: Decision[] = [
   {
-    title: '一篇意外的论文',
-    text: '实习生发现了训练中的反常现象。明天就是投稿截止日。',
+    title: '意外的实验发现',
+    text: '实习生在训练中发现了反常现象，明天就是投稿截止日。',
     options: [
       { name: '加班复核', detail: '资金 −6M，科研 +12', cash: -6, science: 12 },
       { name: '开源实验记录', detail: '生态 +3，声誉 +2', eco: 3, rep: 2 },
@@ -76,7 +76,7 @@ export const DECISIONS: Decision[] = [
   },
   {
     title: '凌晨的机房',
-    text: '云服务商为一个取消的订单寻找下家，条件只保留到天亮。',
+    text: '有客户临时退单，云服务商连夜为闲置算力找下家，优惠条件只保留到天亮。',
     options: [
       { name: '接下算力', detail: '资金 −4M，3 轮算力 +6', cash: -4, gpu: 6 },
       { name: '转介同行', detail: '声誉 +4', rep: 4 },
@@ -103,7 +103,7 @@ export const DECISIONS: Decision[] = [
   },
   {
     title: '发布会的最后五分钟',
-    text: '演讲者提前结束，主持人问你愿不愿意补上空档。',
+    text: '前一位嘉宾提前讲完，主持人问你愿不愿意上台补上空档。',
     options: [
       { name: '演示新品', detail: '全领域品牌 +4', brand: 4 },
       { name: '介绍技术细节', detail: '科研 +4，声誉 +3', science: 4, rep: 3 },
@@ -129,8 +129,8 @@ export const DECISIONS: Decision[] = [
     ],
   },
   {
-    title: '意外的长假',
-    text: '团队提前完成里程碑，空出了一周时间。',
+    title: '提前收工的一周',
+    text: '团队提前达成里程碑，空出了一周时间。',
     options: [
       { name: '举办黑客松', detail: '科研 +8，生态 +1', science: 8, eco: 1 },
       { name: '走访大客户', detail: '资金 +4M，全领域品牌 +3', cash: 4, brand: 3 },
@@ -138,8 +138,8 @@ export const DECISIONS: Decision[] = [
     ],
   },
   {
-    title: '一笔附带条件的投资',
-    text: '天使投资人希望把自己的名字放上发布会主屏。',
+    title: '附带条件的投资',
+    text: '天使投资人想把自己的名字打上发布会主屏。',
     options: [
       { name: '接受冠名', detail: '资金 +17M，声誉 −4', cash: 17, rep: -4 },
       { name: '换成联合赞助', detail: '资金 +6M，生态 +2', cash: 6, eco: 2 },

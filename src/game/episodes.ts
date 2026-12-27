@@ -73,7 +73,7 @@ export const EPISODES: EpisodeSpec[] = [
     scenario: 'enterprise',
     roster: [13, 0, 1, 21, 20],
     fact: fact(0, 0),
-    question: '当算力平台成为模型公司的合作伙伴，谁来经营最终的客户关系？在企业与科研两个市场同时落脚。',
+    question: '算力平台与模型公司联手，最终客户到底归谁？试着同时在企业与科研两大市场站稳脚跟。',
     tip: '提前发出合作邀请或接受来信。看准采购合同的门槛和许可偏好，中标后要在下轮交付。',
     objectives: [
       { title: '新达成的商业合作', target: 2, unit: '份', accumulate: true, value: sum('deals') },
@@ -156,7 +156,7 @@ export const EPISODES: EpisodeSpec[] = [
     scenario: 'enterprise',
     roster: [6, 8, 9, 10, 11, 12, 16],
     fact: fact(6, 1),
-    question: '同一系列既要适配端侧预算，也要争取大客户。如何分配参数规模和部署渠道？',
+    question: '同一系列模型既要照顾端侧的小预算，又要拿下大客户，该如何搭配参数规模与部署方式？',
     tip: '先推广现有热销产品再迭代，用微型和标准版适配不同预算。私有部署适合企业与工业客户。',
     objectives: [
       {
@@ -181,7 +181,7 @@ export const EPISODES: EpisodeSpec[] = [
     scenario: 'winter',
     roster: [5, 0, 1, 2, 4, 6, 7, 14],
     fact: fact(5, 1),
-    question: '当推理走进小模型，同行也会跟进降价。能否在低价服务与高能力之间找到平衡？',
+    question: '推理能力下放到小模型后，同行势必掀起价格战。你能否兼顾低价服务与高能力？',
     tip: '推理能力和低价份额可以分轮达成。可以先发布高能力版本，再基于它训练小模型。注意服务成本和对手报价。',
     objectives: [
       {
