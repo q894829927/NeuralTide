@@ -54,7 +54,7 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 0,
     about: '从专用计算平台起家，适合建造集群、训练大模型。',
-    bonus: '开局可委托生产显卡，常驻算力 +4，扩建成本 −22%，视觉 +2，效率 +5。',
+    bonus: '开局可生产显卡，每代可研发一次。常驻算力 +4，扩建成本 −22%，视觉 +2，效率 +5。',
     perk: { extraGpu: 4, build: 0.22, stat: [2, 0, 0, 5, 0] },
   },
   {

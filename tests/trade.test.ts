@@ -1,4 +1,4 @@
-import {lengthOf} from '../src/game/history'
+import {firstTurnOf,lengthOf} from '../src/game/history'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import type {Action, Match,Position} from '../src/game/types'
@@ -7,7 +7,8 @@ import {preview} from '../src/game/plan'
 import {FACTIONS,STANDARD} from '../src/game/catalog'
 import {effects,finishedStage,template} from '../src/game/economy'
 import {TECH,techInfo} from '../src/game/research'
-import {cardPower,cardTerms,owned, canSell, GPUS, recycle, buyersMarket, cardInquiries, hardwarePlans} from '../src/game/gpu'
+import {cardPower,cardTerms,owned,canSell,GPUS,recycle,buyersMarket,cardInquiries,hardwarePlans,
+ cardSaving,cardBonus,budgetFor,currentGen,researchGeneration,GPU_RESEARCH,GPU_PREMIUM} from '../src/game/gpu'
 import {botOrders} from '../src/game/bot'
 import {dispute,friendly,estranged,relation,stance} from '../src/game/relations'
 const start=(n=4)=>newMatch({...STANDARD,seats:n,seed:'TRADE'},[3,0,5,2,6,9,21,4].slice(0,n).map(faction=>({faction,name:FACTIONS[faction].name,bot:false})))
@@ -32,6 +33,133 @@ function cashCheck(old:Match,g:Match){
   assert.ok(Math.abs(old.companies[i].cash+total-g.companies[i].cash)<0.05)
  }
 }
+const develop=(use:'training'|'service',quantity=1,to=1,price=18):Action=>
+ ({kind:'supply',use,quantity,to,price,develop:true})
+
+test('首批训练增强仅扣一次研发费，定型跟随计划，库存、改价、装机和成交保留出厂性能',()=>{
+ const g=start(2), vendor=g.companies[0]
+ const base=cardTerms(g,vendor,'training')
+ const order=develop('training',2)
+ const snap=JSON.stringify(g)
+ const plan=preview(g,0,[order])
+ assert.ifError(plan.error)
+ assert.equal(plan.ap,2)
+ assert.deepEqual(plan.me.gpuDesign,{generation:0,focus:'training'})
+ assert.equal(plan.rows[0].cash,-(base.cost*2+GPU_RESEARCH))
+ assert.equal(preview(g,0,[]).me.gpuDesign,undefined)
+ const w=next(g,JSON.parse(JSON.stringify([order])))
+ assert.equal(JSON.stringify(g),snap)
+ assert.equal(w.reports[0].spend,base.cost*2+GPU_RESEARCH)
+ assert.equal(w.companies[0].stock!.cost,base.cost)
+ assert.equal(recycle(w.companies[0].stock!),Math.floor(base.cost*0.55))
+ assert.equal(cardPower(w.companies[0].stock!),cardPower(base)+1)
+ assert.ok(w.log.some(x=>x.title==='显卡研发'))
+ const h=next(w,[{kind:'quote',price:17,to:1}],[buy])
+ assert.equal(h.companies[0].stock?.enhanced,true)
+ assert.equal(h.companies[1].cards?.[0].enhanced,true)
+ assert.equal(h.trades?.at(-1)?.enhanced,true)
+ assert.equal(owned(h.companies[1])-owned(w.companies[1]),cardPower(base)+1)
+ const v=next(h,[],[{kind:'buyCard',vendor:0,slot:1}])
+ assert.equal(v.companies[0].stock,undefined)
+ assert.equal(researchGeneration(v,v.companies[0]),undefined)
+ hasError(v,0,develop('service'))
+ hasError(v,0,develop('training'))
+ const repeat=next(v,[supply(1,1)])
+ assert.equal(repeat.reports[0].spend,cardTerms(v,v.companies[0],'training').cost)
+ assert.equal(repeat.companies[0].stock?.enhanced,true)
+ const other=next(v,[{kind:'supply',use:'service',quantity:1,to:1,price:18}])
+ assert.equal(other.companies[0].stock?.enhanced,undefined)
+ assert.equal(cardSaving(other.companies[0].stock!),10)
+ cashCheck(g,w)
+ cashCheck(w,h)
+})
+
+test('推理研发只影响对应卡型，提升匹配采购预算，自用节省计入服务成本且不刷销量',()=>{
+ const g=start(2), c=g.companies[0]
+ const service=cardTerms(g,c,'service')
+ const w=next(g,[develop('service',1,-1)])
+ const offer=w.companies[0].stock!
+ assert.equal(cardSaving(offer),cardSaving(service)+4)
+ assert.equal(cardPower(offer),cardPower(service))
+ for(const use of ['service','training'] as const){
+  const target={...buyersMarket(w),use}
+  assert.equal(budgetFor(target,offer)-budgetFor(target,service),use==='service'?GPU_PREMIUM:0)
+ }
+ const h=next(w,[buy])
+ assert.equal(h.companies[0].sold,undefined)
+ assert.equal(cardBonus(h.companies[0]),0.14)
+ assert.equal(cardTerms(h,h.companies[0],'training').enhanced,undefined)
+ assert.equal(cardTerms(h,h.companies[0],'service').enhanced,true)
+ assert.equal(h.companies[0].cardRevenue,undefined)
+})
+
+test('标准量产和旧档保持普通性能，拒绝越权研发、异常参数、重复定型和资金不足',()=>{
+ const g=start(2), [nv,dealer]=g.companies
+ dealer.cluster=2
+ hasError(g,1,develop('training',1,-1))
+ for(const bad of [false,0,1,'training',null])hasError(g,0,{...supply(),develop:bad} as Action)
+ const base=cardTerms(g,nv,'training')
+ nv.cash=base.cost+GPU_RESEARCH-1
+ const denied=preview(g,0,[develop('training')])
+ assert.match(denied.error!,/还差 1M/)
+ assert.equal(denied.me.gpuDesign,undefined)
+ const w=next(g,[supply(1,1)],[supply(1,-1)])
+ assert.deepEqual(w.companies[0].gpuDesign,{generation:0,focus:'standard'})
+ assert.equal(w.companies[1].gpuDesign,undefined)
+ assert.equal(w.reports[0].spend,base.cost)
+ const h=next(w,[],[buy])
+ assert.equal(h.companies[1].cards![0].enhanced,undefined)
+ hasError(h,0,develop('service'))
+ const legacy:Match=JSON.parse(JSON.stringify(h))
+ delete legacy.companies[0].gpuDesign
+ legacy.companies[0].cash=90
+ const z=next(legacy,[develop('training')])
+ assert.equal(cardPower(z.companies[1].cards![0]),cardPower(base))
+})
+
+test('抢先研发只提前一轮备货，标准同业不抢跑，跨代锁定互不影响，末轮没有无效研发',()=>{
+ for(const [speed,golden] of [[1,false],[2,false],[3,false],[1,true]] as const){
+  let g=newMatch({...STANDARD,seats:2,speed,golden,seed:'GENDESIGN'},[{faction:3,bot:false,name:'英伟达'}])
+  const first=currentGen(g)
+  // 黄金时代 2021 年仍有首批库存。等到下一次换代，再测试空仓抢先备货。
+  const target=first+(golden?2:1)
+  const launch=firstTurnOf(g,GPUS[target].year)
+  g=next(g,[develop('service',1,1)],[])
+  assert.equal(researchGeneration(g,g.companies[0]),undefined)
+  g=next(g,[],[buy])
+  while(g.turn<launch-1)g=next(g)
+  g.companies[0].cash=140
+  const old=JSON.stringify(g)
+  assert.equal(researchGeneration(g,g.companies[0]),target)
+  assert.equal(cardTerms(g,g.companies[0],'training').generation,target-1)
+  assert.equal(cardTerms(g,g.companies[1],'training').generation,target-1)
+  const terms=cardTerms(g,g.companies[0],'training',true)
+  const w=next(g,[develop('training',1,1,terms.reference)])
+  assert.equal(JSON.stringify(g),old)
+  assert.equal(w.turn,launch)
+  assert.equal(w.companies[0].stock?.generation,target)
+  assert.equal(w.companies[0].gpuDesign?.focus,'training')
+  assert.equal(cardSaving(w.companies[1].cards![0]),14+first*2)
+  assert.equal(cardTerms(w,w.companies[0],'service').enhanced,undefined)
+  const last={...g,turn:lengthOf(g)-1}
+  assert.equal(researchGeneration(last,last.companies[0]),undefined)
+  hasError(last,0,develop('training'))
+ }
+})
+
+test('研发预算跟随匹配的同行询价，仍由买方实际下单',()=>{
+ const g=withDemand(),c=g.companies[0]
+ const [regular]=cardInquiries(g,c)
+ const [enhanced]=cardInquiries(g,c,[],'training')
+ assert.equal(enhanced.budget,regular.budget+GPU_PREMIUM)
+ assert.deepEqual(cardInquiries(g,c,[],'service'),[regular])
+ const listed=next(g,[develop('training',1,1,enhanced.budget)],botOrders(g,1))
+ const h=next(listed,[],botOrders(listed,1))
+ assert.equal(h.companies[1].cards?.[0].enhanced,true)
+ assert.equal(h.reports[0].hardware,enhanced.budget)
+ cashCheck(listed,h)
+})
+
 test('询价只读取公开局面，次轮用现有定向供货和购卡行动成交，资金和商业分只结算一次',()=>{
  const g=withDemand(), seller=g.companies[0]
  const before=JSON.stringify(g)

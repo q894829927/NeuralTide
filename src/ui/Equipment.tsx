@@ -6,7 +6,11 @@ import {range,clamp} from '../game/math'
 import { turnLabel, yearOf } from '../game/history'
 import type {CardUse,Card,CardOffer} from '../game/types'
 import {friendly,estranged} from '../game/relations'
-import {APPLICATIONS,GPUS, SLOTS, CARD_TARGET, installed, currentGen, chip, vendors, listing,cardReason,cardName,cardSummary,cardPower,cardSaving, sellerName,cardTerms, factory,canSell, supplyTarget, budgetFor,buyersMarket,bounds,recycle,scoreCards,cardInquiries} from '../game/gpu'
+import {
+ APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,researchGeneration,
+ installed,currentGen,chip,vendors,listing,cardReason,cardName,cardSummary,cardPower,cardSaving,
+ sellerName,cardTerms,factory,canSell,supplyTarget,budgetFor,buyersMarket,bounds,recycle,scoreCards,cardInquiries
+} from '../game/gpu'
 
 // 按当代卡的用途和代数绘制不同的板卡、风扇、散热片和供电元件。
 function Board({item}:{item:Card}) {
@@ -42,7 +46,7 @@ function Product({item,description,pricing}:{item:Card;description:string;pricin
  <Board item={item}/>
  <div className="stack tight">
   <span className="fine">{description} {pricing&&k.source&&<Link href={k.source}>发布记录</Link>}</span>
-  <h3>{k.name} · {APPLICATIONS[item.use]}</h3>
+  <h3>{cardName(item)}</h3>
   <b className="mint">{cardSummary(item)}</b>
   <span className="fine">{pricing
    ? '每批成本 '+pricing.cost+'M'+(pricing.reference?' · 参考价 '+pricing.reference+'M':'')
@@ -104,37 +108,58 @@ function Shop(){
  </div>
 }
 type Inquiries=ReturnType<typeof cardInquiries>
-function Supply({inquiries}:{inquiries:Inquiries}){
+function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  const {g,me,orders,view,undo,locked:submitted}=useGame()
  const old=me.stock
- const initial=inquiries.find(x=>x.buyer===view.index)
+ const initial=baseInquiries.find(x=>x.buyer===view.index)
  const [use,setUse]=useState<CardUse>(old?.use??initial?.use??'training')
- const terms=cardTerms(g,me,use)
+ const gen=researchGeneration(g,me)
+ const early=gen!==undefined&&gen>currentGen(g)
+ const [draftGen,setDraftGen]=useState<number>()
+ const develop=gen!==undefined&&draftGen===gen
+ const saving=gen===undefined?0:cardSaving({generation:gen,use:'service'})
+ const fee=develop?GPU_RESEARCH:0
+ const terms=cardTerms(g,me,use,develop)
+ const inquiries=develop?cardInquiries(g,me,orders,use):baseInquiries
  const [quantity,count]=useState(old?.quantity??1)
  const [rate,quote]=useState<number|undefined>(initial?.budget)
  const [to,deliver]=useState(initial?.buyer??old?.to??(view.index!==undefined&&view.index!==me.id?view.index:-1))
+ const selected=inquiries.find(x=>x.buyer===to)
  const limits=bounds(old||terms)
- const price=clamp(rate??old?.price??terms.reference,limits.min,limits.max)
- const item:CardOffer=old||{...terms,quantity,price,use,to,turn:g.turn}
- const profit=(price-item.cost)*quantity
+ const price=clamp(rate??old?.price??(selected?.use===use?selected.budget:terms.reference),limits.min,limits.max)
+ const item:CardOffer=old||{...terms,quantity,price,to,turn:g.turn}
+ const profit=(price-item.cost)*quantity-fee
  const forecast=buyersMarket(g,g.turn+1)
  const budget=budgetFor(forecast,item)
  const planned=orders.find(a=>a.kind==='supply'||a.kind==='quote'||a.kind==='withdraw')
  const locked=!canSell(me)&&!old
- const selected=inquiries.find(x=>x.buyer===to)
  const confirm=useRef<HTMLDivElement>(null)
+ function choose(type:CardUse,invest=false){
+  if(type===use&&invest===develop)return
+  setUse(type)
+  setDraftGen(invest?gen:undefined)
+  quote(undefined)
+ }
+ function revealPrice(){
+  requestAnimationFrame(()=>confirm.current?.scrollIntoView({block:'nearest',behavior:'instant'}))
+ }
+ function selectDesign(focus?:CardUse){
+  choose(focus??use,focus!==undefined)
+  revealPrice()
+ }
  function fill(ask:Inquiries[number]){
-  setUse(ask.use)
+  choose(ask.use,develop&&ask.use===use)
   if(!old)count(1)
   deliver(ask.buyer)
   quote(ask.budget)
   // 窄屏的供货计划位于询价下方，只滚动到原有确认按钮，不提交或消耗行动。
-  requestAnimationFrame(()=>confirm.current?.scrollIntoView({block:'nearest',behavior:'instant'}))
+  revealPrice()
  }
  if(planned){
-  const card=planned.kind==='supply'?{...cardTerms(g,me,planned.use),use:planned.use}:old!
+  const card=planned.kind==='supply'?cardTerms(g,g.companies[me.id],planned.use,planned.develop):old!
   return <section className="panel stack">
    <Product item={card} pricing={card} description="已加入供货计划"/>
+   {planned.kind==='supply'&&planned.develop&&<b className="mint">含一次性研发费 {GPU_RESEARCH}M · 结算后本代{APPLICATIONS[planned.use]}卡均为增强版</b>}
    <div className="flow">
     <b>{planned.kind==='withdraw'?'回收本轮余货':supplyTarget(g,planned.to)+' · '+planned.price+'M / 批 · '+
        (planned.kind==='supply'?planned.quantity+' 批':'下轮余货生效')}</b>
@@ -146,7 +171,9 @@ function Supply({inquiries}:{inquiries:Inquiries}){
  <section className="panel stack">
  <div className="spread"><h3 className="inline"><Boxes size={18}/>{old?'管理库存':factory(me)?'英伟达 · 委托生产':'经销商 · 采购备货'}</h3><span className="fine">{old?'已入库 '+quantity+' 批':'每次最多 '+terms.limit+' 批'}</span></div>
  {!old&&<div className="segments gpu-uses">
- {(['training','service'] as const).map((k,i)=><button key={k} data-use={k} aria-pressed={use===k} className={use===k?'on':''} onClick={()=>{setUse(k);quote(undefined)}}>{i?'推理 · 降服务成本':'训练 · 增加算力'}</button>)}
+ {(['training','service'] as const).map((k,i)=><button key={k} data-use={k} aria-pressed={use===k} className={use===k?'on':''} onClick={()=>choose(k,develop&&use===k)}>
+ {APPLICATIONS[k]}{me.gpuDesign?.generation===currentGen(g)&&me.gpuDesign.focus===k?'增强':''} · {i?'降服务成本':'增加算力'}
+ </button>)}
  </div>}
  <Product item={item} pricing={old??terms}
    description={old?'当前 '+supplyTarget(g,old.to)+' · '+old.price+'M / 批':chip(item).year+' 年 · 下轮到货'}/>
@@ -171,8 +198,23 @@ function Supply({inquiries}:{inquiries:Inquiries}){
  </div>
  </section>
  <section className="panel stack">
- <div className="spread"><h3>供货计划</h3>
- {selected&&<small className="mint" role="status">{APPLICATIONS[use]}卡 × {quantity} 批 · 待确认</small>}</div>
+ {gen!==undefined?<div className="gpu-design" role="group" aria-label="显卡代际研发">
+ <div className="spread"><h3>{GPUS[gen].name} · {early?'抢先研发':'首批定型'}</h3>
+ <small>{early?'提前 1 轮备货':'本代只选一次'} · {GPUS[gen+1]?GPUS[gen+1].year+' 年换代':'沿用至终局'}</small></div>
+ <div className="gpu-directions">
+ <button data-design="standard" aria-pressed={!develop} onClick={()=>selectDesign()}>
+  <b>{early?'继续生产':'标准量产'}</b><small>{early?GPUS[currentGen(g)].name:'免研发费'}</small>
+ </button>
+ <button data-design="training" aria-pressed={develop&&use==='training'} onClick={()=>selectDesign('training')}>
+  <b>训练增强</b><small>算力 {GPUS[gen].power} → {GPUS[gen].power+GPU_GAIN.training}</small>
+ </button>
+ <button data-design="service" aria-pressed={develop&&use==='service'} onClick={()=>selectDesign('service')}>
+  <b>推理增强</b><small>省 {saving}% → {saving+GPU_GAIN.service}%</small>
+ </button>
+ </div>
+ <small>增强版一次付 {GPU_RESEARCH}M · 同用途客户预算最多 +{GPU_PREMIUM}M / 批</small>
+ </div>:<div className="spread"><h3>供货计划</h3>
+ {selected&&<small className="mint" role="status">{APPLICATIONS[use]}卡 × {quantity} 批 · 待确认</small>}</div>}
  {locked?<div className="note stack"><b>尚未取得经销资格</b>
  <p>英伟达可从首轮供货。其他公司掌握 2 项「计算系统」技术或将自建集群升至 3 级后，即可经销显卡。</p>
  <div className="flow"><Jump to="research" tab="tree">研究技术</Jump><Jump to="resources" tab="compute">扩建集群</Jump></div>
@@ -187,7 +229,7 @@ function Supply({inquiries}:{inquiries:Inquiries}){
  :<button className="link" onClick={()=>quote(budget)}>按客户预算报价</button>}
  <span>{limits.max}M</span></div>
  </div>
- <div className="spread"><span>全部售出的毛利</span><strong className={profit<0?'red':'mint'}>{signed(profit)}M</strong></div>
+ <div className="spread"><span>{develop?'售罄收益（已扣研发费）':'全部售出的毛利'}</span><strong className={profit<0?'red':'mint'}>{signed(profit)}M</strong></div>
  {selected&&(selected.use!==use||price>selected.budget||quantity>1)&&<small className="amber">
  {use!==selected.use?'对方询问的是'+APPLICATIONS[selected.use]+'卡。':price>selected.budget?'超过对方的询价预算。':''}
  {quantity>1&&'定向供货会预留全部库存，对方每轮最多买 1 批。'}
@@ -197,7 +239,9 @@ function Supply({inquiries}:{inquiries:Inquiries}){
  {old?<div className="stack tight">
  <Act className="quote-card" primary a={{kind:'quote',to,price}}>更新报价</Act>
  <Act className="withdraw-card" a={{kind:'withdraw'}}>回收余货 · {recycle(old)}M / 批</Act>
- </div>:<Act primary className="supply-card" a={{kind:'supply',use,quantity,to,price}}>确认备货 · {quantity*item.cost}M</Act>}
+ </div>:<Act primary className="supply-card" a={{kind:'supply',use,quantity,to,price,...(develop?{develop:true}:{})}}>
+  {develop?'研发并备货 · '+APPLICATIONS[use]+'增强':'确认备货'} · {quantity*item.cost+fee}M
+ </Act>}
  <small>{old?'本轮仍按原价成交。余货从下轮起按新报价和供货对象出售，回收只处理余货。':to>=0?'下轮仅供 '+g.companies[to].name+' 购买。未成交可转为公开出售。':'本轮支付成本，下轮上架。余货可改价、回收或在采购页转为自用。'}</small>
  </div>
  </>}
@@ -206,6 +250,7 @@ function Supply({inquiries}:{inquiries:Inquiries}){
 }
 function Stockbook(){
  const {g,me,go}=useGame()
+ const design=g.companies[me.id].gpuDesign
  return <div className="stack">
  <div className="cols two">
  {range(SLOTS).map(i=>{
@@ -228,7 +273,8 @@ function Stockbook(){
  <p>换代后，旧卡可以继续使用。训练卡提升算力，推理卡还能降低服务成本。</p>
  <div className="gpu-series">
  {GPUS.map((x,i)=><div key={x.year} className={i===currentGen(g)?'active':''}>
- <small>{x.year} 年{yearOf(g)===x.year?' · 当年':''}</small><b>{x.name}</b><span>训练算力 +{x.power}</span>
+ <small>{x.year} 年{yearOf(g)===x.year?' · 当年':''}</small><b>{x.name}</b><span>训练算力 +{x.power+(design?.generation===i&&design.focus==='training'?GPU_GAIN.training:0)}</span>
+ {design?.generation===i&&<small className="mint">{design.focus==='standard'?'标准量产':APPLICATIONS[design.focus]+'增强'} · 已定型</small>}
  {x.source?<Link href={x.source}>来源</Link>:<small>{i<=currentGen(g)?'已上市':'待上市'}</small>}
  </div>)}
  </div>
@@ -236,15 +282,17 @@ function Stockbook(){
  </div>
 }
 export function Equipment({inquiries}:{inquiries:Inquiries}){
- const {g,me,view}=useGame()
+ const {g,me,view,orders}=useGame()
+ const gen=orders.some(a=>a.kind==='supply')?undefined:researchGeneration(g,me)
+ const opportunity=inquiries.length?inquiries.length+' 家同行询价':gen!==undefined?GPUS[gen].name+' 研发':''
  const initial=view.index!==undefined&&view.index>=0?'supply':'shop'
  const [tab,set]=useState<'shop'|'supply'|'stock'>(initial)
  return <div className="equipment stack">
  <div className="spread gpu-heading">
  <Tabs items={[[ 'shop','采购显卡',vendors(g).filter(v=>v.stock?.to===me.id).length],['supply','卖显卡',me.stock?.quantity],['stock','机位与成交']]} value={tab} set={set}/>
  <div className="flow fine">
- {tab!=='supply'&&!!inquiries.length&&
-  <button className="link" onClick={()=>set('supply')}>{inquiries.length} 家同行询价 <ArrowRight size={14}/></button>}
+ {tab!=='supply'&&opportunity&&
+  <button className="link" onClick={()=>set('supply')}>{opportunity} <ArrowRight size={14}/></button>}
  <span className="inline"><Cpu size={16}/> 显卡算力 +{installed(me)}</span>
  <span className="inline"><Package size={16}/> 已售 {me.sold||0} / {CARD_TARGET} 批</span>
  </div>

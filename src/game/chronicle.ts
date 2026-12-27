@@ -289,7 +289,7 @@ function intervention(g: Match, id: number, book: Notebook): Action[] {
       const terms = cardTerms(g, c, buyer.use),
         limit = bounds(terms)
       const price = clamp(
-        Math.min(terms.reference, budgetFor(buyer, { use: buyer.use, generation: terms.generation })),
+        Math.min(terms.reference, budgetFor(buyer, terms)),
         limit.min,
         limit.max
       )

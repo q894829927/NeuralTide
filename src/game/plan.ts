@@ -4,7 +4,7 @@ import {openSeats,recruitReason} from './recruitment'
 import { frozen } from './review'
 import {programTitle,programReason,reconcile} from './programs'
 import { ORIGINS, originStep } from './origins'
-import { cardReason, canSell, cardTerms, cardUses, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, GPUS } from './gpu'
+import { cardReason, canSell, cardTerms, cardUses, factory, researchGeneration, GPU_RESEARCH, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, GPUS } from './gpu'
 import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
 import { CLOUD_RATES, FREE_HOST_LIMIT, idleCompute } from './cloud'
 import { AGI_STAGE, lengthOf } from './history'
@@ -462,13 +462,20 @@ function apply(g: Match, p: Plan, a: Action) {
       if(!canSell(c))return '先将集群升至 3 级或掌握 2 项计算系统技术'
       if(c.stock)return '先处理已有库存'
       if(!cardUses.includes(a.use))return '用途无效'
-      const terms=cardTerms(g,c,a.use)
+      if(a.develop!==undefined){
+        if(a.develop!==true||!factory(c))return '仅英伟达可在首批备货时研发显卡'
+        if(researchGeneration(g,c)===undefined)return '本代显卡已定型'
+      }
+      const terms=cardTerms(g,c,a.use,a.develop)
       if(!legalInt(a.quantity,1,terms.limit))return '备货数量超出范围'
       const reason=quoteReason(g,c,terms,a.price,a.to)
       if(reason)return reason
       if(done.some(o=>hostileOrder(o,a.to)))return '请先撤销中断关系的行动'
-      cost=terms.cost*a.quantity
-      label='备货 '+GPUS[terms.generation].name+' × '+a.quantity+' · '+supplyTarget(g,a.to)
+      cost=terms.cost*a.quantity+(a.develop?GPU_RESEARCH:0)
+      if(cost>c.cash)return '还差 '+Math.ceil(cost-c.cash)+'M'
+      if(factory(c)&&c.gpuDesign?.generation!==terms.generation)
+        c.gpuDesign={generation:terms.generation,focus:a.develop?a.use:'standard'}
+      label=(a.develop?'研发并备货 ':'备货 ')+(terms.enhanced?cardName(terms):GPUS[terms.generation].name)+' × '+a.quantity+' · '+supplyTarget(g,a.to)
       break
     }
     case 'quote': {

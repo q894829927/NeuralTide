@@ -1,5 +1,5 @@
 import type {Action, Card, CardOffer, CardUse, Company, Match, Plan} from './types'
-import {yearOf, lengthOf} from './history'
+import {yearOf, firstTurnOf, lengthOf} from './history'
 import {FACTIONS} from './catalog'
 import {clamp, maxBy, pick, rng, round, shuffled, sum} from './math'
 import {estranged,friendly,hostileOrder} from './relations'
@@ -18,13 +18,15 @@ export const GPUS:{name:string;year:number;power:number;price:number;source?:str
 ]
 export const APPLICATIONS:Record<CardUse,string>={training:'训练',service:'推理'}
 export const SLOTS=2, CARD_TARGET=10
+export const GPU_RESEARCH=8, GPU_PREMIUM=4
+export const GPU_GAIN={training:1,service:4}
 export const metCardTarget=(c:Company)=>(c.sold??0)>=CARD_TARGET
 export const generation=(year:number)=>GPUS.findLastIndex(x=>x.year<=year)
 export const currentGen=(g:Match)=>generation(yearOf(g))
 export const chip=(x:Card)=>GPUS[x.generation]
-export const cardName=(x:Card)=>chip(x).name+' · '+APPLICATIONS[x.use]
-export const cardPower=(x:Card)=>x.use==='training'? chip(x).power:Math.max(1,Math.floor(chip(x).power*0.5))
-export const cardSaving=(x:Card)=>x.use==='service'?10+x.generation*2:0
+export const cardName=(x:Card)=>chip(x).name+' · '+APPLICATIONS[x.use]+(x.enhanced?'增强':'')
+export const cardPower=(x:Card)=>x.use==='training'? chip(x).power+(x.enhanced?GPU_GAIN.training:0):Math.max(1,Math.floor(chip(x).power*0.5))
+export const cardSaving=(x:Card)=>x.use==='service'?10+x.generation*2+(x.enhanced?GPU_GAIN.service:0):0
 export const cardSummary=(x:Card)=>'常驻算力 +'+cardPower(x)+(cardSaving(x)?' · 服务成本 −'+cardSaving(x)+'%':'')
 export const installed=(c:Company)=>sum((c.cards||[]).map(cardPower))
 export const owned=(c:Company)=>7+c.cluster*4+installed(c)+(FACTIONS[c.faction].perk.extraGpu||0)
@@ -36,14 +38,28 @@ export const cardUses:CardUse[]=['training','service']
 export const vendors=(g:Match)=>g.companies.filter(c=>c.stock)
 export const sellerName=(g:Match,id:number)=>id===-1?'外部经销商':g.companies[id].name
 
-// 当年整批供货参考价随芯片行情波动。既有合同遵循上一轮公示的报价。
-export function cardTerms(g:Match,c:Company,use:CardUse){
- const k=currentGen(g)
+// 首批备货时定型。换代前一轮优先让玩家研发新品。快速局仅售一轮的型号仍能在当轮定型。
+export function researchGeneration(g:Match,c:Company) {
+ if(!factory(c)||c.stock||g.finish||g.turn<0||g.turn+1>=lengthOf(g))return
+ const gen=currentGen(g)
+ const locked=c.gpuDesign?.generation===gen
+ const next=generation(yearOf({config:g.config,turn:g.turn+1}))
+ if(next>gen&&(locked||g.turn>firstTurnOf(g,GPUS[gen].year)))return next
+ if(!locked)return gen
+}
+
+// 研发费只随首单支付，不计入每批生产成本或库存回收价。
+export function cardTerms(g:Match,c:Company,use:CardUse,develop=false){
+ const research=develop?researchGeneration(g,c):undefined
+ const k=research??currentGen(g)
+ const enhanced=research!==undefined||(factory(c)&&c.gpuDesign?.generation===k&&c.gpuDesign.focus===use)
  const reference=Math.round((GPUS[k].price+(use==='service'?1:0))*clamp(g.env.hardware,0.75,1.45))
  const base=FACTIONS[c.faction].perk
  const cost=Math.max(5,Math.round(reference*(factory(c)?0.56:(base.build||base.extraGpu)?0.69:0.77)))
- return {generation:k,reference,cost,limit:factory(c)?3:2}
+ return {generation:k,use,reference:reference+(enhanced?GPU_PREMIUM:0),cost,limit:factory(c)?3:2,
+  ...(enhanced?{enhanced:true as const}:{})}
 }
+const specs=({generation,use,enhanced}:Card):Card=>({generation,use,...(enhanced?{enhanced}:{})})
 export const bounds=(stock:Pick<CardOffer,'cost'|'generation'>)=>({
  min:Math.max(4,Math.ceil(stock.cost*0.76)),
  max:Math.max(Math.ceil(stock.cost*1.45),Math.round(GPUS[stock.generation].price*1.58))
@@ -68,7 +84,8 @@ export function buyersMarket(g:Match,turn=g.turn) {
  return {client,use,quantity,budget,generation:gen}
 }
 export function budgetFor(d:ReturnType<typeof buyersMarket>,stock:Card){
- return Math.round(d.budget*(d.use===stock.use?1:0.8)*Math.max(0.48,1-0.14*(d.generation-stock.generation)))
+ const budget=Math.round(d.budget*(d.use===stock.use?1:0.8)*Math.max(0.48,1-0.14*(d.generation-stock.generation)))
+ return budget+(stock.enhanced&&d.use===stock.use?GPU_PREMIUM:0)
 }
 export function cardReason(g:Match,buyer:number,vendor:number){
  if(!Number.isInteger(vendor)||vendor< -1||vendor>=g.companies.length)return '供货方无效'
@@ -101,49 +118,53 @@ function installation(c:Company) {
 
 // 只读已结算的公开局面。询价不是订单，采购时还要重新比较设备、资金和当轮其他计划。
 const BUYER_RESERVE=15
-function cardNeed(g:Match,c:Company,gen:number,available?:CardUse) {
+function cardNeed(g:Match,c:Company,offer:Card|Record<CardUse,Card>) {
  if(!c.bot||!c.models.length)return
  const {old,improves}=installation(c)
  const free=owned(c)-g.env.inference[c.id]
  const gap=Math.max(...c.models.map(m=>m.compute))-free
  const service=sum(c.sales.map(s=>s.service))
- const upgrade=old&&gen-old.generation>=2
  const training=gap>0||c.leased.length>0
  const inference=service>=10||g.env.inference[c.id]>=4
  // 报需求时优先解决最紧迫的问题。有现货时，只要该用途仍有价值就可以采购。
- const use=available??(inference&&(!training||service>=Math.max(14,gap*2))?'service'
+ const use='use' in offer?offer.use:(inference&&(!training||service>=Math.max(14,gap*2))?'service'
    :training?'training':old?.use)
  if(!use)return
+ const card='use' in offer?offer:offer[use]
  const needed=use==='training'?training:inference
- if(!needed&&!(upgrade&&old.use===use))return
- const card={generation:gen,use}
+ if(!needed&&!(old&&card.generation-old.generation>=2&&old.use===use))return
  if(improves(card)<1.1)return
  const reason=!needed?'替换旧卡':use==='service'?'降低服务成本'
    :c.leased.length?'减少算力租用':'扩充训练算力'
  // 预算随卡型和已有现金变化，保留日常周转金。换代后仍按实际供货代际估价。
- const budget=clamp(Math.floor(c.cash)-BUYER_RESERVE,0,chip(card).price+(use==='service'?1:0))
+ const value=chip(card).price+(use==='service'?1:0)+(card.enhanced?GPU_PREMIUM:0)
+ const budget=clamp(Math.floor(c.cash)-BUYER_RESERVE,0,value)
  return {buyer:c.id,use,reason,budget}
 }
 
-export function cardInquiries(g:Match,vendor:Company,orders:Action[]=[]) {
+export function cardInquiries(g:Match,vendor:Company,orders:Action[]=[],develop?:CardUse) {
  const old=vendor.stock
  // 本轮备货或调价，下轮采购，随后装机。电脑在只剩两轮时已停止常规购卡。
  if(g.finish||g.turn<0||lengthOf(g)-g.turn<4||(!old&&!canSell(vendor)))return []
  if(orders.some(a=>a.kind==='supply'||a.kind==='quote'||a.kind==='withdraw'))return []
- const gen=old?.generation??currentGen(g)
+ const options=old??{
+  training:cardTerms(g,vendor,'training',develop==='training'),
+  service:cardTerms(g,vendor,'service',develop==='service'),
+ }
  const offers=vendors(g)
  return g.companies.flatMap(buyer=>{
   if(buyer.id===vendor.id||estranged(g,buyer.id,vendor.id)||orders.some(a=>hostileOrder(a,buyer.id)))return []
-  const need=cardNeed(g,buyer,gen,old?.use)
+  const need=cardNeed(g,buyer,options)
   if(!need)return []
   // 还要经营一轮才能采购，询价最多动用周转金之外的一半。现货采购仍按下单时的实际余额判断。
   const budget=Math.min(need.budget,Math.floor((buyer.cash-BUYER_RESERVE)/2))
-  const terms=old??cardTerms(g,vendor,need.use)
+  const terms='use' in options?options:options[need.use]
   if(budget<terms.cost||quoteReason(g,vendor,terms,budget,buyer.id))return []
   // 已有合适的现货可以直接下单，不再让卖方重复备货。
   if(offers.some(v=>{
    const lot=v.stock!
-   return lot.generation>=gen&&lot.use===need.use&&lot.price<=need.budget&&!cardReason(g,buyer.id,v.id)
+   return lot.generation>=terms.generation&&lot.use===need.use&&lot.price<=need.budget&&
+     (!terms.enhanced||lot.enhanced||lot.generation>terms.generation)&&!cardReason(g,buyer.id,v.id)
   }))return []
   return [{...need,budget}]
  }).sort((a,b)=>b.budget-a.budget)
@@ -178,7 +199,7 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
    report(vendor,'你向 '+target+' 售出 '+qty+' 批 '+name+'，收入 +'+cash+'M，商业 +'+gain+'。')
   }
   if(!own){
-   trades.push({vendor,buyer,turn:g.turn,price,quantity:qty,use:lot.use,generation:lot.generation,...(customer?{customer}:{})})
+   trades.push({vendor,buyer,turn:g.turn,price,quantity:qty,...specs(lot),...(customer?{customer}:{})})
    const delivery = vendor >= 0 && factory(g.companies[vendor]) && buyer >= 0 && lot.to === buyer &&
      lot.generation >= 5 && lot.generation === currentGen(old)
    if(vendor>=0)g.log.push({turn:g.turn,title:delivery ? '超级算力集群交付' : '显卡交易',text:sellerName(g,vendor)+' → '+target+' · '+name+' × '+qty+'，每批 '+price+'M。',who:vendor})
@@ -209,7 +230,7 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
    report(buyer,(vendor===buyer?'从库存中调取':('从 '+sellerName(g,vendor)+' 购入'))+' '+cardName(lot)+(replaced?'，替换原有的 '+cardName(replaced):'')+'。下轮起 '+cardSummary(lot)+'。')
    arrivals.push(()=>{
     const cards=c.cards?.slice()||[]
-    cards[slot]={vendor,generation:lot.generation,use:lot.use,turn:g.turn}
+    cards[slot]={vendor,...specs(lot),turn:g.turn}
     c.cards=cards
    })
   }
@@ -247,9 +268,11 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
    }else delete c.stock
   }
   for(const {action:a} of p.rows)if(a.kind==='supply'){
-   const {generation,cost}=cardTerms(old,c,a.use)
-   c.stock={generation,cost,price:a.price,quantity:a.quantity,to:a.to,use:a.use,turn:g.turn}
-   report(c.id,cardName(c.stock)+' 备货 '+a.quantity+' 批，下轮起'+supplyTarget(g,a.to)+'，每批 '+a.price+'M。','info')
+   const terms=cardTerms(old,old.companies[c.id],a.use,a.develop)
+   c.stock={...specs(terms),cost:terms.cost,price:a.price,quantity:a.quantity,to:a.to,turn:g.turn}
+   const design=a.develop?'定型，研发投入 '+GPU_RESEARCH+'M。':' '
+   if(a.develop)g.log.push({turn:g.turn,title:'显卡研发',text:c.name+' · '+cardName(c.stock)+design,who:c.id})
+   report(c.id,cardName(c.stock)+design+'备货 '+a.quantity+' 批，下轮起'+supplyTarget(g,a.to)+'，每批 '+a.price+'M。',a.develop?'good':'info')
    if(a.to>=0)report(a.to,c.name+' 为你预留了 '+cardName(c.stock)+'，每批 '+a.price+'M。下轮到显卡市场下单。')
   }
  }
@@ -285,7 +308,7 @@ export function hardwarePlans(g:Match,p:Plan,route:string,supply:number,reserve:
    if(upgrade<1.1)return []
    const discount=1-price/(chip(offer).price*1.22)
    const requested=offer.to===c.id
-   const need=vendor>=0&&vendor!==c.id?cardNeed(g,g.companies[c.id],offer.generation,offer.use):undefined
+   const need=vendor>=0&&vendor!==c.id?cardNeed(g,g.companies[c.id],offer):undefined
    if(need&&price>need.budget)return []
    const urgency=(supply<12?1:0)+(supply<8?0.85:0)+(requested?0.8:0)+(c.cash>145?0.7:0)
    const weight=6.25+Math.min(1.48,upgrade*0.32)+discount*2.2+urgency-(vendor===-1?1.15:0)-(old?0.72:0)-(vendor===c.id&&g.turn-offer.turn<2?2.4:0)
@@ -299,21 +322,42 @@ export function hardwarePlans(g:Match,p:Plan,route:string,supply:number,reserve:
  if(!role&&random()>(platform?0.31:route==='market'?0.26:0.13))return items
  const target=buyersMarket(g,g.turn+1)
  const term=cardTerms(g,c,target.use)
- const {cost,generation:gen,reference}=term
- const maxPrice=budgetFor(target,{generation:gen,use:target.use})
+ const {cost,reference}=term
+ const maxPrice=budgetFor(target,term)
  const rivals=vendors(g).flatMap(v=>v.stock!.to===-1?[budgetFor(target,v.stock!)-v.stock!.price]:[])
  const saving=Math.max(-1,...rivals)
  const price=clamp(Math.min(maxPrice-Math.max(0,saving+1),reference+(random()>0.52?1:-1)),bounds(term).min,bounds(term).max)
  const edge=price-cost
+ const orders=p.rows.map(r=>r.action)
+ // 只比较当前要备的这一批。首批能回本，或本代还有时间满足另一位询价客户，才投入研发。
+ function produce(use:CardUse,quantity:number,price:number,to:number,weight:number){
+  const action:Extract<Action,{kind:'supply'}>={kind:'supply',use,quantity,price,to}
+  items.push({action,weight})
+  const gen=researchGeneration(g,c)
+  if(gen===undefined)return
+  const enhanced=cardTerms(g,c,use,true)
+  if(resources<enhanced.cost*quantity+GPU_RESEARCH+8)return
+  const base=cardTerms(g,c,use)
+  const asks=cardInquiries(g,c,orders,use).filter(x=>x.use===use)
+  const offer=to<0?Math.min(bounds(enhanced).max,price+budgetFor(target,enhanced)-budgetFor(target,base))
+    :asks.find(x=>x.buyer===to)?.budget
+  if(!offer||quoteReason(g,c,enhanced,offer,to))return
+  const until=GPUS[gen+1]?firstTurnOf(g,GPUS[gen+1].year):lengthOf(g)
+  const repeat=until-g.turn>=4&&asks.some(x=>x.buyer!==to)
+  if((offer-price+base.cost-enhanced.cost)*(quantity+(repeat?1:0))>=GPU_RESEARCH){
+   action.develop=true
+   action.price=offer
+  }
+ }
  // 需求量小或公开市场有竞争时，比较向同行供应一批的毛利。仍只提交原有的备货行动。
  if(target.quantity===1||saving>=0){
-  const ask=cardInquiries(g,c,p.rows.map(r=>r.action))[0]
+  const ask=cardInquiries(g,c,orders)[0]
   if(ask){
    const peerCost=cardTerms(g,c,ask.use).cost
    const profit=ask.budget-peerCost
    if(resources>=peerCost+8&&profit>=Math.max(2,edge-1)){
-    items.push({action:{kind:'supply',use:ask.use,quantity:1,price:ask.budget,to:ask.buyer},
-     weight:(role?9.55:8.85)+(route==='market'?0.58:0)+Math.min(1.6,profit*0.1)})
+    produce(ask.use,1,ask.budget,ask.buyer,
+     (role?9.55:8.85)+(route==='market'?0.58:0)+Math.min(1.6,profit*0.1))
     return items
    }
   }
@@ -322,6 +366,6 @@ export function hardwarePlans(g:Match,p:Plan,route:string,supply:number,reserve:
  const competitor=rivals.filter(v=>v>=0).length
  const quantity=Math.min(Math.floor((resources-8)/cost),term.limit,Math.max(1,target.quantity-(competitor?1:0)))
  const weight=(role?(g.config.seats<=4?(quantity>1?9.55:8.35):9.5):platform?9.02:8.85)+(route==='market'?0.58:0)+Math.min(1.6,edge*quantity*0.1)-Math.min(1.3,competitor*0.5)
- items.push({action:{kind:'supply',use:target.use,quantity,price,to:-1},weight})
+ produce(target.use,quantity,price,-1,weight)
  return items
 }

@@ -130,6 +130,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         }
         if (a.kind === 'supply') {
           await c('[data-use="' + a.use + '"]')
+          if (a.develop) await c('[data-design="' + a.use + '"]')
           for (let j = 1; j < a.quantity; j++) await btn('增加备货批数')
         }
         await select('.equipment select', a.to)

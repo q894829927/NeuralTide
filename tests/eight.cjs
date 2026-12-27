@@ -204,10 +204,12 @@ async function tradeGame(pages, file, initial) {
   await snap(vendor, 'supply')
   await turn({
     0: [{ kind: 'propose', to: 3, deal: 'cloud', bonus: 6 }],
-    3: [say('friend', 0), stock(0)],
+    3: [say('friend', 0), { ...stock(0), develop: true }],
   })
   assert.equal(g.reports[0].transfers, -6)
   assert.equal(g.companies[3].stock.to, 0)
+  assert.equal(g.companies[3].stock.enhanced, true)
+  assert.equal(g.companies[3].gpuDesign.focus, 'training')
   await ui[0].nav(3, 3)
   await snap(host, 'deal')
   await ui[7].nav(3, 3)
@@ -219,6 +221,7 @@ async function tradeGame(pages, file, initial) {
   assert(friendly(g, 0, 3))
   assert.equal(g.pacts.length, 1)
   assert.equal(g.companies[3].sold, 1)
+  assert.equal(g.companies[0].cards[0].enhanced, true)
   await ui[0].nav(5, 4)
   await ui[0].select('.diplomacy select', 3)
   await snap(host, 'friends')
@@ -251,7 +254,7 @@ async function tradeGame(pages, file, initial) {
   assert.equal(g.companies[3].stock.to, 1)
   await turn({ 3: [{ kind: 'withdraw' }] })
   assert.equal(g.companies[3].stock, undefined)
-  console.log('签约金、共享集群、定向供货、同价优先、机位、撕毁协议、谴责、和解、改价与回收通过')
+  console.log('签约金、共享集群、显卡研发与定向供货、同价优先、机位、撕毁协议、谴责、和解、改价与回收通过')
 }
 async function run() {
   const browser = await chromium.launch({

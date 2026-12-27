@@ -5,7 +5,7 @@ const { pathToFileURL } = require('node:url')
 const { chromium } = require('playwright-core')
 const { newMatch, resolve } = require('../src/game/engine.ts')
 const { botOrders } = require('../src/game/bot.ts')
-const { cardInquiries, bounds, cardTerms } = require('../src/game/gpu.ts')
+const { cardInquiries, bounds, cardTerms, GPU_PREMIUM, GPU_RESEARCH } = require('../src/game/gpu.ts')
 const { createRound } = require('../src/game/world.ts')
 const { FACTIONS, STANDARD } = require('../src/game/catalog.ts')
 const { fastTarget, projectFee, template, buildModel, forecast } = require('../src/game/economy.ts')
@@ -556,6 +556,60 @@ async function run() {
     const bought = resolve(listing, listing.companies.map(c => c.id ? botOrders(listing, c.id) : []))
     assert.ok(bought.trades.some(t => t.buyer === ask.buyer && t.vendor === 0 && t.price === ask.budget))
 
+    // 研发和首批备货是一项行动，选方向只改草稿。重载、撤销后仍可重新选择。
+    const design = (focus) => l('[data-design="' + focus + '"]')
+    const sell = async (game, orders) => {
+      await save(game, orders)
+      await nav('resources')
+      await btn('显卡市场').click()
+      await l('.equipment .gpu-heading button').nth(1).click()
+    }
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await sell(demand)
+    assert.equal(await design('standard').getAttribute('aria-pressed'), 'true')
+    await row.click()
+    await design('service').click()
+    assert.equal(await slider.inputValue(), String(ask.budget + GPU_PREMIUM))
+    assert.match(await l('.gpu-art').innerText(), /推理增强[\s\S]*服务成本 −14%/)
+    const cost = cardTerms(demand, demand.companies[0], 'service').cost
+    assert.ok((await l('.supply-card').innerText()).includes((cost + GPU_RESEARCH) + 'M'))
+    assert.deepEqual((await get()).orders, [])
+    await shot('gpu-design')
+    await l('.supply-card').click()
+    const enhanced = { ...supply, price: ask.budget + GPU_PREMIUM, develop: true }
+    assert.deepEqual((await get()).orders, [enhanced])
+    await sell(demand, [enhanced])
+    assert.match(await l('.equipment').innerText(), /含一次性研发费/)
+    await p.keyboard.press('Control+z')
+    assert.deepEqual((await get()).orders, [])
+    await design('training').click()
+    assert.equal(await l('.gpu-uses [aria-pressed=true]').getAttribute('data-use'), 'training')
+    assert.match(await l('.gpu-art').innerText(), /训练增强[\s\S]*算力 \+4/)
+    await design('standard').click()
+    assert.doesNotMatch(await l('.gpu-art').innerText(), /增强/)
+    await sell(bought)
+    assert.equal(await l('.gpu-design').count(), 0)
+
+    // 只在换代前一轮可抢先备货。常规款仍是当前型号，付费研发才会换到新型号。
+    let eve = bought
+    while (eve.turn < 7) eve = resolve(eve, [[], [], [], []])
+    await sell(eve)
+    assert.match(await l('.gpu-design').innerText(), /P100.*抢先研发/)
+    assert.match(await l('.gpu-art').innerText(), /K20/)
+    await design('training').click()
+    assert.match(await l('.gpu-art').innerText(), /P100 · 训练增强/)
+    await shot('gpu-early')
+    await p.setViewportSize({ width: 320, height: 568 })
+    await design('service').click()
+    await fit('.gpu-design', '抢先研发')
+    assert.match(await l('.supply-card').innerText(), /研发并备货.*推理增强/)
+    await p.waitForFunction(() => {
+      const r = document.querySelector('.supply-card').getBoundingClientRect()
+      return r.top >= 0 && r.bottom <= document.querySelector('.dock').getBoundingClientRect().top
+    })
+    await l('.supply-card').click()
+    assert.equal((await get()).orders[0].develop, true)
+
     const remaining = structuredClone(demand)
     const terms = cardTerms(remaining, remaining.companies[0], ask.use)
     remaining.companies[0].stock = { use: ask.use, generation: terms.generation, cost: terms.cost,
@@ -590,7 +644,7 @@ async function run() {
     await btn('经营明细').click()
     await l('.cash-breakdown').waitFor()
     assert.deepEqual(errors, [])
-    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、商业胜利双路径、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
+    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、显卡代际研发、商业胜利双路径、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
   } finally {
     await browser.close()
   }

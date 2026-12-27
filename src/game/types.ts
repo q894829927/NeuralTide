@@ -201,7 +201,7 @@ export type Program = {service:Service;sector:number;start:number}
 export type CommunityJob = {name:string;sector:number;limit:number;weight:number}
 export type CommunityWin = CommunityJob & {turn:number;owner:number;model:string;value:number}
 export type CardUse = 'training' | 'service'
-export type Card = { generation: number; use: CardUse }
+export type Card = { generation: number; use: CardUse; enhanced?: true }
 export type InstalledCard = Card & { vendor: number; turn: number }
 export type CardOffer = Card & { quantity: number; cost: number; price: number; to: number; turn: number }
 export type CardTrade = Card & { vendor: number; buyer: number; quantity: number; price: number; turn: number; customer?: string }
@@ -253,6 +253,8 @@ export type Company = Player & {
   hosted: number
   cards?: InstalledCard[]
   stock?: CardOffer
+  // 只保留最近一次定型。旧库存、装机和成交各自携带出厂时的性能。
+  gpuDesign?: { generation: number; focus: CardUse | 'standard' }
   sold?: number
   cardRevenue?: number
   lastCensure?: number
@@ -310,7 +312,7 @@ export type Action =
   | { kind: 'retire'; sector: number }
   | { kind: 'city'; index: number; tier: number }
   | Statement
-  | { kind: 'supply'; use: CardUse; quantity: number; price: number; to: number }
+  | { kind: 'supply'; use: CardUse; quantity: number; price: number; to: number; develop?: true }
   | { kind: 'quote'; price: number; to: number }
   | { kind: 'withdraw' }
   | { kind: 'buyCard'; vendor: number; slot: number }

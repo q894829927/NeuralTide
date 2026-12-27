@@ -55,7 +55,7 @@ import { Bar, Brand, Face, IconButton, Modal, mark, money, signed, n1, type Icon
 import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS } from '../game/catalog'
 import { incoming, estranged, priceWarning } from '../game/relations'
 import { contribution } from '../game/brief'
-import { vendors, cardName, cardInquiries, APPLICATIONS } from '../game/gpu'
+import { vendors, cardName, cardInquiries, APPLICATIONS, GPUS, researchGeneration, currentGen } from '../game/gpu'
 import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
@@ -532,11 +532,17 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       () => go('resources', 'cards'),
       true
     )
-  if (me.faction === 3 && !me.stock && !has('supply') && (me.sold || 0) < 3 && plan.ap && g.turn + 1 < lengthOf(g)) {
-    const ask = cardInquiries(g, me, orders)[0]
-    add('英伟达 · 卖显卡', ask
-      ? g.companies[ask.buyer].name + ' 询价 1 批' + APPLICATIONS[ask.use] + '卡，预算 ' + ask.budget + 'M。'
-      : '先看下轮采购，按预算备货或为伙伴留货。', () => go('resources', 'cards', ask?.buyer ?? me.id))
+  if (me.faction === 3 && !me.stock && !has('supply') && plan.ap && g.turn + 1 < lengthOf(g)) {
+    const gen = researchGeneration(g, me)
+    if (gen !== undefined && gen > currentGen(g)) {
+      add(GPUS[gen].name + ' · 抢先研发', '本轮可提前备好下一代增强卡，下轮上市。也可继续生产本代。', () => go('resources', 'cards', me.id))
+    } else if ((me.sold || 0) < 3) {
+      const ask = cardInquiries(g, me, orders)[0]
+      add('英伟达 · 卖显卡', ask
+        ? g.companies[ask.buyer].name + ' 询价 1 批' + APPLICATIONS[ask.use] + '卡，' + (gen !== undefined ? '标准款预算 ' : '预算 ') + ask.budget + 'M。'
+        : gen !== undefined ? '首批备货可研发训练卡或推理卡，也可按标准款量产。' : '先看下轮采购，按预算备货或为伙伴留货。',
+        () => go('resources', 'cards', ask?.buyer ?? me.id))
+    }
   }
   if (g.offers.some((o) => o.to === me.id) && !has('accept'))
     add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)

@@ -23,6 +23,7 @@ import { ArchiveArt } from './Origins'
 import { NetworkGuide } from './Cities'
 import { ORIGINS, TRADITIONS } from '../game/origins'
 import { EARLY_YEARS, eraAt, END_YEAR } from '../game/history'
+import { GPU_GAIN, GPU_RESEARCH, GPU_PREMIUM } from '../game/gpu'
 import { Modal, Link, Tabs, Brand, Scene, mark } from './common'
 export function Dossier({ index }: { index: number }) {
   const f = FACTIONS[index],
@@ -538,6 +539,12 @@ const help: [typeof BookOpen, string, ReactNode][] = [
       </p>
       <p>
         英伟达可以直接委托芯片厂生产。其他公司将算力集群扩至 3 级，或研究 2 项计算系统技术即可经销。
+      </p>
+      <p>
+        英伟达每代首批备货时定型，默认标准量产。也可一次投入 {GPU_RESEARCH}M，选择本代训练卡算力 +{GPU_GAIN.training}，或推理卡的服务成本折扣增加 {GPU_GAIN.service} 个百分点。研发不额外消耗行动，定型后整代沿用。
+      </p>
+      <p>
+        增强卡能让同用途客户的每批预算最多提高 {GPU_PREMIUM}M，实际收入取决于成交价。换代前一轮若有「抢先研发」，可提前备好增强卡，上市当轮就能卖。旧库存和已安装显卡保留原性能。
       </p>
       <p>
         在「卖显卡」点一条同行询价，自动填好卡型、客户和报价。确认备货后，下轮只卖给这家公司。对方会根据资金和需求决定是否购买。已有库存时，改价和定向供货只影响下轮余货。
