@@ -78,8 +78,14 @@
     padding: 4px 7px;
     gap: 1px;
   }
-  .studio .studio-summary:has(.launch-risk) .preview-chart .radar {
+  .studio .studio-summary:has(.launch-risk, .watch-preview) .preview-chart .radar {
     height: 108px;
+  }
+  .studio .studio-summary:has(.launch-risk, .watch-preview) .score-pair small {
+    line-height: 1.18;
+  }
+  .studio .studio-summary:has(.launch-risk, .watch-preview) .score-pair strong {
+    line-height: 1.15;
   }
   .studio .studio-editor select {
     min-height: 30px;

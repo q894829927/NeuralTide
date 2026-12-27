@@ -20,6 +20,7 @@ import { settleRisk } from './products'
 import { review, reviewText } from './review'
 import {
   effects,
+  forecast,
   ranking,
   score,
   clearMarkets,
@@ -189,6 +190,8 @@ function goldenStart(g: Match) {
   record(g, '黄金时代', '2020 年，十项基础技术普及。各家公司带着主力产品进入新一轮竞争。')
 }
 function ledger(g: Match, p: Plan): Ledger {
+  // 必须早于首研、事故和其他公司的结算，与提交前的计划栏使用相同的公开信息。
+  const predicted = p.me.bot ? undefined : forecast(g, p.me)
   const deposits = p.rows.filter((r) => r.action.kind === 'propose' || r.action.kind === 'recruit')
   const transfers = round(sum(deposits.map((r) => r.cash)))
   const spend = round(
@@ -206,6 +209,12 @@ function ledger(g: Match, p: Plan): Ledger {
   )
   return {
     turn: g.turn,
+    ...(predicted && {
+      estimate: {
+        profit: predicted.profit,
+        shares: Object.fromEntries(predicted.sales.map((s) => [s.sector, s.share])),
+      },
+    }),
     hosting: 0,
     hardware: 0,
     discount: 0,
@@ -317,6 +326,8 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       const star = m.quality === top && top > previousHigh
       const line = m.name + ' · ' + sector + ' ' + m.quality.toFixed(1) + ' 分'
       if (star) {
+        const records = g.reports[c.id].records ??= []
+        records.push(m.id)
         c.rep += 2
         c.tech += 2.5
         note(g, c, '刷新行业纪录！' + line, 'star')

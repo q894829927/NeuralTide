@@ -16,6 +16,7 @@ import { TECH, techInfo } from '../game/research'
 import { newMatch } from '../game/engine'
 import { buildModel, goals } from '../game/economy'
 import { recommendedSector } from '../game/advisor'
+import { contribution, marketStories } from '../game/brief'
 import { METRIC } from '../game/plan'
 import { turnLabel } from '../game/history'
 import { load, type Lesson, type Practice } from '../storage'
@@ -102,16 +103,16 @@ export function TrainingMenu({ close, play }: { close: () => void; play: (data: 
             <h3 className="mint">{money(current.cash)}</h3>
           </div>
         ) : (
-          <h3>用第一笔资金，做出有人愿意付费的模型。</h3>
+          <h3>先做出一款有人用、收入能覆盖服务费的模型。</h3>
         )}
         {!restart && (
           <div className="practice-outline">
             {(
               [
-                [FlaskConical, '选一项技术', '花科研点解锁能力'],
+                [FlaskConical, '选一项技术', '从五个方向挑选目标客户'],
                 [Boxes, '发布首款模型', '比较客户需求和训练费'],
                 [Wallet, '看懂收支', '安排资金，结算回合'],
-                [ChartNoAxesCombined, '和对手争客户', '试算新的报价'],
+                [ChartNoAxesCombined, '和对手争客户', '回放报价，再决定新价格'],
                 [Flag, '定下胜利目标', '挑选一条发展路线'],
               ] as const
             ).map(([Icon, title, hint]) => (
@@ -179,7 +180,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
       return {
         step: 1,
         title: '研究第一项技术',
-        text: '选一项亮起的技术，查看它能提升哪些能力。点「研究技术」加入计划，本轮训练就能用。',
+        text: '选一项技术，看看它适合哪类客户。点「研究技术」后，本轮训练就能用。',
         label: '定位研究按钮',
         next: () =>
           locate(
@@ -254,7 +255,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         built.compute +
         ' 点算力和 ' +
         money(built.cost) +
-        '。检查报价与预计份额，点「训练并发布」加入计划。',
+        '。点「训练并发布」加入计划。预估里还没有对手正在准备的新品。',
       label: '定位发布按钮',
       next: () => locate('.launch'),
       target: '.launch',
@@ -281,7 +282,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     return endStep(
       4,
       (plan.ap ? '还可安排 ' + plan.ap + ' 项行动。' : '计划已排满。') +
-        '结束回合后，各家公司同时发布，客户会根据产品和报价做选择。'
+        '结算后看看新品能否赚回服务费。简报里可以回放其他报价。'
     )
   }
   const sales = original.sales.find((x) => x.id === live.id)!
@@ -289,15 +290,14 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
   if (!price && lesson.keptPrice !== live.id) {
     const here =
       page === 'market' && (!tab || tab === 'sales') && (view.index ?? me.models[0]?.sector) === live.sector
-    const rival = g.companies.find((c) => c.id !== me.id && c.models.some((m) => m.sector === live.sector))
-    const quote = rival?.models.find((m) => m.sector === live.sector)?.price
+    const rival = marketStories(g, original).find((x) => x.sale.id === live.id)?.rival
     const target = here ? '.price-editor input[type="range"]' : '.dock [data-page="market"]'
     return {
       step: 5,
       title: '试试新的报价',
       text: here
-        ? (rival ? rival.name + ' 报价 ¥' + quote + '。' : '') +
-          '拖动滑块，比较份额和利润。可以确认调价，也可以沿用原价。'
+        ? (rival ? rival.name + ' 上轮报价 ¥' + rival.model.price + '。' : '') +
+          '这次试算面向新一轮。争取更多份额，也要看产品贡献。可以沿用原价。'
         : SECTORS[live.sector].name +
           '上轮拿到 ' +
           sales.share +
@@ -372,14 +372,16 @@ const followUp = {
   civic: '在交易市场为一款产品申请独立审查，争取长期信任。',
 }
 export function LessonResult({ close }: { close: () => void }) {
-  const { g, me, original, focusPath, teach, notify, inspect } = useGame()
+  const { g, me, original, focusPath, teach, notify, inspect, fx } = useGame()
   const key = focusPath!
   const route = ROUTES[key]
   const m = me.models.find((m) => original.sales.some((x) => x.id === m.id))!
   const s = original.sales.find((x) => x.id === m.id)!
+  const next = fx.sales.find((x) => x.id === m.id)!
+  const was = original.models.find((x) => x.id === m.id)!
   const r = g.reports[me.id]
   const finish = () => {
-    teach({ state: 'complete' })
+    teach({ state: 'complete', challenge: { turn: g.turn, sector: s.sector, share: s.share } })
     close()
     notify('新手指导完成　·　' + route.name + '胜利已追踪')
   }
@@ -417,14 +419,20 @@ export function LessonResult({ close }: { close: () => void }) {
             <b>{s.share}%</b>
           </div>
           <div>
-            <small>产品收入</small>
-            <b>{money(s.revenue)}</b>
+            <small>扣服务费后</small>
+            <b className={contribution(s) < 0 ? 'danger' : ''}>{signed(contribution(s))}M</b>
           </div>
         </div>
         <p>
-          公司上轮营业利润 {signed(r.profit)}M，资金净变化 {signed(r.delta)}
-          M。训练费和咨询收入也计入资金变化。
+          {contribution(s) >= 0 ? '产品收入已覆盖服务费。' : '产品收入还不够支付服务费。'}
+          上轮营业利润 {signed(r.profit)}M，资金净变化 {signed(r.delta)}M。
         </p>
+        <div className="note">
+          <b className="mint">下一轮练习 · 守住{SECTORS[s.sector].name}市场</b>
+          <p>试着保住 {s.share}% 的份额，同时让产品贡献为正。{m.price === was.price
+            ? '沿用 ¥' + m.price
+            : '从 ¥' + was.price + ' 调至 ¥' + m.price}，预计份额 {next.share}%，贡献 {signed(contribution(next))}M。结算后看结果。</p>
+        </div>
         <section className="panel stack tight" style={mark(route.color)}>
           <div className="spread">
             <b className="inline color">

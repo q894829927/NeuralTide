@@ -1,4 +1,5 @@
 import { CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
+import { contribution } from '../game/brief'
 import { AdvancedCenters, TalentMoves } from './Facilities'
 import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from '../game/products'
 import { knows } from '../game/research'
@@ -588,7 +589,7 @@ function PricingPolicy({ m }: { m: Model }) {
     </div>
   )
 }
-function PriceEditor({ m }: { m: Model }) {
+function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } }) {
   const { g, me, fx, submit, can, lesson, teach, orders, original } = useGame()
   const [val, set] = useState(m.price)
   const practicing =
@@ -598,6 +599,11 @@ function PriceEditor({ m }: { m: Model }) {
     original.sales.some((s) => s.id === m.id) &&
     !orders.some((a) => a.kind === 'price' && a.sector === m.sector)
   const [tested, tried] = useState(false)
+  const baseline = fx.sales.find((s) => s.id === m.id)!
+  const changePrice = (v: number) => {
+    set(v)
+    if (practicing) tried(true)
+  }
   const copy = { ...m, price: val }
   const warning = priceWarning(g, me.id, m.sector, val)
   const pred = g.finish
@@ -625,10 +631,7 @@ function PriceEditor({ m }: { m: Model }) {
           disabled={!!g.finish}
           type="range"
           value={val}
-          onChange={(e) => {
-            set(+e.target.value)
-            if (practicing) tried(true)
-          }}
+          onChange={(e) => changePrice(+e.target.value)}
           min={3}
           max={28}
         />
@@ -645,16 +648,28 @@ function PriceEditor({ m }: { m: Model }) {
       {warning && <p className="fine amber">{warning}</p>}
       <div className="cols two">
         <div className="inset">
-          <small>{g.finish ? '末轮客户份额' : '客户份额预估'}</small>
+          <small>{g.finish ? '末轮赛道份额' : '预计赛道份额'}</small>
           <h3 className="mint">{sale.share}%</h3>
+          {!g.finish && <small>{m.price === val ? '约 ' + sale.units + ' 万用户' : '比现价 ' + signed(sale.share - baseline.share) + ' 个百分点'}</small>}
         </div>
         <div className="inset">
           <small>{g.finish ? '末轮营业利润' : '营业利润变化'}</small>
           <h3 className={(g.finish ? fx.profit : delta) >= 0 ? 'mint' : 'danger'}>
             {signed(g.finish ? fx.profit : delta)}M
           </h3>
+          {!g.finish && <small>产品贡献 {signed(contribution(sale))}M</small>}
         </div>
       </div>
+      {!g.finish && (
+        <div className="quote-guide">
+          {rival && rival.m.price !== m.price && (
+            <button className="link" onClick={() => changePrice(rival.m.price)}>
+              试试 {rival.c.name} 的报价 ¥{rival.m.price}
+            </button>
+          )}
+          <small>按同行已公开的产品和报价预估。产品贡献已扣服务费。</small>
+        </div>
+      )}
       <div className="spread fine">
         <span>每单位实际收入 / 成本</span>
         <b>
@@ -833,7 +848,7 @@ export function Market() {
             </div>
             <div className="stack">
               {m ? (
-                <PriceEditor key={m.id + ':' + m.price} m={m} />
+                <PriceEditor key={m.id + ':' + m.price} m={m} rival={competitors.find((x) => x.c.id !== me.id)} />
               ) : (
                 <div className="panel stack">
                   <Scene id={3} />

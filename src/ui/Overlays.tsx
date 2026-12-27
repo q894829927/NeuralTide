@@ -13,24 +13,22 @@ import {
   Landmark,
   ChevronsRight,
   Network,
-  Star,
-  RadioTower,
   Award,
-  CheckCircle2,
 } from 'lucide-react'
 import { Heritage } from './Origins'
 import { Act, Jump, useGame, type Overlay } from './game'
 import { RankTable, Chronicle, Treasury } from './Strategy'
 import { MatchRoom } from './setup'
-import { Modal, money, n1, signed, Tabs, SectorName, Brand, Face, Scene, Link } from './common'
-import { FACTIONS, POLICIES, SECTORS, ROUTES, ROUTE_KEYS, SCENARIOS, RULES } from '../game/catalog'
+import { Modal, money, n1, Tabs, Brand, Face, Scene, Link } from './common'
+import { RoundReport } from './RoundReport'
+import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES } from '../game/catalog'
 import { yearEntry } from '../game/future'
 import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
 import { ending, epilogue } from '../game/legacy'
-import { score, scoreParts, ranking, projectRivals } from '../game/economy'
-import { era, eraName, phaseInfo, FRONTS } from '../game/industry'
+import { score, scoreParts, ranking } from '../game/economy'
+import { era, eraName, phaseInfo } from '../game/industry'
 import type { Policy } from '../game/types'
 export function Overlays({ type, close, commit }: { type: Overlay; close: () => void; commit: () => void }) {
   const ctx = useGame(),
@@ -85,6 +83,11 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <button className="subtle" onClick={() => open('session')}>
                 <Network size={18} />
                 对战房间
+              </button>
+            )}
+            {g.reports[me.id] && (
+              <button className="subtle" onClick={() => open('report')}>
+                <FileText size={18} /> {g.finish ? '末轮简报' : '上轮简报'}
               </button>
             )}
             <div className="cols two">
@@ -463,177 +466,8 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
           </div>
         </Modal>
       )
-    case 'report': {
-      const r = g.reports[me.id]
-      if (!r) return null
-      const c = ctx.original,
-        latest = c.history.at(-1)!,
-        past = c.history.at(-2)
-      const news = g.log.filter((l) => l.turn === r.turn && l.who !== c.id)
-      const fresh = g.turn === g.industry.start && g.turn > 0 && !g.finish
-      const danger = projectRivals(g, c.id).find((x) => x.started)
-      const wave = fresh ? g.industry.waves.at(-1) : undefined
-      return (
-        <Modal
-          title={fresh ? '进入' + eraName(g) + '时代' : '回合简报'}
-          superTitle={turnLabel(g, r.turn) + '　/　' + c.name}
-          close={close}
-          wide="report-modal"
-          footer={
-            <>
-              <button className="link" onClick={() => go('industry', 'chronicle')}>
-                本局年表
-              </button>
-              <button className="primary push" data-focus onClick={close}>
-                {g.finish ? '关闭简报' : '进入' + turnLabel(g)} <ArrowRight size={17} />
-              </button>
-            </>
-          }
-        >
-          <div className="stack">
-            {danger && (
-              <button className="tile-btn" onClick={() => go('victory')}>
-                <Star size={20} className="amber" />
-                <span>
-                  <b className="amber">
-                    {danger.c.name} 距{ROUTES[danger.k].name}胜利只差一期
-                  </b>
-                  <small>查看工程进度。同轮通过验收先比完工路线的达成百分比。</small>
-                </span>
-                <ChevronRight size={18} />
-              </button>
-            )}
-            {wave && (
-              <div className="wave-row report-wave">
-                <Scene id={era(g)} era />
-                <div>
-                  <h3>{FRONTS[wave.id].name}</h3>
-                  <p>{FRONTS[wave.id].tail}</p>
-                  <small>{FRONTS[wave.id].impact} · 本轮可免费切换经营方针</small>
-                </div>
-              </div>
-            )}
-            {net?.room?.state.clock?.late.includes(me.id) && (
-              <p className="note amber">上轮倒计时结束时尚未提交，电脑代行了这一轮。你现在已恢复手动经营。</p>
-            )}
-            <div className="report-kpis">
-              {[
-                ['资金净变化', signed(r.delta) + 'M'],
-                ['营业利润', signed(r.profit) + 'M'],
-                ['用户份额', latest.share + '%'],
-                ['综合分', signed(latest.score - (past?.score || 0))],
-              ].map(([s, v]) => (
-                <div key={s}>
-                  <small>{s}</small>
-                  <strong className={v.startsWith('-') ? 'danger' : 'mint'}>{v}</strong>
-                </div>
-              ))}
-            </div>
-            {ctx.lesson?.state === 'active' && c.sales.length > 0 && (
-              <div className="note lesson-report">
-                <b>
-                  {c.models.every((m) => m.released === r.turn) && !c.retired.length
-                    ? '第一笔生意'
-                    : '经营回顾'}
-                </b>
-                <p>
-                  {c.models.find((m) => m.id === c.sales[0].id)?.name} 吸引了 {c.sales[0].units}{' '}
-                  万用户。营业利润反映日常收支，资金净变化还包括训练、咨询等一次性收支。
-                </p>
-              </div>
-            )}
-            <Tabs
-              items={[
-                ['summary', '本轮要闻'],
-                ['money', '经营明细'],
-                ['competitors', '竞争动态', news.length],
-              ]}
-              value={tab}
-              set={setTab}
-            />
-            {tab === 'summary' ? (
-              <div className="brief-list">
-                {r.lines.length ? (
-                  r.lines.map((x, i) => (
-                    <div className={'brief-line ' + x.kind} key={i}>
-                      {x.kind === 'star' ? (
-                        <Star size={16} />
-                      ) : x.kind === 'good' ? (
-                        <CheckCircle2 size={16} />
-                      ) : (
-                        <RadioTower size={16} />
-                      )}
-                      <span>{x.text}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p>产品持续运营，新增 {r.science} 科研。</p>
-                )}
-                <div className="flow result-progress">
-                  {ROUTE_KEYS.map((k) => (
-                    <span key={k} style={{ color: ROUTES[k].color }}>
-                      {ROUTES[k].name} {signed(latest[k] - (past?.[k] || 0))}
-                    </span>
-                  ))}
-                </div>
-                {!g.finish && (
-                  <div className="inset next-news">
-                    <span className="pill amber">新回合</span> {NEWS[g.env.news].text}
-                  </div>
-                )}
-              </div>
-            ) : tab === 'money' ? (
-              <div>
-                {(
-                  [
-                    ['产品收入', r.revenue],
-                    ['服务成本', -r.service],
-                    ['固定收入与补贴', r.grant],
-                    ['工资与维护', -r.salary - r.upkeep],
-                    ['标准授权与股息', r.royalty - r.dividends],
-                    ['行动净额', -r.spend],
-                    ...(r.transfers ? [['签约金预留与收回', r.transfers]] : []),
-                    ...(r.emergency ? [['紧急融资', r.emergency]] : []),
-                    ['招标入账', r.orders],
-                    ['算力供货净收入', r.hosting],
-                    ['显卡销售与回收', r.hardware || 0],
-                    ['训练补租返还', r.discount],
-                    ['中标和购卡支出', -r.bids],
-                  ] as [string, number][]
-                ).map(([s, v]) => (
-                  <div key={s} className="spread receipt">
-                    <span>{s}</span>
-                    <b className={v < 0 ? 'soft' : 'mint'}>{signed(v)}M</b>
-                  </div>
-                ))}
-                {c.sales.map((x) => (
-                  <div className="spread receipt" key={x.id}>
-                    <SectorName i={x.sector} />
-                    <span>
-                      {x.units} 万 · {x.share}%
-                    </span>
-                    <b>{money(x.revenue)}</b>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div>
-                {news.length ? (
-                  news.map((x, i) => (
-                    <div className="log-line short" key={i}>
-                      <b>{x.title}</b>
-                      <span>{x.text}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p>没有来自其他公司的公开消息。</p>
-                )}
-              </div>
-            )}
-          </div>
-        </Modal>
-      )
-    }
+    case 'report':
+      return <RoundReport close={close} />
     case 'session':
       return net?.room ? <MatchRoom net={net} close={close} menu={menu} /> : null
     case 'result': {
@@ -691,6 +525,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                     : win.name + ' · ' + victory}
                 </h2>
                 <p>{ending(g)}</p>
+                <button className="link" onClick={() => open('report')}>末轮简报 <ArrowRight size={15} /></button>
                 <p>
                   这段产业史经历 {winters} 次寒冬。{g.episode ? me.name : '你'}主导了 {changed} 次变革、抢下{' '}
                   {me.firsts} 项首研，发布 {me.count} 个版本。

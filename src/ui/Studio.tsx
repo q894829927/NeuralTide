@@ -180,7 +180,7 @@ function RecipePicker({
                     </b>
                   </div>
                   <div className="spread">
-                    <span>预计份额</span>
+                    <span>预计赛道份额</span>
                     <b>{share}%</b>
                   </div>
                   <div className="spread">
@@ -591,12 +591,15 @@ export function Studio() {
                   </b>
                 </div>
                 <div className="spread">
-                  <span>预计份额 / 营业利润变化</span>
+                  <span>预计赛道份额 / 营业利润变化</span>
                   <b>
                     {one.share}%　<span className={diff < 0 ? 'danger' : 'mint'}>{signed(diff)}M</span>
                   </b>
                 </div>
               </div>
+              <small className="plan-audience">
+                按公开竞品估算约 {one.units} 万用户，实际随同轮竞争变化。
+              </small>
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" disabled={!!error || !valid} onClick={launch}>
                 <span>{error || '训练并发布'}</span>

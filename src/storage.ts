@@ -14,6 +14,7 @@ export type Lesson = {
   draft?: Design
   reviewed?: string
   keptPrice?: string
+  challenge?: { turn: number; sector: number; share: number }
   watchId?: string
 }
 export type Practice = { game: Match; orders: Action[]; lesson: Lesson }
