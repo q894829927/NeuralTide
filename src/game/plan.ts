@@ -1,5 +1,5 @@
 import { availableHosts, deliveryIncome, inStudio, platformFee, platformLoad, repeatAudit, smallPartner } from './traits'
-import { promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
+import { industrialVision,promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
 import {openSeats,recruitReason} from './recruitment'
 import { frozen } from './review'
 import {programTitle,programReason,reconcile} from './programs'
@@ -63,7 +63,7 @@ export function actionCost(a: Action, g?: Match, c?: Company) {
       return 0
     if (a.kind === 'host' && c.faction === 6 && a.units <= FREE_HOST_LIMIT && (c.openCount > 0 || c.models.some((m) => m.license === 'private'))) return 0
     if (a.kind === 'publishArchive' && c.faction === 15) return 0
-    if (a.kind === 'center' && c.faction === 25 && c.models.some((m) => m.sector === 0)) return 0
+    if (a.kind === 'center' && industrialVision(c)) return 0
   }
   return 1
 }
@@ -138,6 +138,8 @@ function apply(g: Match, p: Plan, a: Action) {
     if (a.kind==='propose')return '已到最后一轮，对方来不及答复'
   }
   const b = effects(g, c)
+  // 同轮后续操作可能补齐常规前置或再上架产品，按行动发生时的条件记录特长。
+  let advantage: string | undefined
   let label = '',
     cost = 0
   if (
@@ -165,6 +167,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (a.publish !== undefined && (c.faction !== 1 || typeof a.publish !== 'boolean' || g.founders[a.tech]))
         return '只有谷歌 DeepMind 可为尚未首研的技术安排发表'
       label = '研究 ' + tech.name + (a.publish ? ' · 独立首研即发表' : '')
+      if (c.faction === 11 && q.cross) advantage = '交叉研究「' + tech.name + '」免除 12% 额外消耗'
       c.science -= q.cost
       c.techs.push(tech.id)
       break
@@ -409,6 +412,7 @@ function apply(g: Match, p: Plan, a: Action) {
         if (linked !== undefined) {
           c.campaigns[linked] = g.turn + 3
           label += '与' + SECTORS[linked].name
+          advantage = '联动推广 · 同时推广' + SECTORS[linked].short
         }
       }
       break
@@ -694,7 +698,7 @@ function apply(g: Match, p: Plan, a: Action) {
   }
   if (cost > c.cash) return '还差 ' + Math.ceil(cost - c.cash) + 'M'
   c.cash = round(c.cash - cost)
-  p.rows.push({ action: a, label, cash: round(c.cash - cash), science: c.science - science, ap })
+  p.rows.push({ action: a, label, cash: round(c.cash - cash), science: c.science - science, ap, advantage })
   p.ap -= ap
   return ''
 }

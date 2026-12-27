@@ -311,7 +311,8 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     if (base) value += Math.max(0, base.stat[i] - value) * 0.44 - (i === 3 || distill ? 0 : 2)
     if (search && d.method !== 'rag' && (i === 1 || i === 4)) value += 4
     if (longText(c, d) && i === 1) value += 6
-    if (specialist(c, d) && i === 2) value += 5
+    if (specialist(c, d) && i === 2) value += 2
+    if (c.faction === 22 && d.license === 'private' && i === 4) value += 4
     return clamp(Math.round(value), 1, 120)
   }) as Five
   const quality = round(sum(stat.map((v, i) => SECTORS[d.sector].weights[i] * v)) / 100)
@@ -401,7 +402,6 @@ function appealTerms(g: Match, c: Company, m: Model, b: Bonuses) {
   const base =
     perf +
     (longText(c, m) && (m.sector === 1 || m.sector === 3) ? 0.15 : 0) +
-    (specialist(c, m) && m.certified ? 0.18 : 0) +
     programAppeal(g, c, m) +
     certificate +
     audienceFit(g, c, m.sector, m.license) +

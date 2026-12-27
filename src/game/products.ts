@@ -30,13 +30,16 @@ export const CENTERS: Record<Center, { name: string; note: string }> = {
 }
 export const CENTER_PRICE = 34,
   CENTER_UPKEEP = 4
-export const centerUpkeep = (c: Company) =>
-  c.faction === 25 && c.models.some((m) => m.sector === 0) ? 0 : CENTER_UPKEEP
+export const industrialVision = (c: Company) => c.faction === 25 && c.models.some((m) => m.sector === 0)
+export const centerUpkeep = (c: Company) => industrialVision(c) ? 0 : CENTER_UPKEEP
 export const centerReady = (g: Match, c: Company) =>
+  !!c.center || (industrialVision(c) && c.techs.length >= 3) ||
   g.industry.waves.length >= 5 || c.techs.some((id) => Number(id.split('.')[1]) >= 7)
 export function centerReason(g: Match, c: Company, option: Center) {
   if (!Object.hasOwn(CENTERS, option)) return '请选择中心'
-  if (!centerReady(g, c)) return '第 5 次变革或掌握第 8 阶技术后开放'
+  if (!centerReady(g, c)) return c.faction === 25
+    ? '第 5 次变革或掌握第 8 阶技术后开放，工业视觉在售且掌握 3 项技术可提前建设'
+    : '第 5 次变革或掌握第 8 阶技术后开放'
   if (c.center === option) return '运行中'
   if (c.centerTurn !== undefined && g.turn - c.centerTurn < 3)
     return '还需 ' + (3 - g.turn + c.centerTurn) + ' 轮才能改建'
@@ -147,6 +150,6 @@ export function retainedShare(g: Match, c: Company, m: Model) {
       (standard ? 0.07 : 0) +
       (subscription ? 0.12 : 0) +
       (professional(c, m) ? 0.15 : 0) +
-      (c.faction === 27 && m.sector === 2 ? 0.24 : 0))
+      (c.faction === 27 && m.sector === 2 ? 0.16 : 0))
   )
 }

@@ -1043,7 +1043,7 @@ test('字节的免费体验、MiniMax 的跨产品研究和快手的创作用户
   const owner = next.companies[2]
   for (const m of owner.models) {
     const fraction = owner.sales.find((s) => s.id === m.id)!.share / 100
-    assert.ok(Math.abs(retainedShare(next, owner, m) - fraction * (m.sector === 2 ? 0.32 : 0.08)) < 1e-6)
+    assert.ok(Math.abs(retainedShare(next, owner, m) - fraction * (m.sector === 2 ? 0.24 : 0.08)) < 1e-6)
   }
 })
 

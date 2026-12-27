@@ -447,7 +447,7 @@ export type Match = {
 export type Plan = {
   me: Company
   ap: number
-  rows: { action: Action; label: string; cash: number; science: number; ap: number }[]
+  rows: { action: Action; label: string; cash: number; science: number; ap: number; advantage?: string }[]
   used: number
   overflow: number
   error?: string

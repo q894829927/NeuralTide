@@ -171,11 +171,11 @@ async function run() {
       assert.notEqual(await replay.inputValue(), initialPrice)
       if (style === 'normal') {
         assert.equal(await replay.inputValue(), '8')
-        assert.match(await l('.trial-impact').innerText(), /48%/)
-        assert.match(await l('.trial-impact').innerText(), /16\.5 万/)
+        assert.match(await l('.trial-impact').innerText(), /30\.2% → 48\.5%/)
+        assert.match(await l('.trial-impact').innerText(), /10\.4 → 16\.7 万/)
         assert.match(await l('.trial-impact').innerText(), /分红前营业利润/)
         assert.match(await l('.trial-board').innerText(), /第 1 名/)
-        assert.match(await l('.share-comparison').innerText(), /48\.5%[\s\S]*29\.7%/)
+        assert.match(await l('.share-comparison').innerText(), /48\.5%[\s\S]*30\.2%/)
       }
       assert.ok(await l('.report-modal .modal-content').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
       await shot('pricing-replay')

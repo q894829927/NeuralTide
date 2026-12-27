@@ -514,10 +514,10 @@ export function Studio() {
                 {longText(me,d) ? '长文处理已启用' : '文本达到 6 份可启用长文处理'} · 语言 +6，搜索和办公吸引力提高，服务成本 +10%
               </small>}
               {me.faction === 29 && <small className={specialist(me,d) ? 'mint' : ''}>
-                {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'} · 推理 +5，认证后更受客户欢迎
+                {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'} · 推理额外 +2
               </small>}
               {me.faction === 18 && d.sector === 2 && <small>开源创意模型训练成本 −20%，每次创意社区采用品牌 +4</small>}
-              {me.faction === 22 && d.license === 'private' && <small>私有部署使用检索增强免 2 点额外算力，发布后可更新一次知识库</small>}
+              {me.faction === 22 && d.license === 'private' && <small>私有部署可信 +4，检索增强免 2 点额外算力，发布后可更新一次知识库</small>}
               <div className="studio-base">
                 <Field
                   label="基于已有模型"

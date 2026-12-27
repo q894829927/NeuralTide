@@ -129,21 +129,21 @@ function play(g: Match) {
       break
     case 7:
       if (!t) {
-        tryActions({ kind: 'choice', index: 1 }, { kind: 'expand' })
+        tryActions({ kind: 'choice', index: 1 })
         if (!c.techs.some((k) => slotId(k) === '2.6')) tryActions(study('2.6'))
         if (g.offers.some((o) => o.to === 0 && o.from === 6)) tryActions({ kind: 'accept', from: 6 })
         host()
       }
       if (t === 1) {
         tryActions({ kind: 'policy', value: 'service' })
-        tryActions(launch(4, 2, 'open', { price: 3, arch: 'reason', method: 'lite', base: base(4) }), {
-          kind: 'program',
-          sector: 4,
-          service: 'support',
-        })
+        // 标准规模可用无损蒸馏，咨询收入留给下一轮的推广和认证。
+        tryActions(
+          launch(4, 1, 'open', { price: 4, arch: 'reason', method: 'lite', base: base(4) }),
+          { kind: 'program', sector: 4, service: 'support' },
+          { kind: 'consult' }
+        )
       }
-      if (t === 1 || t === 4) tryActions(promote(4))
-      if (t === 2) tryActions({ kind: 'audit', sector: 4 }, promote(4))
+      if (t === 2) tryActions(promote(4), { kind: 'audit', sector: 4 })
       if (t > 1) {
         if (g.episode!.progress[1] >= 32) tryActions({ kind: 'price', sector: 4, value: 14 })
         host()

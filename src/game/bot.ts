@@ -1,4 +1,4 @@
-import { feedback, centerReady, CENTER_PRICE, riskFor, ratedQuality } from './products'
+import { feedback, centerReady, promotionPartner, CENTER_PRICE, riskFor, ratedQuality } from './products'
 import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
 import { availableHosts, inStudio, signatureData } from './traits'
@@ -12,7 +12,7 @@ import { ADJACENT, linked, offices, cityLimit, cityOffer, investmentCost } from 
 import { idleCompute, cloudRate, FREE_HOST_LIMIT, CLOUD_TARGET } from './cloud'
 import { AP, MAX_ORDERS, METRIC, actionCost, preview, queue, tenderScore, activePacts } from './plan'
 import { ROUTE_KEYS, FACTIONS, SECTORS, TALENTS } from './catalog'
-import { TECH, techInfo, researchRecords, knows, slotId, PAPERS, paperInfo } from './research'
+import { BRIDGES, TECH, techInfo, researchRecords, knows, slotId, PAPERS, paperInfo } from './research'
 import {
   template,
   forecast,
@@ -121,6 +121,8 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
       b.stat[overlap] * 0.023 +
       (g.env.tenders.some((t) => t.sector === i) ? 0.3 : 0) +
       (c.faction === 4 && (i === 3 || i === 4) ? 0.65 : 0) +
+      (c.faction === 9 && !own && (i === 2 || i === 3) ? 0.8 : 0) +
+      (c.faction === 22 && (i === 0 || i === 3) ? 0.7 : 0) +
       (c.faction === 16 && (i === 1 || i === 3) ? 0.65 : 0) +
       ((c.faction === 18 || c.faction === 24) && i === 2 ? 1.5 : 0) +
       random() * (aggressive ? 0.2 : 0.66)
@@ -137,7 +139,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   if (c.style === 'adapt' && !open && random() < 0.17) license = 'open'
   if ((c.faction === 4 && sector >= 3) || (c.faction === 24 && sector === 2)) license = 'api'
   if (c.faction === 10 && [1,2].includes(sector) && route !== 'eco') license = 'api'
-  if (c.faction === 22 || (c.faction === 20 && openBases(g,c).some(m => m.license === 'open'))) license = 'private'
+  if ((c.faction === 22 && (sector === 0 || sector === 3)) || (c.faction === 20 && openBases(g,c).some(m => m.license === 'open'))) license = 'private'
   if ((sector === 2 && c.faction === 18) || ([6, 28].includes(c.faction) && !c.openCount) ||
       (c.faction === 2 && c.cash >= 50 && !g.flagships?.some(f => f.stage === g.industry.waves.length))) license = 'open'
   // 开源模型服务单价较低，社区也更容易采用小模型。留足运营费用再上旗舰。
@@ -162,7 +164,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
       d.data[3] += data
     }
   }
-  if (c.faction === 22 && knows(c,'4.4')) d.method = 'rag'
+  if (c.faction === 22 && license === 'private' && knows(c, '4.4')) d.method = 'rag'
   if (c.faction === 29 || (c.faction === 16 && [1,3].includes(sector))) d.data = signatureData(c, d.data).at(-1)!
   const bases = openBases(g, c)
   const base = maxBy(bases, (x) => sum(x.stat.map((v, i) => v * SECTORS[sector].weights[i])) + Number(c.faction === 20 && x.license === 'open') * 8)
@@ -454,9 +456,11 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     if ((!used('promote') || extra) && c.cash >= Math.max(12, reserve + METRIC.promo))
       for (const m of c.models) {
         if (c.campaigns[m.sector] > g.turn) continue
+        const partner = c.faction === 9 ? promotionPartner(c, m.sector) : undefined
         option(
           { kind: 'promote', sector: m.sector },
-          (catchingUp ? 6.1 : sales ? 7.9 : 4.8) + g.env.demand[m.sector] / 50
+          (catchingUp ? 6.1 : sales ? 7.9 : 4.8) + g.env.demand[m.sector] / 50 +
+            (partner !== undefined && c.campaigns[partner] <= g.turn ? 2 : 0)
         )
       }
     if (extra) {
@@ -588,6 +592,8 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     const wantBranch = guard && b.stat[4] < 38 ? 4 : sectorBranch[FACTIONS[c.faction].sector]
     const gaps = new Set<string>()
     const shortcuts = new Set<string>()
+    // 先补齐第 3 阶视觉交叉路线的两项前置，保留研究指标要求。
+    const bridgeStart = c.faction === 11 && !knows(c, '0.1') && !knows(c, '0.2')
     const techs = g.available
       .filter((k) => !c.techs.includes(k))
       .map((id) => TECH[id])
@@ -613,6 +619,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       const w =
         t.level * 0.49 +
         (c.faction === 11 && shortcuts.has(t.id) ? 2.4 : 0) +
+        (bridgeStart && BRIDGES['0.2'].includes(slotId(t.id)) ? 1.6 : 0) +
         ([5,28].includes(c.faction) && branch === 3 && t.level <= 2 ? 2.1 : 0) +
         (gaps.has(slotId(t.id)) ? 1.2 : 0) +
         (first ? 1 : 0) +
@@ -644,7 +651,8 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         option(h.action, ship && h.action.kind === 'supply' ? 18 : h.weight)
     if (c.faction === 12 && !used('reserveCluster') && left >= 3 && c.cluster < 4 &&
         b.reservePrice < b.expand && c.cash >= b.reservePrice + 8)
-      option({kind:'reserveCluster'}, 12)
+      // 首次扩建优先锁价，之后按普通扩建的优先级保留经营预算。
+      option({ kind: 'reserveCluster' }, c.cluster === 0 ? 12 : 6.8)
     if (
       !used('expand') &&
       !used('buyCard') &&

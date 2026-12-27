@@ -303,9 +303,9 @@ function ResearchOrder({ tech, cost }: { tech: string; cost?: number }) {
   const [publish, setPublish] = useState(false)
   const first = me.faction === 1 && !Object.hasOwn(g.founders,tech)
   return <>
-    {first && <label className="inline" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 4 科研、1 声誉，每轮限 2 次。">
+    {first && <label className="inline" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 2 科研、1 声誉，每轮限 2 次。">
       <input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} />
-      {publish ? '首研即发表 · 首次引用 +4 科研、+1 声誉' : '首研即发表 · 未勾选则保密'}
+      {publish ? '首研即发表 · 首次引用 +2 科研、+1 声誉' : '首研即发表 · 未勾选则保密'}
     </label>}
     <Act primary a={{kind:'research', tech, ...(first && publish ? { publish: true } : {})}}>
       研究技术{cost !== undefined && ' · ' + cost + ' 科研'}

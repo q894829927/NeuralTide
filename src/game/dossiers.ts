@@ -74,7 +74,7 @@ export const DOSSIERS: Dossier[] = [
     trigger: '开放 2 款模型的权重',
     ready: (c) => c.openCount >= 2,
     choices: [
-      { name: '开放生态', benefit: '每次同行衍生再获 1 科研和 0.5 生态分，开源吸引力 +10%', effect: { open: 0.1 } },
+      { name: '开放生态', benefit: '每轮首次同行衍生再获 1 科研和 0.5 生态分，开源吸引力 +10%', effect: { open: 0.1 } },
       { name: '社交应用', benefit: '搜索与创意共享一半品牌影响，服务成本 −8%', effect: { serve: 0.08 } },
     ],
   },

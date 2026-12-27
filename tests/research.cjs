@@ -380,8 +380,8 @@ async function run() {
     await action(/承接技术咨询/)
     await nextTurn(4)
     await facility()
-    await learn('0.4', 20, 38)
-    await learn('0.5', 14, 18)
+    await learn('0.4', 20, 42)
+    await learn('0.5', 14, 22)
     await nextTurn(5)
     const learned = (await data()).game.companies[0].techs
     assert.ok(learned.includes('0.5'))

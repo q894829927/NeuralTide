@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newMatch, resolve } from '../src/game/engine'
+import { botOrders } from '../src/game/bot'
 import { FACTIONS, STANDARD, SECTORS } from '../src/game/catalog'
 import { preview, actionCost } from '../src/game/plan'
 import {
@@ -14,7 +15,7 @@ import {
 } from '../src/game/economy'
 import { createRound } from '../src/game/world'
 import { researchRecords, TECH, techInfo, slotId } from '../src/game/research'
-import { invoiceRate, retainedShare, ratedQuality } from '../src/game/products'
+import { centerReady, centerUpkeep, invoiceRate, retainedShare, ratedQuality } from '../src/game/products'
 import { auditInfo } from '../src/game/future'
 import { financeOffer } from '../src/game/industry'
 import { challengeFor, signatureData, workflowLoad } from '../src/game/traits'
@@ -90,7 +91,7 @@ test('独立首研才可发表或保密，并列不覆盖，引用仅奖励一�
   const used = next(open, [], [study(tech)], [study(tech)])
   assert.equal(open.publications![tech], 'public')
   assert.equal(used.publications![tech], 'cited')
-  assert.equal(used.reports[0].science, next(open).reports[0].science + 4)
+  assert.equal(used.reports[0].science, next(open).reports[0].science + 2)
   assert.ok(!next(used).reports[0].advantages?.some((x) => x.includes('引用')))
   assert.ok(preview(g, 1, [study(tech, true)]).error)
   const list = ['0.0', '1.0', '2.0'].map((k) => techAt(g, k))
@@ -103,7 +104,7 @@ test('独立首研才可发表或保密，并列不覆盖，引用仅奖励一�
     [],
     list.map((t) => study(t))
   )
-  assert.equal(cited.reports[0].science, next(papers).reports[0].science + 8)
+  assert.equal(cited.reports[0].science, next(papers).reports[0].science + 4)
   assert.ok(!next(cited).reports[0].advantages?.some((x) => x.includes('引用')))
 })
 
@@ -217,6 +218,62 @@ test('华为的预付扩建本轮不增算力，只在下轮交付，预订和�
   assert.equal(next(g, [book]).companies[0].cluster, 1)
 })
 
+test('华为电脑首次锁价后仍为新品和经营留出预算', () => {
+  const players = [12, 9, 11, 25].map((faction) => ({ name: FACTIONS[faction].name, faction, bot: true }))
+  let g = newMatch({ ...STANDARD, seed: 'company-rules' }, players)
+  let bookings = 0
+  for (let i = 0; i < 6; i++) {
+    const orders = g.companies.map((c) => botOrders(g, c.id))
+    if (orders[0].some((a) => a.kind === 'reserveCluster')) bookings++
+    g = resolve(g, orders)
+  }
+  assert.equal(bookings, 1)
+  assert.ok(g.companies[0].models.length >= 2)
+})
+
+test('商汤提前建设需要在售工业视觉和 3 项技术，下架后恢复维护费和改建行动', () => {
+  const g = game(25, 1)
+  const a = next(g, [launch(g, 0, 0, 'api')], [launch(g, 1, 0, 'api')])
+  const [sense, other] = a.companies
+  const build: Action = { kind: 'center', option: 'review' }
+  sense.techs = ['0.0', '3.0'].map((k) => techAt(a, k))
+  assert.match(preview(a, 0, [build]).error!, /3 项技术/)
+  sense.techs.push(techAt(a, '1.0'))
+  other.techs = [...sense.techs]
+  assert.ok(preview(a, 1, [build]).error)
+  assert.ok(preview(a, 0, [{ kind: 'retire', sector: 0 }, build]).error)
+  const b = next(a, [build])
+  assert.equal(b.companies[0].center, 'review')
+  assert.equal(b.reports[0].spend, 34)
+  assert.equal(centerUpkeep(b.companies[0]), 0)
+  assert.ok(b.reports[0].advantages?.some((s) => s.includes('专项中心免 1 点行动')))
+  const c = next(b, [{ kind: 'retire', sector: 0 }])
+  assert.ok(centerReady(c, c.companies[0]))
+  assert.equal(centerUpkeep(c.companies[0]), 4)
+  const change: Action = { kind: 'center', option: 'grid' }
+  assert.ok(preview(c, 0, [change]).error)
+  assert.equal(preview(next(c), 0, [change]).rows[0].ap, 1)
+})
+
+test('联动推广和交叉研究按执行时的条件写入简报', () => {
+  const g = game(9, 11)
+  const a = next(g, [launch(g, 0, 3, 'api')], [launch(g, 1, 0, 'api')])
+  const z = a.companies[1]
+  z.models[0].stat[0] = 50
+  z.techs = ['0.0', '3.0'].map((k) => techAt(a, k))
+  const link: Action = { kind: 'promote', sector: 3 }
+  const creative = launch(a, 0, 2, 'api')
+  const cross = study(techAt(a, '0.2')), normal = study(techAt(a, '0.1'))
+  const before = next(a, [link, creative], [cross, normal])
+  const after = next(a, [creative, link], [normal, cross])
+  assert.equal(before.companies[0].campaigns[2], 0)
+  assert.ok(!before.reports[0].advantages?.some((s) => s.includes('联动推广')))
+  assert.ok(before.reports[1].advantages?.some((s) => s.includes('交叉研究')))
+  assert.equal(after.companies[0].campaigns[2], a.turn + 3)
+  assert.ok(after.reports[0].advantages?.some((s) => s.includes('联动推广')))
+  assert.ok(!after.reports[1].advantages?.some((s) => s.includes('交叉研究')))
+})
+
 test('智谱的交叉路线仍要满足指标，只免除额外的研究消耗', () => {
   const g = game(11, 0)
   const a = g.companies[0]
@@ -224,6 +281,7 @@ test('智谱的交叉路线仍要满足指标，只免除额外的研究消耗',
   const t = TECH[techAt(g, '0.2')]
   const info = techInfo(g, a, t, 0)
   assert.ok(info.cross)
+  assert.equal(info.qualified, false)
   assert.ok(info.cost < techInfo(g, { ...a, faction: 0 }, t, 0).cost)
 })
 
@@ -238,12 +296,16 @@ test('文本、审校、视觉开源和私有检索按各自的配置生效', ()
   assert.ok(long.stat[1] >= noText.stat[1] + 6 && long.unit > noText.unit)
   const d = template(g, bc, 3)
   const good = buildModel(g, bc, { ...d, data: [1, 2, 2, 3] })
-  assert.equal(good.stat[2], buildModel(g, bc, { ...d, data: [1, 3, 2, 2] }).stat[2] + 5)
+  assert.equal(good.stat[2], buildModel(g, bc, { ...d, data: [1, 3, 2, 2] }).stat[2] + 2)
   const art = template(g, sd, 2, 2)
   assert.ok(
     buildModel(g, sd, { ...art, license: 'open' }).cost < buildModel(g, sd, { ...art, license: 'api' }).cost
   )
   const rag = { ...template(g, co, 3), method: 'rag' }
+  assert.equal(
+    buildModel(g, co, { ...rag, license: 'private' }).stat[4],
+    buildModel(g, co, { ...rag, license: 'api' }).stat[4] + 4
+  )
   assert.equal(
     buildModel(g, co, { ...rag, license: 'private' }).compute,
     buildModel(g, co, { ...rag, license: 'api' }).compute - 2
@@ -332,6 +394,21 @@ test('Meta 的社交应用只在搜索和创意间共享品牌，开放生态按
   const eco = next(a, [], [fork])
   assert.equal(eco.companies[0].science, regular.companies[0].science + 1)
   assert.equal(eco.companies[0].forks, 1)
+})
+
+test('开放生态每轮仅首次同行衍生有转型奖励，常规奖励每次都保留', () => {
+  const g = game(2, 1, 7)
+  const a = next(g, [launch(g, 0, 2, 'open')])
+  const base = a.companies[0].models[0].id
+  const forks = [1, 2].map((id) => [launch(a, id, 1, 'api', 1, { base })])
+  const regular = next(a, [], ...forks)
+  a.companies[0].pivot = 0
+  const b = next(a, [], ...forks)
+  assert.equal(b.companies[0].forks, 2)
+  assert.equal(b.companies[0].science, regular.companies[0].science + 1)
+  assert.equal(b.companies[0].eco, regular.companies[0].eco + 0.5)
+  const c = next(b, [], [launch(b, 1, 3, 'api', 1, { base })])
+  assert.ok(c.reports[0].advantages?.some((s) => s.includes('本轮首次同行衍生')))
 })
 
 test('平台转型省一次跨领域上架行动，有两款在售时须先腾出名额，芯片路线按集群减耗', () => {
