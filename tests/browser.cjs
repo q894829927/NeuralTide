@@ -387,14 +387,14 @@ const main = async () => {
       await btn('进入创业时代')
       await l('.archive-art').waitFor()
     }
-    await btn(/历届对局/)
+    await btn(/对局记录/)
     await l('.recap-stats').waitFor()
     await shot('legacy')
     await btn('重演此局')
     await btn('创立公司')
     await l(origins ? '.origin-frame' : '.campus').waitFor()
     assert.deepEqual((await get()).game, opening)
-    console.log('30 家公司分页、评分明细、历届对局、重演初始局面逐字段一致')
+    console.log('30 家公司分页、评分明细、对局记录、重演初始局面逐字段一致')
     console.log('FINISH', g.finish, coverage, 'seconds', (Date.now() - started) / 1000)
     assert.equal(errors.length, 0)
   } catch (err) {

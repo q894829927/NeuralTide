@@ -176,7 +176,7 @@ async function play() {
     await btn('返回主菜单')
     await shot('title')
     await btn('产业档案')
-    await btn(/历届对局/)
+    await btn(/对局记录/)
     await el('.recap-stats').waitFor()
     await btn('重演此局')
     await el('.standing-row').nth(7).waitFor()

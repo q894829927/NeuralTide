@@ -262,7 +262,7 @@ export function Archive({
         items={[
           ['firms', '公司原型'],
           ['history', '产业年表'],
-          ['records', '历届对局', records.length],
+          ['records', '对局记录', records.length],
         ]}
         value={tab}
         set={setTab}

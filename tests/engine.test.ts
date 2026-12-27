@@ -650,6 +650,44 @@ test('6 轮序章计入生涯，同局重读不重复计数，最近50 局可重
   assert.equal(list[0].config.seed, 'a51')
   assert.equal(list.at(-1)?.config.seed, 'a2')
 })
+
+test('对局记录按赛果去重，旧结语和字段顺序变化不增加胜场', () => {
+  let g = init('copy-proof')
+  while (!g.finish) g = pass(g)
+  const current = summarize(g, 0, false)
+  const { seed, ...settings } = current.config
+  const old = { ...current, config: { ...settings, seed }, scene: '旧版终局故事' }
+  const other = { ...current, revenue: current.revenue + 1 }
+  const saved = copy([other, old])
+  assert.equal(addLegacy(saved, current), saved)
+  assert.equal(saved[1].scene, old.scene)
+
+  const duplicates = [current, other, old, copy(current)]
+  const cleaned = addLegacy(duplicates)
+  assert.deepEqual(cleaned, [current, other])
+  assert.equal(addLegacy(cleaned, old), cleaned)
+  assert.equal(duplicates.length, 4)
+})
+
+test('对局记录保留同种子下不同的阵容、接手信息、挑战、产业历程和赛果', () => {
+  let g = init('same-seed')
+  while (!g.finish) g = pass(g)
+  const item = summarize(g, 0, false)
+  const records = [item]
+  for (const other of [
+    { ...item, online: true },
+    { ...item, chosen: [...item.chosen].reverse() },
+    { ...item, handoff: { seat: 1, year: 2020, mode: 'history' as const } },
+    { ...item, episode: { id: 0, stars: 2 } },
+    { ...item, history: [...item.history, { id: 5, date: item.date, pioneer: item.name, format: '' }] },
+    { ...item, medals: [...item.medals, '开发者之选'] },
+    { ...item, score: item.score + 1 },
+    { ...item, share: item.share + 0.1 },
+  ]) {
+    assert.deepEqual(addLegacy(records, other), [other, item])
+  }
+})
+
 test('头部产品仍可靠价格和推广争取客户，低价的服务净额随之降低', () => {
   const g = init('price-race')
   for (const c of g.companies) {

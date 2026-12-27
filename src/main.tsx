@@ -238,11 +238,11 @@ function App() {
       setIssue('挑战记录保存失败，请检查本机存储空间。')
   }, [game?.episode])
   useEffect(() => {
-    if (!game?.finish) return
-    const updated = addLegacy(seasons, summarize(game, seat, !!online))
+    const entry = game?.finish ? summarize(game, seat, !!online) : undefined
+    const updated = addLegacy(seasons, entry)
     if (updated === seasons) return
     collection(updated)
-    if (!save('matches', updated)) setIssue('历届对局写入失败，请检查本机存储空间。')
+    if (!save('matches', updated)) setIssue('对局记录保存失败，请检查本机存储空间。')
   }, [game?.finish, seat])
   function notify(t: string) {
     flash(t)

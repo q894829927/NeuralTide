@@ -5,7 +5,7 @@ import { FRONTS } from './industry'
 import { turnLabel } from './history'
 import { stars } from './episodes'
 
-// 生涯页只保留赛果和公开里程碑。每次打开同一存档不重复计算胜场。
+// 对局记录只保留赛果和公开里程碑。每次打开同一存档不重复计算胜场。
 export type Legacy = {
   handoff?:Match['handoff']
   episode?: { id: number; stars: number }
@@ -130,8 +130,23 @@ export function summarize(g: Match, id: number, online: boolean): Legacy {
     scene: epilogue(g),
   }
 }
-export function addLegacy(list: Legacy[], entry: Legacy) {
-  const key = JSON.stringify(entry)
-  if (list.some((e) => JSON.stringify(e) === key)) return list
-  return [entry, ...list.slice(0, 49)]
+// 结语会随版本改写。其余字段全部参与比较，忽略对象键的写入顺序，保留席位和里程碑的顺序。
+function legacyKey({ scene: _scene, ...record }: Legacy) {
+  return JSON.stringify(record, (_, value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]]))
+  })
+}
+
+export function addLegacy(list: Legacy[], entry?: Legacy) {
+  // 记录按时间倒序保存。旧列表已有重复时，只保留最靠前的一条及其原文。
+  const seen = new Set<string>()
+  const records = list.filter((item) => {
+    const key = legacyKey(item)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  if (entry && !seen.has(legacyKey(entry))) return [entry, ...records.slice(0, 49)]
+  return records.length === list.length ? list : records
 }
