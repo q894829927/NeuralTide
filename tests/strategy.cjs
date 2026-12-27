@@ -4,6 +4,8 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { chromium } = require('playwright-core')
 const { newMatch, resolve } = require('../src/game/engine.ts')
+const { botOrders } = require('../src/game/bot.ts')
+const { cardInquiries, bounds, cardTerms } = require('../src/game/gpu.ts')
 const { createRound } = require('../src/game/world.ts')
 const { FACTIONS, STANDARD } = require('../src/game/catalog.ts')
 const { fastTarget, projectFee, template, buildModel, forecast } = require('../src/game/economy.ts')
@@ -456,6 +458,8 @@ async function run() {
     assert.match(await l('dialog').innerText(), /288.9 \/ 317 分/)
     assert.match(await l('dialog').innerText(), /还差 28.1 分/)
     assert.ok((await l('dialog .review-status p').innerText()).startsWith(rule))
+    assert.match(await l('dialog').innerText(), /模型经营已达标，无需售卡/)
+    assert.ok(!(await l('dialog .goal-alternative button').first().isVisible()))
     await btn('追踪商业胜利').click()
     await nav('campus')
     const strip = l('.agenda .goal-strip')
@@ -467,6 +471,105 @@ async function run() {
     assert.match(await market.innerText(), /商业胜利 · 常规立项/)
     assert.doesNotMatch(await market.innerText(), /317 分/)
     assert.ok(await market.locator('.project-plain').isEnabled())
+
+    // 售卡和模型两条路径互相独立，不能把另一条路径显示为剩余待办。
+    const supplier = structuredClone(race)
+    const vendor = supplier.companies[0]
+    Object.assign(vendor, { faction: 3, name: '英伟达', market: 317, sold: 9, models: vendor.models.slice(0, 2) })
+    Object.assign(supplier.companies[1], { faction: 0, name: 'OpenAI' })
+    await save(supplier)
+    await nav('victory')
+    assert.ok(await market.locator('.project-plain').isDisabled())
+    await market.locator('.goal-foot button').click()
+    await btn('追踪商业胜利').click()
+    await nav('campus')
+    assert.match(await strip.innerText(), /已售显卡 9 \/ 10 批/)
+    vendor.sold = 10
+    await save(supplier)
+    await nav('victory')
+    assert.ok(await market.locator('.project-plain').isEnabled())
+    assert.match(await market.innerText(), /显卡供应商已达标/)
+    await market.locator('.goal-foot button').click()
+    const guide = l('dialog .goal-details')
+    assert.match(await guide.innerText(), /10 \/ 10 批/)
+    assert.match(await guide.innerText(), /本轮售卡且营业利润不为负/)
+    assert.match(await guide.innerText(), /不含售卡收入/)
+    assert.doesNotMatch(await guide.innerText(), /必须|在售模型|进入新领域/)
+    await shot('supplier-goal')
+    await guide.locator('summary').click()
+    assert.match(await guide.innerText(), /在售模型/)
+    await guide.locator('summary').click()
+    await btn('显卡市场').click()
+    assert.ok(await l('.supply-card').isVisible())
+
+    // 点击询价只能填写草稿。手动报价、改为公开、确认与撤销均沿用原有控件。
+    const hardware = newMatch({ ...STANDARD, seed: 'SUPPLY' },
+      [3, 0, 4, 1].map((faction, i) => ({ faction, name: FACTIONS[faction].name, bot: i !== 0 })))
+    const demand = resolve(hardware, hardware.companies.map(c => c.id
+      ? [{ kind: 'launch', design: template(hardware, c, c.id % 4, 1, 0, 'api') }] : []))
+    demand.companies[1].sales[0].service = 17
+    demand.companies[1].cash = 134
+    demand.companies[3].cash = 26
+    const asks = cardInquiries(demand, demand.companies[0])
+    assert.deepEqual(asks.map(a => a.use), ['service', 'training'])
+    const ask = asks[0]
+    const openCards = async (game) => {
+      await save(game)
+      await nav('resources')
+      await btn('显卡市场').click()
+      await btn(/家同行询价/).click()
+    }
+    await p.setViewportSize({ width: 1440, height: 900 })
+    await openCards(demand)
+    await btn('增加备货批数').click()
+    const row = l('.inquiry-row[data-buyer="1"]')
+    await row.click()
+    const slider = p.getByRole('slider', { name: '显卡报价' })
+    assert.equal(await l('.equipment select').inputValue(), String(ask.buyer))
+    assert.equal(await slider.inputValue(), String(ask.budget))
+    assert.equal(await l('.gpu-uses [aria-pressed=true]').getAttribute('data-use'), 'service')
+    assert.equal(await l('.equipment .numeric strong').innerText(), '1')
+    assert.deepEqual((await get()).orders, [])
+    await shot('peer-inquiry')
+    await slider.press('ArrowRight')
+    assert.match(await l('.supply-columns').innerText(), /超过对方的询价预算/)
+    await btn('按外部预算填入公开报价').click()
+    assert.equal(await l('.equipment select').inputValue(), '-1')
+    await p.setViewportSize({ width: 390, height: 844 })
+    await row.click()
+    await fit('.equipment', '显卡询价')
+    await p.waitForFunction(() => {
+      const el = document.querySelector('.supply-card')
+      const r = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    })
+    await shot('peer-confirm-mobile')
+    await l('.supply-card').click()
+    const supply = { kind: 'supply', use: ask.use, to: ask.buyer, price: ask.budget, quantity: 1 }
+    assert.deepEqual((await get()).orders, [supply])
+    assert.equal(await l('.inquiry-row').count(), 0)
+    assert.match(await l('.equipment').innerText(), /已加入供货计划[\s\S]*每批成本[\s\S]*仅向 OpenAI 供货/)
+    assert.doesNotMatch(await l('.equipment').innerText(), /每轮维护/)
+    await p.keyboard.press('Control+z')
+    assert.deepEqual((await get()).orders, [])
+    const listing = resolve(demand, demand.companies.map(c => c.id ? botOrders(demand, c.id) : [supply]))
+    const bought = resolve(listing, listing.companies.map(c => c.id ? botOrders(listing, c.id) : []))
+    assert.ok(bought.trades.some(t => t.buyer === ask.buyer && t.vendor === 0 && t.price === ask.budget))
+
+    const remaining = structuredClone(demand)
+    const terms = cardTerms(remaining, remaining.companies[0], ask.use)
+    remaining.companies[0].stock = { use: ask.use, generation: terms.generation, cost: terms.cost,
+      quantity: 2, price: bounds(terms).max, to: -1, turn: 0 }
+    await p.setViewportSize({ width: 1280, height: 692 })
+    await openCards(remaining)
+    await row.click()
+    assert.match(await l('.supply-columns').innerText(), /预留全部库存/)
+    await l('.quote-card').click()
+    assert.deepEqual((await get()).orders, [{ kind: 'quote', to: 1, price: ask.budget }])
+    assert.match(await l('.equipment').innerText(), /下轮余货生效/)
+    await btn('撤销供货计划').click()
+    assert.deepEqual((await get()).orders, [])
+    assert.ok(await row.isVisible())
 
     company.market = 317
     company.project.market = 1
@@ -487,7 +590,7 @@ async function run() {
     await btn('经营明细').click()
     await l('.cash-breakdown').waitFor()
     assert.deepEqual(errors, [])
-    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
+    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、商业胜利双路径、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
   } finally {
     await browser.close()
   }

@@ -1,14 +1,16 @@
 import type { Company, Match, Route } from './types'
 import { ratedQuality } from './products'
 import { round, sum } from './math'
-import { CARD_TARGET } from './gpu'
+import { CARD_TARGET, metCardTarget } from './gpu'
 import { censureCases } from './relations'
 import { CLOUD_TARGET } from './cloud'
 
-function marketReview(rank: string, compact = false) {
-  const rule = '有用户时，用户数' + rank + '或产品结余为正即可。累计售卡满 ' + CARD_TARGET +
-    ' 批，本轮售卡且营业不亏也可通过'
-  return compact ? rule : rule + '。产品结余为产品收入减去服务成本、工资和运营费。累计出租满 ' +
+function marketReview(rank: string, compact = false, supplier = false) {
+  const model = '有用户时，用户数' + rank + '或产品结余为正'
+  const rule = supplier
+    ? '本轮售卡且营业利润不为负即可。' + model + '也可通过'
+    : model + '即可。累计售卡满 ' + CARD_TARGET + ' 批，本轮售卡且营业不亏也可通过'
+  return compact ? rule : rule + '。售卡收入不计入营业利润。产品结余为产品收入减去服务成本、工资和运营费。累计出租满 ' +
     CLOUD_TARGET + ' 点算力后，验收时还可计入本轮出租净收入'
 }
 export const REVIEW: Record<Route, string> = {
@@ -72,31 +74,28 @@ export function review(
     const profit = settled?.profit ?? report?.profit ?? 0
     const margin = report ? productBalance(report) : 0
     const hosting = c.hosted >= CLOUD_TARGET ? (report?.hosting ?? 0) : 0
-    const supplier = (c.sold ?? 0) >= CARD_TARGET
+    const supplier = metCardTarget(c)
     const sold =
       settled?.sold ??
       (g.trades || []).filter((t) => t.vendor === c.id && t.turn === (g.finish ? g.turn : g.turn - 1)).length
-    // 只为已通过的工程指出一项充分依据。预览、结算及存档中的数值明细不变。
+    const byCards = supplier && sold > 0 && profit >= 0
+    const byRank = units > 0 && rank <= Math.min(2, g.config.seats - 1)
+    const byModels = byRank || (units > 0 && round(margin + hosting) > 0)
+    // 达标后只展示足以通过的途径，避免把另一条路径的亏损或缺项也标绿。
     let basis = ''
     if (g.finish && c.project.market === 2) {
-      if (units > 0 && rank <= Math.min(2, g.config.seats - 1)) basis = '用户排名达标'
-      else if (units > 0 && round(margin + hosting) > 0)
-        basis = margin > 0 ? '产品结余达标' : '计入出租净收入后结余达标'
-      else if (supplier && sold > 0 && profit >= 0) basis = '显卡销售达标'
+      if (byCards) basis = '显卡销售达标'
+      else if (byRank) basis = '用户排名达标'
+      else if (byModels) basis = margin > 0 ? '产品结余达标' : '计入出租净收入后结余达标'
     }
-    return {
-      met:
-        (units > 0 && (rank <= Math.min(2, g.config.seats - 1) || round(margin + hosting) > 0)) ||
-        (supplier && sold > 0 && profit >= 0),
-      detail:
-        (basis ? basis + ' · ' : '') +
-        (units > 0 ? '用户数第 ' + rank + ' 名' : '暂无用户') +
-        ' · 产品结余 ' +
-        margin +
-        'M' +
-        (hosting > 0 ? ' · 出租算力 +' + hosting + 'M' : '') +
-        (supplier ? ' · ' + (sold ? '已售卡' : '未售卡') + ' · 营业利润 ' + profit + 'M' : ''),
+    const details = []
+    if (basis) details.push(basis)
+    if (supplier && (byCards || !byModels)) details.push(sold ? '已售卡' : '未售卡', '营业利润 ' + profit + 'M')
+    if (!byCards && (units > 0 || !supplier)) {
+      details.push(units > 0 ? '用户数第 ' + rank + ' 名' : '暂无用户', '产品结余 ' + margin + 'M')
+      if (hosting > 0) details.push('出租算力 +' + hosting + 'M')
     }
+    return { met: byCards || byModels, detail: details.join(' · ') }
   }
   if (path === 'eco') {
     const users = volume(settled ? c : g.companies[c.id], true)
@@ -137,11 +136,13 @@ export function review(
       (wait ? '还需等 ' + wait + ' 轮' : heard && sanctioned(g, c) ? '听证通过' : '信用正常'),
   }
 }
-export const reviewText = (g: Match, k: Route, compact = false) =>
-  k === 'market' ? marketReview(g.config.seats === 2 ? '第一' : '排前二', compact) : REVIEW[k]
-export const counterPlay: Record<Route, string> = {
+export const reviewText = (g: Match, k: Route, compact = false, company?: Company) =>
+  k === 'market' ? marketReview(g.config.seats === 2 ? '第一' : '排前二', compact, company && metCardTarget(company)) : REVIEW[k]
+const counters: Record<Route, string> = {
   tech: '发布新模型，争取在评测中取得超过 3 分的领先优势。',
   market: '争取对方的主要客户，降低对方的利润和用户排名。',
   eco: '争夺开源用户和开发者项目，留意本轮的设备上限。',
   civic: '有据谴责可推迟验收。降价产品已认证且收入覆盖服务成本时，对方可申请听证。',
 }
+export const counterPlay = (path: Route, rival: Company) =>
+  path === 'market' && metCardTarget(rival) ? '采购显卡时，可改向其他供应商下单。' : counters[path]

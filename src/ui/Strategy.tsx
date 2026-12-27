@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ratedQuality } from '../game/products'
+import { metCardTarget } from '../game/gpu'
 import {
   Globe2,
   Landmark,
@@ -897,6 +898,7 @@ function VictoryPaths() {
             achieved = finishedStage(me, k),
             { target, early, phase, difference, alternative } = projectProgress(g, me, k),
             stage = me.project[k],
+            rival = rivals.find((x) => x.k === k && x.started),
             pending = orders.findIndex((a) => a.kind === 'project' && a.path === k)
           return (
             <section key={k} className="panel path-card stack" style={mark(focusPath === k ? 'var(--mint)' : '#acc5d2')}>
@@ -917,7 +919,8 @@ function VictoryPaths() {
               <div className="stack tight path-tasks">
                 <div className={achieved ? 'met' : ''}>
                   {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
-                  {achieved ? '前置成就已完成' : r.need}
+                  {!achieved ? r.need : k !== 'market' ? '前置成就已完成'
+                    : metCardTarget(me) ? '显卡供应商已达标，无需额外发布模型' : '模型经营已达标，无需售卡'}
                 </div>
                 {early && !g.finish && <small>{alternative}</small>}
                 {k === 'civic' && !g.finish && pending < 0 && canHear(g, me) && (
@@ -941,9 +944,7 @@ function VictoryPaths() {
                 </strong>
               )}
               <ReviewStatus path={k} compact />
-              {rivals.some((x) => x.k === k && x.started) && (
-                <small className="amber">{counterPlay[k]}</small>
-              )}
+              {rival && <small className="amber">{counterPlay(k, rival.c)}</small>}
               {rivals
                 .filter((x) => x.k === k)
                 .map(({ c, started }) => (

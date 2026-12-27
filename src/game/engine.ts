@@ -830,13 +830,13 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
         }
       } else {
         record(g, '胜利工程', c.name + ' · ' + name + ' 1/2', c.id)
-        note(g, c, '「' + name + '」一期完成。二期验收时，' + reviewText(g, k, true) + '。', 'star')
+        note(g, c, '「' + name + '」一期完成。二期验收时，' + reviewText(g, k, true, c) + '。', 'star')
         for (const rival of g.companies)
           if (c !== rival)
             note(
               g,
               rival,
-              c.name + ' 开建「' + name + '」，最快下轮完成。二期验收时，' + reviewText(g, k, true) + '。',
+              c.name + ' 开建「' + name + '」，最快下轮完成。二期验收时，' + reviewText(g, k, true, c) + '。',
               'warn'
             )
       }

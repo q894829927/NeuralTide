@@ -55,7 +55,7 @@ import { Bar, Brand, Face, IconButton, Modal, mark, money, signed, n1, type Icon
 import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS } from '../game/catalog'
 import { incoming, estranged, priceWarning } from '../game/relations'
 import { contribution } from '../game/brief'
-import { vendors, cardName } from '../game/gpu'
+import { vendors, cardName, cardInquiries, APPLICATIONS } from '../game/gpu'
 import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
@@ -497,7 +497,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
     add(
       rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '冲刺' : '达标'),
       rival.started
-        ? '距验收还差一期。' + counterPlay[rival.k]
+        ? '距验收还差一期。' + counterPlay(rival.k, rival.c)
         : '已可筹建「' + ROUTES[rival.k].project + '」。',
       () => go('victory'),
       true
@@ -508,7 +508,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       (me.project[pendingProject] ? '可验收' : '可建造') + ROUTES[pendingProject].project,
       pendingProject === 'civic' && canHear(g, me)
         ? (sanctioned(g, me) ? '上轮受到谴责。' : '对手有降价抢客记录。') + '花 2 点行动可同时听证和验收。'
-        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + reviewText(g, pendingProject, true) + '。',
+        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + reviewText(g, pendingProject, true, me) + '。',
       () => go('victory'),
       true
     )
@@ -532,8 +532,12 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       () => go('resources', 'cards'),
       true
     )
-  if (me.faction === 3 && !me.stock && !has('supply') && (me.sold || 0) < 3 && plan.ap)
-    add('英伟达 · 卖显卡', '先看下轮采购，按预算备货或为伙伴留货。', () => go('resources', 'cards', me.id))
+  if (me.faction === 3 && !me.stock && !has('supply') && (me.sold || 0) < 3 && plan.ap && g.turn + 1 < lengthOf(g)) {
+    const ask = cardInquiries(g, me, orders)[0]
+    add('英伟达 · 卖显卡', ask
+      ? g.companies[ask.buyer].name + ' 询价 1 批' + APPLICATIONS[ask.use] + '卡，预算 ' + ask.budget + 'M。'
+      : '先看下轮采购，按预算备货或为伙伴留货。', () => go('resources', 'cards', ask?.buyer ?? me.id))
+  }
   if (g.offers.some((o) => o.to === me.id) && !has('accept'))
     add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
   if (

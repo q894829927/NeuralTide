@@ -1815,6 +1815,15 @@ button.receipt:hover {
 .choose-goal + .advisor {
   margin-top: 6px;
 }
+.goal-alternative summary {
+  color: var(--soft);
+  font-size: 14px;
+  cursor: pointer;
+  padding-block: 7px;
+}
+.goal-alternative summary:is(:hover, :focus-visible) {
+  color: var(--mint);
+}
 .goal-item {
   display: grid;
   grid-template-columns: 38px 1fr 54px 116px;

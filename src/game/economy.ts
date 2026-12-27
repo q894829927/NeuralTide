@@ -4,7 +4,7 @@ import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from '.
 import { programFee, programAppeal } from './programs'
 import { suggestedName } from './modelNames'
 import type { Effect, Five, Match, Company, Sale, Model, Route, Design, Quad, License, MarketReplay } from './types'
-import { installed, cardUpkeep, cardBonus, CARD_TARGET } from './gpu'
+import { installed, cardUpkeep, cardBonus, metCardTarget } from './gpu'
 import { tradition } from './origins'
 import { linked, branchAppeal, BRANCHES as OFFICES } from './cities'
 import { FRONTS, standardFor, formatNetwork, phaseInfo, era, members } from './industry'
@@ -626,7 +626,7 @@ export function prerequisites(c: Company, path: Route): Requirement[] {
   }
 }
 export function finishedStage(c: Company, path: Route) {
-  if (path === 'market' && (c.sold || 0) >= CARD_TARGET) return true
+  if (path === 'market' && metCardTarget(c)) return true
   const [first, ...other] = prerequisites(c, path)
   return first.current >= first.goal && other.some((item) => item.current >= item.goal)
 }

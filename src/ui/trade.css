@@ -10,6 +10,26 @@
 .gpu-art .fine{font-size:12px}
 .supply-columns{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
 .gpu-uses button{flex:auto;font-size:13px}
+.supply-columns>.stack{gap:12px}
+.external-demand,.peer-inquiries,.inquiry-list{display:grid;gap:6px}
+.equipment .external-demand{padding:11px 13px}
+.external-demand .spread,.peer-inquiries .spread{flex-wrap:wrap;gap:4px 8px;font-size:14px}
+.external-demand small,.peer-inquiries small{font-size:12px;line-height:1.4}
+.inquiry-list{max-height:176px;overflow:auto}
+.inquiry-row{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+ gap:10px;width:100%;padding:7px 10px;min-height:54px;text-align:left;
+ background:var(--surface);border:1px solid var(--edge);border-radius:6px;font-size:14px;
+}
+.inquiry-row>span{min-width:0;overflow-wrap:anywhere}
+.inquiry-row small{display:block}
+.inquiry-row>span:last-child{display:inline-flex;align-items:center;gap:3px;color:var(--amber);font-size:13px}
+.inquiry-row:hover{background:var(--surface3)}
+.inquiry-row:focus-visible{outline-offset:-3px}
+.inquiry-row[aria-pressed=true]{background:#183b42;border-color:var(--mint)}
+.inquiry-row[aria-pressed=true]>span:last-child{color:var(--mint)}
+.supply-confirm{scroll-margin-block:12px}
+.supply-columns .panel>.spread{flex-wrap:wrap;gap:6px 10px}
 .equipment input[type=range]{width:100%;accent-color:var(--mint)}
 .equipment .red{color:var(--danger)}
 .equipment .inset p,.contact p{font-size:14px;line-height:1.55}
@@ -58,10 +78,21 @@
  .gpu-art .mint{font-size:13px}
  .supply-columns .gpu-art{min-height:98px}
  .gpu-uses button{font-size:12px}
+ .inquiry-row{padding:7px;font-size:13px;gap:7px}
+ .equipment .gpu-heading .flow{gap:6px 10px;font-size:12px}
  .relation-columns{gap:12px}
 }
-@media (min-width:1000px) and (max-height:760px) {
- .equipment .supply-columns>.panel.stack {gap:12px;padding:15px}
- .equipment .supply-columns .inset{padding:12px}
- .equipment .supply-columns .gpu-art {min-height:94px}
+@media (min-width:851px) and (max-height:780px) {
+ .equipment .supply-columns .gpu-art {min-height:90px;padding:7px 10px}
+ .equipment .supply-columns>.panel.stack{gap:8px;padding:12px}
+ .equipment .supply-columns .external-demand{padding:8px 10px}
+ .equipment .supply-columns .inquiry-row{min-height:46px;padding:4px 9px}
+ .equipment .supply-columns .inquiry-list{max-height:100px}
+ .equipment .supply-columns .link{min-height:24px;padding-block:2px}
+ .equipment .supply-columns .stack.tight{gap:5px}
+ .equipment .supply-columns .gpu-art .stack{gap:1px}
+ .supply-columns .board-object{max-height:78px}
+ .supply-columns small{font-size:12px;line-height:1.4}
+ .equipment.stack{gap:10px}
+ .equipment .gpu-heading .link{min-height:26px}
 }

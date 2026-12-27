@@ -7,7 +7,8 @@ import {preview} from '../src/game/plan'
 import {FACTIONS,STANDARD} from '../src/game/catalog'
 import {effects,finishedStage,template} from '../src/game/economy'
 import {TECH,techInfo} from '../src/game/research'
-import {cardPower,cardTerms,owned, canSell, GPUS, recycle, buyersMarket} from '../src/game/gpu'
+import {cardPower,cardTerms,owned, canSell, GPUS, recycle, buyersMarket, cardInquiries, hardwarePlans} from '../src/game/gpu'
+import {botOrders} from '../src/game/bot'
 import {dispute,friendly,estranged,relation,stance} from '../src/game/relations'
 const start=(n=4)=>newMatch({...STANDARD,seats:n,seed:'TRADE'},[3,0,5,2,6,9,21,4].slice(0,n).map(faction=>({faction,name:FACTIONS[faction].name,bot:false})))
 const next=(g:Match,...orders:Action[][])=>resolve(g,g.companies.map((_,i)=>orders[i]||[]))
@@ -15,6 +16,15 @@ const say=(move:Position,to:number):Action=>({kind:'statement',move,to})
 const buy:Action={kind:'buyCard',vendor:0,slot:0}
 const supply=(quantity=1,to=-1,price=18):Action=>({kind:'supply',use:'training',quantity,to,price})
 const hasError=(g:Match,id:number,...orders:Action[])=>assert.ok(preview(g,id,orders).error)
+function withDemand(){
+ const g=start(2)
+ g.companies[1].bot=true
+ const w=next(g,[],[{kind:'launch',design:template(g,g.companies[1],1,1,0,'api')}])
+ const buyer=w.companies[1]
+ buyer.cash=140
+ buyer.models[0].compute=18
+ return w
+}
 function cashCheck(old:Match,g:Match){
  for(const [i,r] of g.reports.entries()){
   const total=r.profit+r.orders+r.hardware+r.discount-r.bids-r.spend
@@ -22,6 +32,99 @@ function cashCheck(old:Match,g:Match){
   assert.ok(Math.abs(old.companies[i].cash+total-g.companies[i].cash)<0.05)
  }
 }
+test('询价只读取公开局面，次轮用现有定向供货和购卡行动成交，资金和商业分只结算一次',()=>{
+ const g=withDemand(), seller=g.companies[0]
+ const before=JSON.stringify(g)
+ const [ask]=cardInquiries(g,seller)
+ assert.equal(ask.buyer,1)
+ assert.equal(ask.use,'training')
+ assert.match(ask.reason,/训练/)
+ assert.deepEqual(cardInquiries(JSON.parse(before),seller),[ask])
+ assert.equal(JSON.stringify(g),before)
+ const prepare=supply(1,ask.buyer,ask.budget)
+ assert.equal(preview(g,0,[prepare]).ap,2)
+ const listed=next(g,[prepare],botOrders(g,1))
+ assert.equal(listed.companies[0].sold,undefined)
+ assert.deepEqual(cardInquiries(listed,listed.companies[0]),[])
+ const plan=botOrders(listed,1)
+ assert.deepEqual(plan.filter(a=>a.kind==='buyCard'),[buy])
+ const settled=next(listed,[],plan)
+ assert.equal(settled.companies[0].stock,undefined)
+ assert.equal(settled.companies[0].sold,1)
+ assert.equal(settled.companies[0].market-listed.companies[0].market,4.5)
+ assert.equal(settled.reports[0].hardware,ask.budget)
+ assert.equal(settled.companies[1].cards?.[0].vendor,0)
+ assert.equal(settled.trades?.filter(t=>t.vendor===0).length,1)
+ cashCheck(listed,settled)
+})
+
+test('电脑供货商可按询价定向备货，有合适的公开库存时同行不重复询价',()=>{
+ const g=withDemand(), [seller,buyer]=g.companies
+ seller.bot=true
+ const [ask]=cardInquiries(g,seller)
+ const action=supply(1,buyer.id,ask.budget)
+ assert.deepEqual(botOrders(g,0).filter(a=>a.kind==='supply'),[action])
+ assert.deepEqual(cardInquiries(g,seller,[action]),[])
+ assert.deepEqual(cardInquiries(g,seller,[say('sever',buyer.id)]),[])
+ const open=next(g,[supply(1,-1,ask.budget)])
+ assert.deepEqual(cardInquiries(open,open.companies[0]),[])
+ // 现货进入购卡候选，仍须与本轮其他经营行动竞争。
+ const plan=hardwarePlans(open,preview(open,1,[]),'market',7,6)
+ assert.deepEqual(plan.find(p=>p.action.kind==='buyCard')?.action,buy)
+})
+
+test('询价受设备收益、客户身份、周转金、争端和交付期限约束',()=>{
+ const g=withDemand(), [seller,buyer]=g.companies
+ const ask=()=>cardInquiries(g,seller)
+ assert.deepEqual(cardInquiries(g,buyer),[])
+ buyer.bot=false
+ assert.deepEqual(ask(),[])
+ buyer.bot=true
+ buyer.cash=18
+ assert.deepEqual(ask(),[])
+ buyer.cash=140
+ g.relations=[{a:0,b:1,until:g.turn+1,status:'conflict'}]
+ assert.deepEqual(ask(),[])
+ g.relations=[]
+ buyer.cards=[0,1].map(()=>({generation:0,use:'training',vendor:0,turn:0}))
+ assert.deepEqual(ask(),[])
+ buyer.cards=[]
+ buyer.models[0].compute=1
+ buyer.sales[0].service=0
+ assert.deepEqual(ask(),[])
+ buyer.leased=[{units:3,end:g.turn+1}]
+ assert.match(ask()[0].reason,/租用/)
+ buyer.leased=[]
+ buyer.sales[0].service=20
+ assert.equal(ask()[0].use,'service')
+ assert.ok(ask().every(x=>x.buyer!==seller.id))
+ const end=lengthOf(g)
+ for(const turn of [end-3,end-2,end-1])assert.deepEqual(cardInquiries({...g,turn},seller),[])
+ assert.deepEqual(cardInquiries({...g,finish:{victory:'market',winner:0,shared:[0]}},seller),[])
+})
+
+test('在售余货可按询价改为定向，买方资金不足或报价超出预算时不会强制成交',()=>{
+ const g=withDemand()
+ const [ask]=cardInquiries(g,g.companies[0])
+ const listed=next(g,[supply(1,-1,ask.budget+5)])
+ const seller=listed.companies[0]
+ assert.equal(cardInquiries(listed,seller)[0]?.buyer,1)
+ const wants=(w:Match)=>hardwarePlans(w,preview(w,1,[]),'market',7,6).some(x=>x.action.kind==='buyCard'&&x.action.vendor===0)
+ assert.ok(!wants(listed))
+ const quote:Action={kind:'quote',to:1,price:ask.budget}
+ assert.equal(preview(listed,0,[quote]).ap,3)
+ const reserved=next(listed,[quote])
+ assert.equal(reserved.companies[0].stock?.to,1)
+ assert.ok(wants(reserved))
+ reserved.companies[1].cash=2
+ assert.ok(!wants(reserved))
+ const orders=botOrders(reserved,1)
+ assert.ok(!orders.some(a=>a.kind==='buyCard'&&a.vendor===0))
+ const rest=next(reserved,[],orders)
+ assert.equal(rest.companies[0].stock?.quantity,1)
+ assert.equal(rest.reports[0].hardware,0)
+})
+
 test('GPU 备货、定向交易、结算后装机与额外维护费，未改动上轮快照',()=>{
  let g=start()
  const before=JSON.stringify(g)

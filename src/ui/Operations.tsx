@@ -46,7 +46,7 @@ import { challengeFor, deliveryIncome, dualLoss, inStudio, platformLoad, smallPa
 import { availableProgram, programTitle, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
-import { installed, cardUpkeep, vendors } from '../game/gpu'
+import { installed, cardUpkeep, cardInquiries, vendors } from '../game/gpu'
 import { estranged, friendly, incoming, priceWarning } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
 import { TENURE, LEASE, tenderScore, activePacts } from '../game/plan'
@@ -232,7 +232,8 @@ function CloudExchange() {
   )
 }
 export function Resources() {
-  const { g, me, fx, plan, view, go, open } = useGame()
+  const { g, me, fx, plan, view, go, open, orders } = useGame()
+  const inquiries = cardInquiries(g, me, orders)
   const tab =
       view.tab === 'cards'
         ? 'cards'
@@ -261,7 +262,7 @@ export function Resources() {
         />
       </Head>
       {tab === 'cards' ? (
-        <Equipment key={view.index ?? -1} />
+        <Equipment key={view.index ?? -1} inquiries={inquiries} />
       ) : tab === 'cloud' ? (
         <CloudExchange />
       ) : tab === 'compute' ? (
@@ -308,6 +309,11 @@ export function Resources() {
                 <button className="link" onClick={() => go('resources', 'cloud')}>
                   出售闲置算力 <ArrowRight size={14} />
                 </button>
+                {!!inquiries.length && (
+                  <button className="link" onClick={() => go('resources', 'cards', me.id)}>
+                    {inquiries.length} 家同行询价显卡 <ArrowRight size={14} />
+                  </button>
+                )}
               </p>
             </div>
           </div>

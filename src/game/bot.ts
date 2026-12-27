@@ -5,7 +5,7 @@ import { availableHosts, inStudio, signatureData } from './traits'
 import { recommendProgram } from './programs'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, PactKind, Plan, Policy, Route, Style } from './types'
-import { dealerPlan, hardwarePlans, factory, CARD_TARGET } from './gpu'
+import { dealerPlan, hardwarePlans, factory, metCardTarget } from './gpu'
 import { diplomaticOrder, estranged, attitude, hostileOrder, friendly, friendlyFloor } from './relations'
 import { originOrder } from './origins'
 import { ADJACENT, linked, offices, cityLimit, cityOffer, investmentCost } from './cities'
@@ -433,7 +433,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       const supply = recent.length ? sum(recent.map((x) => x.offered)) / recent.length : 0
       const platform = [3, 6, 9, 12, 13, 21, 25].includes(c.faction)
       const sellCloud =
-        c.project.market === 2 && (c.hosted >= CLOUD_TARGET || ((c.sold ?? 0) >= CARD_TARGET && !!c.stock))
+        c.project.market === 2 && (c.hosted >= CLOUD_TARGET || (metCardTarget(c) && !!c.stock))
       if ((available >= 5 || ((extra || sellCloud) && available > 0)) && demand > 1) {
         const cap = contract.units ? contract.ceiling : 90
         const pressure = supply > demand * 0.8
@@ -475,7 +475,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         if (path === 'civic' && c.rep < 40) continue
         if (
           path === 'market' &&
-          (c.sold ?? 0) >= CARD_TARGET &&
+          metCardTarget(c) &&
           !c.stock &&
           left > 1 &&
           c.hosted < CLOUD_TARGET &&
@@ -645,7 +645,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       option({ kind: 'study' }, tech ? 9 : 5.5)
     if (!used('lab') && left >= 6 && c.labLevel < (tech ? 4 : eco ? 1 : 2) && c.cash >= b.upgrade + 8)
       option({ kind: 'lab' }, (tech ? 10.3 : catchingUp ? 10 : 7.2) - c.labLevel + (!c.count ? -4 : 0))
-    const ship = c.project.market === 1 && (c.sold ?? 0) >= CARD_TARGET
+    const ship = c.project.market === 1 && metCardTarget(c)
     if (left >= 3 || (ship && left >= 2))
       for (const h of hardwarePlans(g, p, route, b.supply, reserve))
         option(h.action, ship && h.action.kind === 'supply' ? 18 : h.weight)

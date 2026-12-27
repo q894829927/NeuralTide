@@ -214,6 +214,12 @@ test('商业验收简述与详述共用同一条排名或结余条件，双人�
     assert.match(short, seats.length === 2 ? /有用户时，用户数第一或产品结余为正/ : /有用户时，用户数排前二或产品结余为正/)
     assert.match(short, /售卡满 10 批.*本轮售卡.*营业不亏/)
     assert.match(full, /累计出租满 36 点算力.*出租净收入/)
+    assert.match(full, /售卡收入不计入营业利润/)
+    const c = g.companies[0]
+    assert.equal(reviewText(g, 'market', true, { ...c, sold: 9 }), short)
+    const supplier = reviewText(g, 'market', true, { ...c, sold: 10 })
+    assert.match(supplier, /^本轮售卡且营业利润不为负即可/)
+    assert.ok(supplier.includes(short.split('即可')[0]))
   }
 })
 
@@ -290,9 +296,11 @@ test('商业工程在验收时重查在售产品和客户，双人局须第一�
   assert.equal(review(g, a, 'market', { ...state, sold: 1, profit: -0.1 }).met, false)
   assert.equal(review(g, a, 'market', { ...state, sold: 1 }).met, true)
   assert.match(finalDetail({ ...state, sold: 1 }), /显卡销售达标/)
+  assert.doesNotMatch(finalDetail({ ...state, sold: 1 }), /用户数|产品结余/)
   a.sales[0].units = 55
   assert.equal(review(g, a, 'market', { ...state, profit: -4 }).met, true)
   assert.match(finalDetail(), /用户排名达标/)
+  assert.doesNotMatch(finalDetail(), /未售卡/)
 })
 
 test('社区采用产生科研、生态和里程碑，每四次折算一个工程成就', () => {
