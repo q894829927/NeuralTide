@@ -79,9 +79,9 @@ import {
   financeOffer,
 } from '../game/industry'
 import type { License } from '../game/types'
-import { sum, safeName, maxBy } from '../game/math'
+import { sum, safeName } from '../game/math'
 import { DOSSIERS } from '../game/dossiers'
-import { ReviewStatus } from './Goals'
+import { ReviewStatus, RouteRace } from './Goals'
 import { canHear, counterPlay, frozen } from '../game/review'
 
 export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
@@ -877,7 +877,7 @@ function VictoryPaths() {
     rivals = projectRivals(g, me.id)
   return (
     <>
-      <div className="spread">
+      <div className="spread path-overview">
         <p>
           本局 {g.companies.length} 家公司，{lengthOf(g)} 轮。2028 年起，超额达标可加价 50%
           提前开建一期。先通过二期验收者胜出。
@@ -894,9 +894,8 @@ function VictoryPaths() {
             opened = projectWindow(g, k, me),
             stage = me.project[k],
             pending = orders.findIndex((a) => a.kind === 'project' && a.path === k)
-          const lead = maxBy(g.companies, (c) => c[k])!
           return (
-            <section key={k} className="panel path-card stack" style={mark(r.color)}>
+            <section key={k} className="panel path-card stack" style={mark(focusPath === k ? 'var(--mint)' : '#acc5d2')}>
               <div className="path-banner">
                 <I size={30} />
                 <div>
@@ -913,7 +912,7 @@ function VictoryPaths() {
                 </b>
                 <em className="pill">{Math.round((me[k] / t[k]) * 1000) / 10}%</em>
               </div>
-              <Bar value={me[k]} max={t[k]} />
+              <RouteRace path={k} />
               <div className="stack tight path-tasks">
                 <div className={achieved ? 'met' : ''}>
                   {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
@@ -952,7 +951,7 @@ function VictoryPaths() {
               )}
               <div className="spread goal-foot">
                 <small>
-                  领先　{lead.name} · {lead[k]}
+                  提前立项　{fastTarget(g, k)} 分
                 </small>
                 {!g.finish && (
                   <button className="link nowrap" onClick={() => inspect(k)}>

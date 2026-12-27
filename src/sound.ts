@@ -27,7 +27,8 @@ export function play(cue: Cue = 'tap') {
   const ctx = audio
   if (ctx.state === 'suspended') void ctx.resume()
   const local = tones[cue],
-    long = local.length > 3
+    long = local.length > 3,
+    layered = cue === 'premiere' || cue === 'era' || cue === 'win' || cue === 'launch'
   local.forEach((hz, i) => {
     const start = ctx.currentTime + i * (long ? 0.095 : 0.055),
       end = start + (long ? 0.48 : cue === 'tap' ? 0.077 : 0.23)
@@ -36,9 +37,27 @@ export function play(cue: Cue = 'tap') {
     signal.type = cue === 'tap' || cue === 'warn' ? 'triangle' : 'sine'
     signal.frequency.value = hz
     gain.gain.setValueAtTime(0.0001, start)
-    gain.gain.exponentialRampToValueAtTime((long ? 0.18 : cue === 'tap' ? 0.1 : 0.15) * level, start + 0.008)
+    const peak = layered ? 0.14 : long ? 0.18 : cue === 'tap' ? 0.1 : 0.15
+    gain.gain.exponentialRampToValueAtTime(peak * level, start + 0.008)
     gain.gain.exponentialRampToValueAtTime(0.0001, end)
-    signal.connect(gain)
+    if (layered) {
+      const harmonic = ctx.createOscillator()
+      const blend = ctx.createGain()
+      const filter = ctx.createBiquadFilter()
+      harmonic.type = 'triangle'
+      harmonic.frequency.value = hz * 2
+      blend.gain.value = 0.28
+      filter.type = 'lowpass'
+      filter.Q.value = 0.55
+      filter.frequency.setValueAtTime(hz * 1.5, start)
+      filter.frequency.exponentialRampToValueAtTime(hz * 4, start + 0.024)
+      filter.frequency.exponentialRampToValueAtTime(hz * 1.15, end)
+      signal.connect(filter)
+      harmonic.connect(blend).connect(filter)
+      filter.connect(gain)
+      harmonic.start(start)
+      harmonic.stop(end + 0.01)
+    } else signal.connect(gain)
     gain.connect(ctx.destination)
     signal.start(start)
     signal.stop(end + 0.01)

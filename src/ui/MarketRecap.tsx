@@ -1,12 +1,13 @@
-import { useState } from 'react'
-import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, RotateCcw, TriangleAlert } from 'lucide-react'
-import { COLORS, LICENSE, SECTORS } from '../game/catalog'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, RotateCcw, Sparkle, TriangleAlert } from 'lucide-react'
+import { LICENSE, SECTORS } from '../game/catalog'
 import { contribution, position, type MarketStory } from '../game/brief'
 import { round } from '../game/math'
 import { replayPrice } from '../game/economy'
 import type { MarketReplay } from '../game/types'
 import { mark, money, n1, signed, Brand } from './common'
 import { useGame } from './game'
+import { PriceRuler, ShareBar } from './MarketTools'
 import { LaunchStage } from './LaunchStage'
 import { play } from '../sound'
 
@@ -52,56 +53,96 @@ function priceImpact({ sale, model, prior }: MarketStory) {
   )
 }
 
+function PremiereReadout({ story: x, motion }: { story: MarketStory; motion: boolean }) {
+  const { model, sale } = x
+  const champion = x.qualityRank === 1
+  const gain = contribution(sale)
+  const [progress, roll] = useState(motion ? 0 : 1)
+  useEffect(() => {
+    if (!motion) return
+    let frame: number
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = document.documentElement.dataset.motion === 'no' ? 1 : Math.min(1, Math.max(0, now - start) / 500)
+      roll(1 - (1 - t) ** 3)
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [motion])
+  const current = (n: number) => motion ? round(n * progress) : n
+  const banner = model.incident ? '发布事故' : x.record ? '刷新行业纪录' : x.prior ? '新版发布' : '新品发布'
+  return (
+    <div className="premiere-copy">
+      <div className="premiere-title">
+        <strong className={x.record && !model.incident ? 'record-stamp' : ''}>
+          {model.incident ? <TriangleAlert size={15} /> : <Sparkle size={15} />}
+          {x.record && !model.incident && 'NEW RECORD · '}{banner}
+        </strong>
+        <span>{LICENSE[model.license].name} · ¥{model.price}</span>
+      </div>
+      <div className="premiere-model">
+        <h3>{model.name}</h3>
+        {model.incident ? (
+          <span className="premiere-stamp incident">事故预警</span>
+        ) : champion && (
+          <span className="premiere-stamp"><b>#1</b> {x.qualityTie ? '并列冠军' : '冠军'}</span>
+        )}
+      </div>
+      <p>
+        {x.quality !== model.quality ? '双档通用评测' : '通用评测'} <b>{current(x.quality)}</b>
+        <span>在售评测{rankText(x.qualityRank, x.qualityTie)}</span>
+      </p>
+      <div className="premiere-stats">
+        <div>
+          <small>首轮用户</small>
+          <b>{n1(current(sale.units))} 万</b>
+          <small>赛道{rankText(x.rank, x.tied)}</small>
+        </div>
+        <div>
+          <small>赛道份额</small>
+          <b>{n1(current(sale.share))}%</b>
+          <small>{x.expected != null ? '预估 ' + x.expected + '%' : SECTORS[sale.sector].name}</small>
+        </div>
+        <div>
+          <small>产品收入</small>
+          <b>{money(current(sale.revenue))}</b>
+          <small>服务费 {money(sale.service)}</small>
+        </div>
+        <div>
+          <small>扣服务费贡献</small>
+          <b className={gain < 0 ? 'danger' : 'mint'}>{signed(current(gain))}M</b>
+          <small>训练费 {money(model.cost)}</small>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Premiere({ story: x }: { story: MarketStory }) {
   const { prefs } = useGame()
   const [show, replay] = useState(0)
-  const { model, sale } = x
-  const banner = model.incident ? '发布事故' : x.record ? '刷新行业纪录' : x.prior ? '新版发布' : '新品发布'
+  const [media] = useState(() => matchMedia('(prefers-reduced-motion: reduce)'))
+  const [reduced, reduce] = useState(media.matches)
+  useEffect(() => {
+    const changed = () => reduce(media.matches)
+    media.addEventListener('change', changed)
+    return () => media.removeEventListener('change', changed)
+  }, [media])
+  const motion = prefs.motion && !reduced && document.documentElement.dataset.motion !== 'no'
+  const milestone = !!(x.record || x.model.incident || x.qualityRank === 1)
   return (
-    <div
-      className="premiere"
-      style={mark(model.incident ? 'var(--danger)' : x.record ? 'var(--amber)' : COLORS[model.sector])}
-    >
-      <LaunchStage key={show} sector={model.sector} />
-      <div className="premiere-copy">
-        <div className="premiere-title">
-          {model.incident ? <TriangleAlert size={15} /> : <i />}
-          {banner}
-          <span>
-            {LICENSE[model.license].name}　¥{model.price}
-          </span>
-        </div>
-        <h3>{model.name}</h3>
-        <p>
-          {x.quality !== model.quality ? '双档通用评测' : '通用评测'} <b>{x.quality}</b> · 在售模型中
-          {rankText(x.qualityRank, x.qualityTie)}
-        </p>
-        <div className="premiere-stats">
-          <div>
-            <small>首轮用户</small>
-            <b>{n1(sale.units)} 万</b>
-          </div>
-          <div>
-            <small>产品收入</small>
-            <b>{money(sale.revenue)}</b>
-          </div>
-          <div>
-            <small>扣除服务成本后</small>
-            <b>{signed(contribution(sale))}M</b>
-          </div>
-        </div>
-      </div>
-      {prefs.motion && (
-        <button
-          className="replay-launch"
-          aria-label="重播发布演出"
-          title="重播发布演出"
+    <div className={'premiere' + (milestone ? ' milestone' : '')}
+      style={mark(x.model.incident ? 'var(--danger)' : milestone ? 'var(--amber)' : 'var(--mint)')}>
+      <LaunchStage key={show} sector={x.model.sector} />
+      <PremiereReadout key={x.sale.id + show} story={x} motion={motion && milestone} />
+      {motion && (
+        <button className="replay-launch" aria-label="重播发布演出" title="重播发布演出"
           onClick={() => {
             replay(show + 1)
-            play(model.incident ? 'warn' : 'premiere')
-          }}
-        >
-          <RotateCcw size={16} />
+            play(x.model.incident ? 'warn' : 'premiere')
+          }}>
+          <RotateCcw size={15} /><span>重播演出</span>
         </button>
       )}
     </div>
@@ -137,7 +178,7 @@ function ShareComparison({ story: x }: { story: MarketStory }) {
   )
 }
 
-export function Spotlight({ story: x, open }: { story: MarketStory; open: () => void }) {
+export function Spotlight({ story: x, open, children }: { story: MarketStory; open: () => void; children: ReactNode }) {
   const { g, original, lesson } = useGame()
   const turn = g.reports[original.id].turn
   const learning = lesson?.state === 'active'
@@ -157,6 +198,7 @@ export function Spotlight({ story: x, open }: { story: MarketStory; open: () => 
           </p>
         )}
         {x.model.incident && x.launched && <p className="danger">模型出现错误回答，声誉 −5，全领域品牌 −6。</p>}
+        <ShareBar board={x.board} label={SECTORS[x.sale.sector].name + ' · 结算份额'} />
         <ShareComparison story={x} />
         <p>{competitorLine(x, turn)}</p>
         {priceImpact(x)}
@@ -164,12 +206,16 @@ export function Spotlight({ story: x, open }: { story: MarketStory; open: () => 
           <small>预估只参考提交前的公开竞品。试着改一次报价，看看能多争取多少用户。</small>
         )}
       </div>
+      {children}
     </section>
   )
 }
 
 function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketReplay }) {
+  const { g } = useGame()
   const { sale, model, rival, prior } = x
+  const report = g.reports[sale.owner]
+  const gross = round(report.profit + report.dividends)
   const [price, set] = useState(model.price)
   const result = replayPrice(frame, sale.owner, price)
   const { rank, tied } = position(result.board, result.share)
@@ -194,34 +240,31 @@ function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketRe
             还原 ¥{model.price}
           </button>
         </div>
-        <div className="price-line">
-          <strong>¥{price}</strong>
-          <input
-            type="range"
-            aria-label="回放报价"
-            min="3"
-            max="28"
-            value={price}
-            onChange={(e) => set(+e.target.value)}
-          />
-        </div>
+        <PriceRuler sector={sale.sector} value={price} set={set} current={model.price} replay />
         <button className="minor compare-price" onClick={() => set(compare.price)}>
           {compare.label}　¥{compare.price}
         </button>
         <div className="trial-impact" aria-live="polite">
           <div>
             <span>领域份额</span>
-            <b>{result.share}%</b>
+            <b><span>{sale.share}% → </span>{result.share}%</b>
             <em>{changed ? signed(shareDelta) + ' 个百分点' : '实际'}</em>
           </div>
           <div>
             <span>用户</span>
-            <b>{n1(result.units)} 万</b>
+            <b><span>{n1(sale.units)} → </span>{n1(result.units)} 万</b>
             <em>{changed ? signed(result.units - sale.units) + ' 万' : '实际'}</em>
           </div>
           <div>
             <span>产品贡献</span>
-            <b>{money(contribution(result))}</b>
+            <b><span>{money(contribution(sale))} → </span>{money(contribution(result))}</b>
+            <em>{changed ? signed(diff) + 'M' : '实际'}</em>
+          </div>
+          <div>
+            <span>分红前营业利润</span>
+            <b className={gross + diff < 0 ? 'danger' : 'mint'}>
+              <span>{money(gross)} → </span>{money(gross + diff)}
+            </b>
             <em>{changed ? signed(diff) + 'M' : '实际'}</em>
           </div>
         </div>
@@ -231,6 +274,7 @@ function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketRe
           <b>{changed ? '试算排名' : '实际排名'}</b>
           <span className="mint">{board.length > 1 ? '你 · ' + rankText(rank, tied) : '仅你在售'}</span>
         </div>
+        <ShareBar board={board} label={changed ? '试算份额' : '成交份额'} />
         {board.map((item) => {
           const entry = x.board.find((row) => row.owner === item.owner)!
           const mine = entry.owner === sale.owner
@@ -287,7 +331,7 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
         <>
           <PricingTrial story={x} frame={sale.replay} />
           <small>
-            固定这次成交时的需求、对手和其他条件，只试算你这款产品的价格。产品贡献为收入减服务成本（含版本维护费）。回放不会改变结算或下轮计划。
+            固定成交时的需求、对手和其他收支，只试算这款产品的价格。产品贡献为收入减服务成本（含维护费），其变化计入分红前营业利润。回放不会改变结算或下轮计划。
           </small>
         </>
       ) : (

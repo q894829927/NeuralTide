@@ -35,6 +35,16 @@ const [W = '1280', H = '720', prefix = 'desk', set = 'all'] = process.argv.slice
       const main = document.querySelector('.game-main,.setup-scroll')
       return main ? [main.clientHeight, main.scrollHeight] : null
     })
+    const cut = await p.evaluate(() =>
+      [...document.querySelectorAll('.end-turn, .setup-footer .primary')].some((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.left < -1 || r.top < -1)
+      })
+    )
+    if (cut) {
+      console.error('ERROR', label, '底栏主按钮超出窗口')
+      process.exitCode = 1
+    }
     console.log(label, JSON.stringify(over), JSON.stringify(dims))
     if (process.env.NT_SHOTS && (set === 'all' || set.split(',').includes(label)))
       await p.screenshot({ path: path.join(process.env.NT_SHOTS, prefix + label + '.png') })

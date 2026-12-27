@@ -111,6 +111,8 @@ async function run() {
       }
       await next()
       await l('.pick-recipe').waitFor()
+      assert.equal(await l('.tool-tile[aria-pressed="true"]').count(), 2)
+      assert.ok(await l('.launch-risk').isVisible())
       await shot('studio')
       await c('.pick-recipe')
       await shot('recipes')
@@ -157,6 +159,8 @@ async function run() {
       assert.equal(snap.game.turn, style === 'skip' ? 2 : 1)
       assert.equal(snap.game.companies[0].models.length, 1)
       assert.ok(await report.locator('.premiere').isVisible())
+      assert.equal(await report.locator('.premiere-stats > div').count(), 4)
+      assert.equal(await report.locator('.share-bar').count(), 1)
       assert.equal(await l('.replay-launch').count(), 0)
       assert.match(await report.innerText(), /实际领域份额/)
       assert.match(await l('.report-kpis').innerText(), style === 'skip' ? /综合分变化/ : /当前综合分/)
@@ -169,6 +173,7 @@ async function run() {
         assert.equal(await replay.inputValue(), '8')
         assert.match(await l('.trial-impact').innerText(), /48%/)
         assert.match(await l('.trial-impact').innerText(), /16\.5 万/)
+        assert.match(await l('.trial-impact').innerText(), /分红前营业利润/)
         assert.match(await l('.trial-board').innerText(), /第 1 名/)
         assert.match(await l('.share-comparison').innerText(), /48\.5%[\s\S]*29\.7%/)
       }

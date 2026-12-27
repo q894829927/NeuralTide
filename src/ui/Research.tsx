@@ -14,9 +14,12 @@ import {
   CircleDashed,
   Bookmark,
   X,
+  Star,
+  Focus,
 } from 'lucide-react'
 import { Act, Jump, useGame, type Page } from './game'
-import { Head, Section, mark, statIcons, Bar, money, Scene, Tabs, Modal, n1, Link } from './common'
+import { ResearchMap, focusRoute } from './ResearchMap'
+import { Head, Section, mark, Tooltip, statIcons, Bar, money, Scene, Tabs, Modal, n1, Link } from './common'
 import {
   TECH,
   techInfo,
@@ -308,7 +311,12 @@ export function Research() {
     infos.find((x) => !x.learned && !x.prior) ||
     infos.find((x) => !x.learned) ||
     infos[0]
-  const [selected, pick] = useState(first.t.id)
+  const [selected, select] = useState(first.t.id)
+  const [spotlight, highlight] = useState(!!watchId || view.index !== undefined)
+  function pick(id: string) {
+    select(id)
+    highlight(true)
+  }
   const cur = infos.find((x) => x.t.id === selected)!,
     t = cur.t
   const [scope, show] = useState<Scope>(() =>
@@ -421,6 +429,13 @@ export function Research() {
       </div>
     )
   }
+  const targets = [...new Set([slotId(selected), ...(watchId ? [slotId(watchId)] : [])])]
+  const active = focusRoute(infos.map((q) => q.t), targets)
+  function progress(info: typeof cur) {
+    if (info.qualified) return Math.min(1, me.science / info.cost)
+    const ratios = info.tests.map((test) => test.current / test.goal)
+    return info.requireBoth ? Math.min(...ratios) : Math.max(...ratios)
+  }
   const discounts = [
     cur.inspired && '启发 −28%',
     cur.hot && '热点 −15%',
@@ -429,6 +444,18 @@ export function Research() {
     cur.partner !== undefined && g.companies[cur.partner].name + ' 友好共享 −15%',
     fx.research > 0 && '团队加成 −' + Math.round(fx.research * 100) + '%',
   ].filter(Boolean)
+  const breakdown = (
+    <Tooltip title="科研消耗明细" label={'科研折扣 −' + Math.round(cur.cut * 100) + '%'}>
+      <span className="spread">基础消耗<b>{t.cost} 科研</b></span>
+      {discounts.map((item) => <span key={String(item)} className="discount-item">{item}</span>)}
+      <span className="spread">交叉研究<b className={cur.cross ? 'amber' : ''}>{cur.cross ? '+12%' : '未加收'}</b></span>
+      <span>基础消耗 ×（1 − 折扣）× 交叉系数 × 对局节奏系数，向上取整。折扣至多 68%。</span>
+      <span className="spread"><b>本轮需要</b><b className="mint">{cur.cost} 科研</b></span>
+      <Tooltip title="启发与交叉研究" label="如何触发">
+        {BOOST[t.boost][0]}可触发启发，减少 28% 消耗。常规前置不齐时，满足整组交叉前置可跳过部分技术，额外消耗 12% 科研。研究指标仍需达标。
+      </Tooltip>
+    </Tooltip>
+  )
   const conditions = (
     <div className="req-paths">
       {t.requires.length ? (
@@ -438,7 +465,7 @@ export function Research() {
             <>
               <span className="muted">或</span>
               {path(cur.bridge)}
-              <span className="muted">+12%</span>
+              <span className="bridge-note">+12%</span>
             </>
           )}
         </>
@@ -475,6 +502,9 @@ export function Research() {
                 <Sparkles size={14} /> 热点 −15%
               </span>
             </div>
+            <button className="spotlight-toggle" aria-pressed={spotlight} onClick={() => highlight(!spotlight)}>
+              <Focus size={15} />{spotlight ? '聚焦 · ' + t.name : '聚焦前置路线'}
+            </button>
             <div className="segments tree-switch" aria-label="研究阶段">
               {(
                 [
@@ -508,6 +538,7 @@ export function Research() {
           </div>
           <div className="tech-scroll scroller">
             <div className={'tech-grid ' + scope}>
+              <ResearchMap scope={scope} branch={t.branch} active={active} targets={targets} />
               <div className="lane-label header">研究路线</div>
               {LEVELS.slice(start, stop).map((n) => (
                 <div key={n} className="lane-stage">
@@ -529,7 +560,7 @@ export function Research() {
                           'tech-node ' +
                           (x.learned ? 'known' : !x.reason ? 'ready' : x.prior ? 'locked-node' : 'near') +
                           (x.t.id === selected ? ' chosen' : '') +
-                          (x.t.level === stop - 1 ? ' last' : '')
+                          (spotlight && !active.has(slotId(x.t.id)) ? ' dimmed' : '')
                         }
                         key={x.t.id}
                         data-tech={x.t.id}
@@ -543,7 +574,6 @@ export function Research() {
                                 : undefined
                             : undefined
                         }
-                        style={mark(COLORS[j])}
                         title={
                           x.t.explanation +
                           '\n' +
@@ -556,6 +586,11 @@ export function Research() {
                         onClick={() => pick(x.t.id)}
                       >
                         <span className="phone-stage">{LEVELS[x.t.level]}</span>
+                        <span className="node-flags" aria-hidden="true">
+                          {x.learned && <Check size={18} />}
+                          {x.t.id === watchId && <Bookmark size={12} fill="currentColor" />}
+                          {!x.reason && !g.founders[x.t.id] && <Star size={12} fill="currentColor" />}
+                        </span>
                         <b>{x.t.name}</b>
                         <div className="spread">
                           <span>
@@ -580,11 +615,14 @@ export function Research() {
                             )}
                           </span>
                           <span>
-                            {x.cross && <Layers size={12} className="mint" />}
+                            {!!x.bridge.length && <Layers size={12} className={x.cross ? 'mint' : ''} />}
                             {x.hot && <Sparkles size={13} className="amber" />}
                             {!x.learned && x.inspired && <Lightbulb size={12} className="mint" />}
                           </span>
                         </div>
+                        {!x.learned && !!x.reason && !x.prior && (
+                          <i className="near-progress" style={{ width: (100 * progress(x)) + '%' }} />
+                        )}
                       </button>
                     ))}
                   </div>
@@ -592,7 +630,7 @@ export function Research() {
               })}
             </div>
           </div>
-          <section className="tech-inspector panel" style={mark(COLORS[t.branch])}>
+          <section className="tech-inspector panel">
             <div className="stack tight tech-copy">
               <div className="flow tight">
                 <h3>{t.name}</h3>
@@ -600,7 +638,7 @@ export function Research() {
                   {BRANCHES[t.branch]} {LEVELS[t.level]}
                 </em>
                 {t.option && <em className="pill amber">本局备选技术</em>}
-                {!owner && !cur.learned && <em className="pill mint">可争首研</em>}
+                {!owner && !cur.learned && <em className="pill amber">可争首研</em>}
                 {cur.cross && !cur.learned && <em className="pill amber">交叉研究</em>}
                 <button className="link research-more" onClick={() => inspect(true)}>
                   <ListChecks size={15} />
@@ -612,7 +650,10 @@ export function Research() {
                     aria-label={watching ? '取消研究追踪' : '追踪研究'}
                     title={watching ? '取消研究追踪' : '追踪研究'}
                     aria-pressed={watching}
-                    onClick={() => watch(watching ? undefined : t.id)}
+                    onClick={() => {
+                      watch(watching ? undefined : t.id)
+                      if (!watching) highlight(true)
+                    }}
                   >
                     <Bookmark size={15} fill={watching ? 'currentColor' : 'none'} />
                     <span>{watching ? '已追踪' : '追踪'}</span>
@@ -642,6 +683,7 @@ export function Research() {
                       <b>
                         {n1(r.current)} / {r.goal}
                       </b>
+                      <Bar cells={12} value={r.current} max={r.goal} color={r.met ? 'var(--mint)' : 'var(--amber)'} />
                     </button>
                   ))}
                 </div>
@@ -681,7 +723,7 @@ export function Research() {
                     <strong className={me.science < cur.cost ? 'amber' : 'mint'}>
                       {n1(me.science)} / {cur.cost} 科研
                     </strong>
-                    {cur.cut > 0 && <small className="mint">−{Math.round(cur.cut * 100)}%</small>}
+                    <span className="research-discounts" key={t.id}>{breakdown}</span>
                   </div>
                   <Act primary a={{ kind: 'research', tech: t.id }}>
                     研究技术
@@ -727,7 +769,7 @@ export function Research() {
               <FlaskConical size={13} /> 可研究
             </span>
             <span>
-              <Layers size={13} /> 交叉研究
+              <Layers size={13} /> 交叉研究 +12%
             </span>
           </div>
           {pathsOpen && !cur.learned && (
@@ -805,6 +847,7 @@ export function Research() {
                               </strong>
                             </div>
                             <Bar
+                              cells={14}
                               value={current}
                               max={goal}
                               color={met ? 'var(--mint)' : 'var(--amber)'}
@@ -945,7 +988,7 @@ export function Research() {
                 {STATS.map((s, i) => (
                   <div className="stat-line" key={i}>
                     <b>{s}</b>
-                    <Bar value={fx.stat[i]} max={65} color={COLORS[i]} />
+                    <Bar cells={12} value={fx.stat[i]} max={65} color={COLORS[i]} />
                     <strong>+{fx.stat[i]}</strong>
                   </div>
                 ))}

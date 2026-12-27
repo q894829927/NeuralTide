@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Check, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { Act, Jump, useGame } from './game'
-import { mark, Field, Bar, Scene, Link } from './common'
+import { mark, Field, Bar, Scene, Link, Tooltip } from './common'
 import { AGI_STAGE } from '../game/history'
 import { era, frontGoal, researchEffort } from '../game/industry'
 import { TRIALS, TRIAL_COST, testsComplete, trialInfo, auditInfo } from '../game/future'
@@ -14,11 +14,12 @@ export function Certificate({ m }: { m: Model }) {
   const { required, cost, renewal, privateAudit, points } = auditInfo(g, me, m)
   return (
     <div className="stack tight certification">
-      <div className="spread">
-        <span className="inline">
-          <ShieldCheck size={17} />
-          <b>可信认证{!m.certified && (renewal ? ' · 复审半价' : privateAudit ? ' · 私有部署半价' : '')}</b>
-        </span>
+      <div className="flow tight">
+        <ShieldCheck size={17} />
+        <Tooltip title="可信认证规则"
+          label={'可信认证' + (!m.certified && renewal ? ' · 复审半价' : !m.certified && privateAudit ? ' · 私有部署半价' : '')}>
+          {!m.certified && '治理 +' + points + '，声誉 +1。'}认证后免发布事故，投标评分 +3。认证用户每轮贡献治理分。
+        </Tooltip>
         {m.certified ? (
           <span className="mint inline">
             <CheckCircle2 size={15} />
@@ -31,9 +32,6 @@ export function Certificate({ m }: { m: Model }) {
         )}
       </div>
       {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请可信认证　{cost}M</Act>}
-      <small>
-        {!m.certified && '治理 +' + points + '，声誉 +1。'}认证后免发布事故，投标评分 +3。认证用户每轮贡献治理分。
-      </small>
     </div>
   )
 }

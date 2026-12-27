@@ -61,8 +61,7 @@
   line-height: 1.55;
 }
 .review-status small,
-.feedback-hint,
-.launch-risk small {
+.feedback-hint {
   line-height: 1.5;
   font-size: 12px;
 }
@@ -73,44 +72,28 @@
 .mix-summary .feedback-hint {
   margin-right: auto;
 }
-@media (min-width: 851px) and (max-height: 835px) {
-  .studio .studio-body .launch-risk {
-    padding: 4px 7px;
-    gap: 1px;
-  }
-  .studio .studio-summary:has(.launch-risk, .watch-preview) .preview-chart .radar {
-    height: 108px;
-  }
-  .studio .studio-summary:has(.launch-risk, .watch-preview) .score-pair small {
-    line-height: 1.18;
-  }
-  .studio .studio-summary:has(.launch-risk, .watch-preview) .score-pair strong {
-    line-height: 1.15;
-  }
-  .studio .studio-editor select {
-    min-height: 30px;
-    padding-block: 4px;
-  }
-  .studio .studio-editor > .brief-fit {
-    padding-block: 5px;
-  }
-}
-.routing-choice,
-.launch-risk {
+.routing-choice {
   padding: 9px 12px;
   background: var(--bg);
   border-radius: 6px;
 }
 .launch-risk {
-  display: grid;
-  gap: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  padding-inline: 10px;
+  background: #0a202b;
+  border-left: 2px solid var(--thin);
   font-size: 13px;
+  white-space: nowrap;
+  color: var(--soft);
 }
-.launch-risk b {
-  color: var(--mint);
-}
-.launch-risk.at-risk b {
-  color: var(--amber);
+.launch-risk.at-risk { color: var(--danger); background: #301f25; border-color: var(--danger) }
+.launch-risk > .rule-hint { margin-left: auto }
+@container (max-width: 360px) {
+  .launch-risk { font-size: 12px; padding-inline: 5px; gap: 4px }
+  .launch-risk .hint-trigger span { display: none }
 }
 .centers .act,
 .talent-moves .act {
@@ -223,9 +206,9 @@
     align-items: center;
   }
   .price-editor .routing-choice .spread {
-    grid-column: 1/-1;
     font-size: 13px;
   }
+  .price-editor .routing-choice > button { grid-column: 1 / -1 }
   .price-editor .routing-choice button {
     padding-inline: 8px;
   }
@@ -243,9 +226,12 @@
   .studio:has(.studio-body) .mix-summary > small {
     font-size: 12px;
   }
-  .toast {
+  .game-shell ~ .toast {
     bottom: auto;
-    top: 8px;
-    padding-block: 9px;
+    top: 64px;
+    padding-block: 7px;
   }
+}
+@media (min-width: 851px) and (max-height: 575px) {
+  .game-shell ~ .toast { top: 50px; padding-block: 4px }
 }

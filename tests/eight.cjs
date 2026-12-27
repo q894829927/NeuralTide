@@ -343,6 +343,7 @@ async function run() {
     await h.getByText(/八席已准备/).waitFor()
     await btn(h, '开始对战')
     await Promise.all(pages.map((p) => p.locator('.campus').waitFor()))
+    assert.equal(await h.locator('.ready-strip .seat:visible').count(), 8)
     console.log('八端分别入席，手机席位与主机已交换消息', order)
     for (const [i, p] of pages.entries()) {
       await p.bringToFront()
@@ -364,6 +365,9 @@ async function run() {
       }
       if (i === 6) {
         await h.bringToFront()
+        assert.equal(await h.locator('.ready-strip [data-status="已提交"]').count(), 7)
+        assert.equal(await h.locator('.ready-strip [data-status="思考中"]').count(), 1)
+        await shot(h, 'ready')
         await btn(h, '对战房间')
         await shot(h, 'room')
         assert.equal(await h.locator('dialog .member-row').count(), 8)

@@ -1,5 +1,5 @@
 import { TurnClock } from './TurnClock'
-import { useRef, useEffect, useId, useState, type ReactNode, type CSSProperties } from 'react'
+import { useRef, useEffect, useId, useLayoutEffect, useState, type ReactNode, type CSSProperties } from 'react'
 import {
   X,
   Eye,
@@ -15,6 +15,8 @@ import {
   ExternalLink,
   Minus,
   Plus,
+  CircleHelp,
+  Pin,
 } from 'lucide-react'
 import { FACTIONS, SECTORS, COLORS } from '../game/catalog'
 import { clamp, round } from '../game/math'
@@ -26,6 +28,20 @@ export const n1 = (n: number) => (round(n) + 0).toLocaleString('zh-CN', { maximu
 export const money = (v: number) => n1(v) + 'M'
 export const signed = (v: number) => (v > 0 ? '+' : '') + n1(v)
 export type Icon = typeof X
+export function useElementSize<T extends Element>() {
+  const ref = useRef<T>(null)
+  const [size, resize] = useState({ width: 0, height: 0 })
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      resize({ width, height })
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, size] as const
+}
 export function SectorName({ i, short = false }: { i: number; short?: boolean }) {
   const I = sectorIcons[i]
   return (
@@ -115,15 +131,120 @@ export function Bar({
   max = 100,
   color,
   thin = false,
+  cells,
 }: {
   value: number
   max?: number
   color?: string
   thin?: boolean
+  cells?: number
 }) {
   return (
-    <span className={'bar' + (thin ? ' thin' : '')} style={color ? mark(color) : undefined}>
+    <span
+      className={'bar' + (thin ? ' thin' : '') + (cells ? ' segmented' : '')}
+      style={{ ...(color && mark(color)), '--cells': cells } as CSSProperties}
+    >
       <i style={{ width: clamp((value / Math.max(0.1, max)) * 100, 0, 100) + '%' }} />
+    </span>
+  )
+}
+/** The browser's top layer keeps nested explanations above scroll panels and native dialogs. */
+export function Tooltip({
+  title,
+  label,
+  children,
+}: {
+  title: string
+  label?: ReactNode
+  children: ReactNode
+}) {
+  const [state, set] = useState<'closed' | 'peek' | 'locked'>('closed')
+  const id = useId(), open = state !== 'closed', locked = state === 'locked'
+  const root = useRef<HTMLSpanElement>(null), panel = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    if (!open) return
+    const el = panel.current!, anchor = root.current!
+    el.showPopover()
+    const place = () => {
+      const box = anchor.getBoundingClientRect()
+      const parent = anchor.closest('.hint-panel')?.getBoundingClientRect()
+      const width = el.offsetWidth, height = el.offsetHeight
+      // Keep both levels readable. In narrow windows, stack them if space permits.
+      let x = box.left, y = box.top
+      if (parent && parent.left >= width + 16) x = parent.left - width - 8
+      else if (parent && innerWidth - parent.right >= width + 16) x = parent.right + 8
+      else {
+        const bounds = parent && Math.max(parent.top, innerHeight - parent.bottom) >= height + 16
+          ? parent : box
+        const below = innerHeight - bounds.bottom
+        y = below >= height + 16 || below >= bounds.top ? bounds.bottom + 6 : bounds.top - height - 6
+      }
+      el.style.left = clamp(x, 8, innerWidth - width - 8) + 'px'
+      el.style.top = clamp(y, 8, innerHeight - height - 8) + 'px'
+    }
+    const dismiss = (event: Event) => {
+      if (!anchor.contains(event.target as Node)) set('closed')
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || el.querySelector(':popover-open')) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (el.contains(document.activeElement)) anchor.querySelector('button')?.focus()
+      set('closed')
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(el)
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('pointerdown', dismiss, true)
+    window.addEventListener('focusin', dismiss, true)
+    window.addEventListener('keydown', escape, true)
+    return () => {
+      observer.disconnect()
+      el.hidePopover()
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('pointerdown', dismiss, true)
+      window.removeEventListener('focusin', dismiss, true)
+      window.removeEventListener('keydown', escape, true)
+    }
+  }, [open])
+  useEffect(() => {
+    if (state !== 'peek') return
+    const timer = window.setTimeout(() => set('locked'), 350)
+    return () => clearTimeout(timer)
+  }, [state])
+  return (
+    <span
+      ref={root}
+      className="rule-hint"
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'touch' || open) return
+        const pinned = document.querySelector('.hint-panel[data-locked]:popover-open')
+        if (!pinned || pinned.contains(event.currentTarget)) set('peek')
+      }}
+      onPointerLeave={() => { if (!locked) set('closed') }}
+    >
+      <button
+        type="button"
+        className="hint-trigger"
+        aria-label={title}
+        aria-expanded={open}
+        aria-pressed={locked}
+        aria-describedby={open ? id : undefined}
+        onFocus={(e) => { if (!open && e.currentTarget.matches(':focus-visible')) set('peek') }}
+        onClick={() => set(locked ? 'closed' : 'locked')}
+      >
+        {label}<CircleHelp size={14} />
+      </button>
+      <span ref={panel} popover="manual" className="hint-panel" id={id} role="tooltip" data-locked={locked || undefined}>
+        <span className="spread">
+          <b>{title}</b>
+          {locked && <span className="inline amber"><Pin size={12} />已锁定</span>}
+        </span>
+        {open && children}
+      </span>
     </span>
   )
 }
@@ -159,6 +280,7 @@ export function IconButton({
 export function Modal({
   title,
   superTitle,
+  controls,
   close,
   children,
   wide = '',
@@ -167,6 +289,7 @@ export function Modal({
 }: {
   title: ReactNode
   superTitle?: ReactNode
+  controls?: ReactNode
   close: () => void
   children: ReactNode
   wide?: string
@@ -200,6 +323,7 @@ export function Modal({
             {superTitle && <div className="eyebrow">{superTitle}</div>}
             <h2 id={heading}>{title}</h2>
           </div>
+          {controls}
           <TurnClock />
           {!lock && <IconButton icon={X} label="关闭" click={close} />}
         </div>
@@ -397,90 +521,179 @@ export function Toggle({
     </button>
   )
 }
-export function Trend({
-  rows,
-  labels,
-  compact = false,
-  zero = false,
-  selected,
-  onSelect,
-}: {
-  selected?: number
-  onSelect?: (i: number) => void
-  rows: { name: string; values: (number | null)[]; color: string }[]
+type TrendProps = {
+  rows: { name: string; values: (number | null)[]; color: string; player?: boolean }[]
   labels?: string[]
   compact?: boolean
   zero?: boolean
-}) {
-  const [hover, setHover] = useState<number | null>(null)
-  const n = Math.max(...rows.map((s) => s.values.length), 1),
-    i = clamp(hover ?? selected ?? n - 1, 0, n - 1)
-  const all = rows.flatMap((s) => s.values).filter((v) => v !== null)
-  const lo = zero ? Math.min(0, ...all) : Math.min(...all),
-    hi = Math.max(lo + 1, ...all, 1)
-  const x = (j: number) => (n === 1 ? 50 : 2 + (j / (n - 1)) * 96),
-    y = (v: number) => 93 - ((v - lo) * 86) / (hi - lo)
-  function index(el: SVGSVGElement, clientX: number) {
-    const rect = el.getBoundingClientRect()
-    return clamp(Math.round(((((clientX - rect.left) / rect.width) * 100 - 2) / 96) * (n - 1)), 0, n - 1)
+  selected?: number
+  onSelect?: (i: number) => void
+}
+
+export function Trend(props: TrendProps) {
+  const samples = props.rows.flatMap((s) => s.values).filter((v) => v !== null)
+  if (!samples.length) return <div className="empty slim">首轮结算后生成趋势</div>
+  return <TrendChart {...props} samples={samples} />
+}
+
+// Round the axis outward to readable intervals, including losses and constant series.
+function trendScale(samples: number[], zero: boolean, height: number) {
+  const min = Math.min(...samples), max = Math.max(...samples)
+  const lo = zero ? Math.min(0, min) : min
+  const hi = zero ? Math.max(0, max) : max
+  const unit = (hi - lo || 1) / Math.max(2, Math.floor(height / 32))
+  const magnitude = 10 ** Math.floor(Math.log10(unit))
+  const multiple = [1, 2, 2.5, 5].find((n) => n * magnitude >= unit) ?? 10
+  const step = Math.max(0.1, multiple * magnitude)
+  const start = Math.floor(lo / step), end = Math.max(start + 1, Math.ceil(hi / step))
+  return Array.from({ length: end - start + 1 }, (_, i) => round((start + i) * step))
+}
+
+function TrendChart({ rows, samples, labels, compact, zero = false, selected, onSelect }:
+  TrendProps & { samples: number[] }) {
+  const [ref, { width, height }] = useElementSize<SVGSVGElement>()
+  const [hover, setHover] = useState<number>()
+  const [highlight, focus] = useState<number>()
+  const tooltip = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const n = Math.max(...rows.map((s) => s.values.length))
+  const i = clamp(hover ?? selected ?? n - 1, 0, n - 1)
+  const label = (k: number) => labels?.[k] ?? '第 ' + (k + 1) + ' 轮'
+  const value = (r: TrendProps['rows'][number]) => r.values[i] == null ? '—' : n1(r.values[i])
+  const top = compact ? 4 : 10
+  const bottom = Math.max(top + 1, height - (compact ? 4 : 24))
+  const ticks = trendScale(samples, zero, bottom - top)
+  const lo = ticks[0], hi = ticks[ticks.length - 1]
+  const left = compact ? 5 : 14 + 8 * Math.max(...ticks.map((v) => n1(v).length))
+  const span = Math.max(1, width - left - 8)
+  const x = (k: number) => left + span * (n === 1 ? 0.5 : k / (n - 1))
+  const y = (v: number) => bottom - ((v - lo) / (hi - lo)) * (bottom - top)
+  // Keep the first and last periods, even when half-year labels are longer than annual ones.
+  const period = (k: number) => label(k).replace(' 年上半年', ' 上').replace(' 年下半年', ' 下')
+  const step = Math.max(1, Math.ceil(76 * (n - 1) / span))
+  const times = [0]
+  for (let k = step; k < n - 1 && x(n - 1) - x(k) >= 86; k += step) times.push(k)
+  if (n > 1) times.push(n - 1)
+  function index(clientX: number) {
+    return clamp(Math.round((clientX - ref.current!.getBoundingClientRect().left - left) / span * (n - 1)), 0, n - 1)
   }
-  if (!all.length) return <div className="empty slim">首轮结算后生成趋势</div>
+  const cross = x(i)
+  useLayoutEffect(() => {
+    const box = tooltip.current
+    if (!box) return
+    box.showPopover()
+    const place = () => {
+      const plot = ref.current!.getBoundingClientRect()
+      const px = plot.left + cross
+      const right = px - plot.left < plot.width / 2
+      const side = right ? px + 12 : px - box.offsetWidth - 12
+      const cramped = plot.width < box.offsetWidth * 2.5 || plot.height < box.offsetHeight
+      const above = plot.top - box.offsetHeight - 8
+      const py = !cramped ? plot.top + (plot.height - box.offsetHeight) / 2
+        : above >= 8 ? above : plot.bottom + 8
+      // Even a tall legend should stay in its chart column, clear of the price editor.
+      const preferred = cramped ? px - box.offsetWidth / 2 : side
+      const left = plot.width >= box.offsetWidth ? clamp(preferred, plot.left, plot.right - box.offsetWidth) : preferred
+      box.style.left = clamp(left, 8, innerWidth - box.offsetWidth - 8) + 'px'
+      box.style.top = clamp(py, 8, innerHeight - box.offsetHeight - 8) + 'px'
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    return () => window.removeEventListener('scroll', place, true)
+  }, [hover, cross, width, height])
   return (
     <div className={'trend' + (compact ? ' compact' : '')}>
       {!compact && (
         <div className="flow">
-          {labels && <strong>{labels[i]}</strong>}
+          <strong>{label(i)}</strong>
           {rows.map((r, j) => (
-            <span key={j} className="inline">
-              <i style={{ background: r.color }} />
-              {r.name}
-              <b>{r.values[i] == null ? '—' : n1(r.values[i])}</b>
+            <span key={j} className={highlight != null && highlight !== j ? 'dim' : ''}>
+              <button className="inline" aria-pressed={highlight === j}
+                onPointerEnter={(e) => { if (e.pointerType !== 'touch') focus(j) }}
+                onPointerLeave={() => focus(undefined)}
+                onFocus={() => focus(j)} onBlur={() => focus(undefined)}
+                onClick={() => focus(j)}>
+                <i style={{ background: r.color }} />{r.name}<b>{value(r)}</b>
+              </button>
             </span>
           ))}
         </div>
       )}
-      <svg
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        onPointerMove={(e) => setHover(index(e.currentTarget, e.clientX))}
-        onPointerLeave={() => setHover(null)}
-        onClick={(e) => onSelect?.(index(e.currentTarget, e.clientX))}
-      >
-        {[7, 50, 93].map((l) => (
-          <path d={`M0 ${l}h100`} key={l} stroke="#ffffff24" strokeDasharray="3 4" />
-        ))}
-        {!compact && <path d={`M${x(i)} 0v100`} stroke="#ffffff66" />}
-        {rows.map((r, j) => (
-          <g key={j}>
-            <path
-              fill="none"
-              d={r.values
-                .map((v, k) =>
-                  v === null
-                    ? ''
-                    : (r.values[k - 1] == null ? 'M' : 'L') +
-                      x(k) +
-                      ',' +
-                      y(v) +
-                      (r.values[k - 1] == null && r.values[k + 1] == null ? 'l.001 0' : '')
-                )
-                .join(' ')}
-              stroke={r.color}
-              strokeWidth="2.1"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            {r.values[i] != null && (
-              <path
-                d={`M${x(i)} ${y(r.values[i])}l.001 0`}
-                strokeWidth="6"
-                strokeLinecap="round"
-                stroke={r.color}
-              />
-            )}
+      <svg ref={ref} viewBox={width ? '0 0 ' + width + ' ' + height : undefined}
+        role="slider" aria-label="查看各期走势" tabIndex={0} aria-valuemin={1} aria-valuemax={n}
+        aria-valuenow={i + 1} aria-valuetext={label(i) + '，' + rows.map((r) => r.name + ' ' + value(r)).join('，')}
+        onPointerMove={(e) => setHover(index(e.clientX))}
+        onPointerLeave={() => setHover(undefined)}
+        onClick={(e) => { const k = index(e.clientX); setHover(k); onSelect?.(k) }}
+        onBlur={() => setHover(undefined)}
+        onKeyDown={(e) => {
+          const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: n - 1 }[e.key]
+          if (next === undefined && (e.key !== 'Escape' || hover === undefined)) return
+          e.preventDefault()
+          e.stopPropagation()
+          if (next === undefined) setHover(undefined)
+          else {
+            const k = clamp(next, 0, n - 1)
+            setHover(k)
+            onSelect?.(k)
+          }
+        }}>
+        <defs>
+          <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+            <stop stopColor={rows.find((r) => r.player)?.color} stopOpacity=".28" />
+            <stop offset="1" stopColor={rows.find((r) => r.player)?.color} stopOpacity=".02" />
+          </linearGradient>
+        </defs>
+        {ticks.map((v) => (
+          <g key={v}>
+            <path d={'M' + left + ' ' + y(v) + 'h' + span} stroke={v === 0 ? '#547682' : '#9abcd039'}
+              strokeDasharray={v === 0 ? undefined : '3 4'} />
+            {!compact && <text textAnchor="end" x={left - 8} y={y(v) + 4}>{n1(v)}</text>}
           </g>
         ))}
+        {!compact && times.map((k) => (
+          <text key={k} x={x(k)} y={height - 4} textAnchor={n === 1 ? 'middle' : k === 0 ? 'start' : k === n - 1 ? 'end' : 'middle'}>
+            {period(k)}
+          </text>
+        ))}
+        {rows.map((r, j) => {
+          const lit = highlight === j || (highlight == null && r.player)
+          let line = '', area = '', start = 0
+          const base = y(clamp(0, lo, hi))
+          const dots = r.values.map((v, k) => {
+            if (v == null) return null
+            const first = r.values[k - 1] == null, last = r.values[k + 1] == null
+            const point = x(k) + ',' + y(v)
+            if (first) start = k
+            line += (first ? 'M' : 'L') + point
+            if (r.player) {
+              area += (first ? 'M' : 'L') + point
+              if (last) area += 'V' + base + 'H' + x(start) + 'Z'
+            }
+            if (!first && !last && k !== i && span / n < 14) return null
+            return <circle key={k} cx={x(k)} cy={y(v)} r={k === i ? 4 : lit ? 3 : 2.4}
+              fill={r.color} stroke="var(--ink)" strokeWidth="1.2" />
+          })
+          return (
+            <g key={j} className={'trend-series' + (highlight != null && !lit ? ' dim' : '')}>
+              {area && <path d={area} fill={'url(#' + id + ')'} />}
+              <path d={line} fill="none" stroke={r.color} strokeWidth={lit ? 3 : 1.7} strokeLinejoin="round" />
+              {dots}
+            </g>
+          )
+        })}
+        {(hover != null || selected != null) && (
+          <path className="trend-cross" d={'M' + cross + ' ' + top + 'V' + bottom} stroke="#d8f6ff" strokeDasharray="3 3" />
+        )}
       </svg>
+      {hover != null && (
+        <div ref={tooltip} className="trend-tooltip" popover="manual" aria-hidden="true">
+          <strong>{label(i)}</strong>
+          {rows.map((r, j) => (
+            <div key={j}><i style={{ background: r.color }} />{r.name}<b>{value(r)}</b></div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

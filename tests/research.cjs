@@ -44,6 +44,7 @@ async function run() {
       const panel = r.querySelector('.tech-inspector')
       const tree = r.querySelector('.tech-grid')
       const rect = (s) => r.querySelector(s).getBoundingClientRect()
+      const treeBox = rect('.tech-grid'), detailsBox = rect('.tech-inspector')
       const chips = [
         ...r.querySelectorAll(
           '.tech-node .spread,.requirement,.req-link,.tech-node b,.tech-actions button,.tree-switch button,.branch-switch button'
@@ -56,7 +57,12 @@ async function run() {
         over: r.scrollHeight - r.clientHeight,
         gridH: grid.scrollHeight - grid.clientHeight,
         gridW: grid.scrollWidth - grid.clientWidth,
-        collision: Math.round(rect('.tech-grid').bottom - rect('.tech-inspector').top),
+        drawer: detailsBox.left >= treeBox.right - 1,
+        // A right-hand drawer can share the tree's Y range. Check for intersection on both axes.
+        collision: Math.round(Math.min(
+          Math.min(treeBox.right, detailsBox.right) - Math.max(treeBox.left, detailsBox.left),
+          Math.min(treeBox.bottom, detailsBox.bottom) - Math.max(treeBox.top, detailsBox.top)
+        )),
         footer: Math.round(panel.getBoundingClientRect().bottom - innerHeight),
         gridSpace: grid.clientHeight - tree.offsetHeight,
         cut: chips.map((el) => el.innerText.slice(0, 16)),
@@ -68,6 +74,7 @@ async function run() {
       fit.gridH > 1 ||
       (fit.gridW > 1 && (mode !== 'all' || w >= 1180)) ||
       fit.collision > 0 ||
+      (w >= 1200 && h >= 690 && !fit.drawer) ||
       fit.cut.length ||
       (w >= 851 && h >= 690 && fit.over > 1)
     )
@@ -207,6 +214,24 @@ async function run() {
     await page.setViewportSize({ width: 1536, height: 864 })
     await switchPart(2)
     assert.equal(await l('.tech-grid .tech-node').count(), 50)
+    await l('.research-map .bridge-cost').first().waitFor()
+    assert.match(await l('.research-map .bridge-cost').first().textContent(), /\+12%/)
+    assert.ok(await l('.research-map .direct path').count())
+    assert.equal(await l('[data-required].dimmed').count(), 0)
+    assert.ok(await l('.tech-node.dimmed').count())
+    await l('.research-discounts .hint-trigger').first().hover()
+    await l('.hint-panel[data-locked]').waitFor()
+    await page.mouse.move(1, 1)
+    await c('.hint-panel .hint-trigger')
+    assert.equal(await l('.hint-panel:visible').count(), 2)
+    assert.ok(await l('.hint-panel:visible').evaluateAll(([outer, inner]) => {
+      const a = outer.getBoundingClientRect(), b = inner.getBoundingClientRect()
+      return b.right <= a.left || b.left >= a.right || b.bottom <= a.top || b.top >= a.bottom
+    }), '嵌套折扣说明不能挡住上一级明细')
+    await page.keyboard.press('Escape')
+    assert.equal(await l('.hint-panel:visible').count(), 1)
+    await page.keyboard.press('Escape')
+    assert.equal(await l('.hint-panel:visible').count(), 0)
     for (const [w, h] of sizes.slice(0, 8)) await verify(w, h, 'all')
     await page.setViewportSize({ width: 1280, height: 692 })
     await switchPart(1)

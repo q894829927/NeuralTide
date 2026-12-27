@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef, Component, type ReactNode } from 'react'
 import {
   ScrollText,
+  Star,
   CalendarRange,
   GraduationCap,
   ArrowRight,
@@ -25,7 +26,7 @@ import { newMatch } from './game/engine'
 import { preview } from './game/plan'
 import type { Match, Action, Player, Config } from './game/types'
 import { SCENARIOS } from './game/catalog'
-import { turnLabel } from './game/history'
+import { turnLabel, LAST_REAL } from './game/history'
 import { play, volume } from './sound'
 import { useNetwork } from './network'
 import { Setup, OnlineMenu, Lobby } from './ui/setup'
@@ -40,15 +41,17 @@ import {
   type Prefs,
   type Save as SaveData,
   type Lesson,
+  type Practice,
 } from './storage'
 import { Session } from './ui/Session'
 import { TimeLimit } from './ui/TurnClock'
 import { TrainingMenu } from './ui/Training'
 import { HandoffPicker } from './ui/Handoff'
 import { EpisodePicker } from './ui/Episodes'
-import { WINDOW, stars } from './game/episodes'
+import { EPISODES, WINDOW, stars } from './game/episodes'
 import '@fontsource-variable/space-grotesk/wght.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
+import '@fontsource/ibm-plex-mono/latin-700.css'
 import '@fontsource/fusion-pixel-12px-proportional-sc/400.css'
 import './ui/theme.css'
 import './ui/menu.css'
@@ -79,18 +82,27 @@ type Overlay =
   | 'exit'
   | 'quit'
 function Title({
-  hasSave,
+  recent,
   begin,
   dispatch,
   settings,
   toggle,
 }: {
-  hasSave: boolean
+  recent: SaveData | null
   begin: () => void
   dispatch: (o: Overlay) => void
   settings: Prefs
   toggle: () => void
 }) {
+  const [scores] = useState(() => load<Record<number, number>>('stars', {}))
+  const [practice] = useState(() => load<Practice | null>('practice', null)?.lesson.state)
+  const total = EPISODES.reduce((sum, _, i) => sum + (scores[i] ?? 0), 0)
+  const g = recent?.game
+  const summary = g && [
+    turnLabel(g), g.companies[g.handoff?.seat ?? 0].name,
+    g.finish ? '已完结' : g.episode ? EPISODES[g.episode.id].title : g.handoff ? '年代开局'
+      : g.config.golden ? '黄金时代' : SCENARIOS[g.config.scenario].name,
+  ].join(' · ')
   return (
     <main className="title-screen">
       <div className="harbor" />
@@ -124,54 +136,59 @@ function Title({
           <em>1956</em>
           <i />
           <em>AGI</em>
+          <span>AI 产业回合策略</span>
         </div>
         <h1>
           智潮<span>纪元</span>
         </h1>
         <div className="wordmark">NEURAL TIDE</div>
         <nav className="start-buttons" aria-label="主菜单">
-          {hasSave && (
-            <button className="main-start" onClick={() => dispatch('load')}>
-              <Play size={20} fill="currentColor" />
-              继续经营
+          {summary && (
+            <button className="main-start primary" aria-label="继续经营" aria-description={summary}
+              title={summary} onClick={() => dispatch('load')}>
+              <Play size={19} fill="currentColor" />
+              <span>继续经营<small>{summary}</small></span>
               <ArrowRight size={21} />
             </button>
           )}
-          <button className={hasSave ? '' : 'main-start'} onClick={begin}>
-            {hasSave ? <Plus size={21} /> : <Play size={18} fill="currentColor" />}
-            {hasSave ? '新建单人对局' : '单人游戏'}
-            <ArrowRight size={21} />
+          <button className={summary ? 'new-start' : 'main-start primary'}
+            aria-label={summary ? '新建单人对局' : '单人游戏'} onClick={begin}>
+            {summary ? <Plus size={21} /> : <Play size={18} fill="currentColor" />}
+            <span>新建单人对局{!summary && <small>单人游戏 · 自选公司和对手</small>}</span>
+            {summary ? <ChevronRight size={18} /> : <ArrowRight size={21} />}
           </button>
-          <button className="learn-start" onClick={() => dispatch('training')}>
-            <GraduationCap size={22} />
-            新手指导
-            <ChevronRight size={18} />
-          </button>
-          <button onClick={() => dispatch('episodes')}>
-            <ScrollText size={21} />
-            历史挑战
-            <ChevronRight size={18} />
-          </button>
-          <button onClick={() => dispatch('handoff')}>
-            <CalendarRange size={21} />
-            年代开局
-            <ChevronRight size={18} />
-          </button>
-          <button onClick={() => dispatch('multi')}>
-            <Users size={21} />
-            多人联机
-            <ChevronRight size={18} />
-          </button>
-          <button onClick={() => dispatch('archive')}>
-            <LibraryBig size={20} />
-            产业档案
-            <ChevronRight size={18} />
-          </button>
-          <button onClick={() => dispatch('help')}>
-            <BookOpen size={20} />
-            经营手册
-            <ChevronRight size={18} />
-          </button>
+          <div className="mode-grid">
+            <button className="learn-start" aria-label="新手指导" onClick={() => dispatch('training')}>
+              <span><GraduationCap size={21} /><em className="mode-badge">
+                {!practice ? '推荐首玩' : practice === 'complete' ? '已完成' : '继续指导'}
+              </em></span>
+              <b>新手指导</b>
+              <small>六步发布首款模型</small>
+            </button>
+            <button aria-label="历史挑战" aria-description={'已收集 ' + total + ' 颗星'}
+              onClick={() => dispatch('episodes')}>
+              <span><ScrollText size={20} /><em className="mode-stars">
+                {total} / {EPISODES.length * 3}<Star size={13} fill="currentColor" />
+              </em></span>
+              <b>历史挑战</b>
+              <small>{EPISODES.length} 场挑战，每场 {WINDOW} 轮</small>
+            </button>
+            <button aria-label="年代开局" onClick={() => dispatch('handoff')}>
+              <span><CalendarRange size={20} /><em>2015–{LAST_REAL}</em></span>
+              <b>年代开局</b>
+              <small>年末接手在营公司</small>
+            </button>
+            <button aria-label="多人联机" onClick={() => dispatch('multi')}>
+              <span><Users size={20} /><em>2–8 人</em></span>
+              <b>多人联机</b>
+              <small>局域网同步回合对战</small>
+            </button>
+          </div>
+          <div className="title-links">
+            <button onClick={() => dispatch('archive')}><LibraryBig size={16} />产业档案</button>
+            <button onClick={() => dispatch('help')}><BookOpen size={16} />经营手册</button>
+            <small>按 <kbd>?</kbd> 随时查阅</small>
+          </div>
         </nav>
       </div>
       <div className="title-foot mono">
@@ -377,7 +394,7 @@ function App() {
           />
         ) : (
           <Title
-            hasSave={slots.some(Boolean)}
+            recent={slots.reduce((a, b) => b && (!a || b.at > a.at) ? b : a, null)}
             begin={() => {
               setRecap(undefined)
               setPage('solo')

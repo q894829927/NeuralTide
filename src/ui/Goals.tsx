@@ -67,6 +67,28 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
     </div>
   )
 }
+export function RouteRace({ path }: { path: Route }) {
+  const { g, me } = useGame()
+  const lead = maxBy(g.companies.map((c) => c.id === me.id ? me : c), (c) => c[path])!
+  const early = fastTarget(g, path)
+  // Early construction costs more route points than regular construction.
+  const limit = Math.max(early * 1.08, lead[path], me[path])
+  const position = (n: number) => (Math.max(n, 0) * 100) / limit + '%'
+  const label = lead.name + ' ' + n1(lead[path])
+  const summary = '我方 ' + n1(me[path]) + ' · 领跑 ' + label + ' · 提前立项 ' + early
+  return (
+    <span className="race" role="img" title={summary} aria-label={summary}>
+      <span className="race-lead" style={{ left: 'clamp(0px, ' + position(lead[path]) + ' - 7em, 100% - 14em)' }}>
+        <span>{lead.name}</span> {n1(lead[path])}
+      </span>
+      <span className="race-axis">
+        <i className="race-fill" style={{ width: position(me[path]) }} />
+        <i className="race-cursor" style={{ left: position(lead[path]) }} />
+        <i className="race-target" style={{ left: position(early) }} />
+      </span>
+    </span>
+  )
+}
 export function GoalStrip() {
   const { g, me, inspect, focusPath: key } = useGame()
   if (g.finish) return null
@@ -102,7 +124,7 @@ export function GoalStrip() {
             : '提前立项还差 ' + n1(fastTarget(g, key) - me[key]) + ' 分'
           : '工程进度 ' + me.project[key] + ' / 2'
   return (
-    <button className="goal-strip" onClick={() => inspect(key)} style={mark(route.color)}>
+    <button className="goal-strip" onClick={() => inspect(key)} style={mark('var(--mint)')}>
       <span className="spread">
         <b className="inline color">
           <Flag size={15} />
@@ -112,10 +134,10 @@ export function GoalStrip() {
           {me[key]} / {need}
         </span>
       </span>
-      <Bar value={me[key]} max={need} />
+      <RouteRace path={key} />
       <small className="spread">
         {desc}
-        <ChevronRight size={14} />
+        <span className="nowrap">提前 {fastTarget(g, key)} 分 <ChevronRight size={12} /></span>
       </small>
     </button>
   )

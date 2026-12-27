@@ -1,10 +1,10 @@
 import { sectorIcons } from './common'
 
-// 芯片分层点亮，底座与光束留在舞台上。所有数值随简报立即显示。
+// The chip, light shafts and sparks animate independently of the report values.
 export function LaunchStage({ sector }: { sector: number }) {
   const Icon = sectorIcons[sector]
   return (
-    <svg className="launch-stage" viewBox="0 0 320 184" fill="none" aria-hidden="true">
+    <svg className="launch-stage" viewBox="0 0 320 202" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="beam" x2="0" y2="1">
           <stop stopColor="currentColor" stopOpacity="0" />
@@ -30,13 +30,18 @@ export function LaunchStage({ sector }: { sector: number }) {
       <path d="M55 140L160 95 265 140 160 186Z" fill="#164051" stroke="currentColor" />
       <path d="M70 140L160 102 250 140 160 179Z" fill="#092432" stroke="currentColor" />
       <path d="M96 139L160 113 224 139 160 167Z" fill="currentColor" opacity=".35" />
-      <path d="M36 0H284L224 139 160 167 96 139Z" fill="url(#beam)" />
+      <g className="stage-beam" fill="url(#beam)">
+        <path d="M36 0H284L224 139 160 167 96 139Z" />
+        <path d="M85 0H120L147 156 112 142ZM210 0H250L205 145 181 156Z" />
+        <path d="M155 0H166V164H155Z" opacity=".7" />
+      </g>
       <g className="stage-chip">
         {[18, 9, 0].map((y) => (
           <g key={y} transform={'translate(0,' + y + ')'}>
             <path d="M88 75L160 42 232 75V83L160 117 88 83Z" stroke="currentColor" fill="#071827" />
             <path d="M88 75L160 42 232 75 160 109Z" fill="url(#chip-top)" stroke="currentColor" />
             <path d="M100 83L152 107V111L100 87ZM169 107L220 83V87L169 111Z" fill="url(#pins)" />
+            <path d="M88 76L160 110 232 76" stroke="#ffc279" strokeWidth="1.7" />
           </g>
         ))}
         <path d="M102 75L160 49 218 75 160 101Z" stroke="currentColor" />

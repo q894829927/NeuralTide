@@ -11,6 +11,8 @@ export type Overlay =
   | ''
   | 'debrief'
   | 'inbox'
+  | 'relation'
+  | 'hire'
   | 'episode'
   | 'goal'
   | 'finance'

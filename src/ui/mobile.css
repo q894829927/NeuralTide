@@ -213,10 +213,6 @@
   .panel {
     padding: 14px;
   }
-  .estimate {
-    padding-top: 9px;
-    gap: 5px !important;
-  }
   .modal-title {
     padding: 15px 22px;
   }
@@ -312,12 +308,7 @@
   }
 }
 @media (max-width: 1120px) {
-  .title-menu {
-    margin-left: 5.5vw;
-  }
-  .title-foot {
-    left: 5.5vw;
-  }
+  .title-screen { --start-x: 5vw }
   .game-shell {
     --side: 200px;
   }
@@ -399,20 +390,7 @@
     --strip: 38px;
     --nav: 65px;
   }
-  .title-menu {
-    width: 320px;
-    margin-left: 6vw;
-  }
-  .harbor,
-  .setup-bg:before {
-    background-size: cover;
-    background-position: 45% center;
-  }
-  .haze {
-    background:
-      linear-gradient(90deg, #03131cec 0, #03131cca 27%, transparent 80%),
-      linear-gradient(0deg, #03131c88, transparent 18%);
-  }
+  .harbor, .setup-bg:before { background-position: 56% center }
   .setup-body,
   .market-grid,
   .studio-body {
@@ -459,9 +437,6 @@
   .end-turn svg {
     width: 18px;
   }
-  .map-image {
-    background-size: 100% 100%;
-  }
   .landmark {
     min-width: auto;
     gap: 7px;
@@ -506,9 +481,6 @@
   .licensing svg {
     display: block;
   }
-  .studio-summary .radar {
-    height: 200px;
-  }
   .trend .flow {
     font-size: 12px;
   }
@@ -535,41 +507,14 @@
       linear-gradient(90deg, #021722db, #05192384 65%, #00111e44),
       linear-gradient(0deg, #03131cc9, transparent 70%);
   }
-  .title-menu {
-    margin: 0 auto;
-    width: 84%;
-    max-width: 316px;
-  }
-  .title-menu h1 {
-    font-size: clamp(54px, 17vw, 74px);
-  }
-  .wordmark {
-    font-size: 15px;
-    gap: 12px;
-  }
-  .wordmark:before {
-    width: 36px;
-  }
-  .start-buttons {
-    width: 100%;
-    margin-top: 42px;
-  }
-  .start-buttons button {
-    background: #081e29b0;
-    border-color: #bbd8d334;
-    min-height: 50px;
-  }
-  .start-buttons .main-start {
-    background: var(--orange);
-  }
-  .start-buttons button > svg:last-child {
-    opacity: 1;
-  }
-  .title-foot {
-    justify-content: center;
-    left: 0;
-    right: 0;
-  }
+  .title-menu { margin: 40px auto 0; width: min(90vw, 380px) }
+  .title-menu h1 { font-size: min(20cqw, 9vh) }
+  .title-mark span { background: #0c2230d9 }
+  .start-buttons { margin-top: 4vh }
+  .title-links { justify-content: center; gap: 12px; border-color: #628b98 }
+  .title-links button { min-height: 40px }
+  .title-links small, .title-links button:last-of-type::after { display: none }
+  .title-foot { justify-content: center; left: 0; right: 0; bottom: 16px }
   .setup-bg {
     padding: 0;
   }
@@ -772,10 +717,6 @@
     inset: 0 0 0 0;
     background-size: cover;
   }
-  .map-image {
-    background-size: 100% 100%;
-    filter: brightness(0.88);
-  }
   .landmark {
     gap: 5px;
     padding: 7px;
@@ -795,12 +736,6 @@
   }
   .landmark small {
     display: none;
-  }
-  .point-3 {
-    left: 16% !important;
-  }
-  .point-5 {
-    left: 84% !important;
   }
   .map-center {
     top: 43%;
@@ -873,6 +808,13 @@
   }
   .page-head .tabs {
     margin-top: 8px;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .page .page-head .tabs button {
+    flex: 1 0 auto;
+    padding-inline: clamp(2px, 1.2vw, 7px);
+    gap: 3px;
   }
   .page {
     gap: 12px;
@@ -1030,28 +972,6 @@
   }
 }
 @media (max-height: 575px) and (orientation: landscape) {
-  .title-menu {
-    width: 320px;
-    max-width: 45vw;
-  }
-  .title-menu h1 {
-    font-size: 42px;
-  }
-  .title-mark,
-  .title-foot {
-    display: none;
-  }
-  .start-buttons {
-    gap: 2px;
-    margin-top: 17px;
-    width: 224px;
-  }
-  .start-buttons button,
-  .start-buttons .main-start {
-    height: 38px;
-    min-height: 0;
-    font-size: 14px;
-  }
   .game-shell {
     --head: 50px;
     --strip: 31px;
@@ -1095,135 +1015,71 @@
     padding: 8px 18px;
   }
 }
+/* Short phones in landscape have room for a single row from 520px up. */
+@media (max-width: 660px) and (max-height: 575px) and (orientation: landscape) {
+  .dock { display: flex; padding: 0 }
+  .dock .plan-toggle { min-width: 0; padding: 0 5px; margin: 4px 0 4px 3px; font-size: 12px }
+  .dock .plan-toggle svg, .end-turn kbd { display: none }
+  .dock .end-turn { flex: none; margin: 4px; font-size: 14px; gap: 3px; padding-inline: 7px }
+  .dock nav button svg { width: 16px; height: 16px }
+}
+@media (max-width: 519px) and (orientation: landscape) {
+  .game-shell { --nav: 76px }
+  .dock { display: grid; grid-template-rows: 34px 41px }
+  .dock nav button svg { display: none }
+  .dock .end-turn { height: 35px; margin-block: 3px }
+}
+@media (max-height: 355px) {
+  .game-main.campus-page { overflow-y: auto }
+  .campus { min-height: 189px }
+}
+@media (min-width: 851px) {
+  .studio-summary .preview-chart {
+    flex: 1 0 168px;
+    min-height: 168px;
+    container-type: size;
+  }
+  .studio-summary .radar-view .radar { height: clamp(146px, 100cqh - 22px, 320px) }
+  .studio .estimate small { font-size: 12px }
+}
 @media (min-width: 851px) and (max-height: 1010px) {
-  .page.studio {
-    padding-block: clamp(10px, 1.6vh, 16px);
-    gap: 12px;
-  }
-  .studio .panel {
-    padding: clamp(10px, 1.5vh, 15px) 16px;
-    gap: clamp(8px, 1.25vh, 12px);
-  }
-  .studio-summary .fine {
-    font-size: 12px;
-  }
-  .studio-editor .stack.tight,
-  .studio-summary .stack.tight {
-    gap: 7px;
-  }
-  .preview-chart {
-    flex-direction: row;
-    gap: 0;
-    align-items: center;
-    justify-content: space-evenly;
-  }
-  .preview-chart .radar {
-    width: 68%;
-    margin: 0;
-    height: clamp(145px, 20vh, 196px);
-  }
-  .preview-chart .score-pair {
-    flex-direction: column;
-    text-align: center;
-    justify-content: space-between;
-    gap: 5px;
-    min-width: 85px;
-  }
-  .score-pair div + div {
-    border-left: 0;
-  }
-  .score-pair strong {
-    font-size: 20px;
-  }
-  .studio-body {
-    align-items: start;
-  }
-  .studio-summary {
-    min-height: 100%;
-    position: sticky;
-    top: 0;
-  }
-  .estimate {
-    padding-top: 8px;
-  }
-  .studio-summary .launch {
-    min-height: 43px;
-  }
+  .page.studio { padding-block: clamp(9px, 1.5vh, 15px); gap: 10px }
+  .studio .studio-body .panel { padding: 12px 16px; gap: 9px }
+  .studio-editor .stack.tight { gap: 6px }
+  .studio-base .field { flex-direction: row; align-items: center; gap: 12px }
+  .studio-base .field > span { flex-shrink: 0; flex-direction: column; align-items: start; gap: 2px }
+  .studio-base .field select { flex: 1; min-width: 0 }
+  .studio-summary .launch { min-height: 43px }
 }
 @media (min-width: 851px) and (max-height: 835px) {
-  .page.studio {
-    padding-block: 10px;
-    gap: 9px;
-  }
-  .page.studio .panel {
-    padding: 10px 14px;
-    gap: 8px;
-  }
-  .studio-editor .stack.tight,
-  .studio-summary .stack.tight,
-  .studio-editor .field {
-    gap: 5px;
-  }
-  .sector-rail button {
-    min-height: 38px;
-  }
-  .studio .brief-fit {
-    padding: 7px 10px;
-  }
-  .brief-fit .weight-ribbon {
-    margin-top: 4px;
-  }
-  .sizes button {
-    min-height: 44px;
-  }
-  .mix-grid .numeric {
-    margin-top: 3px;
-  }
-  .studio-editor select {
-    min-height: 34px;
-    padding: 5px;
-  }
-  .preview-chart .radar {
-    height: 140px;
-  }
-  .preview-chart .score-pair {
-    gap: 4px;
-  }
-  .score-pair strong {
-    font-size: 18px;
-  }
-  .studio-summary .launch {
-    min-height: 40px;
-  }
-  .studio-summary .fine {
-    margin-top: -3px;
-  }
-  .studio-editor .name-edit input {
-    min-height: 30px;
-  }
+  .page.studio { padding-block: 8px; gap: 7px }
+  .sector-rail button { min-height: 38px }
+  .studio .studio-body .panel { padding: 9px 13px; gap: 6px }
+  .tool-grid { margin-top: 4px }
+  .tool-tile { min-height: 52px; padding-block: 6px; row-gap: 2px }
+  .tool-pager button, .tool-catalog { height: 26px }
+  .studio-editor .stack.tight { gap: 4px }
+  .sizes button { min-height: 43px }
+  .mix-grid .numeric { margin-top: 3px }
+  .studio-base .field select { min-height: 34px; padding-block: 4px }
+  .studio-summary .launch { min-height: 40px; padding-block: 6px }
+  .radar-view .radar text { font-size: 17px }
+  .score-pair div + div { margin-top: 5px }
+  .studio .estimate { padding-block: 6px }
 }
 @media (min-width: 851px) and (max-height: 744px) {
-  .studio-editor .studio-hint {
-    font-size: 12px;
-    line-height: 1.3;
-  }
-  .page.studio .panel {
-    gap: 6px;
-  }
-  .preview-chart .radar {
-    height: 131px;
-  }
-  .studio .estimate {
-    gap: 3px !important;
-    padding-top: 6px;
-  }
-  .page.studio {
-    padding-block: 7px;
-    gap: 6px;
-  }
-  .studio-summary .launch {
-    min-height: 37px;
-  }
+  .page.studio { padding-block: 5px; gap: 5px }
+  .studio .page-head, .studio .tabs button { min-height: 32px; height: 32px }
+  .studio .sector-rail button, .studio-summary .licensing button { min-height: 33px }
+  .studio .studio-body .panel { gap: 5px; padding-block: 7px }
+  .tool-tile { min-height: 49px; padding-block: 5px }
+  .tool-grid { margin-top: 3px }
+  .studio-editor .sizes button { flex-direction: row; gap: 7px; min-height: 36px }
+  .studio-body .launch-risk { height: 30px }
+  .studio .watch-preview { font-size: 12px; padding-block: 4px }
+  .studio-summary .launch { min-height: 37px }
+  .studio .estimate { padding-block: 4px }
+  .studio .studio-body .studio-summary:has(.watch-preview) { gap: 3px }
 }
 @media (max-width: 850px) {
   .page > *,
@@ -1249,7 +1105,9 @@
     padding: 6px;
   }
 }
-@media (max-width: 660px) and (min-height: 610px) {
+/* Use the space under the proportional map for the adviser on portrait tablets too. */
+@media (max-width: 660px) and (min-height: 530px),
+       (min-width: 661px) and (max-width: 1120px) and (max-aspect-ratio: 9/10) {
   .game-main.campus-page {
     display: flex;
     flex-direction: column;
@@ -1257,22 +1115,7 @@
   }
   .campus {
     flex-shrink: 0;
-    height: clamp(345px, 99vw, 75%);
-  }
-  .map-image {
-    background-size: 118% 100%;
-  }
-  .point-0 {
-    left: 18% !important;
-  }
-  .point-2 {
-    left: 82% !important;
-  }
-  .point-1 {
-    top: 12% !important;
-  }
-  .point-4 {
-    top: 70% !important;
+    height: min(200vw / 3 + 58px, 75%);
   }
   .map-brief {
     padding: 12px 17px 16px;
@@ -1294,6 +1137,12 @@
   .map-brief .brief-action {
     padding: 11px 0;
   }
+}
+@media (max-width: 660px) and (min-height: 530px) and (max-height: 609px) {
+  .map-brief { padding: 6px 12px }
+  .map-brief .brief-action { padding: 6px 0 }
+}
+@media (max-width: 660px) and (min-height: 530px) {
   .landmark {
     padding: 5px 6px;
     gap: 3px;
@@ -1425,9 +1274,6 @@
   .path-cards.four,
   .test-cards.three {
     grid-template-columns: 1fr;
-  }
-  .studio-summary .fine {
-    font-size: 13px;
   }
   .ages {
     scroll-snap-type: x proximity;
@@ -1936,29 +1782,38 @@
     font-size: 12px;
   }
 }
-@media (max-height: 665px) {
-  .title-menu .start-buttons {
-    margin-top: 22px;
-    gap: 3px;
-  }
-  .title-menu .start-buttons button {
-    height: 41px;
-    min-height: 36px;
-  }
-  .title-menu .start-buttons .main-start {
-    height: 46px;
-  }
+@media (max-height: 690px) {
+  .title-mark, .title-foot { display: none }
+  .start-buttons { margin-top: 3.5vh; gap: 7px }
+  .title-menu { margin-bottom: 0 }
+  .mode-grid { gap: 7px }
+  .mode-grid button { min-height: 79px; padding: 8px 10px; gap: 3px }
+  .title-links { margin-top: 5px; padding-top: 4px }
 }
-@media (max-height: 440px) {
-  .title-menu .start-buttons {
-    margin-top: 10px;
-    gap: 1px;
-  }
-  .title-menu .start-buttons button,
-  .title-menu .start-buttons .main-start {
-    height: 35px;
-    min-height: 28px;
-  }
+@media (max-height: 540px) {
+  .title-menu h1 { font-size: 9vh }
+  .title-menu { margin-top: 0 }
+  .wordmark { font-size: 12px }
+  .start-buttons { gap: 5px; margin-top: 12px }
+  .start-buttons > button { min-height: 37px; font-size: 14px }
+  .start-buttons .main-start { min-height: 52px; font-size: 16px }
+  .mode-grid { gap: 5px; margin-top: 2px }
+  .mode-grid button { min-height: 68px; padding-block: 6px }
+  .mode-grid b { font-size: 14px }
+  .title-links button { min-height: 32px }
+}
+@media (max-height: 540px) and (max-width: 660px) {
+  .title-menu { width: min(54vw, 320px); margin: 0 0 0 4vw }
+  .title-tools { flex-wrap: wrap; max-width: 36vw; justify-content: end }
+}
+@media (max-height: 395px) {
+  .mode-grid small { display: none }
+  .mode-grid button { min-height: 46px; padding-block: 4px }
+  .mode-grid button > span > svg { width: 16px; height: 16px }
+  .start-buttons { margin-top: 8px }
+  .start-buttons .main-start { min-height: 43px }
+  .main-start small { margin-top: 0 }
+  .title-links { margin-top: 2px; padding-top: 1px }
 }
 @media (min-width: 701px) and (max-height: 700px) {
   .finance-modal .modal-title {
@@ -2290,8 +2145,7 @@
   }
   .tech-grid .tech-row:not(.picked-branch),
   .tree-page .lane-label,
-  .tree-page .lane-stage,
-  .tree-page .tech-node:after {
+  .tree-page .lane-stage {
     display: none;
   }
   .tree-page .tech-grid .tech-node {
@@ -2663,93 +2517,11 @@
   .watch-preview b {
     white-space: nowrap;
   }
-  .studio-summary .preview-chart {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-evenly;
-    align-items: center;
-    gap: 0;
-  }
-  .studio-summary .preview-chart .score-pair {
-    flex-direction: column;
-    gap: 5px;
-  }
-  .studio-summary .preview-chart .score-pair > div {
-    border-left: none;
-  }
-  .studio-summary .preview-chart .radar {
-    margin: 0;
-    width: 64%;
-  }
 }
-@media (min-width: 851px) and (min-height: 836px) and (max-height: 1010px) {
-  .page.studio {
-    gap: 10px;
-  }
-  .page.studio .studio-body .panel {
-    gap: 8px;
-    padding-block: 11px;
-  }
-  .studio-summary .preview-chart .radar {
-    height: min(19vh, 182px);
-  }
-}
-@media (min-width: 851px) and (max-height: 835px) {
-  .page.studio .studio-body .panel {
-    gap: 6px;
-    padding-block: 9px;
-  }
-  .studio-summary .preview-chart .score-pair {
-    gap: 1px;
-  }
-  .watch-preview {
-    padding: 5px 8px;
-  }
-  .page.studio .studio-summary .estimate {
-    padding-top: 5px;
-    gap: 3px;
-  }
-}
-@media (min-width: 851px) and (max-height: 744px) {
-  .page.studio {
-    padding-block: 5px;
-    gap: 5px;
-  }
-  .studio .page-head,
-  .studio .tabs button {
-    min-height: 32px;
-    height: 32px;
-  }
-  .studio .sector-rail button {
-    min-height: 34px;
-  }
-  .page.studio .studio-body .panel {
-    gap: 5px;
-    padding-block: 8px;
-  }
-  .studio .studio-editor .field,
-  .studio .panel .stack.tight {
-    gap: 4px;
-  }
-  .page.studio .preview-chart .radar {
-    height: 123px;
-  }
-  .studio-summary .licensing button {
-    min-height: 33px;
-  }
-  .page.studio .watch-preview {
-    font-size: 12px;
-    padding-block: 4px;
-  }
-  .studio .studio-summary .fine {
-    line-height: 1.3;
-  }
-  .studio .estimate {
-    font-size: 12.5px;
-  }
-  .studio-summary .launch {
-    padding-block: 7px;
-  }
+@media (min-width: 1200px) and (max-height: 744px) {
+  .studio .watch-preview > .spread { display: flex; gap: 6px }
+  .studio .watch-preview > .spread:first-child span { display: none }
+  .studio .watch-preview { min-height: 28px }
 }
 .path-toggle {
   display: none;
@@ -2821,4 +2593,176 @@
   .study-comparison .path-step {
     padding-block: 5px;
   }
+}
+
+@container (max-width: 660px) {
+  .map-stage { width: min(100cqw, 180cqh); top: min(50%, 33.333cqw) }
+  .waterlights { opacity: .55 }
+  .waterlights i { width: 3px }
+  .waterlights i:nth-child(even) { display: none }
+  .map-stage .landmark {
+    --stem: 8px;
+    padding: 5px 6px;
+    min-width: 0;
+    gap: 3px;
+    flex-direction: row;
+    border-radius: 3px;
+  }
+  .map-stage .spot-icon { width: 16px; height: 18px }
+  .map-stage .spot-icon svg { width: 15px }
+  .map-stage .landmark b { font-size: 12px; letter-spacing: 0 }
+  .map-stage .map-center { padding: 3px 6px; min-height: 27px; top: 46%; font-size: 12px }
+}
+@container (max-height: 230px) {
+  .map-stage { width: min(100cqw, 162cqh) }
+  .map-stage .landmark { --stem: 5px; padding-block: 3px }
+  .map-bottom { bottom: 3px }
+}
+@container (max-height: 375px) and (min-width: 661px) {
+  .map-stage .landmark { --stem: 8px; padding: 4px 7px; min-width: 0 }
+  .map-stage .landmark small { display: none }
+}
+@media (max-width: 390px) {
+  .campus .map-history { gap: 5px; white-space: nowrap; padding-inline: 6px; min-height: 36px }
+  .map-history .mark-year { font-size: 14px; padding-right: 6px }
+  .map-history b { font-size: 12px; letter-spacing: 0 }
+  .map-history small, .map-history > svg:last-child { display: none }
+}
+
+@media (min-width: 1200px) {
+  .expanded .tree-page.page {
+    --drawer: clamp(306px, 25vw, 440px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--drawer);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding: 0 0 0 var(--pad);
+    gap: clamp(6px, 1.2vh, 16px) var(--pad);
+    height: 100%;
+    overflow: hidden;
+  }
+  .expanded .tree-page .page-head {
+    padding-block: clamp(8px, 1.2vh, 16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .expanded .tree-page .tech-scroll {
+    border: 1px solid #284452;
+    background: #071822c9;
+    overflow: auto;
+  }
+  .expanded .tree-page .tech-grid {
+    padding: 5px 9px 10px;
+    grid-template-columns: clamp(57px, 4.6vw, 86px) repeat(5,minmax(0,1fr));
+    grid-template-rows: 20px repeat(5, minmax(58px,1fr));
+    row-gap: clamp(12px, 1.8vh, 22px);
+    min-width: 0;
+    flex: 1 0 100%;
+  }
+  .expanded .tree-page .tech-grid.all {
+    --space: clamp(7px, .68vw, 15px);
+    grid-template-columns: clamp(54px, 4vw, 70px) repeat(3, minmax(0, 1fr)) minmax(88px, 1fr) repeat(6, minmax(0, 1fr));
+  }
+  .expanded .tree-page .tech-grid .tech-node {
+    padding: 12px clamp(7px, .8vw, 14px) 7px;
+    gap: 5px;
+    font-size: clamp(13px, 1.1vw, 17px);
+    justify-content: center;
+  }
+  .expanded .tree-page .tech-grid.all .tech-node {
+    padding-inline: clamp(4px, .43vw, 10px);
+    font-size: clamp(12px, .83vw, 15px);
+  }
+  .expanded .tree-page .tech-grid.all .tech-node b {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    line-height: 1.2;
+  }
+  .expanded .tree-page .tech-grid.all .spread { padding: 0 }
+  .expanded .tree-page .tech-grid .tech-node .spread span { gap: 1px }
+  .expanded .tree-page .tech-foot { padding-bottom: 10px; gap: 14px }
+  .expanded .tree-page .tech-inspector.panel {
+    grid-area: 1 / 2 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    background: linear-gradient(155deg, #143340, #0b1e29 80%);
+    border-radius: 0;
+    box-shadow: -5px 0 28px #07121c6e, var(--glint);
+    animation: slide-tech-in .23s var(--e);
+  }
+  .expanded .tree-page .tech-inspector .tech-copy {
+    padding: clamp(12px,1.1vw,22px);
+    overflow-y: auto;
+    gap: clamp(10px,1.65vh,22px);
+  }
+  .expanded .tree-page .tech-copy .flow { gap: 6px }
+  .expanded .tree-page .tech-copy h3 {
+    font-size: clamp(19px,1.45vw,26px);
+    flex-basis: 100%;
+    color: white;
+  }
+  .expanded .tree-page .tech-copy .tech-gains {
+    color: var(--soft);
+    padding: 6px 9px;
+    border-left: 2px solid #568999;
+    background: #173845;
+  }
+  .expanded .tree-page .tech-copy .watch-toggle span { display: inline }
+  .expanded .tree-page .tech-prereqs, .expanded .tree-page .metric-needs {
+    background: #091e29;
+    border: 1px solid var(--edge);
+    padding: 10px;
+    gap: 6px;
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .expanded .tree-page .tech-copy :is(.tech-prereqs,.metric-needs) > span {
+    color: var(--text);
+    font-weight: 650;
+  }
+  .expanded .tree-page .requirement {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px;
+    font-size: 13px;
+    width: 100%;
+  }
+  .expanded .tree-page .requirement b { margin-left: auto }
+  .expanded .tree-page .requirement .bar { display: block; flex: 1 0 100%; height: 7px }
+  .expanded .tree-page .research-discounts { order: -1; margin-right: auto }
+  .expanded .tree-page .tech-inspector .tech-actions {
+    border-top: 1px solid var(--edge);
+    align-items: stretch;
+    padding: clamp(10px, 1.05vw, 20px);
+    background: #091d28;
+    gap: 6px;
+  }
+  .expanded .tree-page .tech-actions > .inline {
+    justify-content: flex-start;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .expanded .tree-page .tech-actions strong { font-size: 16px }
+  .expanded .tree-page .tech-actions .act.primary { max-width: none; width: 100%; order: 2 }
+  .expanded .tree-page .tech-actions .link { align-self: flex-start }
+}
+@media (min-width: 1200px) and (max-height: 780px) {
+  .expanded .tree-page .tech-grid .tech-node { padding-block: 9px 3px; gap: 3px }
+  .expanded .tree-page .tech-inspector .tech-copy { gap: 7px; padding: 10px 12px }
+  .expanded .tree-page .tech-copy .watch-toggle span { display: none }
+  .expanded .tree-page .tech-inspector .tech-actions { padding: 9px 12px; gap: 4px }
+  .expanded .tree-page .tech-prereqs, .expanded .tree-page .metric-needs { padding: 6px 8px; gap: 4px }
+  .expanded .tree-page .tech-grid.all .tech-node .node-flags { top: 2px; right: 3px }
+}
+@media (min-width: 1200px) and (max-height: 670px) {
+  .expanded .tree-page .tech-grid { grid-template-rows: 16px repeat(5, minmax(52px,1fr)); row-gap: 7px }
+}
+@media (min-width: 1200px) and (max-width: 1370px) {
+  .expanded .tree-page .tech-grid.all .tech-node.known .spread span:first-child { white-space: nowrap }
+  .expanded .tree-page .tech-grid.all .tech-node.known .spread span:first-child svg { display: none }
+  .expanded .tree-page .tech-grid.all .tech-node .spread span + span svg:nth-child(n+3) { display: none }
+  .expanded .tree-page .tech-grid.all .tech-node b { letter-spacing: -.028em }
 }

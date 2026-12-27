@@ -1,4 +1,5 @@
 import { CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
+import { PriceRuler, ShareBar } from './MarketTools'
 import { contribution } from '../game/brief'
 import { AdvancedCenters, TalentMoves } from './Facilities'
 import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from '../game/products'
@@ -22,6 +23,7 @@ import {
 import { Act, Jump, useGame } from './game'
 import {
   Head,
+  Tooltip,
   Section,
   mark,
   money,
@@ -463,6 +465,7 @@ function SectorHistory({ sector }: { sector: number }) {
     .filter((c) => c.history.some((x) => !!x.sectors[sector]))
     .map((c) => ({
       name: c.name + (c.id === me.id ? ' · 你' : ''),
+      player: c.id === me.id,
       color: FACTIONS[c.faction].color,
       values: c.history.map((x) => x.sectors[sector]?.[idx] ?? null),
     }))
@@ -484,10 +487,18 @@ function SectorHistory({ sector }: { sector: number }) {
       return quote ? [{ quote, c, change: round((recent?.[1] || 0) - (old?.[1] || 0)) }] : []
     })
   return (
-    <section className="panel stack">
+    <section className="panel stack sector-history">
       <div className="spread chart-tabs">
-        <h3>
+        <h3 className="inline">
           <SectorName i={sector} short /> · 历史行情
+          <Tooltip title="行情数据口径">
+            {metric === 'contribution'
+              ? '产品贡献为收入减服务成本（含版本维护费），尚未扣除训练支出、工资与设施费用。'
+              : metric === 'share'
+                ? '各公司在该领域的用户占比，余下的客户由场外产品服务。'
+                : '每轮同时公布报价。将指针移到折线查看历史数据。'}
+            空白表示该轮未营业。
+          </Tooltip>
         </h3>
         <Tabs
           value={metric}
@@ -499,16 +510,16 @@ function SectorHistory({ sector }: { sector: number }) {
           ]}
         />
       </div>
+      {rows.length ? (
+        <Trend rows={rows} labels={me.history.map((_, i) => turnLabel(g, i))} zero />
+      ) : (
+        <p>首次成交后记录各家公司的实际报价和份额。</p>
+      )}
       {now && then && (
         <div className="flow fine">
           最近 2 轮　报价 {signed(now[0] - then[0])}　份额 {signed(round(now[1] - then[1]))} 个百分点　贡献{' '}
           {signed(round(now[2] - then[2]))}M
         </div>
-      )}
-      {rows.length ? (
-        <Trend rows={rows} labels={me.history.map((_, i) => turnLabel(g, i))} zero />
-      ) : (
-        <p>首次成交后记录各家公司的实际报价和份额。</p>
       )}
       {!!moves.length && (
         <div className="stack tight">
@@ -523,14 +534,6 @@ function SectorHistory({ sector }: { sector: number }) {
           ))}
         </div>
       )}
-      <small>
-        {metric === 'contribution'
-          ? '产品贡献为收入减服务成本（含版本维护费），尚未扣除训练支出、工资与设施费用。'
-          : metric === 'share'
-            ? '各公司在该领域的用户占比，余下的客户由场外产品服务。'
-            : '每轮同时公布报价。将指针移到折线查看历史数据。'}
-        　空白表示该轮未营业。
-      </small>
     </section>
   )
 }
@@ -545,7 +548,7 @@ function PricingPolicy({ m }: { m: Model }) {
   const keep = round(retainedShare(g, me, m) * 100)
   const dual = m.dual ?? false
   return (
-    <div className="stack tight price-settings">
+    <div className="price-settings">
       <Field
         label="自动定价"
         value={policy}
@@ -557,14 +560,12 @@ function PricingPolicy({ m }: { m: Model }) {
         ])}
         set={(k) => (revert(k) ? undo(pending) : submit({ kind: 'pricing', policy: k, sector: m.sector }))}
       />
-      <small>
-        {manual && policy !== 'manual'
-          ? '本轮按手动价结算，下轮恢复自动定价。'
-          : policy === 'manual'
-            ? '自动定价会避让友好伙伴，手动报价可覆盖当轮。'
-            : '参考上轮报价与成本，最高 ¥28。跌破友好伙伴报价时，自动定价每轮最多降 ¥1。'}
-        {keep > 0 ? ' 续约保留 ' + keep + '% 领域份额。' : ''}
-      </small>
+      <div className="policy-note">
+        <Tooltip title="自动定价规则" label={keep > 0 ? '续约保留 ' + keep + '%' : '托管规则'}>
+          参考上轮报价与成本，最高 ¥28。自动定价会避让友好伙伴，跌破对方报价时每轮最多降 ¥1。
+          手动报价只覆盖当轮。
+        </Tooltip>
+      </div>
       {m.size > 0 &&
         (knows(me, '3.2') ? (
           <div className="inset stack tight routing-choice">
@@ -572,7 +573,9 @@ function PricingPolicy({ m }: { m: Model }) {
               <b>{dual ? '蒸馏双档' : '标准单档'}</b>
               <span>通用评测 {ratedQuality(m)}</span>
             </div>
-            <small>双档由小模型接手简单任务，服务成本 −30%，通用评测与客户匹配各 −3 分。</small>
+            <Tooltip title="蒸馏双档" label="成本 −30%">
+              由小模型接手简单任务，服务成本 −30%，通用评测与客户匹配各 −3 分。
+            </Tooltip>
             {switchRoute >= 0 ? (
               <button className="minor" disabled={locked} onClick={() => undo(switchRoute)}>
                 撤销服务调整
@@ -584,8 +587,9 @@ function PricingPolicy({ m }: { m: Model }) {
             )}
           </div>
         ) : (
-          <small>研究「知识蒸馏」可开通双档服务。</small>
+          <small className="route-unlock">研究知识蒸馏解锁双档</small>
         ))}
+      {manual && policy !== 'manual' && <small className="manual-override amber">本轮手动，下轮恢复自动</small>}
     </div>
   )
 }
@@ -616,69 +620,49 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
     <section className="price-editor panel stack">
       <div className="spread">
         <div>
-          <small>
-            {LICENSE[m.license].name} · {ARCH.find((a) => a.id === m.arch)?.name}
-          </small>
+          <div className="flow tight">
+            <small>{LICENSE[m.license].name} · {ARCH.find((a) => a.id === m.arch)?.name}</small>
+            <Tooltip title="开放权重" label="开源规则">
+              开源后客户可下载权重，托管收入为报价的 62%。发布后不能撤回已开放的权重。
+            </Tooltip>
+          </div>
           <h3>{m.name}</h3>
         </div>
         <strong className="display">¥{val}</strong>
       </div>
-      {!practicing && <PricingPolicy m={m} />}
-      <div className="price-line">
-        <small>¥3</small>
-        <input
-          aria-label="调整报价"
-          disabled={!!g.finish}
-          type="range"
-          value={val}
-          onChange={(e) => changePrice(+e.target.value)}
-          min={3}
-          max={28}
-        />
-        <small>¥28</small>
+      <PriceRuler sector={m.sector} current={m.price} value={val} set={changePrice} />
+      <div className="flow quote-guide">
+        <span className="fine">参考 ¥{customers(g)[m.sector].price}</span>
+        {rival && rival.m.price !== m.price && !g.finish && (
+          <button className="link" onClick={() => changePrice(rival.m.price)}>
+            试试 {rival.c.name} 的报价 ¥{rival.m.price}
+          </button>
+        )}
+        <button className="link push" onClick={() => set(m.price)}>恢复报价</button>
       </div>
-      <div className="spread">
-        <span className="fine">
-          参考价 ¥{customers(g)[m.sector].price} · 当前 ¥{m.price}
-        </span>
-        <button className="link" onClick={() => set(m.price)}>
-          恢复报价
-        </button>
-      </div>
-      {warning && <p className="fine amber">{warning}</p>}
-      <div className="cols two">
+      {warning && <p className="fine danger quote-warning">{warning}</p>}
+      <div className="cols two price-impact" aria-live="polite">
         <div className="inset">
           <small>{g.finish ? '末轮领域份额' : '预计领域份额'}</small>
-          <h3 className="mint">{sale.share}%</h3>
-          {!g.finish && <small>{m.price === val ? '约 ' + sale.units + ' 万用户' : '比现价 ' + signed(sale.share - baseline.share) + ' 个百分点'}</small>}
+          <h3 className={sale.share < baseline.share ? 'danger' : 'mint'}>
+            {!g.finish && <span>{baseline.share}% → </span>}{sale.share}%
+          </h3>
+          {!g.finish && <small>{signed(sale.share - baseline.share)} 个百分点 · {sale.units} 万用户</small>}
         </div>
         <div className="inset">
-          <small>{g.finish ? '末轮营业利润' : '营业利润变化'}</small>
-          <h3 className={(g.finish ? fx.profit : delta) >= 0 ? 'mint' : 'danger'}>
-            {signed(g.finish ? fx.profit : delta)}M
+          <small>{g.finish ? '末轮营业利润' : '预计营业利润'}</small>
+          <h3 className={pred.profit < 0 || delta < 0 ? 'danger' : 'mint'}>
+            {!g.finish && <span>{money(fx.profit)} → </span>}{money(pred.profit)}
           </h3>
-          {!g.finish && <small>产品贡献 {signed(contribution(sale))}M</small>}
+          {!g.finish && <small>{signed(delta)}M · 产品贡献 {signed(contribution(sale))}M</small>}
         </div>
       </div>
-      {!g.finish && (
-        <div className="quote-guide">
-          {rival && rival.m.price !== m.price && (
-            <button className="link" onClick={() => changePrice(rival.m.price)}>
-              试试 {rival.c.name} 的报价 ¥{rival.m.price}
-            </button>
-          )}
-          <small>按同行已公开的产品和报价预估。产品贡献已扣除服务成本。</small>
-        </div>
-      )}
-      <div className="spread fine">
-        <span>每单位实际收入 / 成本</span>
-        <b>
-          ¥{n1(priceRate(copy, pred))} / ¥{n1(serviceRate(copy, pred))}
-        </b>
-      </div>
-      <div className="spread fine">
-        <span>每轮版本维护费</span>
-        <b>{money(operatingFee(g, m))}</b>
+      <div className="flow quote-costs fine">
+        <span>单位净收入 / 成本　<b>¥{n1(priceRate(copy, pred))} / ¥{n1(serviceRate(copy, pred))}</b></span>
+        <span>维护费 {money(operatingFee(g, m))}</span>
+        <Tooltip title="试算口径" label="计算说明">
+          按已公开的产品和报价预估，实际成交受同轮竞争影响。产品贡献为收入减服务成本（含版本维护费），营业利润还计入工资和设施等开支。
+        </Tooltip>
       </div>
       <button
         className="primary"
@@ -686,7 +670,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         disabled={!!invalid || val === m.price}
         onClick={() => submit({ kind: 'price', sector: m.sector, value: val })}
       >
-        确认调价　·　免行动
+        确认调价至 ¥{val}<span className="ap-cost">免行动</span>
       </button>
       {practicing && (
         <button
@@ -700,27 +684,28 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           {tested ? '沿用原价 ¥' + m.price : '拖动滑块试算后，可沿用原价'}
         </button>
       )}
-      {practicing && <PricingPolicy m={m} />}
-      <Act a={{ kind: 'promote', sector: m.sector }}>
-        {promotionPartner(me, m.sector) !== undefined ? '创意与办公同步推广 3 轮' : '推广 3 轮'}　7M
-      </Act>
-      {m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
-      <Certificate m={m} />
-      <p className="fine">开源后客户可下载权重，托管收入为报价的 62%。发布后不能撤回已开放的权重。</p>
+      <PricingPolicy m={m} />
+      <div className="product-actions">
+        <Act a={{ kind: 'promote', sector: m.sector }}>
+          {promotionPartner(me, m.sector) !== undefined ? '创意与办公同步推广 3 轮' : '推广 3 轮'}　7M
+        </Act>
+        {m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
+        <Certificate m={m} />
+      </div>
     </section>
   )
 }
 function ProductRow({ c, m, s }: { c: Company; m: Model; s?: Sale }) {
   const { me, g } = useGame()
   return (
-    <div className="product-row">
+    <div className={'product-row' + (c.id === me.id ? ' mine' : '')} style={mark(FACTIONS[c.faction].color)}>
       <div className="inline">
         <Brand f={c.faction} size={33} />
         <div>
           <b>{m.name}</b>
           <small>
             {c.name}
-            {c.id === me.id ? ' · 你' : ''}
+            {c.id === me.id ? ' · 你' : friendly(g, me.id, c.id) ? ' · 友好伙伴' : ''}
           </small>
         </div>
       </div>
@@ -745,6 +730,7 @@ function ProductRow({ c, m, s }: { c: Company; m: Model; s?: Sale }) {
 }
 export function Market() {
   const { g, me, fx, go, view } = useGame()
+  const [allProducts, expandProducts] = useState(false)
   const tab =
     view.tab === 'portfolio' || view.tab === 'programs' || view.tab === 'projects' ? view.tab : 'sales'
   const sector = view.index ?? me.models[0]?.sector ?? g.env.demand.indexOf(Math.max(...g.env.demand))
@@ -762,7 +748,7 @@ export function Market() {
     go('model', 'editor', index)
   }
   return (
-    <div className="page">
+    <div className={'page' + (tab === 'sales' ? ' trading-floor' : '')}>
       <Head name="交易市场" en="MARKETS" icon={ChartNoAxesCombined}>
         <Tabs
           items={[
@@ -787,8 +773,8 @@ export function Market() {
               return (
                 <button
                   key={i}
-                  style={mark(COLORS[i])}
                   className={sector === i ? 'on' : ''}
+                  aria-pressed={sector === i}
                   onClick={() => go('market', 'sales', i)}
                 >
                   <I size={18} />
@@ -800,42 +786,34 @@ export function Market() {
           </div>
           <div className="market-grid">
             <div className="stack">
-              <section className="panel stack tight" style={mark(COLORS[sector])}>
-                <div className="spread">
-                  <h3>
-                    <SectorName i={sector} />
-                  </h3>
-                  <strong className="display color">
-                    {n1(g.env.demand[sector])} <small>万需求</small>
-                  </strong>
+              <section className="panel stack tight market-board">
+                <div className="flow">
+                  <h3><SectorName i={sector} /></h3>
+                  <Tooltip title={clients.buyer.name + ' · 客户偏好'} label={clients.buyer.name}>
+                    {clients.info} {clients.buyer.info}
+                    <span className="flow">
+                      {clients.weights.map((v, j) => <b key={j} style={{ color: COLORS[j] }}>{STATS[j]} {v}%</b>)}
+                    </span>
+                    客户对许可的选择会随时代改变，集中在同一渠道的供应商会互相分流。
+                  </Tooltip>
+                  <span className="pill">{LICENSE[clients.buyer.license].name} 优先</span>
+                  <span className="fine">价格敏感度 {clients.sensitivity > 1.7 ? '高' : clients.sensitivity > 1.2 ? '中' : '低'}</span>
+                  <strong className="display color push">{n1(g.env.demand[sector])} <small>万需求</small></strong>
                 </div>
-                <p>{clients.info}</p>
-                <div className="inset stack tight">
-                  <div className="spread">
-                    <b className="amber">{clients.buyer.name}</b>
-                    <span className="pill">{LICENSE[clients.buyer.license].name} 优先</span>
-                  </div>
-                  <p>
-                    {clients.buyer.info}　价格敏感度{' '}
-                    {clients.sensitivity > 1.7 ? '高' : clients.sensitivity > 1.2 ? '中' : '低'}　·　参考 ¥
-                    {clients.price}
-                  </p>
-                  <div className="weight-ribbon">
-                    {clients.weights.map((v, j) => (
-                      <span key={j} style={mark(COLORS[j])}>
-                        <i />
-                        {STATS[j]} {v}%
-                      </span>
-                    ))}
-                  </div>
+                <ShareBar label={g.finish ? '末轮份额' : '上轮份额'}
+                  board={g.companies.flatMap((c) => c.sales.filter((s) => s.sector === sector))} />
+                <div className="spread fine">
+                  {competitors.length > 3 ? (
+                    <button className="link" onClick={() => expandProducts(!allProducts)} aria-expanded={allProducts}>
+                      {allProducts ? '收起列表' : '展开全部'} · {competitors.length} 家竞争
+                    </button>
+                  ) : <b>在售产品 · {competitors.length} 家竞争</b>}
+                  <span>参考 ¥{clients.price} · {g.finish ? '末轮' : '上轮'}份额</span>
                 </div>
-                <div className="flow fine">
-                  客户对不同许可的选择会随时代改变，集中在同一渠道的供应商会互相分流。
-                </div>
-              </section>
-              <Section title="在售产品" extra={<em className="pill">{competitors.length} 家竞争</em>}>
                 {competitors.length ? (
-                  competitors.map((x) => <ProductRow {...x} key={x.m.id} />)
+                  <div className="market-products" data-expanded={allProducts || competitors.length <= 3 || undefined}>
+                    {competitors.map((x) => <ProductRow {...x} key={x.m.id} />)}
+                  </div>
                 ) : (
                   <Empty
                     title="尚无玩家进入"
@@ -843,7 +821,7 @@ export function Market() {
                     icon={BriefcaseBusiness}
                   />
                 )}
-              </Section>
+              </section>
               <SectorHistory sector={sector} />
             </div>
             <div className="stack">

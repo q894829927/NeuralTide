@@ -264,6 +264,37 @@ function tasks({ g, me, orders, go, open }: GameUI) {
     )
   return todo
 }
+const priorities = [
+  ['decision', '董事会决策', 'choice'],
+  ['vote', '议会表决', 'congress'],
+  ['relation', '外交提议', 'relation'],
+  ['hire', '专家留任', 'hire'],
+] as const
+export function UrgentStack() {
+  const ctx = useGame()
+  if (ctx.locked) return null
+  const list = tasks(ctx)
+  const buttons = priorities.flatMap(([id, name, target]) => {
+    const matches = list.filter((item) => item.id.startsWith(id))
+    if (!matches.length) return []
+    const Icon = matches[0].icon
+    const detail = matches.map((item) => item.title).join('、')
+    return (
+      <button key={id} className={'urgent-bubble' + (id === 'hire' ? ' danger' : '')}
+        aria-label={name} aria-description={'免行动 · ' + detail} title={detail + ' · 免行动'}
+        onClick={() => ctx.open(target)}>
+        <Icon size={21} />
+        <span>{name}</span>
+        <b>{matches.length > 1 ? matches.length : '!'}</b>
+      </button>
+    )
+  })
+  return buttons.length ? (
+    <div className="desk-alerts" role="group" aria-label="免行动急件">
+      <small>免行动</small>{buttons}
+    </div>
+  ) : null
+}
 export function InboxButton() {
   const ctx = useGame()
   if (ctx.g.finish || ctx.g.turn < 0) return null
@@ -280,12 +311,12 @@ export function InboxButton() {
     </button>
   )
 }
-export function InboxPanel({ close }: { close: () => void }) {
+export function InboxPanel({ close, scope }: { close: () => void; scope: 'inbox' | 'relation' | 'hire' }) {
   const ctx = useGame()
-  const list = tasks(ctx)
+  const list = tasks(ctx).filter((t) => scope === 'inbox' || t.id.startsWith(scope))
   return (
     <Modal
-      title="本轮待办"
+      title={priorities.find((p) => p[0] === scope)?.[1] ?? '本轮待办'}
       superTitle={turnLabel(ctx.g) + '　/　' + list.length + ' 项'}
       close={close}
       wide="medium"

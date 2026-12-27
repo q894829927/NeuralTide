@@ -17,6 +17,7 @@ import {
   ChevronRight,
   UserRound,
   RefreshCw,
+  Search,
   Star,
 } from 'lucide-react'
 import { FACTIONS, STANDARD, SCENARIOS, SEAT_COUNTS } from '../game/catalog'
@@ -31,6 +32,14 @@ export const DIFFICULTY: Record<Difficulty, string> = { easy: '新锐', normal: 
 export const SPEED = ['', '快速 · 24 轮', '标准 · 48 轮', '长局 · 72 轮']
 const timeText = (v: number) => (v ? '首人提交后 ' + v / 60 + ' 分钟' : '不限时')
 const perPage = 10
+const specialties = ['全部', '前沿科研', '开源生态', '算力硬件', '商业应用']
+// Presentation tags group the company profiles. Keep the original faction ID for selection.
+const companies = FACTIONS.map((f, id) => {
+  const tag = [3, 12, 19, 21, 25].includes(id) ? '算力硬件'
+    : f.style === 'share' || [5, 20, 29].includes(id) ? '开源生态'
+    : f.style === 'invent' || [0, 4].includes(id) ? '前沿科研' : '商业应用'
+  return { id, f, tag, keywords: [f.name, f.models, f.badge].join(' ').toLowerCase() }
+})
 function Rivals({
   seats,
   self,
@@ -126,7 +135,12 @@ export function Setup({
   const [page, changePage] = useState(Math.floor(index / perPage)),
     [editing, edit] = useState(false),
     [rivals, setRivals] = useState<number[]>(replay?.chosen.slice(1).map((p) => p.faction) || [])
-  const pages = Math.ceil(FACTIONS.length / perPage)
+  const [specialty, setSpecialty] = useState('全部')
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLowerCase()
+  const matches = companies.filter(({ tag, keywords }) =>
+    (specialty === '全部' || tag === specialty) && keywords.includes(query))
+  const pages = Math.max(1, Math.ceil(matches.length / perPage))
   const f = FACTIONS[index],
     desc = DOSSIERS[index]
   function update(key: keyof Config, value: Config[keyof Config]) {
@@ -136,7 +150,7 @@ export function Setup({
     if (!name || name === f.name) rename(FACTIONS[i].name)
     setRivals((current) => current.map((k) => (k === i ? -1 : k)))
     pick(i)
-    changePage(Math.floor(i / perPage))
+    changePage(Math.floor(matches.findIndex((row) => row.id === i) / perPage))
   }
   function create() {
     const settings = { ...config, seed: safeName(config.seed, 24) || seed() }
@@ -160,7 +174,7 @@ export function Setup({
   }
   return (
     <div className="setup-bg">
-      <section className="setup-frame">
+      <section className="setup-frame company-setup">
         <header className="setup-header">
           <button className="bare" onClick={close}>
             <ChevronLeft size={20} />
@@ -175,20 +189,22 @@ export function Setup({
         </header>
         <div className="scroll setup-scroll">
           <div className="setup-body">
-            <div className="setup-left">
+            <div className="setup-left company-browser">
               <div className="spread firm-head">
                 <h2>
-                  选择公司 <small>共 {FACTIONS.length} 家</small>
+                  选择公司 <small aria-live="polite">共 {matches.length} 家</small>
                 </h2>
                 <div className="inline">
                   <IconButton
                     label="随机公司"
                     icon={Shuffle}
-                    click={() => select(Math.floor(Math.random() * FACTIONS.length))}
+                    disabled={!matches.length}
+                    click={() => select(matches[Math.floor(Math.random() * matches.length)].id)}
                   />
                   <IconButton
                     label="上一页公司"
                     icon={ChevronLeft}
+                    disabled={pages === 1}
                     click={() => changePage((page + pages - 1) % pages)}
                   />
                   <span className="mono">
@@ -197,32 +213,49 @@ export function Setup({
                   <IconButton
                     label="下一页公司"
                     icon={ChevronRight}
+                    disabled={pages === 1}
                     click={() => changePage((page + 1) % pages)}
                   />
                 </div>
               </div>
+              <div className="firm-filters">
+                <div role="group" aria-label="公司定位">
+                  {specialties.map((item) => (
+                    <button key={item} aria-pressed={item === specialty}
+                      onClick={() => { setSpecialty(item); changePage(0) }}>{item}</button>
+                  ))}
+                </div>
+                <label>
+                  <Search size={15} />
+                  <input type="search" aria-label="搜索公司名称" placeholder="公司或模型名称"
+                    value={search} onChange={(e) => { setSearch(e.target.value); changePage(0) }} />
+                </label>
+              </div>
               <div className="company-grid">
-                {FACTIONS.map(
-                  (x, i) =>
-                    Math.floor(i / perPage) === page && (
-                      <button
-                        key={x.name}
-                        className={i === index ? 'firm-card selected' : 'firm-card'}
-                        style={mark(x.color)}
-                        aria-pressed={i === index}
-                        onClick={() => select(i)}
-                      >
-                        <Brand f={i} size={39} />
-                        <div>
-                          <b>{x.name}</b>
-                          <small>{x.models}</small>
-                        </div>
-                        {i === index && <Check size={17} className="selected-check" />}
-                      </button>
-                    )
+                {matches.slice(page * perPage, (page + 1) * perPage).map(({ f: x, id: i, tag }) => (
+                  <button key={i} className={i === index ? 'firm-card selected' : 'firm-card'}
+                    aria-pressed={i === index} onClick={() => select(i)}>
+                    <Brand f={i} size={39} />
+                    <div>
+                      <b>{x.name}</b>
+                      <small>{x.models}</small>
+                    </div>
+                    <em>
+                      {i === index && <Check size={14} className="selected-check" />}
+                      {tag}
+                    </em>
+                  </button>
+                ))}
+                {!matches.length && (
+                  <div className="no-company">
+                    <span role="status">没有匹配的公司</span>
+                    <button className="link" onClick={() => { setSpecialty('全部'); setSearch('') }}>
+                      清除筛选
+                    </button>
+                  </div>
                 )}
               </div>
-              <div className="firm-info" style={mark(f.color)}>
+              <div className="firm-info" style={mark('var(--mint)')}>
                 <div className="spread">
                   <div className="inline">
                     <i className="led" />

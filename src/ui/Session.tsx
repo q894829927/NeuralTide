@@ -51,14 +51,15 @@ import {
   type View,
   type SessionProps,
 } from './game'
-import { Brand, Face, IconButton, Modal, mark, money, signed, n1, type Icon } from './common'
+import { Bar, Brand, Face, IconButton, Modal, mark, money, signed, n1, type Icon } from './common'
 import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS } from '../game/catalog'
-import { incoming, estranged } from '../game/relations'
+import { incoming, estranged, priceWarning } from '../game/relations'
+import { contribution } from '../game/brief'
 import { vendors, cardName } from '../game/gpu'
 import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
-import { InboxButton, InboxPanel } from './Inbox'
+import { InboxButton, InboxPanel, UrgentStack } from './Inbox'
 import { canHear, counterPlay, reviewText, sanctioned } from '../game/review'
 import { preview, queue, AP, tenderScore } from '../game/plan'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
@@ -67,7 +68,7 @@ import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
 import { forecast, goals, ranking, projectReason, projectRivals } from '../game/economy'
 import { era, eraName, phaseInfo, financeOffer } from '../game/industry'
-import { TECH, techInfo, PAPERS, paperInfo } from '../game/research'
+import { TECH, techInfo, researchRecords, PAPERS, paperInfo } from '../game/research'
 import { maxBy, range } from '../game/math'
 import type { Action, Design, Route } from '../game/types'
 import { play } from '../sound'
@@ -91,24 +92,59 @@ const NAV: [Page, string, Icon][] = [
   ['industry', '产业', Globe2],
   ['victory', '胜局', Trophy],
 ]
-const LANDMARKS: [Page, string, string, Icon, number, number, string][] = [
-  ['research', '', '研究院', FlaskConical, 22, 24, '#95caff'],
-  ['model', '', '模型工坊', Boxes, 50, 15, '#ffa874'],
-  ['resources', 'compute', '算力中心', Cpu, 79, 25, '#7bdcd5'],
-  ['resources', 'team', '人才学院', Users, 18, 56, '#ffcf7a'],
-  ['business', '', '商务会馆', Handshake, 50, 73, '#fdb996'],
-  ['market', '', '交易市场', ChartNoAxesCombined, 82, 55, '#94e6ac'],
+// Pins are percentages of the original 1536 × 1024 canvas in every era.
+const LANDMARKS: [Page, string, string, Icon, number, number][] = [
+  ['research', '', '研究院', FlaskConical, 22, 32],
+  ['model', '', '模型工坊', Boxes, 50, 25],
+  ['resources', 'compute', '算力中心', Cpu, 79, 34],
+  ['resources', 'team', '人才学院', Users, 18, 62],
+  ['business', '', '商务会馆', Handshake, 50, 79],
+  ['market', '', '交易市场', ChartNoAxesCombined, 82, 61],
 ]
+const workplaces: Partial<Record<Action['kind'], string>> = {
+  research: 'research', lab: 'research', study: 'research', paper: 'research', sponsor: 'research',
+  launch: 'model', publishArchive: 'model', trial: 'model',
+  supply: 'compute', quote: 'compute', withdraw: 'compute', buyCard: 'compute', expand: 'compute',
+  host: 'compute', lease: 'compute', sellCluster: 'compute', center: 'compute',
+  recruit: 'team', retain: 'team',
+  city: 'business', tender: 'business', propose: 'business', accept: 'business', statement: 'business',
+  consult: 'business', finance: 'business', meetup: 'business', policy: 'business', pivot: 'business',
+  join: 'business', createStandard: 'business', project: 'business',
+  price: 'market', pricing: 'market', routing: 'market', audit: 'market', retire: 'market',
+  promote: 'market', release: 'market', program: 'market',
+}
+function workplace(a: Action) {
+  if (a.kind === 'bid') return a.which === 'talent' ? 'team' : 'compute'
+  return workplaces[a.kind]
+}
+function situation({ g, me, fx, orders }: GameUI) {
+  const pending = (kind: Action['kind']) => !orders.some((a) => a.kind === kind)
+  const records = researchRecords(g, me)
+  return {
+    research: g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research, records).reason).length,
+    reserved: pending('buyCard') && vendors(g).find((c) => c.stock?.to === me.id && !estranged(g, c.id, me.id)),
+    poached: g.recruiting?.filter((o) => o.owner === me.id &&
+      !orders.some((a) => a.kind === 'retain' && a.talent === o.talent)).length ?? 0,
+    invitation: pending('accept') && g.offers.some((o) => o.to === me.id),
+    proposal: pending('statement') && incoming(g, me.id).length > 0,
+  }
+}
 function Map() {
   const ctx = useGame(),
-    { g, me, fx, go, open, orders } = ctx
+    { g, me, fx, go, open, orders, plan, locked } = ctx
   const [visible, labels] = useState(true)
   const year = yearOf(g),
     campus = campusAt(year, era(g))
   const decision = g.env.decision >= 0 && !orders.some((a) => a.kind === 'choice'),
     vote = g.env.ballot.length > 0 && !orders.some((a) => a.kind === 'vote')
+  const status = situation(ctx)
+  const alerts: Record<string, string> = locked ? {} : {
+    compute: status.reserved ? '定向留货' : '',
+    team: status.poached ? '专家挖角 ×' + status.poached : '',
+    business: status.invitation ? '合作邀约' : status.proposal ? '外交提议' : '',
+  }
   const signals = [
-    g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research).reason).length + ' 项可研发',
+    status.research + ' 项可研发',
     me.count ? me.models.length + ' 款在售' : '设计首款模型',
     fx.supply + ' 算力',
     g.env.talent.length + ' 位候选',
@@ -117,64 +153,100 @@ function Map() {
   ]
   return (
     <>
-      <div className="campus">
-        <div
-          className="map-image"
-          key={campus}
-          style={{ backgroundImage: `url("./art/campus${campus}.png")` }}
-        />
-        <div className="map-glass" />
-        <div className="waterlights" aria-hidden="true">
-          {range(35).map((i) => (
-            <i
-              key={i}
-              style={{
-                left: (i % 2 ? (i * 3) % 30 : 70 + ((i * 3) % 30)) + '%',
-                top: 81 + ((i * 5.83) % 18) + '%',
-                animationDelay: -i * 0.35 + 's',
-              }}
-            />
-          ))}
-        </div>
-        {visible &&
-          LANDMARKS.map(([page, tab, label, I, x, y, c], i) => (
+      <div className={visible ? 'campus' : 'campus scenic'}>
+        <div className="map-stage">
+          <div
+            className="map-image"
+            key={campus}
+            style={{ backgroundImage: `url("./art/campus${campus}.png")` }}
+          />
+          <div className="map-glass" />
+          <div className="waterlights" aria-hidden="true">
+            {range(35).map((i) => (
+              <i
+                key={i}
+                style={{
+                  left: (i % 2 ? (i * 3) % 30 : 70 + ((i * 3) % 30)) + '%',
+                  top: 81 + ((i * 5.83) % 18) + '%',
+                  animationDelay: -i * 0.35 + 's',
+                }}
+              />
+            ))}
+          </div>
+          {visible &&
+            LANDMARKS.map(([page, tab, label, I, x, y], i) => {
+              const site = tab || page
+              const rows = plan.rows.filter((r) => workplace(r.action) === site)
+              const alert = alerts[site]
+              const last = rows.at(-1)
+              const action = last?.action
+              const summary = action?.kind === 'research' ? TECH[action.tech].name
+                : action?.kind === 'price' ? SECTORS[action.sector].short + '调价 ¥' + action.value : last?.label
+              const detail = [signals[i], alert, ...rows.map((r) => '已排程 · ' + r.label)].filter(Boolean).join('，')
+              const destination = !alert ? tab : site === 'compute' ? 'cards'
+                : site === 'business' ? (status.invitation ? 'partners' : 'diplomacy') : tab
+              return (
+                <button
+                  className={'landmark point-' + i}
+                  data-planned={last ? rows.length : undefined}
+                  data-signal={alert ? site === 'team' ? 'risk' : 'offer' : undefined}
+                  key={label}
+                  style={{ left: x + '%', top: y + '%' }}
+                  aria-label={label}
+                  aria-description={detail}
+                  title={detail}
+                  onClick={() => go(page, destination)}
+                >
+                  <span className="spot-icon">
+                    <I size={20} />
+                  </span>
+                  <span className="spot-copy">
+                    <b>{label}</b>
+                    <small>{alert || signals[i]}</small>
+                  </span>
+                  {alert && <i className="spot-alert">!</i>}
+                  {last && (
+                    <span className="spot-plan">
+                      <Check size={13} />
+                      <span>已排程 · {summary}</span>
+                      {rows.length > 1 && <em>+{rows.length - 1}</em>}
+                    </span>
+                  )}
+                  <i className="pin" />
+                </button>
+              )
+            })}
+          {visible && (
             <button
-              className={'landmark point-' + i}
-              key={label}
-              style={{ left: x + '%', top: y + '%', ...mark(c) }}
-              aria-label={label}
-              onClick={() => go(page, tab)}
+              className={'map-center' + (decision || vote ? ' desktop-center' : '')}
+              onClick={() => go('industry')}
             >
-              <span className="spot-icon">
-                <I size={20} />
-              </span>
-              <span>
-                <b>{label}</b>
-                <small>{signals[i]}</small>
-              </span>
-              <ChevronRight size={14} className="spot-arrow" />
-              <i className="pin" />
+              <Globe2 />
+              <span>产业演进</span>
             </button>
-          ))}
-        {visible && (
-          <button
-            className={'map-center ' + (decision || vote ? 'pending' : '')}
-            onClick={() => (vote ? open('congress') : decision ? open('choice') : go('industry'))}
-          >
-            {vote ? <Landmark /> : decision ? <MailIcon /> : <Globe2 />}
-            <span>{vote ? '议会表决' : decision ? '董事会决策' : '产业演进'}</span>
-            {(vote || decision) && <i />}
-          </button>
-        )}
+          )}
+          {visible && (decision || vote) && (
+            <button
+              className="map-center pending"
+              onClick={() => open(vote ? 'congress' : 'choice')}
+            >
+              {vote ? <Landmark /> : <NotebookTabs />}
+              <span>{vote ? '议会表决' : '董事会决策'}</span>
+            </button>
+          )}
+        </div>
+        {visible && <UrgentStack />}
         <div className="map-bottom">
-          <button className="map-history" onClick={() => open('history')}>
-            <span className="mark-year">{year}</span>
-            <div>
-              <small>产业年表</small>
-              <b>{yearEntry(year)[0]}</b>
-            </div>
-            <ChevronRight size={17} />
-          </button>
+          {visible && (
+            <button className="map-history" onClick={() => open('history')}>
+              <span className="mark-year">{year}</span>
+              <div>
+                <small>产业年表</small>
+                <b>{yearEntry(year)[0]}</b>
+              </div>
+              <ChevronRight size={17} />
+            </button>
+          )}
           {visible && (
             <button
               className="map-history map-cities"
@@ -194,10 +266,12 @@ function Map() {
           <button
             className="map-eye"
             onClick={() => labels(!visible)}
-            title={visible ? '隐藏园区标记' : '显示园区标记'}
+            title={visible ? '隐藏园区标记 / 原彩观景' : '显示园区标记 / 返回经营'}
+            aria-pressed={!visible}
             aria-label={visible ? '隐藏园区标记' : '显示园区标记'}
           >
             {visible ? <Eye size={18} /> : <EyeOff size={18} />}
+            <span>{visible ? '原彩观景' : '返回经营'}</span>
           </button>
         </div>
       </div>
@@ -226,16 +300,35 @@ function Map() {
     </>
   )
 }
-const MailIcon = NotebookTabs
-function Header() {
+type Debit = { id: number; cash: number; science: number }
+function ReadyStrip() {
+  const { net, open } = useGame()
+  if (!net?.room) return null
+  const { members, submitted } = net.room.state
+  const badges = members.map((m) => ({
+    ...m, status: m.auto ? '托管' : submitted.includes(m.id) ? '已提交' : m.online ? '思考中' : '离线',
+  }))
+  const summary = badges.map((m) => m.name + ' · ' + m.status).join('，')
+  return (
+    <button className="ready-strip" title={summary} aria-label={'联机就绪状态，' + summary} onClick={() => open('session')}>
+      <span className="mono">{submitted.length}/{members.length}</span>
+      {badges.map((m) => (
+        <span key={m.id} className="seat" data-status={m.status} title={m.name + ' · ' + m.status}>
+          <Brand f={m.faction} size={23} />
+          <i>{m.status === '已提交' && <Check size={11} />}</i>
+        </span>
+      ))}
+    </button>
+  )
+}
+function Header({ debit }: { debit?: Debit }) {
   const { g, me, plan, fx, open, go, guide, prefs, toggle, store, net } = useGame()
   const f = FACTIONS[me.faction]
-  const stats: [Icon, string, string, string, () => void, string, string?][] = [
+  const stats: [Icon, string, string, () => void, string, string?][] = [
     [
       Coins,
       '可用资金',
       money(me.cash),
-      '#ffc279',
       () => open('finance'),
       '已扣除计划支出与竞拍预留款。M 为百万资金。',
       g.finish ? undefined : signed(fx.profit),
@@ -244,7 +337,6 @@ function Header() {
       FlaskConical,
       '科研',
       n1(me.science),
-      '#8ec6ff',
       () => go('research'),
       '积累科研点，花费科研点解锁新技术。',
       g.finish ? undefined : '+' + fx.lab,
@@ -253,7 +345,6 @@ function Header() {
       Cpu,
       '算力',
       Math.max(0, fx.supply - plan.used) + ' / ' + fx.supply,
-      '#73dbc8',
       () => go('resources', 'compute'),
       '每轮刷新的训练额度，超出部分自动付费补租。',
     ],
@@ -261,11 +352,10 @@ function Header() {
       Users,
       '专家',
       me.team.length + ' / 3',
-      '#c9a7ff',
       () => go('resources', 'team'),
       '竞聘专家，获得 5 轮专属加成。',
     ],
-    [Star, '声誉', n1(me.rep), '#ffac84', () => go('victory'), '声誉影响客户选择、合同评标和终局排名。'],
+    [Star, '声誉', n1(me.rep), () => go('victory'), '声誉影响客户选择、合同评标和终局排名。'],
   ]
   return (
     <header className="hud">
@@ -279,11 +369,10 @@ function Header() {
         {me.pivot < 0 && DOSSIERS[me.faction].ready(me) && <i className="unread" />}
       </button>
       <div className="metrics">
-        {stats.map(([I, name, value, color, click, title, sub], i) => (
+        {stats.map(([I, name, value, click, title, sub], i) => (
           <button
             key={name}
             className={'metric metric-' + i}
-            style={mark(color)}
             onClick={click}
             title={title}
           >
@@ -294,10 +383,15 @@ function Header() {
                 {value}
                 {sub && <em className={sub.startsWith('-') ? 'danger' : 'mint'}>{sub}</em>}
               </strong>
+              {i === 2 && <Bar thin cells={Math.min(fx.supply, 16)} value={fx.supply - plan.used} max={fx.supply} />}
             </span>
+            {debit && ((i === 0 && debit.cash < 0) || (i === 1 && debit.science < 0)) && (
+              <b aria-hidden="true" className="debit" key={debit.id}>{i ? n1(debit.science) : money(debit.cash)}</b>
+            )}
           </button>
         ))}
       </div>
+      <ReadyStrip />
       <div className="top-actions">
         <InboxButton />
         {net ? (
@@ -325,7 +419,27 @@ function Header() {
     </header>
   )
 }
-function Ticker() {
+function PlanRibbon() {
+  const { plan, undo, locked, watchId } = useGame()
+  return (
+    <div className="plan-ribbon">
+      {watchId && <ResearchWatch />}
+      <div className="planned">
+        {plan.rows.slice(0, AP).map(({ label }, i) => (
+          <span className="order" key={i}>
+            <button title={'撤销' + label} aria-label={'撤销' + label} disabled={locked} onClick={() => undo(i)}>
+              <span>{label}</span><X size={13} />
+            </button>
+          </span>
+        ))}
+      </div>
+      <button className="link" disabled={!plan.rows.length || locked} onClick={() => undo()} title="Ctrl+Z">
+        <Undo2 size={15} />撤销
+      </button>
+    </div>
+  )
+}
+function Ticker({ expanded }: { expanded: boolean }) {
   const { g, go, open } = useGame()
   const cycle = phaseInfo(g),
     news = NEWS[g.env.news]
@@ -333,7 +447,6 @@ function Ticker() {
     <div className="world-strip">
       <button className="date" onClick={() => open('history')}>
         <CalendarDays size={17} />
-
         {turnLabel(g)}
       </button>
       <button className="era" onClick={() => go('industry')}>
@@ -358,11 +471,12 @@ function Ticker() {
           简报
         </button>
       )}
+      {expanded && <PlanRibbon />}
     </div>
   )
 }
 type Advice = { title: string; text: string; click: () => void; priority?: boolean }
-function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
+function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = false): Advice[] {
   const out: Advice[] = [],
     add = (title: string, text: string, click: () => void, priority = false) =>
       out.push({ title, text, click, priority })
@@ -397,12 +511,12 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
       () => go('victory'),
       true
     )
-  if (g.env.decision >= 0 && !has('choice'))
+  if (!onMap && g.env.decision >= 0 && !has('choice'))
     add(DECISIONS[g.env.decision].title, '免行动 · 仅限本轮', () => open('choice'), true)
-  if (g.env.ballot.length && !has('vote'))
+  if (!onMap && g.env.ballot.length && !has('vote'))
     add('产业议会正在投票', '影响整个行业的下期规则。', () => open('congress'), true)
   const invitation = incoming(g, me.id)
-  if (invitation.length && !has('statement'))
+  if (!onMap && invitation.length && !has('statement'))
     add(
       invitation.length + ' 份外交提议',
       '本轮可以接受友好或和解提议。',
@@ -626,7 +740,7 @@ function Coach() {
 function Orders({ mobile = false }: { mobile?: boolean }) {
   const ctx = useGame(),
     { g, plan, open, me, fx, undo, prefs, go, locked } = ctx
-  const advice = tips(ctx),
+  const advice = tips(ctx, !mobile && ctx.view.page === 'campus'),
     empty = plan.ap
   const place = ranking(g).findIndex((x) => x.id === me.id) + 1
   const guiding = g.turn < 3 && prefs.coach && !locked && !ctx.lesson
@@ -659,13 +773,12 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
         </div>
       </div>
       <div className="agenda-list scroller">
-        {guiding && <Coach />}
-        {ctx.watchId && <ResearchWatch />}
         <div className="planned">
-          {plan.rows.map(({ label, cash, ap }, i) => (
+          {plan.rows.map(({ label, cash, science, ap }, i) => (
             <div className={'order ' + (!ap ? 'free' : '')} key={i + '-' + label}>
               <span className="tick">{ap ? <Check size={14} /> : <Zap size={13} />}</span>
               <b title={label}>{label}</b>
+              {!!science && <span className="inline"><FlaskConical size={13} />{signed(science)}</span>}
               {!!cash && <span className={cash > 0 ? 'mint' : 'soft'}>{signed(cash)}M</span>}
               <button
                 onClick={() => undo(i)}
@@ -685,6 +798,8 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
               </button>
             ))}
         </div>
+        {guiding && <Coach />}
+        {ctx.watchId && <ResearchWatch />}
         <GoalStrip />
         {visible.length > 0 && !locked && (
           <div className="advisor">
@@ -795,7 +910,18 @@ function PlanMenu({ close }: { close: () => void }) {
   )
 }
 function Navigation({ mobile }: { mobile: () => void }) {
-  const { g, me, go, view, end, plan, net, locked } = useGame()
+  const ctx = useGame()
+  const { g, me, go, view, end, plan, net, locked, fx } = ctx
+  const status = situation(ctx)
+  const warning = me.models.some((m) => priceWarning(g, me.id, m.sector, m.price))
+  const signals: Partial<Record<Page, string>> = locked ? {} : {
+    research: status.research && plan.ap ? '可研究 ' + status.research + ' 项' : '',
+    resources: status.poached ? '专家挖角预警' : status.reserved ? '定向留货' : '',
+    market: warning ? '降价争议' : fx.profit < 0 ? '预计亏损' : fx.sales.some((s) => contribution(s) < 0) ? '产品亏损' : '',
+    business: status.invitation || status.proposal ? '收到邀约' : '',
+    victory: plan.ap && ROUTE_KEYS.some((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me)))
+      ? '可建设或验收' : '',
+  }
   const pending = net?.room?.state.submitted.length || 0,
     auto = net?.room?.state.members[me.id]?.auto
   return (
@@ -805,15 +931,17 @@ function Navigation({ mobile }: { mobile: () => void }) {
           <button
             key={key}
             data-page={key}
-            title={label + ' · ' + (i + 1)}
+            title={[label, i + 1, signals[key]].filter(Boolean).join(' · ')}
+            aria-keyshortcuts={String(i + 1)}
+            aria-current={view.page === key ? 'page' : undefined}
+            aria-description={signals[key] || undefined}
             className={view.page === key ? 'active' : ''}
             onClick={() => go(key)}
           >
+            <kbd aria-hidden="true">{i + 1}</kbd>
             <I size={21} />
             <span>{label}</span>
-            {key === 'victory' && ROUTE_KEYS.some((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me))) && (
-              <i className="unread" />
-            )}
+            {signals[key] && <i className={'unread' + (key === 'market' || (key === 'resources' && status.poached) ? ' alert' : '')} />}
           </button>
         ))}
       </nav>
@@ -823,6 +951,7 @@ function Navigation({ mobile }: { mobile: () => void }) {
       </button>
       <button
         data-silent
+        aria-keyshortcuts="Space"
         className={'end-turn' + (!plan.ap ? ' ready' : '') + (locked ? ' locked' : '')}
         onClick={end}
       >
@@ -841,6 +970,7 @@ function Navigation({ mobile }: { mobile: () => void }) {
         ) : (
           <>
             {net ? '提交计划' : '结束回合'}
+            <kbd aria-hidden="true">SPACE</kbd>
             <ChevronsRight size={23} />
           </>
         )}
@@ -880,6 +1010,12 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
   const { myId: id, net, game: g, prefs, notify, lesson, teach } = props
   const tutoring = lesson?.state === 'active' && !g.finish
   const [orders, setOrders] = useState(props.initial)
+  const [debit, setDebit] = useState<Debit>()
+  useEffect(() => {
+    if (!debit) return
+    const timer = window.setTimeout(() => setDebit(undefined), 550)
+    return () => window.clearTimeout(timer)
+  }, [debit])
   const [view, setView] = useState<View>(home)
   const identity = JSON.stringify([
     net?.room?.state.code,
@@ -1021,6 +1157,10 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     if (overlay && !['session', 'report', 'inbox'].includes(overlay)) open('')
     const after = preview(g, id, next),
       row = after.rows.find((r) => r.action === a)
+    const cash = after.me.cash - plan.me.cash
+    const science = after.me.science - plan.me.science
+    if (prefs.motion && (cash < 0 || science < 0) && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      setDebit((prev) => ({ id: (prev?.id ?? 0) + 1, cash, science }))
     notify((row?.label || '行动') + ' 已加入计划　·　剩余 ' + after.ap + ' 行动')
     return true
   }
@@ -1141,17 +1281,18 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     track,
     inspect,
   }
+  const expanded = !tutoring && ['research', 'market', 'model', 'victory'].includes(view.page)
   return (
     <GameContext.Provider value={ctx}>
-      <div className="game-shell">
-        <Header />
-        <Ticker />
+      <div className={'game-shell' + (expanded ? ' expanded' : '')}>
+        <Header debit={debit} />
+        <Ticker expanded={expanded} />
         <div className={tutoring ? 'game-body in-lesson' : 'game-body'}>
           {tutoring && <LessonCard lesson={lesson} />}
           <main ref={body} className={'game-main ' + view.page + '-page'} key={view.page}>
             <PageBody page={view.page} />
           </main>
-          <Orders />
+          {!expanded && <Orders />}
         </div>
         <Navigation mobile={() => showPlan(true)} />
         {net?.status && (
@@ -1164,8 +1305,8 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
             <Orders mobile />
           </Modal>
         )}
-        {overlay === 'inbox' ? (
-          <InboxPanel close={() => open('')} />
+        {overlay === 'inbox' || overlay === 'hire' || overlay === 'relation' ? (
+          <InboxPanel scope={overlay} close={() => open('')} />
         ) : overlay === 'debrief' ? (
           <LessonResult close={() => open('')} />
         ) : overlay === 'episode' ? (

@@ -58,6 +58,7 @@ export function Comparison() {
         labels={me.history.map((_, i) => turnLabel(g, i))}
         rows={order.map((c, i) => ({
           name: c.name + (i === 0 ? ' · 你' : ''),
+          player: c.id === me.id,
           values: c.history.map((x) => x[line]),
           color: inks[i],
         }))}

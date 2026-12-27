@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronRight, TriangleAlert } from 'lucide-react'
+import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
 import { marketStories, contribution } from '../game/brief'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import { projectRivals } from '../game/economy'
@@ -95,6 +95,7 @@ export function RoundReport({ close }: { close: () => void }) {
   const { g, original: c, net, go, lesson } = useGame()
   const [tab, select] = useState('summary')
   const [index, choose] = useState(0)
+  const [expanded, expand] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     body.current?.parentElement?.scrollTo(0, 0)
@@ -111,13 +112,62 @@ export function RoundReport({ close }: { close: () => void }) {
   const wave = fresh ? g.industry.waves.at(-1) : undefined
   const lead = r.lines.find((x) => x.kind === 'warn') ?? r.lines.find((x) => x.kind === 'star')
   const first = current ? undefined : lead
+  const condensed = current?.launched && !g.finish && !r.lines.some((x) => x.kind === 'warn')
   const amount = round(r.delta - r.profit)
   const task = lesson?.challenge
   const result = c.sales.find((s) => s.sector === task?.sector)
+  const finances = (
+    <section className="report-economy">
+      <h3>本轮财务与路线进展</h3>
+      <button className="report-kpis" onClick={() => select('money')} title="查看经营明细">
+        {[
+          ['资金净变化', signed(r.delta) + 'M'],
+          ['营业利润', signed(r.profit) + 'M'],
+          ['全公司用户份额', latest.share + '%'],
+          past ? ['综合分变化', signed(latest.score - past.score)] : ['当前综合分', String(latest.score)],
+        ].map(([s, v]) => (
+          <div key={s}>
+            <small>{s}</small>
+            <strong className={v.startsWith('-') ? 'danger' : 'mint'}>{v}</strong>
+          </div>
+        ))}
+      </button>
+      <div className="report-explain">
+        {lesson?.state === 'active' && (
+          <p>营业利润看日常经营。训练、咨询等其他收支合计 {signed(amount)}M，也计入资金净变化。</p>
+        )}
+        <small>全公司用户份额按参赛公司各领域合计用户量计算。</small>
+      </div>
+      <div className="flow result-progress">
+        {ROUTE_KEYS.map((k) => (
+          <span key={k}>
+            {ROUTES[k].name} {signed(latest[k] - (past?.[k] || 0))}
+          </span>
+        ))}
+      </div>
+    </section>
+  )
+  const headline = tab === 'summary' && current?.launched
+    ? current.model.incident ? '新品发布 · 事故预警'
+      : current.record ? '新品发布 · 刷新行业纪录'
+      : current.qualityRank === 1 ? '新品发布 · 评测第一' : '新品发布'
+    : undefined
   return (
     <Modal
-      title={fresh ? '进入' + eraName(g) + '时代' : '回合简报'}
-      superTitle={turnLabel(g, r.turn) + '　/　' + c.name}
+      title={headline ?? (fresh ? '进入' + eraName(g) + '时代' : '回合简报')}
+      superTitle={turnLabel(g, r.turn) + '　/　' + c.name + (headline ? ' · 回合简报' : '')}
+      controls={
+        <Tabs
+          items={[
+            ['summary', '本轮要闻'],
+            ...(current ? [['market', '领域复盘'] as [string, string]] : []),
+            ['money', '经营明细'],
+            ['competitors', '竞争动态', news.length],
+          ]}
+          value={tab}
+          set={select}
+        />
+      }
       close={close}
       wide="report-modal"
       footer={
@@ -132,20 +182,11 @@ export function RoundReport({ close }: { close: () => void }) {
       }
     >
       <div ref={body} className="report-body stack">
-        <Tabs
-          items={[
-            ['summary', '本轮要闻'],
-            ...(current ? [['market', '领域复盘'] as [string, string]] : []),
-            ['money', '经营明细'],
-            ['competitors', '竞争动态', news.length],
-          ]}
-          value={tab}
-          set={select}
-        />
         {(tab === 'market' || tab === 'summary') && stories.length > 1 && (
           <div className="story-picker" aria-label="选择复盘领域">
             {stories.map((x, i) => (
-              <button key={x.sale.id} aria-pressed={index === i} onClick={() => choose(i)}>
+              <button key={x.sale.id} aria-pressed={index === i} onClick={() => choose(i)}
+                aria-label={SECTORS[x.sale.sector].name + (x.launched ? ' 新品' : '')}>
                 {SECTORS[x.sale.sector].name}
                 {x.launched && <small>新品</small>}
               </button>
@@ -204,7 +245,9 @@ export function RoundReport({ close }: { close: () => void }) {
               </div>
             )}
             {current ? (
-              <Spotlight key={current.sale.id} story={current} open={() => select('market')} />
+              <Spotlight key={current.sale.id} story={current} open={() => select('market')}>
+                {finances}
+              </Spotlight>
             ) : (
               <div className="note report-lead">
                 <h3>{first ? first.text : '本轮没有在售产品'}</h3>
@@ -219,26 +262,20 @@ export function RoundReport({ close }: { close: () => void }) {
                 )}
               </div>
             )}
-            <button className="report-kpis" onClick={() => select('money')} title="查看经营明细">
-              {[
-                ['资金净变化', signed(r.delta) + 'M'],
-                ['营业利润', signed(r.profit) + 'M'],
-                ['全公司用户份额', latest.share + '%'],
-                past ? ['综合分变化', signed(latest.score - past.score)] : ['当前综合分', String(latest.score)],
-              ].map(([s, v]) => (
-                <div key={s}>
-                  <small>{s}</small>
-                  <strong className={v.startsWith('-') ? 'danger' : 'mint'}>{v}</strong>
-                </div>
-              ))}
-            </button>
-            <div className="report-explain">
-              {lesson?.state === 'active' && (
-                <p>营业利润看日常经营。训练、咨询等其他收支合计 {signed(amount)}M，也计入资金净变化。</p>
-              )}
-              <small>全公司用户份额按参赛公司各领域合计用户量计算。</small>
-            </div>
-            <div className="brief-list">
+            {!current && finances}
+            {condensed && (
+              <div className="inset next-news">
+                <span className="pill amber">新一轮</span>
+                <span>{NEWS[g.env.news].text}</span>
+                {r.lines.length > 0 && (
+                  <button className="link" aria-expanded={expanded} aria-controls="report-events"
+                    onClick={() => expand(!expanded)}>
+                    本轮动态 {r.lines.length} <ChevronDown size={15} />
+                  </button>
+                )}
+              </div>
+            )}
+            <div id="report-events" className="brief-list" hidden={condensed && !expanded}>
               {r.lines.map((x, i) =>
                 x === first ? null : (
                   <div className={'brief-line ' + x.kind} key={i}>
@@ -255,14 +292,7 @@ export function RoundReport({ close }: { close: () => void }) {
                   </div>
                 )
               )}
-              <div className="flow result-progress">
-                {ROUTE_KEYS.map((k) => (
-                  <span key={k} style={{ color: ROUTES[k].color }}>
-                    {ROUTES[k].name} {signed(latest[k] - (past?.[k] || 0))}
-                  </span>
-                ))}
-              </div>
-              {!g.finish && (
+              {!g.finish && !condensed && (
                 <div className="inset next-news">
                   <span className="pill amber">新一轮</span> {NEWS[g.env.news].text}
                 </div>
