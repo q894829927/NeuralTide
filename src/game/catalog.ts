@@ -1,3 +1,4 @@
+import { term } from '../text/terms'
 import type {
   Effect,
   Faction,
@@ -176,7 +177,7 @@ export const FACTIONS: Faction[] = [
     style: 'invent',
     sector: 4,
     about: '集中资源训练旗舰模型，靠竞拍补充算力，用融资所得扩建集群。',
-    bonus: '常驻算力 +3，推理 +5，效率 +2，竞拍评分 +4，初始资金 +14M。集群 1 级时每轮科研 +1，2 级起每轮科研 +2，研究消耗 −8%。4 级起研究消耗 −12%。',
+    bonus: `常驻算力 +3，推理 +5，效率 +2，${term('bidBonus')} +4，初始资金 +14M。集群 1 级时每轮科研 +1，2 级起每轮科研 +2，研究消耗 −8%。4 级起研究消耗 −12%。`,
     perk: { stat: [0, 0, 5, 2, 0], extraGpu: 3, bid: 4, cash: 14, lab: 1 },
   },
   {
@@ -347,9 +348,8 @@ export const FACTIONS: Faction[] = [
     perk: { stat: [0, 0, 5, 0, 5], lab: 1 },
   },
 ]
-export const STATS = ['视觉', '语言', '推理', '效率', '可靠性']
-// 旧存档用奖章原名去重，只替换展示名称。
-export const medalName = (key: string) => key === '可信供应商' ? '可靠供应商' : key
+export const STATS = ['视觉', '语言', '推理', '效率', term('reliability')]
+export const medalName = (key: string) => key === '可信供应商' ? '可靠供应商' : key // terms-compat: 旧存档用奖章原名去重。
 export const BRANCHES = ['机器感知', '语言建模', '推理决策', '计算系统', '安全对齐']
 export const COLORS = ['#ff9672', '#75bbff', '#c3a0ff', '#57d9c3', '#f2c367']
 export const SECTORS: Sector[] = [
@@ -406,7 +406,7 @@ export const SECTORS: Sector[] = [
 ]
 export const LICENSE: Record<License, { name: string; note: string }> = {
   api: { name: '商业 API', note: '标准收入与成本，可在以后转为开源。' },
-  open: { name: '开源托管', note: '按报价的 62% 收取托管费。同行衍生或社区采用后，原作者可获得生态分。' },
+  open: { name: term('openHosting'), note: '按报价的 62% 收取托管费。同行衍生或社区采用后，原作者可获得生态分。' },
   private: { name: '私有部署', note: '按报价的 112% 收费，服务成本减半，更受工业和企业客户青睐。' },
 }
 export const POLICIES: Record<Policy, { name: string; desc: string; perk: Effect }> = {
@@ -505,7 +505,7 @@ export const ROUTES: Record<
     need: '开源覆盖 3 个领域，举办 3 场开发者日或累计 3 次衍生。每 4 次社区采用折算 1 次衍生成就。',
   },
   civic: {
-    name: '治理',
+    name: term('civic'),
     project: '全球可靠性公约',
     desc: '认证在售模型、促成决议，联合对手制定行业规则。',
     color: '#c2a2ff',
@@ -613,7 +613,7 @@ export const TALENTS: Talent[] = [
   {
     name: '卡洛',
     job: '采购经理',
-    text: '竞拍评分 +4，投标评分 +7，每轮固定收入 +3M',
+    text: `${term('bidBonus')} +4，${term('tenderScore')} +7，每轮固定收入 +3M`,
     perk: { bid: 4, tender: 7, grant: 3 },
     salary: 1,
     base: 7,

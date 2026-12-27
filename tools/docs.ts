@@ -18,8 +18,10 @@ import { FRIEND_LIMIT, FRIEND_TURNS } from '../src/game/relations'
 import { TRIALS } from '../src/game/future'
 import { TECH, slotId } from '../src/game/research'
 import { NET_PORT, TIME_OPTIONS } from '../src/protocol'
+import { TERMS, term, type Term } from '../src/text/terms'
 
 const check = process.argv.includes('--check')
+const terms: [string, Term][] = Object.entries(TERMS)
 const read = (file: string) => readFileSync(file, 'utf8')
 function table(headers: string[], rows: (string | number)[][]) {
   return [headers, headers.map(() => '---'), ...rows]
@@ -30,6 +32,8 @@ function table(headers: string[], rows: (string | number)[][]) {
 const g = newMatch({ ...STANDARD, seed: 'guide' }, [])
 const count = (speed: number, golden = false) => lengthOf({ config: { speed, golden } })
 const blocks: Record<string, string> = {
+  '术语表': table(['ID', '标准中文', '预留英文', '单位', '释义', '禁用旧称'],
+    terms.map(([id, t]) => [id, t.zh, t.en, t.unit ?? '—', t.tip, t.forbidden?.join('、') ?? '—'])),
   项目总览: `源码包版本 **${version}**，对局数据格式 **${g.version}**。${FACTIONS.length} 家公司原型，${SEAT_COUNTS[0]}–${SEAT_COUNTS.at(-1)} 席，支持单人对电脑和局域网联机。每轮 ${AP} 点常规行动。`,
   '游戏设计/核心玩法': [
     `经营局截至 ${END_YEAR} 年。快速、标准、长局分别为 ${[1, 2, 3].map(n => count(n)).join('、')} 轮。可选科研序章另有 ${EARLY_YEARS.length} 轮。黄金时代共 ${count(1, true)} 轮。每轮 ${AP} 点行动，计划上限 ${MAX_ORDERS} 条。`,
@@ -54,7 +58,7 @@ const blocks: Record<string, string> = {
     table(['许可', '一般规则'], Object.values(LICENSE).map(l => [l.name, l.note])),
   ].join('\n\n'),
   '游戏设计/资源与人才': [
-    `中心基础建设费 ${CENTER_PRICE}M，常规维护费每轮 ${CENTER_UPKEEP}M。专家常规合约 ${TENURE} 轮，竞拍算力租期 ${LEASE} 轮，分部租期 ${CITY_YEARS} 年。云算力挂牌档位为市价的 ${CLOUD_RATES.join('%、')}%。`,
+    `中心基础建设费 ${CENTER_PRICE}M，常规维护费每轮 ${CENTER_UPKEEP}M。专家常规合约 ${TENURE} 轮，竞拍算力租期 ${LEASE} 轮，分部租期 ${CITY_YEARS} 年。云算力挂牌档位为${term('spotPrice')}的 ${CLOUD_RATES.join('%、')}%。`,
     table(['中心', '效果'], Object.values(CENTERS).map(c => [c.name, c.note])),
   ].join('\n\n'),
   '游戏设计/外交与合作': [
@@ -100,10 +104,39 @@ if (check && updates.size) {
 if (check) checkManual()
 else console.log('修改游戏后请同步相关专题正文和当前进度，再运行 npm run docs:check。')
 
+function checkTerms() {
+  const forbidden = terms.flatMap(([, t]) => (t.forbidden ?? []).map(word => ({ word, standard: t.zh })))
+  const files = ['README.md', 'docs/guide-template.html', 'docs/开始游戏.txt']
+  for (const dir of ['src', 'docs/游戏设计', 'docs/视觉与交互']) {
+    for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+      if (entry.isFile() && /\.(?:[cm]?[jt]sx?|css|html?|json|md|txt)$/i.test(entry.name))
+        files.push(path.join(entry.parentPath.replaceAll('\\', '/'), entry.name))
+    }
+  }
+  for (const file of files) {
+    const source = file.startsWith('src/')
+    let content = read(file)
+    // 词条本身也要检查，只跳过声明旧称的数组，保留原行号。
+    if (file === 'src/text/terms.ts')
+      content = content.replace(/forbidden:\s*\[[^\]]*\]/g, list => list.replace(/[^\r\n]/g, ''))
+    content.split(/\r?\n/).forEach((line, index) => {
+      if (source && (/^\s*(?:\/\/|\{?\/\*.*\*\/\}?\s*$)/.test(line) || /\/\/\s*terms-compat:\s*\S/.test(line))) return
+      for (const { word, standard } of forbidden) {
+        if (!line.includes(word)) continue
+        console.error(`${file}:${index + 1} 禁用旧称「${word}」，请用「${standard}」`)
+        process.exitCode = 1
+      }
+    })
+  }
+  console.log(`术语核对 ${files.length} 个文件，检查 ${forbidden.length} 个禁用旧称。`)
+}
+
 // 用专题里的相对链接反查受影响的页面，避免再维护一份路径清单。
 function checkManual() {
+  checkTerms()
   const pages = readdirSync('docs', { recursive: true, encoding: 'utf8' })
-    .filter(f => f.endsWith('.md')).map(f => 'docs/' + f.replaceAll('\\', '/'))
+    .map(f => 'docs/' + f.replaceAll('\\', '/'))
+    .filter(f => f.endsWith('.md') && !f.startsWith('docs/公司研究/'))
   const related = new Map<string, string[]>()
   for (const page of ['AGENTS.md', 'README.md', 'CLAUDE.md', 'GEMINI.md', '.github/copilot-instructions.md', ...pages]) {
     for (const [, href] of read(page).matchAll(/\]\(([^)\s]+)\)/g)) {
@@ -120,9 +153,9 @@ function checkManual() {
       }
     }
   }
-  console.log('手册目录共', pages.length, '篇 Markdown，已检查本地文件链接。')
+  console.log('已检查', pages.length, '篇手册文档的本地文件链接。')
   if (!existsSync('.git')) {
-    console.log('当前副本无 Git 元数据，仅核对表格与链接。')
+    console.log('当前副本无 Git 元数据，仅核对表格、术语与链接。')
     return
   }
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean)

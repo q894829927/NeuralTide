@@ -234,7 +234,7 @@ test('招标优胜者获奖、次轮交付，合作和议案从下轮生效', ()
   g = pass(pass(g))
   assert.equal(g.pacts.length, 0)
 })
-test('同一种子改变课题投入足以改写技术革命与客户，默认科研不会虚报公司领衔', () => {
+test('同一种子改变课题投入足以改写时代变革与客户，默认科研不会虚报公司领衔', () => {
   const start = init('路线')
   function invest(index: number) {
     let g = start

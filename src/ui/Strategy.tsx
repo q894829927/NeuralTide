@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { term } from '../text/terms'
 import { ratedQuality } from '../game/products'
 import { metCardTarget } from '../game/gpu'
 import {
@@ -209,7 +210,7 @@ function Fronts() {
             })}
           </div>
           <div className="inset fine">
-            <b className="soft">怎样主导变革</b>　研发相关技术 +4，向受益市场发布模型 +4，匹配许可再
+            <b className="soft">怎样主导变革</b>　研究相关技术 +4，向受益市场发布模型 +4，匹配许可再
             +2。客户使用与标准贡献可持续积累。专项攻关消耗 10M 和 6
             点科研。各公司贡献取平均，再加公共研究进度，每轮 +1.25。参考年为 {base}，领先方向优先突破。
           </div>
@@ -376,9 +377,9 @@ export function Treasury() {
   const offer = financeOffer(g, me)
   const charges: [string, number][] = [
     ['产品收入', fx.revenue],
-    ['服务成本', -fx.service],
+    [term('serviceCost'), -fx.service],
     ['专家薪资', -fx.salary],
-    ['设施与运营', -fx.upkeep],
+    [term('upkeep'), -fx.upkeep],
     ['固定收入与补贴', fx.grant],
     ['标准授权净额', fx.royalty],
     ['投资人分红', -fx.dividends],
@@ -414,7 +415,7 @@ export function Treasury() {
           ))}
         </div>
         <div className="spread ledger-total ledger-end">
-          <b>{g.finish ? '营业利润' : '预计期末'}</b>
+          <b>{g.finish ? term('operatingProfit') : '预计期末'}</b>
           {g.finish ? (
             <strong>{signed(fx.profit)}M</strong>
           ) : (
@@ -661,8 +662,8 @@ export function Industry() {
       <Head name="产业演进" en="INDUSTRY" icon={Globe2}>
         <Tabs
           items={[
-            ['race', '技术革命'],
-            ['trials', 'AGI 试验', era(g) === AGI_STAGE - 1 ? 3 - testsComplete(g) : 0],
+            ['race', term('eraShift')],
+            ['trials', term('agiTrial'), era(g) === AGI_STAGE - 1 ? 3 - testsComplete(g) : 0],
             ['standards', '标准竞争'],
             ['capital', '资本周期'],
             ['chronicle', '本局年表'],
@@ -988,9 +989,9 @@ export function Victory() {
           <div className="cols four">
             {[
               ['累计营收', money(me.revenue)],
-              ['营业利润', money(me.profits)],
+              [term('operatingProfit'), money(me.profits)],
               ['首研', me.firsts + ' 项'],
-              ['开放权重', me.openCount + ' 份'],
+              [term('openWeights'), me.openCount + ' 份'],
               ['领先轮次', me.roundsLed + ' 轮'],
               ['采购合同', me.tenders + ' 份'],
               ['调低报价', me.cuts + ' 次'],

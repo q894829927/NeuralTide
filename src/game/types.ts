@@ -219,7 +219,7 @@ export type Relationship = {
   status: 'neutral' | 'friend' | 'conflict'
   pending?: { from: number; kind: 'friend' | 'peace'; turn: number }
   requestTurn?: number
-  grievance?: { by: number; turn: number; reason: string; covered?: boolean }
+  grievance?: { by: number; turn: number; kind?: 'sever' | 'undercut'; sector?: number; reason: string; covered?: boolean }
   condemned?: { by: number; turn: number; reason: string }
 }
 export type Company = Player & {

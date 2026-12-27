@@ -1,4 +1,5 @@
 import { LessonCard, LessonResult } from './Training'
+import { term, TERMS } from '../text/terms'
 import { EpisodeButton, EpisodeReport } from './Episodes'
 import { WINDOW } from '../game/episodes'
 import { TurnClock } from './TurnClock'
@@ -302,21 +303,23 @@ function Map() {
   )
 }
 type Debit = { id: number; cash: number; science: number }
+const seatLabels = { auto: '代管', submitted: '已提交', thinking: '思考中', offline: '离线' } as const
 function ReadyStrip() {
   const { net, open } = useGame()
   if (!net?.room) return null
   const { members, submitted } = net.room.state
-  const badges = members.map((m) => ({
-    ...m, status: m.auto ? '代管' : submitted.includes(m.id) ? '已提交' : m.online ? '思考中' : '离线',
-  }))
-  const summary = badges.map((m) => m.name + ' · ' + m.status).join('，')
+  const badges = members.map((m) => {
+    const code: keyof typeof seatLabels = m.auto ? 'auto' : submitted.includes(m.id) ? 'submitted' : m.online ? 'thinking' : 'offline'
+    return { ...m, code, label: seatLabels[code] }
+  })
+  const summary = badges.map((m) => `${m.name} · ${m.label}`).join('，')
   return (
-    <button className="ready-strip" title={summary} aria-label={'联机提交状态，' + summary} onClick={() => open('session')}>
+    <button className="ready-strip" title={summary} aria-label={`联机提交状态，${summary}`} onClick={() => open('session')}>
       <span className="mono">{submitted.length}/{members.length}</span>
       {badges.map((m) => (
-        <span key={m.id} className="seat" data-status={m.status} title={m.name + ' · ' + m.status}>
+        <span key={m.id} className="seat" data-status={m.code} title={`${m.name} · ${m.label}`}>
           <Brand f={m.faction} size={23} />
-          <i>{m.status === '已提交' && <Check size={11} />}</i>
+          <i>{m.code === 'submitted' && <Check size={11} />}</i>
         </span>
       ))}
     </button>
@@ -328,7 +331,7 @@ function Header({ debit }: { debit?: Debit }) {
   const stats: [Icon, string, string, () => void, string, string?][] = [
     [
       Coins,
-      '可用资金',
+      `可用${term('cash')}`,
       money(me.cash),
       () => open('finance'),
       '已扣除计划支出与竞拍预留款。M 为百万资金。',
@@ -336,15 +339,15 @@ function Header({ debit }: { debit?: Debit }) {
     ],
     [
       FlaskConical,
-      '科研',
+      term('science'),
       n1(me.science),
       () => go('research'),
-      '科研点用于研究新技术。',
+      `${term('science')}用于研究新技术。`,
       g.finish ? undefined : '+' + fx.lab,
     ],
     [
       Cpu,
-      '算力',
+      term('compute'),
       Math.max(0, fx.supply - plan.used) + ' / ' + fx.supply,
       () => go('resources', 'compute'),
       '每轮刷新的训练额度，超出部分自动付费补租。',
@@ -356,7 +359,7 @@ function Header({ debit }: { debit?: Debit }) {
       () => go('resources', 'team'),
       '竞聘专家，获得 5 轮专属加成。',
     ],
-    [Star, '声誉', n1(me.rep), () => go('victory'), '声誉影响客户选择、合同评标和终局排名。'],
+    [Star, term('reputation'), n1(me.rep), () => go('victory'), '声誉影响客户选择、投标评分和终局排名。'],
   ]
   return (
     <header className="hud">
@@ -776,7 +779,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
               </i>
             ))}
           </div>
-          <span>{locked ? '已锁定' : '剩余 ' + empty + ' 点行动'}</span>
+          <span>{locked ? '已锁定' : `剩余 ${empty} ${TERMS.ap.unit}${term('ap')}`}</span>
           <button className="link" disabled={!plan.rows.length || locked} onClick={() => undo()}>
             <Undo2 size={15} />
             撤销
@@ -836,7 +839,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
           <button className="mini-report" onClick={() => open('report')}>
             <span className="inline">
               <ScrollText size={16} />
-              上轮净变化
+              上轮{term('netCash')}
             </span>
             <strong className={g.reports[me.id].delta >= 0 ? 'mint' : 'danger'}>
               {signed(g.reports[me.id].delta)}M

@@ -1,3 +1,4 @@
+import { term } from '../text/terms'
 import type {
   Action,
   Company,
@@ -532,13 +533,13 @@ function race(g: Match, plans: Plan[]) {
     timing +
     '。' +
     (final ? '三项公开试验全部通过，世界进入 AGI 时代。' : '')
-  log(g, '时代变革', text, pioneer)
+  log(g, term('eraShift'), text, pioneer)
   announce(g, text, 'star')
   if (pioneer >= 0) {
     const c = g.companies[pioneer]
     c.tech = round(c.tech + 5)
     c.rep = clamp(c.rep + 3, 0, 100)
-    g.reports[c.id].lines.push({ kind: 'good', text: '主导技术革命，技术 +5，声誉 +3。' })
+    g.reports[c.id].lines.push({ kind: 'good', text: `主导${term('eraShift')}，技术 +5，声誉 +3。` })
   }
   const ids = standard ? members(g, standard).map((c) => c.id) : []
   if (standard) {

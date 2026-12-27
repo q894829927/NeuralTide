@@ -1,4 +1,5 @@
 import type { Company, Decision, Effect } from './types'
+import { term } from '../text/terms'
 import { HISTORY } from './history'
 export const source = {
   api: 'https://openai.com/index/openai-api/',
@@ -91,7 +92,7 @@ export const DOSSIERS: Dossier[] = [
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.size >= 2),
     choices: [
       { name: '整机平台', benefit: '常驻算力 +5，效率 +4', effect: { extraGpu: 5, stat: [0, 0, 0, 4, 0] } },
-      { name: '弹性云', benefit: '每轮固定收入 +4M，竞拍评分 +3', effect: { grant: 4, bid: 3 } },
+      { name: '弹性云', benefit: `每轮固定收入 +4M，${term('bidBonus')} +3`, effect: { grant: 4, bid: 3 } },
     ],
   },
   {

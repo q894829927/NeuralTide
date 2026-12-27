@@ -1,4 +1,5 @@
 import type { Company, Decision, Match, Model } from './types'
+import { TERMS } from '../text/terms'
 import { AGI_STAGE, HISTORY, LAST_REAL } from './history'
 import { auditLine } from './products'
 import { round, rng } from './math'
@@ -165,13 +166,13 @@ export function auditInfo(g: Match, c: Company, m?: Model) {
   const cost = (8 + (m?.size || 0) * 2) * (renewal || privateAudit ? 0.5 : 1)
   const reason = !m
     ? '请选择在售模型'
-    : m.provider !== undefined ? '托管模型不能申请可靠性认证'
+    : m.provider !== undefined ? `托管模型不能申请${TERMS.certification.zh}`
     : m.certified
       ? '版本已认证'
       : m.stat[4] < required
-        ? '可靠性还差 ' + (required - m.stat[4]) + ' 点'
+        ? `${TERMS.reliability.zh}还差 ${required - m.stat[4]} ${TERMS.reliability.unit}`
         : c.cash < cost
-          ? '认证需要 ' + cost + 'M，资金不足'
+          ? `认证需要 ${cost}${TERMS.cash.unit}，${TERMS.cash.zh}不足`
           : ''
   return { required, cost, reason, renewal, privateAudit, points: m ? auditPoints(c, m.sector) : 0 }
 }

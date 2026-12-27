@@ -21,9 +21,19 @@ export const friendly=(g:Match,a:number,b:number)=>stance(g,a,b)==='friend'
 export const pactBetween=(g:Match,a:number,b:number)=>g.pacts.find(p=>(p.from===a&&p.to===b)||(p.from===b&&p.to===a))
 export const friends=(g:Match,id:number)=>(g.relations||[]).filter(r=>r.until>g.turn&&r.status==='friend'&&(r.a===id||r.b===id)).map(r=>r.a===id?r.b:r.a)
 export const incoming=(g:Match,id:number)=>(g.relations||[]).filter(r=>r.pending&&r.pending.turn===g.turn-1&&r.pending.from!==id&&(r.a===id||r.b===id))
+export function isSeverGrievance(g: Relationship['grievance']) {
+  if (g?.kind !== undefined) return g.kind === 'sever'
+  return g?.reason === '撕毁协议' // terms-compat: 旧存档没有 kind，按原始中文原因识别。
+}
+const undercutReason = (sector: number) => `${SECTORS[sector].name}领域降价抢客`
+export function grievanceText(g: NonNullable<Relationship['grievance']>) {
+  if (g.kind === 'sever') return MOVES.sever
+  if (g.kind === 'undercut' && g.sector !== undefined) return undercutReason(g.sector)
+  return g.reason
+}
 export function dispute(g:Match,id:number,other:number){
  const r=relation(g,id,other)
- if(r?.grievance?.by===other && r.grievance.turn>=g.turn-4)return r.grievance.reason
+ if(r?.grievance?.by===other && r.grievance.turn>=g.turn-4)return grievanceText(r.grievance)
  return ''
 }
 export const hasPromise=(g:Match,a:number,b:number)=>friendly(g,a,b)||!!pactBetween(g,a,b)
@@ -145,8 +155,8 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
     const next=g.companies[rival.id].sales.find(s=>s.sector===sector)
     if(!next||round(prior.share-next.share)<4)continue
     const r=edge(id,rival.id)
-    if(r.status==='conflict'||(r.grievance&&r.grievance.reason==='撕毁协议'))continue
-    const reason = SECTORS[sector].name + '领域降价抢客'
+    if(r.status==='conflict'||isSeverGrievance(r.grievance))continue
+    const reason = undercutReason(sector)
     if (r.status === 'friend' && !orders.some((o) => o.from === id && hostileOrder(o, rival.id))) {
       r.status = 'neutral'
       r.until = 0
@@ -164,7 +174,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
       )
     }
     const covered = !!model.certified && after.revenue >= after.service
-    if (r.grievance?.turn !== t || !covered) r.grievance = { by: id, turn: t, reason, covered }
+    if (r.grievance?.turn !== t || !covered) r.grievance = { by: id, turn: t, kind: 'undercut', sector, reason, covered }
    }
   }
  }
@@ -174,10 +184,10 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
   if(hasPromise(old,i,j)){
    g.pacts=g.pacts.filter(p=>!(p.from===i&&p.to===j)&&!(p.from===j&&p.to===i))
    if(r.status!=='conflict'){r.status='neutral';r.until=0}
-   r.grievance={by:i,turn:t,reason:'撕毁协议'}
+   r.grievance = { by: i, turn: t, kind: 'sever', reason: MOVES.sever }
    c.rep-=4
    c.lastBreach = t
-   broadcast(i,j,'撕毁协议',c.name+' 提前终止与 '+other.name+' 的协议，自身声誉 −4。',false)
+   broadcast(i,j,MOVES.sever,c.name+' 提前终止与 '+other.name+' 的协议，自身声誉 −4。',false)
   }
   if(a.move!=='denounce')continue
   const reason=dispute(old,i,j)
@@ -281,7 +291,7 @@ export function diplomaticOrder(g:Match,id:number):Statement|undefined{
     rival &&
     (rival.project.civic === 1 ||
       rival.project.eco === 1 ||
-      random() < (dispute(g, id, rival.id) === '撕毁协议' ? 0.82 : 0.18))
+      random() < (isSeverGrievance(relation(g, id, rival.id)?.grievance) ? 0.82 : 0.18))
   )
     return request(rival.id, 'denounce')
  }

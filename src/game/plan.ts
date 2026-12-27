@@ -1,3 +1,4 @@
+import { term } from '../text/terms'
 import { availableHosts, deliveryIncome, inStudio, panguProject, platformFee, platformLoad, repeatAudit, smallPartner } from './traits'
 import { industrialVision,promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
 import {openSeats,recruitReason} from './recruitment'
@@ -371,8 +372,8 @@ function apply(g: Match, p: Plan, a: Action) {
           if(c.program?.sector===2 && c.program.service==='free')return '请先停止免费体验'
           m.lockedUntil=g.turn+2
         }
-        if(!validKey(a.policy,PRICING))return '无效的报价策略'
-        if((m.pricing??'manual')===a.policy)return '报价策略未改变'
+        if(!validKey(a.policy,PRICING))return `无效的${term('pricingPolicy')}`
+        if((m.pricing??'manual')===a.policy)return `${term('pricingPolicy')}未改变`
         m.pricing=a.policy
         label=m.name+' · '+PRICING[a.policy]
       }else{
@@ -524,7 +525,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!legalInt(a.units, 1, idleCompute(c, p.used, b.supply))) return '闲置自有算力不足'
       if (!CLOUD_RATES.includes(a.rate)) return '请选择有效的报价档位'
       p.used += a.units
-      label = '挂牌出售 ' + a.units + ' 点算力 · 市价 ' + a.rate + '%'
+      label = `挂牌出售 ${a.units} 点${term('compute')} · 租价 ${a.rate}%`
       break
     }
     case 'lease':

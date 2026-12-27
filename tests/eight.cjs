@@ -376,8 +376,14 @@ async function run() {
       }
       if (i === 6) {
         await h.bringToFront()
-        assert.equal(await h.locator('.ready-strip [data-status="已提交"]').count(), 7)
-        assert.equal(await h.locator('.ready-strip [data-status="思考中"]').count(), 1)
+        const strip = h.locator('.ready-strip')
+        assert.equal(await strip.locator('[data-status="submitted"]').count(), 7)
+        assert.equal(await strip.locator('[data-status="thinking"]').count(), 1)
+        assert.match(await strip.locator('[data-status="submitted"]').first().getAttribute('title'), /已提交$/)
+        assert.match(await strip.locator('[data-status="thinking"]').getAttribute('title'), /思考中$/)
+        const summary = await strip.getAttribute('aria-label')
+        assert.match(summary, /已提交/)
+        assert.match(summary, /思考中/)
         await shot(h, 'ready')
         await btn(h, '对战房间')
         await shot(h, 'room')

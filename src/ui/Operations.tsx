@@ -1,4 +1,5 @@
 import { CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
+import { term } from '../text/terms'
 import { PriceRuler, ShareBar } from './MarketTools'
 import { contribution } from '../game/brief'
 import { AdvancedCenters, TalentMoves } from './Facilities'
@@ -99,14 +100,14 @@ function CloudExchange() {
           <div className="spread">
             <h3>同行算力交易</h3>
             <strong className="mint display">
-              {g.env.spot}M <small>外部租价 / 点</small>
+              {g.env.spot}M <small>{term('spotPrice')} / 点</small>
             </strong>
           </div>
-          <p>训练算力不足时，系统按外部租价预留资金。结算时优先向报价较低的同行补租，差价自动退还。卖家需将成交额的 20% 用于支付电费。</p>
+          <p>训练算力不足时，系统按{term('spotPrice')}预留资金。结算时优先向报价较低的同行补租，差价自动退还。卖家需将成交额的 20% 用于支付电费。</p>
           <div className="flow fine">
             <span>本轮补租 {plan.overflow} 点</span>
             <span>历次供货 {me.hosted} 点</span>
-            <span>上轮供需对本轮硬件价格和算力租价的影响 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
+            <span>上轮供需对本轮硬件价格和{term('spotPrice')}的影响 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
           </div>
         </div>
       </div>
@@ -121,7 +122,7 @@ function CloudExchange() {
               : '本轮只有同行训练超额时才能成交。'}
           </p>
         </div>
-        {!!contract.units && <span className="pill">上限　市价 {contract.ceiling}%</span>}
+        {!!contract.units && <span className="pill">上限　租价 {contract.ceiling}%</span>}
       </div>
       <div className="cols two">
         <section className="panel stack">
@@ -131,13 +132,13 @@ function CloudExchange() {
           </div>
           {me.faction === 6 && (me.openCount > 0 || me.models.some((m) => m.license === 'private')) && (
             <small className="mint">阿里巴巴 · 挂牌 {FREE_HOST_LIMIT} 点以内免行动
-              {me.deployment ? '。本轮专属订单 ' + me.deployment + ' 点，报价不超过市价 75% 优先成交。' : '。同行衍生或社区采用可带来下轮专属订单。'}
+              {me.deployment ? `。本轮专属订单 ${me.deployment} 点，报价不超过${term('spotPrice')}的 75% 可优先成交。` : '。同行衍生或社区采用可带来下轮专属订单。'}
             </small>
           )}
           {current ? (
             <div className="note stack">
               <h4>
-                {current.units} 点已预留 · 市价 {current.rate}%
+                {current.units} 点已预留 · 租价 {current.rate}%
               </h4>
               <p>报价低的卖家优先成交。同价时随机排序，有多个买家时轮流为各家分配算力，未成交的额度到期作废。</p>
               {!locked && (
@@ -155,7 +156,7 @@ function CloudExchange() {
               <div className="segments cloud-rates">
                 {CLOUD_RATES.map((p) => (
                   <button key={p} className={rate === p ? 'on' : ''} onClick={() => choose(p)}>
-                    市价 {p}%
+                    租价 {p}%
                   </button>
                 ))}
               </div>
@@ -223,7 +224,7 @@ function CloudExchange() {
             <p>首轮结算后显示历史补租量、挂牌量与成交价。</p>
           )}
           <p className="fine">
-            供不应求将抬高下一轮的设备价格和算力租价，最多上涨 24%。供过于求时最多下降
+            供不应求将抬高下一轮的设备价格和{term('spotPrice')}，最多上涨 24%。供过于求时最多下降
             16%。资本周期和行业快讯也会影响最终价格。
           </p>
         </section>
@@ -302,9 +303,9 @@ export function Resources() {
                 <span>已用及挂牌 {plan.used}</span>
               </div>
               <p>
-                {!!platformLoad(me) && <b className="mint">含模型托管预留 {platformLoad(me)} 点。 </b>}
-                {!!workflowLoad(me) && <b className="mint">含专业工作流预留 {workflowLoad(me)} 点。 </b>}
-                服务算力预留取决于上轮调用量和单次成本。剩余算力可用于训练，超额自动补租。当前外部租价{' '}
+                {!!platformLoad(me) && <b className="mint">含{term('modelHosting')}预留 {platformLoad(me)} 点。 </b>}
+                {!!workflowLoad(me) && <b className="mint">含{term('proWorkflow')}预留 {workflowLoad(me)} 点。 </b>}
+                服务算力预留取决于上轮调用量和单次成本。剩余算力可用于训练，超额自动补租。当前{term('spotPrice')}{' '}
                 <b className="amber">{g.env.spot}M / 点</b>。集群维护 {me.cluster * 2}M / 轮。{' '}
                 <button className="link" onClick={() => go('resources', 'cloud')}>
                   出售闲置算力 <ArrowRight size={14} />
@@ -406,7 +407,7 @@ export function Resources() {
                 <strong className="amber">薪资 {fx.salary}M / 轮</strong>
               </div>
               <p>
-                每轮可参与一次竞聘。出价加竞拍加成最高者签约，从下轮起服务 {TENURE}{' '}
+                每轮可参与一次竞聘。出价与{term('bidBonus')}之和最高者签约，从下轮起服务 {TENURE}{' '}
                 轮。未签约时退回全部签约金并获得 2 点科研。
               </p>
               <div className="flow">
@@ -417,7 +418,7 @@ export function Resources() {
                     <small>余 {x.end - g.turn} 轮{x.renewed && ' · 已续约'}</small>
                   </span>
                 ))}
-                <span className="pill">竞拍加成 +{fx.bid}</span>
+                <span className="pill">{term('bidBonus')} +{fx.bid}</span>
               </div>
             </div>
           </div>
@@ -507,7 +508,7 @@ function SectorHistory({ sector }: { sector: number }) {
           <SectorName i={sector} short /> · 历史行情
           <Tooltip title="行情数据口径">
             {metric === 'contribution'
-              ? '产品贡献为收入减服务成本（含版本维护费），尚未扣除训练支出、工资与设施费用。'
+              ? `${term('contribution')}为收入减去${term('serviceCost')}（含版本维护费），尚未扣除训练支出、工资和${term('upkeep')}。`
               : metric === 'share'
                 ? '各公司在该领域的用户占比，余下的客户由场外产品服务。'
                 : '每轮同时公布报价。将指针移到折线查看历史数据。'}
@@ -565,7 +566,7 @@ function PricingPolicy({ m }: { m: Model }) {
   return (
     <div className="price-settings">
       <Field
-        label="自动定价"
+        label={term('autoPricing')}
         value={policy}
         disabled={locked}
         options={(Object.keys(PRICING) as Pricing[]).filter(k => k !== 'studio' || studio).map((k) => [
@@ -683,7 +684,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         <span>单位净收入 / 成本　<b>¥{n1(priceRate(copy, pred))} / ¥{n1(serviceRate(copy, pred))}</b></span>
         <span>维护费 {money(operatingFee(g, m))}</span>
         <Tooltip title="试算口径" label="计算说明">
-          产品贡献为收入减服务成本（含版本维护费），营业利润还计入工资和设施等开支。
+          {term('contribution')}为收入减去{term('serviceCost')}（含版本维护费），计算{term('operatingProfit')}时还要扣除工资和{term('upkeep')}。
         </Tooltip>
       </div>
       <button
@@ -996,7 +997,7 @@ function Contract({ t }: { t: Tender }) {
         <>
           <div className="spread">
             <span>让价 {off}%</span>
-            <span className="mint">投标评分 {result.value}</span>
+            <span className="mint">{term('tenderScore')} {result.value}</span>
           </div>
           <div className="segments discount">
             {[0, 10, 20, 30].map((x) => (
@@ -1167,7 +1168,7 @@ export function Business() {
       ) : tab === 'tenders' ? (
         <>
           <div className="spread">
-            {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，投标评分 −6。</p>}
+            {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，{term('tenderScore')} −6。</p>}
             <p>每轮限投一份合同。中标后获得合同收入，商业分 +5。自行交付时，下轮暂停投标。落标获得 2 点科研。</p>
             <button className="link nowrap" onClick={() => open('finance')}>
               技术咨询 <ArrowRight size={14} />
@@ -1184,7 +1185,7 @@ export function Business() {
             ))}
           </div>
           <div className="inset fine">
-            评标分 = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} +
+            {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} +
             投标加成。最高分中标，同分按本局种子抽签。评测未达标时，不能靠让价取得投标资格。
           </div>
         </>

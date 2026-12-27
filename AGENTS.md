@@ -21,6 +21,7 @@
 | 协议、降价争议、表决、产业标准 | [外交与合作](docs/游戏设计/外交与合作.md) | `relations`、`diplomacy`、`industry` |
 | 工程门槛、验收、胜负、听证 | [胜利条件](docs/游戏设计/胜利条件.md) | `projectReason`、`review`、`endMatch` |
 | 界面、文案、小屏、教学操作 | [UI 交互规范](docs/视觉与交互/UI交互规范.md) | `Session`、`common`、`mobile.css` |
+| 术语、单位、禁用旧称、本地化 | [术语表](docs/术语表.md) · [UI 交互规范](docs/视觉与交互/UI交互规范.md) | [TERMS](src/text/terms.ts) · `npm run docs:check` |
 | 图像、园区、演出、声音 | [美术规范](docs/视觉与交互/美术规范.md) · [动画与音效](docs/视觉与交互/动画与音效.md) | `public/art`、`LaunchStage`、`sound` |
 | 数据结构、读档、联网 | [存档兼容](docs/技术规范/存档兼容.md) · [联机同步](docs/技术规范/联机同步.md) | `types`、`storage`、`protocol`、`Rooms` |
 | 测试、构建、指南、发版 | [测试与发布](docs/技术规范/测试与发布.md) · [版本更新](docs/历史记录/版本更新.md) | `package.json`、`tests/`、`tools/` |

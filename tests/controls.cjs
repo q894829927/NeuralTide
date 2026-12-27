@@ -148,7 +148,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
       }
       case 'host': {
         await nav(3, 2)
-        await btn('市价 ' + a.rate + '%')
+        await btn('租价 ' + a.rate + '%')
         const val = Number(await l('.resources-page .numeric strong').innerText())
         for (let j = val; j > a.units; j--) await btn('减少挂牌量')
         await btn(/挂牌出售 .* 点算力/)

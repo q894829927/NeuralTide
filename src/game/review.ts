@@ -1,4 +1,5 @@
 import type { Company, Match, Route } from './types'
+import { term } from '../text/terms'
 import { ratedQuality } from './products'
 import { round, sum } from './math'
 import { CARD_TARGET, metCardTarget } from './gpu'
@@ -6,12 +7,12 @@ import { censureCases } from './relations'
 import { CLOUD_TARGET } from './cloud'
 
 function marketReview(rank: string, compact = false, supplier = false) {
-  const model = '有用户时，用户数' + rank + '或产品结余为正'
+  const model = `有用户时，用户数${rank}或${term('productBalance')}为正`
   const rule = supplier
     ? '本轮售卡且营业利润不为负即可。' + model + '也可通过'
     : model + '即可。累计售卡满 ' + CARD_TARGET + ' 批，本轮售卡且营业不亏也可通过'
-  return compact ? rule : rule + '。售卡收入不计入营业利润。产品结余为产品收入减去服务成本、工资和运营费。累计出租满 ' +
-    CLOUD_TARGET + ' 点算力后，验收时还可计入本轮出租净收入'
+  if (compact) return rule
+  return `${rule}。售卡收入不计入${term('operatingProfit')}。${term('productBalance')}为产品收入减去${term('serviceCost')}、工资和${term('upkeep')}。累计出租满 ${CLOUD_TARGET} 点算力后，验收时还可计入本轮出租净收入`
 }
 export const REVIEW: Record<Route, string> = {
   tech: '只看非托管的在售模型，最高评测距榜首不超过 3 分',

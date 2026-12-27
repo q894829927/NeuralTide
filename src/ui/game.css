@@ -169,16 +169,16 @@
   border: 1px solid var(--deep);
   background: var(--amber);
 }
-.seat[data-status="已提交"] i {
+.seat[data-status="submitted"] i {
   width: 13px;
   height: 13px;
   background: var(--mint);
   color: var(--ink);
 }
-.seat[data-status="思考中"] i { animation: waiting 2s ease-in-out infinite }
-.seat[data-status="代管"] { opacity: .48 }
-.seat[data-status="代管"] i { background: var(--muted) }
-.seat[data-status="离线"] i { background: var(--danger) }
+.seat[data-status="thinking"] i { animation: waiting 2s ease-in-out infinite }
+.seat[data-status="auto"] { opacity: .48 }
+.seat[data-status="auto"] i { background: var(--muted) }
+.seat[data-status="offline"] i { background: var(--danger) }
 @keyframes waiting { 50% { box-shadow: 0 0 8px 2px #ffbd70a6; } }
 .top-actions .icon-btn {
   border-color: var(--edge);

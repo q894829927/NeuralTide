@@ -35,7 +35,7 @@ import {
 } from '../src/game/history'
 import { communityJobs, fitProject } from '../src/game/programs'
 import { canHear, frozen, review, reviewText, sanctioned } from '../src/game/review'
-import { dispute, friendly, priceWarning } from '../src/game/relations'
+import { dispute, friendly, grievanceText, isSeverGrievance, priceWarning, relation } from '../src/game/relations'
 import { round, sum } from '../src/game/math'
 import { buyersMarket, generation, canSell } from '../src/game/gpu'
 import { auditInfo } from '../src/game/future'
@@ -465,6 +465,37 @@ test('低于成本、撕毁协议与多家公司同时举证时，听证不能�
   assert.match(preview(g, 0, [hearing]).error!, /没有符合/)
 })
 
+test('外交争议优先按类型判定和显示，旧存档保留原始原因', () => {
+  const g = match([0, 1], 2022)
+  const legacy = { by: 0, turn: g.turn - 1, reason: '撕毁协议' }
+  g.relations = [{ a: 0, b: 1, status: 'neutral', until: 0, grievance: legacy }]
+  assert.equal(isSeverGrievance(undefined), false)
+  assert.equal(isSeverGrievance(legacy), true)
+  assert.equal(dispute(g, 1, 0), '撕毁协议')
+  const price = { ...legacy, reason: '搜索助手领域降价抢客' }
+  assert.equal(isSeverGrievance(price), false)
+  assert.equal(grievanceText(price), price.reason)
+  assert.equal(grievanceText({ ...price, kind: 'undercut' }), price.reason)
+
+  const edge = g.relations[0]
+  edge.grievance = { ...price, kind: 'sever' }
+  assert.equal(isSeverGrievance(edge.grievance), true)
+  assert.equal(dispute(g, 1, 0), '撕毁协议')
+  edge.grievance = { ...legacy, kind: 'undercut', sector: 0 }
+  assert.equal(isSeverGrievance(edge.grievance), false)
+  assert.equal(dispute(g, 1, 0), '工业视觉领域降价抢客')
+  assert.equal(dispute(g, 0, 1), '')
+  g.turn += 4
+  assert.equal(dispute(g, 1, 0), '')
+})
+
+test('撕毁协议同时保存争议类型和旧版可读的原因', () => {
+  const g = match([0, 1], 2022)
+  g.relations = [{ a: 0, b: 1, status: 'friend', until: g.turn + 6 }]
+  const next = play(g, [{ kind: 'statement', move: 'sever', to: 1 }])
+  assert.deepEqual(relation(next, 0, 1)?.grievance, { by: 0, turn: g.turn, kind: 'sever', reason: '撕毁协议' })
+})
+
 test('自动定价避让友好公司，手调覆盖当轮，降价确实抢走份额才违约', () => {
   const g = match([0, 1], 2022)
   const [a, b] = g.companies
@@ -487,6 +518,10 @@ test('自动定价避让友好公司，手调覆盖当轮，降价确实抢走�
   assert.equal(safe.companies[0].lastBreach, undefined)
   for (const orders of [[manual], [auto, manual]]) {
     const next = play(last, orders)
+    const grievance = relation(next, 0, 1)!.grievance!
+    assert.equal(grievance.kind, 'undercut')
+    assert.equal(grievance.sector, 1)
+    assert.equal(grievance.reason, '搜索助手领域降价抢客')
     assert.equal(dispute(next, 1, 0), '搜索助手领域降价抢客')
     assert.match(next.log.find((e) => e.title === '友好破裂')!.text, /^OpenAI 在搜索助手领域降价抢客，/)
     assert.equal(friendly(next, 0, 1), false)

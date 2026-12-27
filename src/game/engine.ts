@@ -1,4 +1,5 @@
 import type { Action, Bid, Company, Config, Match, Player, Ledger, Plan, Pact, SectorSnapshot } from './types'
+import { term } from '../text/terms'
 import { rng, shuffled, range, round, sum, clamp, maxBy, safeName } from './math'
 import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, longText, panguProject, panguRenewal, professional, specialist, workflowLoad } from './traits'
 import { settleCommunity, openRewards, SERVICES, programTitle } from './programs'
@@ -516,14 +517,7 @@ function auctions(g: Match, plans: Plan[]) {
     record(
       g,
       '城市网络',
-      c.name +
-        ' 在' +
-        CITIES[site.index] +
-        '设立' +
-        OFFICE_TYPES[site.type].name +
-        '，评标得分为 ' +
-        win.value +
-        ' 分。',
+      `${c.name} 在${CITIES[site.index]}设立${OFFICE_TYPES[site.type].name}，${term('cityScore')}为 ${win.value} 分。`,
       c.id
     )
     awards.push(() => {
@@ -932,7 +926,7 @@ export function resolve(old: Match, orders: Action[][]): Match {
       delete c.deployment
       if (units) {
         c.deployment = units
-        advantage(g,c,'下轮专属部署需求 ' + units + ' 点，挂牌不超过市价的 75% 可优先成交')
+        advantage(g, c, `下轮专属部署需求 ${units} 点，挂牌价不超过${term('spotPrice')}的 75% 可优先成交`)
       }
     }
     if (c.faction === 7 && g.community?.some(w => w.turn === g.turn && w.owner === c.id && w.limit === 0 &&
