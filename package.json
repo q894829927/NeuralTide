@@ -6,8 +6,12 @@
   "description": "智潮纪元 · AI 产业回合策略",
   "scripts": {
     "check": "tsc --noEmit",
+    "postcheck": "npm run docs:sync",
+    "docs:sync": "tsx tools/docs.ts",
+    "docs:check": "tsx tools/docs.ts --check",
     "build": "node tools/build.mjs",
     "test": "tsx --test tests/*.test.ts",
+    "posttest": "npm run docs:sync",
     "balance": "tsx tests/balance.ts",
     "history": "tsx tests/history.ts",
     "routes": "tsx tests/routes.ts",
