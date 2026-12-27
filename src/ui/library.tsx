@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { DOSSIERS, CASES } from '../game/dossiers'
 import { EPISODES } from '../game/episodes'
+import { COMPUTE_GRID } from '../game/economy'
 import type { Legacy } from '../game/legacy'
 import { REVIEW, REVIEW_RULE, TIE_RULE, HEARING_RULE } from '../game/review'
 import { FRONTS } from '../game/industry'
@@ -86,6 +87,9 @@ function Records({ list, again }: { list: Legacy[]; again?: (entry: Legacy) => v
     )
   const same = list.find((x, j) => i !== j && x.config.seed === entry.config.seed)
   const wins = list.filter((x) => x.won)
+  // 单独获胜时 winner 就是自己的名称。并列时它列出所有赢家，victory 只记录首位的路线。
+  const sharedWin = entry.won && entry.winner !== entry.name
+  const result = sharedWin ? '并列胜出' : entry.victory === 'score' ? '综合胜利' : ROUTES[entry.victory].name + '胜利'
   return (
     <>
       <div className="flow recap-stats">
@@ -113,9 +117,7 @@ function Records({ list, again }: { list: Legacy[]; again?: (entry: Legacy) => v
         <div className="library-main scroller stack" key={i}>
           <div className="spread">
             <div>
-              <h3>
-                {entry.winner} · {entry.victory === 'score' ? '综合' : ROUTES[entry.victory].name}胜利
-              </h3>
+              <h3>{entry.winner} · {result}</h3>
               <small>
                 {entry.online ? '联机' : '单人'} · {SCENARIOS[entry.config.scenario].name} · {entry.turns}{' '}
                 轮
@@ -401,6 +403,7 @@ const help: [typeof BookOpen, string, ReactNode][] = [
           <p>
             {ROUTES[k].desc}前置成就为{ROUTES[k].need.replace(/。$/, '')}。
           </p>
+          {k === 'market' && <p>英伟达建设「{COMPUTE_GRID.name}」。{COMPUTE_GRID.stages}费用和验收条件沿用商业胜利规则。</p>}
           <p>
             二期验收时，{REVIEW[k]}。{k === 'civic' && HEARING_RULE}
           </p>

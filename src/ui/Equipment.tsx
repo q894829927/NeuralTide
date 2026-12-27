@@ -6,6 +6,7 @@ import {range,clamp} from '../game/math'
 import { turnLabel, yearOf } from '../game/history'
 import type {AscendDesign,CardBuild,CardUse,Card,CardOffer} from '../game/types'
 import {industryModel} from '../game/traits'
+import {projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
  APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,researchGeneration,
@@ -341,7 +342,7 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
  </div>
  <div key={tab}>{tab==='shop'?<Shop/>:tab==='supply'?<Supply inquiries={inquiries}/>:<Stockbook/>}</div>
  <div className="flow fine">
- <span>累计销售额 {me.cardRevenue||0}M</span><span>累计售出 {CARD_TARGET} 批即可满足商业工程的前置成就，立项仍需达到路线分要求。</span>
+ <span>累计销售额 {me.cardRevenue||0}M</span><span>累计售出 {CARD_TARGET} 批即可满足「{projectName(me,'market')}」的前置成就，立项仍需达到商业分要求。</span>
  <Jump to="victory">胜利路线</Jump>
  </div>
  </div>

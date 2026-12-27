@@ -96,7 +96,7 @@ export function review(
       details.push(units > 0 ? '用户数第 ' + rank + ' 名' : '暂无用户', '产品结余 ' + margin + 'M')
       if (hosting > 0) details.push('出租算力 +' + hosting + 'M')
     }
-    return { met: byCards || byModels, detail: details.join(' · ') }
+    return { met: byCards || byModels, basis, detail: details.join(' · ') }
   }
   if (path === 'eco') {
     const users = volume(settled ? c : g.companies[c.id], true)

@@ -3,14 +3,14 @@ import { frozen, civicWait, canHear } from './review'
 import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from './products'
 import { programFee, programAppeal } from './programs'
 import { suggestedName } from './modelNames'
-import type { Effect, Five, Match, Company, Sale, Model, Route, Design, Quad, License, MarketReplay } from './types'
-import { installed, cardUpkeep, cardBonus, metCardTarget, hasIndustry, INDUSTRY_SAVING } from './gpu'
+import type { Effect, Five, Match, Company, Sale, Model, Route, Victory, Design, Quad, License, MarketReplay } from './types'
+import { installed, cardUpkeep, cardBonus, factory, metCardTarget, hasIndustry, INDUSTRY_SAVING } from './gpu'
 import { tradition } from './origins'
 import { linked, branchAppeal, BRANCHES as OFFICES } from './cities'
 import { FRONTS, standardFor, formatNetwork, phaseInfo, era, members } from './industry'
 import { customers, weightedAccuracy, audienceFit } from './demand'
 import { DOSSIERS } from './dossiers'
-import { FACTIONS, TALENTS, SECTORS, POLICIES, PACTS, SCENARIOS, RULES, ROUTE_KEYS } from './catalog'
+import { FACTIONS, TALENTS, SECTORS, POLICIES, PACTS, SCENARIOS, RULES, ROUTES, ROUTE_KEYS } from './catalog'
 import { TECH, knows, PAPERS, slotId } from './research'
 import { yearOf, yearsSince, AGI_STAGE, END_YEAR } from './history'
 import { NEWS, barAt } from './world'
@@ -570,6 +570,15 @@ export function goals(g: Match): Record<Route, number> {
     civic: TARGETS.civic[row][index],
   }
 }
+// 工程名称只取决于建设方和路线，切换达标途径不改变在建工程。
+export const COMPUTE_GRID = {
+  name: '全球算力网络',
+  stages: '一期部署超算集群，二期将各地的集群联网。',
+}
+export const isComputeGrid = (c: Company, path: Victory) => path === 'market' && factory(c)
+export const projectName = (c: Company, path: Route) =>
+  isComputeGrid(c, path) ? COMPUTE_GRID.name : ROUTES[path].project
+
 export const projectCost: Record<Route, number> = { tech: 32, market: 75, eco: 28, civic: 36 }
 // 第一项是必需条件，之后的成就达到任一项即可。界面和工程判定共用这一组数。
 export type Requirement = {

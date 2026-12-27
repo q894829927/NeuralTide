@@ -3,11 +3,14 @@ import { OPENING_ECO } from '../game/origins'
 import { CARD_TARGET, metCardTarget } from '../game/gpu'
 import { CLOUD_TARGET } from '../game/cloud'
 import { useState } from 'react'
-import { ArrowRight, Check, ChevronRight, Flag } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Flag, Server } from 'lucide-react'
 import { useGame, type Page } from './game'
 import { Bar, Brand, Modal, Tabs, mark, n1, signed } from './common'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import {
+  COMPUTE_GRID,
+  isComputeGrid,
+  projectName,
   projectProgress,
   projectCost,
   projectFee,
@@ -123,10 +126,10 @@ export function GoalStrip() {
     : showCards ? '已售显卡 ' + me.sold + ' / ' + CARD_TARGET + ' 批'
     : next.label + ' ' + next.current + ' / ' + next.goal
   return (
-    <button className="goal-strip" onClick={() => inspect(key)} style={mark('var(--mint)')}>
+    <button className="goal-strip" title={projectName(me, key)} onClick={() => inspect(key)} style={mark('var(--mint)')}>
       <span className="spread">
         <b className="inline color">
-          <Flag size={15} />
+          {isComputeGrid(me, key) ? <Server size={15} /> : <Flag size={15} />}
           {route.name}胜利
         </b>
         <span>
@@ -249,7 +252,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
         <Tabs items={ROUTE_KEYS.map((k) => [k, ROUTES[k].name + '胜利'])} value={key} set={select} />
         <div className="stack tight">
           <div className="spread">
-            <h3 className="color">{r.project} · {phase}</h3>
+            <h3 className="color">{projectName(me, key)} · {phase}</h3>
             <b>
               {me[key]} / {target} 分
             </b>
@@ -266,6 +269,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
             </small>
           </div>
           {early && <small>{alternative}。</small>}
+          {isComputeGrid(me, key) && <p>{COMPUTE_GRID.stages}</p>}
           {!supplier && <p>
             {sources[key]}
             {key === 'eco' &&

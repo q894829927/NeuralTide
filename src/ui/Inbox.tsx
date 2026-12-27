@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { type GameUI, Act, useGame, Jump } from './game'
 import { Modal, Field } from './common'
-import { ROUTES, PACTS, RULES, TALENTS } from '../game/catalog'
+import { PACTS, RULES, TALENTS } from '../game/catalog'
 import { DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
 import {
@@ -26,7 +26,7 @@ import {
   relation,
 } from '../game/relations'
 import { counterPlay, reviewText, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
-import { projectRivals } from '../game/economy'
+import { projectName, projectRivals } from '../game/economy'
 import { cardChange, cardName, cardSummary, vendors, SLOTS } from '../game/gpu'
 import { turnLabel } from '../game/history'
 import type { Company } from '../game/types'
@@ -119,7 +119,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
     if (started)
       add(
         'rival' + k + c.id,
-        c.name + ' · ' + ROUTES[k].project + '一期完成',
+        c.name + ' · ' + projectName(c, k) + '一期完成',
         Flag,
         <>
           <p>

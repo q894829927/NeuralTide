@@ -15,6 +15,7 @@ import {
   Award,
   FlaskConical,
   ChartNoAxesCombined,
+  Server,
   BookOpen,
   ShieldCheck,
 } from 'lucide-react'
@@ -54,6 +55,8 @@ import { testsComplete } from '../game/future'
 import { yearEntry } from '../game/future'
 import { ERAS, turnLabel, lengthOf, AGI_STAGE, yearOf } from '../game/history'
 import {
+  isComputeGrid,
+  projectName,
   projectProgress,
   score,
   ranking,
@@ -883,7 +886,8 @@ function VictoryPaths() {
       <div className="cols four path-cards">
         {ROUTE_KEYS.map((k) => {
           const r = ROUTES[k],
-            I = pathIcons[k],
+            grid = isComputeGrid(me, k),
+            I = grid ? Server : pathIcons[k],
             achieved = finishedStage(me, k),
             { target, early, phase, difference, alternative } = projectProgress(g, me, k),
             stage = me.project[k],
@@ -895,7 +899,7 @@ function VictoryPaths() {
                 <I size={30} />
                 <div>
                   <small>{r.name}胜利 · {phase}</small>
-                  <h3>{r.project}</h3>
+                  <h3>{projectName(me, k)}</h3>
                 </div>
               </div>
               <div className="spread">
@@ -924,8 +928,8 @@ function VictoryPaths() {
                 </button>
               ) : stage < 2 && !g.finish ? (
                 <Act primary className="project-plain" a={{ kind: 'project', path: k }} reason={me[k] >= target}>
-                  {stage ? (k === 'civic' && canHear(g, me) ? '普通验收' : '申请验收') : early ? '提前立项' : '开建一期'}　{projectFee(g, me, k)}
-                  M
+                  {stage ? (k === 'civic' && canHear(g, me) ? '普通验收' : '申请验收') : early ? '提前立项' : '开建一期'}
+                  {grid && (stage ? ' · 全网互联' : ' · 部署集群')}　{projectFee(g, me, k)}M
                 </Act>
               ) : (
                 <strong className="color">

@@ -1,6 +1,7 @@
-import type { Match, Config, Victory, Player } from './types'
+import type { Company, Match, Config, Victory, Player } from './types'
 import { ROUTE_KEYS, ROUTES } from './catalog'
-import { projectRatio, ranking, score, shareOf } from './economy'
+import { COMPUTE_GRID, isComputeGrid, projectName, projectRatio, ranking, score, shareOf } from './economy'
+import { APPLICATIONS, GPUS } from './gpu'
 import { FRONTS } from './industry'
 import { turnLabel } from './history'
 import { stars } from './episodes'
@@ -29,6 +30,27 @@ export type Legacy = {
   turns: number
   scene: string
 }
+// 并列获胜时，各自回顾自己建成的工程。其他席位跟随赛果中的首位赢家。
+export function winningProject(g: Match, viewer: number) {
+  const { shared, winner, victory } = g.finish!
+  const company = g.companies[shared.includes(viewer) ? viewer : winner]
+  const path = company.id === winner ? victory : ROUTE_KEYS.find((k) => company.project[k] === 2) ?? 'score'
+  const contested = g.companies.filter((c) => ROUTE_KEYS.some((k) => c.project[k] === 2)).length > 1
+  return { company, path, contested }
+}
+
+export function gridRecord(c: Company) {
+  // 成交列表只保留最近 40 笔，整局业绩用公司的累计数。
+  if (!c.sold)
+    return `自建集群达到 ${c.cluster + 1} 级，${c.models.length} 款在售模型合计占本轮用户数的 ${shareOf(c)}%。`
+  const sales = c.cardRevenue === undefined ? '' : `，销售额 ${c.cardRevenue}M`
+  const design = c.gpuDesign
+  const summary = `本局累计售出 ${c.sold} 批显卡${sales}。`
+  if (!design || design.focus === 'link' || design.focus === 'industry') return summary
+  const edition = design.focus === 'standard' ? '标准版' : APPLICATIONS[design.focus] + '增强版'
+  return summary + `最后定型的是 ${GPUS[design.generation].name} ${edition}。`
+}
+
 export function ending(g: Match) {
   const finish = g.finish!
   const winners = finish.shared.map((i) => g.companies[i].name).join('、')
@@ -37,7 +59,7 @@ export function ending(g: Match) {
     order = ranking(g)
   const built = order.filter((c) => ROUTE_KEYS.some((k) => c.project[k] === 2))
   if (built.length === 1 && finish.victory !== 'score')
-    return win.name + ' 是本轮唯一完成胜利工程的公司，凭「' + ROUTES[finish.victory].project + '」获胜。'
+    return win.name + ' 是本轮唯一完成胜利工程的公司，凭「' + projectName(win, finish.victory) + '」获胜。'
   const prefix = built.length ? built.length + ' 家公司同轮完工。' : '2035 年结束，仍没有公司完成工程。'
   const second = (built.length ? built : order)[1],
     top = score(g, win),
@@ -60,14 +82,15 @@ export function ending(g: Match) {
     return prefix + `综合分同为 ${top} 分。${win.name} 的声誉为 ${win.rep} 点，高于 ${second.name} 的 ${second.rep} 点。`
   return prefix + `综合分和声誉均相同。${win.name} 的资金为 ${win.cash}M，多于 ${second.name} 的 ${second.cash}M。`
 }
-export function epilogue(g: Match) {
-  const { victory, winner } = g.finish!,
-    c = g.companies[winner]
+export function epilogue(g: Match, viewer = g.finish!.winner) {
+  const { company: c, path: victory } = winningProject(g, viewer)
   const n = c.name
   const era = g.industry.waves[6]
   const future = era
     ? turnLabel(g, era.turn) + '，行业进入「' + FRONTS[era.id].era + '」时代。'
     : '本局结束时，行业尚未进入 AGI 时代。'
+  if (isComputeGrid(c, victory))
+    return future + `${n} 建成了「${COMPUTE_GRID.name}」，各地的超算集群开始协同运行。` + gridRecord(c)
   const result: Record<Victory, string> = {
     tech:
       n +
@@ -76,7 +99,7 @@ export function epilogue(g: Match) {
       ' 项首研成果。',
     market:
       n +
-      ' 建成了全球云平台。最后一轮，该公司的用户数占所有参赛公司用户总数的 ' +
+      ` 建成了${ROUTES.market.project}。最后一轮，该公司的用户数占所有参赛公司用户总数的 ` +
       shareOf(c) +
       '%。',
     eco:
@@ -127,7 +150,7 @@ export function summarize(g: Match, id: number, online: boolean): Legacy {
     leads: history.filter((_, i) => g.industry.waves[i].pioneer === id).length,
     share: shareOf(c),
     turns: g.turn + 1 + (g.origins?.records.length ?? 0)-(g.handoff?(g.handoff.year-2011)*g.config.speed:0),
-    scene: epilogue(g),
+    scene: epilogue(g, id),
   }
 }
 // 结语会随版本改写。其余字段全部参与比较，忽略对象键的写入顺序，保留席位和里程碑的顺序。

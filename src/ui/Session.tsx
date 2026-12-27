@@ -67,7 +67,7 @@ import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
-import { forecast, projectProgress, ranking, projectReason, projectRivals } from '../game/economy'
+import { forecast, projectName, projectProgress, ranking, projectReason, projectRivals } from '../game/economy'
 import { era, eraName, phaseInfo, financeOffer } from '../game/industry'
 import { TECH, techInfo, researchRecords, PAPERS, paperInfo } from '../game/research'
 import { maxBy, range } from '../game/math'
@@ -501,14 +501,14 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '冲刺' : '达标'),
       rival.started
         ? '距验收还差一期。' + counterPlay(rival.k, rival.c)
-        : '已可筹建「' + ROUTES[rival.k].project + '」。',
+        : '已可筹建「' + projectName(rival.c, rival.k) + '」。',
       () => go('victory'),
       true
     )
   const pendingProject = ROUTE_KEYS.find((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me)))
   if (pendingProject && !has('project'))
     add(
-      (me.project[pendingProject] ? '可验收' : '可建造') + ROUTES[pendingProject].project,
+      (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
       pendingProject === 'civic' && canHear(g, me)
         ? (sanctioned(g, me) ? '上轮受到谴责。' : '对手有降价抢客记录。') + '花 2 点行动可同时听证和验收。'
         : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + reviewText(g, pendingProject, true, me) + '。',

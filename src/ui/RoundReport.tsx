@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronDown, ChevronRight, TriangleAlert, Trophy } from 'lucide-react'
 import { marketStories, contribution, reportEvents } from '../game/brief'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
-import { projectRivals } from '../game/economy'
+import { projectName, projectRivals } from '../game/economy'
 import { turnLabel } from '../game/history'
-import { ending } from '../game/legacy'
+import { ending, winningProject } from '../game/legacy'
 import { review } from '../game/review'
 import { era, eraName, FRONTS } from '../game/industry'
 import { round } from '../game/math'
@@ -15,25 +15,23 @@ import { MarketRecap, Spotlight } from './MarketRecap'
 
 function FinalOutcome({ ownReview }: { ownReview?: string }) {
   const { g, original } = useGame()
-  const { shared, winner, victory } = g.finish!
-  const company = shared.includes(original.id) ? original : g.companies[winner]
-  const path = ROUTE_KEYS.find((k) => company.project[k] === 2)
+  const { shared, victory } = g.finish!
+  const { company, path, contested } = winningProject(g, original.id)
   const tied = shared.length > 1
   const names = shared.map((id) => g.companies[id].name).join('、')
   const title = tied ? '并列胜出' : victory === 'score' ? '综合胜利' : ROUTES[victory].name + '胜利'
-  const contested = g.companies.filter((c) => ROUTE_KEYS.some((k) => c.project[k] === 2)).length > 1
   return (
     <section className="final-outcome" aria-label="终局结果">
       <Trophy size={24} className="amber" />
       <div>
         <h3>{names} · {title}</h3>
-        {path && (
+        {path !== 'score' && (
           <p>
-            {tied && company.name + ' '}「{ROUTES[path].project}」通过验收 · {review(g, company, path).detail}
+            {tied && company.name + ' '}「{projectName(company, path)}」通过验收 · {review(g, company, path).detail}
           </p>
         )}
         {ownReview && <p>{original.name} {ownReview}</p>}
-        {tied ? <p>各项决胜指标完全相同。</p> : (!path || contested) && <p>{ending(g)}</p>}
+        {tied ? <p>各项决胜指标完全相同。</p> : (path === 'score' || contested) && <p>{ending(g)}</p>}
       </div>
     </section>
   )

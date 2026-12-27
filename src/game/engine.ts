@@ -27,6 +27,8 @@ import {
   score,
   clearMarkets,
   goals,
+  isComputeGrid,
+  projectName,
   projectRatio,
   finishedStage,
   buildModel,
@@ -800,7 +802,8 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
     const row = plans[c.id].rows.find((x) => x.action.kind === 'project')
     if (row?.action.kind === 'project') {
       const k = row.action.path,
-        name = ROUTES[k].project
+        name = projectName(c, k),
+        grid = isComputeGrid(c, k)
       if (c.project[k] === 2) {
         const check = review(g, c, k, {
           hearing: row.action.hearing,
@@ -830,11 +833,12 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
           record(g, '验收推迟', c.name + ' · ' + name + '，' + reason, c.id)
         } else {
           note(g, c, '「' + name + '」通过验收。' + check.detail + '。', 'star')
-          record(g, '胜利工程', c.name + ' · ' + name + ' 2/2', c.id)
+          record(g, '胜利工程', c.name + ' · ' + name + ' 2/2' + (grid ? ' · 全网接通' : ''), c.id)
         }
       } else {
-        record(g, '胜利工程', c.name + ' · ' + name + ' 1/2', c.id)
-        note(g, c, '「' + name + '」一期完成。二期验收时，' + reviewText(g, k, true, c) + '。', 'star')
+        record(g, '胜利工程', c.name + ' · ' + name + ' 1/2' + (grid ? ' · 集群部署完成' : ''), c.id)
+        const milestone = grid ? '一期完成，超算集群已部署' : '一期完成'
+        note(g, c, `「${name}」${milestone}。二期验收时，${reviewText(g, k, true, c)}。`, 'star')
         for (const rival of g.companies)
           if (c !== rival)
             note(

@@ -935,6 +935,10 @@
   .result-hero .scene {
     display: none;
   }
+  .compute-grid-art {
+    max-width: min(330px, 36dvh);
+    justify-self: center;
+  }
   .log-line {
     grid-template-columns: 1fr 1fr;
     gap: 5px;

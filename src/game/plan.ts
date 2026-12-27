@@ -15,8 +15,8 @@ import { financeOffer, era, FORMATS, FRONTS, transitionalFree } from './industry
 import { DOSSIERS } from './dossiers'
 import { TECH, techInfo, PAPERS, paperInfo, knows } from './research'
 import { clamp, round, safeName, sum } from './math'
-import { effects, buildModel, openBases, METHODS, ARCH, toolOk, projectReason, projectFee } from './economy'
-import { SECTORS, ROUTES, ROUTE_KEYS, RULES, POLICIES, PACTS, TALENTS, LICENSE } from './catalog'
+import { effects, buildModel, openBases, METHODS, ARCH, toolOk, projectReason, projectFee, projectName } from './economy'
+import { SECTORS, ROUTE_KEYS, RULES, POLICIES, PACTS, TALENTS, LICENSE } from './catalog'
 import { DECISIONS } from './world'
 import type { Match, Company, Plan, Action, Design, Tender, Model } from './types'
 
@@ -717,7 +717,7 @@ function apply(g: Match, p: Plan, a: Action) {
       const reason = projectReason(g, c, a.path, a.hearing)
       if (reason) return reason
       cost = projectFee(g, c, a.path)
-      label = (a.hearing ? '公开听证并验收 · ' : c.project[a.path] ? '二期验收 · ' : '开建 ') + ROUTES[a.path].project
+      label = (a.hearing ? '公开听证并验收 · ' : c.project[a.path] ? '二期验收 · ' : '开建 ') + projectName(c, a.path)
       c.project[a.path]++
       break
     }

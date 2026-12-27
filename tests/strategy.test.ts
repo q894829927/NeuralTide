@@ -13,6 +13,7 @@ import {
   goals,
   projectCost,
   projectFee,
+  projectName,
   projectProgress,
   projectReason,
   projectRatio,
@@ -22,6 +23,7 @@ import {
   prerequisites,
 } from '../src/game/economy'
 import { frontGoal, formatNetwork } from '../src/game/industry'
+import { ending, epilogue, summarize, winningProject } from '../src/game/legacy'
 import { createRound } from '../src/game/world'
 import { actionCost, preview, queue, tenderScore } from '../src/game/plan'
 import {
@@ -301,6 +303,64 @@ test('商业工程在验收时重查在售产品和客户，双人局须第一�
   assert.equal(review(g, a, 'market', { ...state, profit: -4 }).met, true)
   assert.match(finalDetail(), /用户排名达标/)
   assert.doesNotMatch(finalDetail(), /未售卡/)
+})
+
+test('全球算力网络共用商业工程的提前立项、退款和验收。同行实际购卡后才算成交', () => {
+  const g = match([0, 3], 2030)
+  const nv = g.companies[1]
+  Object.assign(nv, { name: '海湾芯片', cash: 480, sold: 10, cardRevenue: 212, market: fastTarget(g, 'market') })
+  const project = build('market')
+  const supply: Action = { kind: 'supply', use: 'training', quantity: 1, price: 35, to: 0, develop: true }
+  const plan = preview(g, 1, [project])
+  assert.equal(plan.rows[0].label, '开建 全球算力网络')
+  assert.equal(plan.rows[0].cash, -projectFee(g, g.companies[0], 'market'))
+  assert.equal(plan.ap, 2)
+  assert.equal(nv.project.market, 0)
+  const first = play(g, [], [project, supply])
+  assert.equal(first.companies[1].project.market, 1)
+  assert.ok(first.reports[0].lines.some(l => l.text.includes('海湾芯片 开建「全球算力网络」')))
+  assert.ok(first.reports[1].lines.some(l => l.text.includes('一期完成，超算集群已部署')))
+  assert.equal(preview(first, 1, [project]).rows[0].label, '二期验收 · 全球算力网络')
+  const delay = play(first, [], [project])
+  assert.equal(delay.finish, undefined)
+  assert.equal(delay.companies[1].project.market, 1)
+  assert.equal(delay.reports[1].spend, 15)
+  assert.ok(delay.reports[1].lines.some(l => /全球算力网络」验收未通过。未售卡.*退回 60M/.test(l.text)))
+  const end = play(delay, [{ kind: 'buyCard', vendor: 1, slot: 0 }], [project])
+  assert.deepEqual(end.finish, { winner: 1, victory: 'market', shared: [1] })
+  assert.equal(end.reports[1].spend, projectCost.market)
+  assert.ok(end.log.some(l => l.text.includes('全球算力网络 2/2 · 全网接通')))
+  assert.match(ending(end), /全球算力网络/)
+  assert.match(epilogue(end), /海湾芯片.*全球算力网络.*11 批显卡.*247M.*R200 Ultra 训练增强版/)
+  assert.doesNotMatch(epilogue(end), /全球云平台|用户数/)
+  assert.equal(summarize(end, 0, true).scene, summarize(end, 1, false).scene)
+})
+
+test('工程按公司和路线区分，英伟达经营模型也能获胜，其他公司售卡仍建设全球云平台', () => {
+  const g = match([3, 12], 2033)
+  const [nv, other] = g.companies
+  assert.equal(projectName(nv, 'tech'), '通用智能实验室')
+  Object.assign(other, { name: '英伟达', sold: 12, pivot: 0 })
+  assert.equal(projectName(other, 'market'), '全球云平台')
+  prepare(g, nv, 'market')
+  const end = play(g, [build('market')])
+  assert.equal(end.finish?.victory, 'market')
+  assert.equal(review(end, end.companies[0], 'market').basis, '用户排名达标')
+  assert.match(epilogue(end), /全球算力网络.*自建集群.*4 款在售模型/)
+  assert.doesNotMatch(epilogue(end), /售出|显卡销售额/)
+})
+
+test('跨路线并列时按本席实际完工的工程展示，旁观席跟随首位赢家', () => {
+  const g = match([0, 3, 12], 2033)
+  g.companies[0].project.eco = 2
+  g.companies[1].project.market = 2
+  g.companies[1].sold = 14
+  g.finish = { winner: 0, victory: 'eco', shared: [0, 1] }
+  assert.match(summarize(g, 1, true).scene, /全球算力网络.*14 批显卡/)
+  assert.match(epilogue(g, 0), /开放基金会/)
+  assert.equal(epilogue(g, 2), epilogue(g, 0))
+  assert.equal(winningProject(g, 1).contested, true)
+  assert.equal(winningProject(g, 2).path, 'eco')
 })
 
 test('社区采用产生科研、生态和里程碑，每四次折算一个工程成就', () => {

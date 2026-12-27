@@ -26,9 +26,9 @@ import { yearEntry } from '../game/future'
 import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
-import { ending, epilogue } from '../game/legacy'
-import { TIE_RULE } from '../game/review'
-import { score, scoreParts, ranking } from '../game/economy'
+import { ending, epilogue, gridRecord, winningProject } from '../game/legacy'
+import { review, TIE_RULE } from '../game/review'
+import { COMPUTE_GRID, isComputeGrid, score, scoreParts, ranking } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
 import type { Policy } from '../game/types'
 export function Overlays({ type, close, commit }: { type: Overlay; close: () => void; commit: () => void }) {
@@ -485,6 +485,9 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
       if (!f) return null
       const win = g.companies[f.winner],
         success = f.shared.includes(me.id)
+      const { company, path, contested } = winningProject(g, me.id)
+      const grid = isComputeGrid(company, path)
+      const basis = grid && review(g, company, 'market').basis
       const victory = f.victory === 'score' ? '综合胜利' : ROUTES[f.victory].name + '胜利'
       const stats = g.industry.diagram,
         winters = stats.filter((x, i) => x.phase === 'winter' && stats[i - 1]?.phase !== 'winter').length
@@ -523,23 +526,30 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
         >
           <div className="stack">
             <div className="result-hero">
-              <Scene id={era(g)} era />
+              {grid ? (
+                <img className="compute-grid-art" src="./art/compute-grid.png" alt="海湾机房的显卡集群接入全球算力网络" />
+              ) : <Scene id={era(g)} era />}
               <div className="stack tight">
                 <div className="eyebrow">
                   {g.config.seed}　/　{g.turn + 1} 轮
                   {g.origins ? ' + ' + g.origins.records.length + ' 轮序章' : ''}
+                  {basis && <span className="mint">　/　{basis}</span>}
                 </div>
                 <h2>
                   {f.shared.length > 1
                     ? f.shared.map((id) => g.companies[id].name).join('、') + ' · 并列胜出'
-                    : win.name + ' · ' + victory}
+                    : win.name + ' · ' + (grid ? COMPUTE_GRID.name + '建成' : victory)}
                 </h2>
-                <p>{ending(g)}</p>
+                {grid && tab !== 'timeline' && <p>
+                  {f.shared.length > 1 && `${company.name} 建成了「${COMPUTE_GRID.name}」。`}
+                  {gridRecord(company)}
+                </p>}
+                {(!grid || contested) && <p>{ending(g)}</p>}
                 <button className="link" onClick={() => open('report')}>末轮简报 <ArrowRight size={15} /></button>
-                <p>
+                {!grid && <p>
                   行业共经历了 {winters} 次寒冬。{g.episode ? me.name + ' ' : '你'}主导了 {changed} 次变革，率先掌握了{' '}
                   {me.firsts} 项技术，发布了 {me.count} 个模型版本。
-                </p>
+                </p>}
               </div>
             </div>
             <Tabs
@@ -558,7 +568,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <>
                 <div className="note">
                   <h4>产业后记</h4>
-                  <p>{epilogue(g)}</p>
+                  <p>{epilogue(g, me.id)}</p>
                 </div>
                 <Chronicle short />
               </>

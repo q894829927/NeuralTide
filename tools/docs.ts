@@ -9,7 +9,7 @@ import { AP, LEASE, MAX_ORDERS, TENURE } from '../src/game/plan'
 import { EARLY_YEARS, END_YEAR, lengthOf } from '../src/game/history'
 import { EPISODES, WINDOW } from '../src/game/episodes'
 import { newMatch } from '../src/game/engine'
-import { fastTarget, goals, projectCost, projectFee } from '../src/game/economy'
+import { COMPUTE_GRID, fastTarget, goals, projectCost, projectFee } from '../src/game/economy'
 import { reviewText } from '../src/game/review'
 import { CENTERS, CENTER_PRICE, CENTER_UPKEEP } from '../src/game/products'
 import { CLOUD_RATES } from '../src/game/cloud'
@@ -68,7 +68,8 @@ const blocks: Record<string, string> = {
   '游戏设计/胜利条件': [
     `标准节奏样局，${g.config.seats} 席。`,
     table(['路线与工程', '常规分 / 提前分', '每期 / 提前一期', '成就', '二期验收'], ROUTE_KEYS.map(k => [
-      ROUTES[k].name + ' · ' + ROUTES[k].project, goals(g)[k] + ' / ' + fastTarget(g, k),
+      ROUTES[k].name + ' · ' + ROUTES[k].project + (k === 'market' ? `（英伟达为${COMPUTE_GRID.name}）` : ''),
+      goals(g)[k] + ' / ' + fastTarget(g, k),
       projectCost[k] + ' / ' + projectFee(g, g.companies[0], k), ROUTES[k].need, reviewText(g, k),
     ])),
   ].join('\n\n'),

@@ -7,7 +7,7 @@ import { FACTIONS, ROUTE_KEYS, ROUTES, SEAT_COUNTS, STANDARD } from '../src/game
 import { DOSSIERS } from '../src/game/dossiers'
 import { ORIGINS } from '../src/game/origins'
 import { EARLY_YEARS, HISTORY } from '../src/game/history'
-import { fastTarget, goals, projectCost, projectFee } from '../src/game/economy'
+import { COMPUTE_GRID, fastTarget, goals, projectCost, projectFee } from '../src/game/economy'
 import { reviewText } from '../src/game/review'
 import { version } from '../package.json'
 import { newMatch } from '../src/game/engine'
@@ -64,7 +64,7 @@ const pages: Record<string, string> = {
     const r = ROUTES[k]
     const data = all['4-2']
     return `<tr>
-      <th scope="row" style="color:${r.color}">${r.name}<small>${r.project}</small></th>
+      <th scope="row" style="color:${r.color}">${r.name}<small>${r.project}</small>${k === 'market' ? `<small>英伟达 · ${COMPUTE_GRID.name}</small>` : ''}</th>
       <td data-label="路线分">常规 <b id="${k}">${data[k]}</b><small>提前 <b id="${k}-early">${data[k + '-early']}</b></small></td>
       <td data-label="前置成就">${r.need}</td>
       <td data-label="每期费用">${projectCost[k]}M<small>提前立项 ${projectFee(opening, opening.companies[0], k)}M</small></td>
