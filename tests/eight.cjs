@@ -223,6 +223,14 @@ async function tradeGame(pages, file, initial) {
   assert.equal(g.companies[3].sold, 1)
   assert.equal(g.companies[0].cards[0].enhanced, true)
   await ui[0].nav(5, 4)
+  for (const { id, name } of g.companies.slice(1)) {
+    const node = host.locator('.company-node[data-delegate="' + id + '"]')
+    // 按住至按钮动画结束再松开，确保鼠标仍在原公司的点击区域内。
+    await node.click({ delay: 200 })
+    assert.equal(await node.getAttribute('aria-pressed'), 'true', name)
+    assert.equal(await host.locator('.contact select').inputValue(), String(id))
+    assert.equal(await host.locator('.contact .company-label').innerText(), name)
+  }
   await ui[0].select('.diplomacy select', 3)
   await snap(host, 'friends')
   await turn({ 3: [stock(-1, 'service')] })
