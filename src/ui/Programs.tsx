@@ -57,7 +57,7 @@ export function Programs(){
      const fits=me.models.filter(m=>availableProgram(me,m.sector)===service)
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{terms.title}</h3><small>{terms.cost}M / 轮</small></div>
-       <p>{service === 'free' ? terms.description.replace('55%', (trialRate(me.faction)*100)+'%') : terms.description}</p>
+       <p>{service === 'free' ? terms.description.replace('55%', n1(trialRate(me.faction) * 100) + '%') : terms.description}</p>
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
      </section>
