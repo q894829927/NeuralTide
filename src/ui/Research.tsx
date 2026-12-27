@@ -55,7 +55,7 @@ const steps: Record<Metric, [string, Page, string?, number?]> = {
   architectures: ['用不同的模型架构完成训练。', 'model', 'editor'],
   fields: ['将模型发布到尚未进入过的领域。', 'model', 'editor'],
   strongFields: [
-    '在多个领域发布评测达到 ' + FIELD_QUALITY + ' 的产品，每个领域只计一次。',
+    '在多个领域发布评测得分达到 ' + FIELD_QUALITY + ' 分的产品，每个领域只计一次。',
     'model',
     'editor',
   ],
@@ -123,7 +123,7 @@ export function ResearchWatch() {
         </div>
         {!q.learned && q.prior && (
           <span>
-            缺少{q.prior}
+            缺少「{q.prior}」
             {q.bridge.length ? ' · 可交叉研究' : ''}
           </span>
         )}
@@ -287,7 +287,7 @@ function StudyComparison({
         ))}
       </div>
       <p className="fine study-estimate">
-        按当前折扣和逐步累积的技术数估算，每步消耗 1 行动。
+        按当前折扣和每一步已掌握的技术数量估算，每步消耗 1 点行动。
         {routes.length > 1 && (
           <>
             带 <Layers size={13} /> 的步骤{me.faction === 11 ? '免收额外科研' : '加收 12% 科研'}。交叉路线优先选择步骤更少的路径。
@@ -424,7 +424,7 @@ export function Research() {
               <b className="color">{t.detail}</b>
             </div>
             <div className="inset">
-              <h4>{target.name} · {n1(g.env.demand[suggested])} 万需求</h4>
+              <h4>{target.name} · 需求 {n1(g.env.demand[suggested])} 万</h4>
               <p>{target.info}</p>
             </div>
             <div className="tech-actions">
@@ -469,7 +469,7 @@ export function Research() {
       <span>基础消耗 ×（1 − 折扣）× 交叉系数 × 对局节奏系数，向上取整。折扣至多 68%。</span>
       <span className="spread"><b>本轮需要</b><b className="mint">{cur.cost} 点科研</b></span>
       <Tooltip title="启发与交叉研究" label="如何触发">
-        {BOOST[t.boost][0]}可触发启发，减少 28% 消耗。常规前置不齐时，满足整组交叉前置可跳过部分技术，{me.faction === 11 ? '智谱 AI 免除附加费用' : '额外消耗 12% 科研'}。研究指标仍需达标。
+        {BOOST[t.boost][0]}可触发启发，减少 28% 消耗。常规前置不齐时，满足整组交叉前置可跳过部分技术，{me.faction === 11 ? '智谱 AI 免除额外的科研消耗' : '额外消耗 12% 科研'}。研究指标仍需达标。
       </Tooltip>
     </Tooltip>
   )
@@ -901,7 +901,7 @@ export function Research() {
                       <FlaskConical size={15} />
                       {n1(me.science)} / {cur.cost} 点科研
                       <Zap size={15} />
-                      {plan.ap} / 1 行动
+                      {plan.ap} / 1 点行动
                     </b>
                   </div>
                   <p>
@@ -947,7 +947,7 @@ export function Research() {
                     <>
                       <div className="spread">
                         <b className="mint">{data.science} 点科研</b>
-                        <b>{data.cash}M · 1 行动</b>
+                        <b>{data.cash}M · 1 点行动</b>
                       </div>
                       {data.resource && <small>{data.resource.name} 已公开材料，消耗减少 12 点科研。</small>}
                       <div className="inset stack tight">

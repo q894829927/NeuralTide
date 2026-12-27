@@ -70,7 +70,7 @@ export function BasePicker({ bases, design, share, select }: {
     return (
       <button key={base?.id ?? 'scratch'} type="button" className="base-option" data-base={base?.id ?? ''}
         aria-pressed={active} aria-label={label} title={label}
-        aria-description={`训练成本 ${money(model.cost)}，算力 ${model.compute}，预计份额 ${estimate}%` +
+        aria-description={`训练成本 ${money(model.cost)}，训练算力 ${model.compute} 点，预计份额 ${estimate}%` +
           (caution ? '，可能帮助对方通过生态验收' : '')}
         onClick={() => select(base?.id)}>
         <span>
@@ -91,11 +91,11 @@ export function BasePicker({ bases, design, share, select }: {
         <b>基础模型</b>
         <Tooltip title="衍生训练">
           {selected && <><b>{name(selected.base)}</b> · 原评测 {selected.base.quality}<br /></>}
-          自有和同行各优先展示预算内最匹配客户的版本。份额按当前报价和公开竞品估算。
+          自有模型和同行模型分别优先展示预算内最符合客户需求的版本。份额按当前报价和公开竞品估算。
           <br />复用权重，基础训练成本 ×0.76。可弥补部分能力差距，也可能限制新品评测上限。
-          {selected && firstDerivative(g, me, selected.base.id) && <><br />首次衍生 Meta 开放旗舰，额外少用 2 点算力。</>}
-          {owner && <><br />使用 {owner.name} 的权重，对方获得 1 次衍生、生态分和声誉。</>}
-          {pivotal && <><br />对方已完成生态一期。若本轮申请验收且未受有效谴责，这次衍生可满足对方的近期衍生条件。</>}
+          {selected && firstDerivative(g, me, selected.base.id) && <><br />首次基于 Meta 的开放旗舰训练，可再省 2 点算力。</>}
+          {owner && <><br />使用 {owner.name} 的权重训练后，对方的同行衍生次数增加 1 次，并获得生态分和声誉。</>}
+          {pivotal && <><br />对方已完成生态一期。若本轮申请验收且未受有效谴责，这次衍生可让对方满足近期衍生的要求。</>}
         </Tooltip>
         <small aria-live="polite" className={warn ? 'amber' : ''}>
           {!bases.length && '从零训练'}

@@ -42,6 +42,7 @@ test('普通简报显示当前门槛并保留邀约，末轮去掉后续提示�
   assert.ok(last.reports[0].lines.some((line) => line.text.includes('希望与你宣布友好')))
   last.reports[0].lines.push(
     { kind: 'good', text: '甲 × 乙 · 联合研究，下轮起 3 轮，治理 +1.5' },
+    { kind: 'good', text: '甲 与 乙 签订了「共享集群」协议，下轮起生效，持续 3 轮，双方各获 1.5 点治理分' },
     { kind: 'info', text: '乙 邀请你联合研究，下轮可答复。' },
     { kind: 'info', text: '乙 为你预留了显卡，每批 20M。下轮到显卡市场下单。' },
     { kind: 'info', text: '乙 为 专家 报价 15M，下轮可同价续约。' }
@@ -54,6 +55,7 @@ test('普通简报显示当前门槛并保留邀约，末轮去掉后续提示�
   assert.equal(facts.ownReview, undefined)
   assert.ok(!facts.lines.some((l) => l.text.includes('通过验收')))
   assert.ok(facts.lines.some((l) => l.text.includes('联合研究，治理 +1.5')))
+  assert.ok(facts.lines.some((l) => l.text === '甲 与 乙 签订了「共享集群」协议，双方各获 1.5 点治理分'))
   assert.ok(facts.news.some((l) => l.text === '甲 与 乙 达成和解。'))
   assert.deepEqual(facts.advantages, ['已预付集群扩建费。'])
   assert.deepEqual(last, saved)

@@ -84,7 +84,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  {lastOrder&&<small className="amber">另选声明将替换你对 {g.companies[lastOrder.to].name} 的外交计划。</small>}
  {request&&<div className="note stack tight">
  <h4>{c.name} 提议{request.kind==='friend'?'宣布友好':'和解'}</h4>
- <p>{request.kind==='friend'?'双方优先购卡。研究伙伴已掌握的技术时额外减免 15%。':'恢复合作和显卡交易，不自动恢复已取消的协议。'}</p>
+ <p>{request.kind==='friend'?'双方优先购卡。研究伙伴已掌握的技术时，可额外节省 15% 的科研点。':'恢复合作和显卡交易，不自动恢复已取消的协议。'}</p>
  {act('agree',request.kind==='friend'?'同意友好':'同意和解',true)}
  <small>本轮不答复视为婉拒。</small>
  </div>}
@@ -96,9 +96,9 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  </div>:<>
  {friendly(g,me.id,id)?<div className="note">
  <b className="inline mint"><Handshake size={16}/> 优先购卡 · 共享研究</b>
- <p>研究伙伴已掌握的技术时额外减免 15%。双方同价买卡时优先向对方供货。降价至少 ¥2、低于伙伴报价并使其份额流失至少 4 个百分点，会终止友好与合作，声誉 −4。</p>
+ <p>研究伙伴已掌握的技术时，可额外节省 15% 的科研点。双方同价买卡时优先向对方供货。若你降价至少 ¥2，报价低于伙伴上轮报价，且你的份额上升、伙伴的份额下降至少 4 个百分点，双方将结束友好关系并终止合作，你的声誉 −4。</p>
  </div>:!request&&<div className="stack tight">
- <p>对方同意后，6 轮内优先购卡，研究对方已掌握的技术可额外节省 15% 科研。向伙伴降价抢客将视为违约，声誉 −4。</p>
+ <p>对方同意后，6 轮内优先购卡，研究对方已掌握的技术可额外节省 15% 科研。通过降价抢走伙伴的客户将视为违约，声誉 −4。</p>
  {act('friend','提议宣布友好',true)}
  </div>}
  <div className="flow">
@@ -108,7 +108,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  <div className="boundary stack tight">
  <h4 className="inline"><AlertTriangle size={15}/> 公开谴责</h4>
  <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方刚受到谴责，本轮免于重复扣分。':'免行动，对方声誉 −2，接下来 3 轮投标评分 −6，治理验收受阻。'):'没有违约或降价抢客记录。无依据谴责会让你声誉 −3，对方不扣分。'}</p>
- <small>暂停往来 4 轮。{promise?'会同时撕毁协议，另扣自身 4 声誉。':''}本轮已下的显卡订单照常履行。</small>
+ <small>暂停往来 4 轮。{promise?'此举还会撕毁现有协议，你将额外失去 4 点声誉。':''}本轮已下的显卡订单照常履行。</small>
  <div className="flow">
  {censureWait(g,me)?<small>还有 {censureWait(g,me)} 轮才能再次谴责。</small>:act('denounce','公开谴责')}
  {promise&&act('sever','撕毁协议 · 声誉 −4')}

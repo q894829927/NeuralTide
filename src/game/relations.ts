@@ -98,9 +98,9 @@ export function priceWarning(g: Match, id: number, sector: number, value: number
     .map((c) => c.name)
   if (!names.length) return ''
   return (
-    '报价低于 ' +
+    '你的报价低于 ' +
     names.join('、') +
-    '。若你的份额上升，对方下降至少 4 个百分点，双方将结束友好与合作。每违约一次，你失去 4 点声誉。'
+    ' 的上轮报价。若你的份额上升且对方的份额下降至少 4 个百分点，双方将结束友好关系并终止合作。每违约一次，你失去 4 点声誉。'
   )
 }
 
@@ -191,10 +191,10 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
     other.lastPenalty=t
     if (covered) other.lastAppealable = t
     result = other.name + ' 声誉 −2，接下来 3 轮投标评分 −6。'
-   }else result='近期已受谴责，声誉不再扣减。'
+   }else result=other.name+' 近期已受谴责，本次不再扣减声誉。'
   }else{
    c.rep-=3
-   result='缺少依据，'+c.name+' 声誉 −3。'
+   result=c.name+' 发起的谴责缺乏依据，声誉 −3。'
   }
   r.status='conflict'
   r.until=t+1+CONFLICT_TURNS

@@ -63,7 +63,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
       case 'consult':
       case 'finance':
         await c('.metric-0')
-        await btn(a.kind === 'consult' ? /承接技术咨询/ : /融资 \+/)
+        await btn(a.kind === 'consult' ? /承接技术咨询/ : /融资 \+/, l('dialog.finance-modal'))
         break
       case 'project':
         await nav(7)

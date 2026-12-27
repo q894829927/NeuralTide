@@ -43,15 +43,12 @@ export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: num
     }
     team.team = team.team.filter((x) => x.talent !== o.talent)
     next.team.push({ talent: o.talent, end: g.turn + 1 + term, renewed: stay })
-    const msg =
-      TALENTS[o.talent].name +
-      (stay ? ' 接受原公司同价续约，' : ' 转投 ') +
-      next.name +
-      '，签约 ' +
-      term +
-      ' 轮。'
+    const name = TALENTS[o.talent].name
+    const msg = stay
+      ? `${next.name} 与${name}同价续约 ${term} 轮。`
+      : `${name}转投 ${next.name}，新合约为期 ${term} 轮。`
     announce(o.owner, msg)
-    announce(o.bidder, msg + (stay ? '退回 ' + o.amount + 'M，科研 +2。' : ''))
+    announce(o.bidder, msg + (stay ? `你收回 ${o.amount}M 签约金，科研 +2。` : ''))
     g.log.push({ turn: g.turn, who: next.id, title: stay ? '专家续约' : '专家跳槽', text: msg })
   }
   const offers = plans.flatMap((p) =>
@@ -80,16 +77,16 @@ export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: num
     for (const b of bids)
       if (b !== win) {
         refund(b.bidder, b.amount)
-        announce(b.bidder, n + ' 选择了其他报价，退回 ' + b.amount + 'M，科研 +2。')
+        announce(b.bidder, `你在${n}的竞聘中落选，收回 ${b.amount}M 签约金，科研 +2。`)
       }
     pending.push(win)
     const current = g.companies[win.owner]
     current.team = current.team.map((x) => (x.talent === talent ? { ...x, end: g.turn + 2 } : x))
     announce(
       win.owner,
-      g.companies[win.bidder].name + ' 为 ' + n + ' 报价 ' + win.amount + 'M，下轮可同价续约。'
+      `${g.companies[win.bidder].name} 向${n}开出 ${win.amount}M 的签约金，下轮可同价续约。`
     )
-    announce(win.bidder, n + ' 收到你的报价，签约金 ' + win.amount + 'M 已预留，等待原公司答复。')
+    announce(win.bidder, `你在${n}的竞聘中胜出，已预留 ${win.amount}M 签约金，等待原公司答复。`)
   }
   g.recruiting = pending
 }

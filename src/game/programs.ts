@@ -113,7 +113,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   r.lines.push({
     kind: 'good',
     text:
-      job.name + ' 采用 ' + model.name + '，社区采用 +1，生态 +' + community + '，科研 +' + research + '。',
+      job.name + '项目采用了「' + model.name + '」，社区采用次数 +1，生态 +' + community + '，科研 +' + research + '。',
   })
  }
  if(current.length)g.community=[...(old.community||[]),...current].slice(-40)

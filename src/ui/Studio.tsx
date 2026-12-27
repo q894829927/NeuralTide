@@ -512,8 +512,8 @@ export function Studio() {
               {me.faction === 29 && <small className={specialist(me,d) ? 'mint' : ''}>
                 {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'} · 推理额外 +2
               </small>}
-              {me.faction === 18 && d.sector === 2 && <small>开源创意模型训练成本 −20%，每次创意社区采用品牌 +4</small>}
-              {me.faction === 22 && d.license === 'private' && <small>私有部署可靠性 +4，检索增强免 2 点额外算力，发布后可更新一次知识库</small>}
+              {me.faction === 18 && d.sector === 2 && <small>开源创意模型训练成本 −20%，创意内容模型每被社区采用一次，该领域品牌 +4</small>}
+              {me.faction === 22 && d.license === 'private' && <small>私有部署可靠性 +4，检索增强免 2 点额外算力，发布后的下一轮起可更新一次知识库</small>}
               <BasePicker key={d.sector} bases={bases} design={d} share={one.share} select={(base) => change({ base })} />
             </div>
             <div className="panel studio-summary stack">
@@ -617,7 +617,7 @@ export function Studio() {
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" disabled={!!error || !valid} onClick={launch}>
                 <span>{error || '训练并发布'}</span>
-                <b>{money(model.cost)}　·　1 行动</b>
+                <b>{money(model.cost)}　·　1 点行动</b>
               </button>
             </div>
           </div>
@@ -705,7 +705,7 @@ function ModelArchive({
       <div className="spread">
         <p className="fine">
           {publicOnly
-            ? '开放权重后，下一轮可用于衍生。复用可节省 3 点训练算力，基础训练成本 −24%，并让原作者获得生态与声誉。'
+            ? '开放权重后，下一轮可用于衍生。复用可节省 3 点训练算力，基础训练成本 −24%，复用同行的权重还会给原作者带来生态分和声誉。'
             : '在售与历代版本均保留。选择基础模型或衍生品追溯技术来源，旧版本下架后仍可复用。'}
         </p>
         <button className="link nowrap" onClick={() => go('model', publicOnly ? 'versions' : 'library')}>
@@ -834,7 +834,7 @@ function ModelArchive({
               {me.faction === 21 && !own && accessible.has(focused.id) && !locked && (
                 <div className="inset stack tight">
                   <b>托管同行模型</b>
-                  <small>免训练，按商业 API 上架，预留 {focused.size + 2} 点算力，最多同时托管 2 个领域。原作者分成 20%，正常支付服务成本。无法认证或计入自研成果。</small>
+                  <small>免训练，按商业 API 上架，预留 {focused.size + 2} 点算力，最多同时托管 2 个领域。原作者获得 20% 的收入分成，服务成本由你承担。无法认证或计入自研成果。</small>
                   {me.models.some(m => m.sector === focused.sector) && <small className="amber">上架将替换同领域的在售产品</small>}
                   <Act a={{kind:'listModel',source:focused.id,price:SECTORS[focused.sector].price+2}}>
                     托管上架 {platformFee(me)}M · 报价 ¥{SECTORS[focused.sector].price + 2}

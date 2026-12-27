@@ -586,7 +586,7 @@ const metricNames = {
   fields: '进入过的领域',
   deals: '签约合作',
   teacher: '教师模型评测',
-  strongFields: '评测达 ' + FIELD_QUALITY + ' 的领域',
+  strongFields: '评测达 ' + FIELD_QUALITY + ' 分的领域',
 }
 export type Metric = keyof typeof metricNames
 type Threshold = [Metric, number]
@@ -896,7 +896,7 @@ export function techInfo(g: Match, c: Company, t: Tech, discount = 0, records?: 
   const reason = learned
     ? '已掌握'
     : prior
-      ? '先研究' + prior
+      ? '先研究「' + prior + '」'
       : !qualified
         ? '研究指标未达标'
         : c.science < cost

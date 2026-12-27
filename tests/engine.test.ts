@@ -619,7 +619,7 @@ test('同一轮建成治理工程且路线达标率相同时，综合分决胜�
   assert.equal(top.place, 1)
   assert.equal(second.place, 2)
   assert.ok(top.won && !second.won)
-  assert.ok(ending(w).includes('领先' + second.name + ' ' + (top.score - second.score) + ' 分'))
+  assert.ok(ending(w).includes('领先 ' + second.name + ' ' + (top.score - second.score) + ' 分'))
 })
 
 test('6 轮序章计入生涯，同局重读不重复计数，最近50 局可重演', () => {

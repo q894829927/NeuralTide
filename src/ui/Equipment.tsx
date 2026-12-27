@@ -83,7 +83,7 @@ function Shop(){
  <div className="inset stack tight">
  <b className="inline"><Truck size={16}/> 本轮外部采购</b>
  <span>{demand.client} · {APPLICATIONS[demand.use]}优先 · {demand.quantity} 批</span>
- <small>参考预算 {demand.budget}M / 批。公司下单优先于外部采购。</small>
+ <small>参考预算 {demand.budget}M / 批。优先满足参赛公司的订单。</small>
  </div>
  </section>
  <section className="panel stack">
@@ -93,10 +93,10 @@ function Shop(){
  <div className="spread fine">
  <span>算力变化 <b className="mint">{signed(cardPower(offer)-(old?cardPower(old):0))}</b></span><span>服务成本变化 <b>{signed((old?cardSaving(old):0)-cardSaving(offer))}%</b></span>
  </div>
- <p>{own?'使用尚未被其他公司订走的库存，不产生销售分。':reserved?'对方为你保留了这批显卡，其他公司和外部客户无法购买。':friend?'双方已宣布友好，缺货时你比普通买家优先。':'同价下友好公司优先。优先级相同时，缺货按本局种子抽签。'}</p>
+ <p>{own?'优先满足其他公司的订单，剩余库存可转为自用。自用不计商业分。':reserved?'对方为你保留了这批显卡，其他公司和外部客户无法购买。':friend?'双方已宣布友好，库存不足时，你比普通买家优先。':'同价下友好公司优先。若库存不足，同等优先级的买家按本局种子抽签。'}</p>
  {old&&<small className="amber">成交后旧卡将被替换，不返还旧卡费用。</small>}
  {pending?<div className="note"><b>已下单 · {sellerName(g,pending.vendor)}</b><p>等待结算。换购前请先撤销本轮购卡计划。</p></div>:<Act className="wide buy-card" primary a={{kind:'buyCard',vendor:chosen,slot}}>{own?'库存转自用':'下单购卡 · '+cost+'M'}</Act>}
- <small>预留全款，缺货会退回并补偿 2 点科研。成交后从下一轮开始长期使用。</small>
+ <small>{own ? '转为自用无需付款。若库存售罄，你将获得 2 点科研。' : '下单时预留全款，缺货时全额退回并补偿 2 点科研。'}装机后，显卡从下轮起长期生效。</small>
  </>}
  </section>
  </div>
@@ -130,8 +130,8 @@ function Supply(){
  </div>
  <div className="inset stack tight">
  <b className="inline"><Truck size={16}/> 下轮外部采购 · {forecast.client}</b>
- <p>需要 {forecast.quantity} 批，优先{APPLICATIONS[forecast.use]}。这款最高出价 <b>{budget}M / 批</b>。</p>
- <small className={to>=0||price>budget?'amber':'mint'}>{to>=0?'定向供货不参加外部采购。':price>budget?'超出预算，下轮仅其他公司可能购买。':'进入候选。外部客户优先采购低于预算幅度更大的显卡。'}</small>
+ <p>计划采购 {forecast.quantity} 批，优先采购{APPLICATIONS[forecast.use]}卡。这款显卡的采购预算为 <b>{budget}M / 批</b>。</p>
+ <small className={to>=0||price>budget?'amber':'mint'}>{to>=0?'定向供货不参加外部采购。':price>budget?'报价超出预算，下轮只能卖给其他公司。':'报价在预算内。外部客户优先采购低于预算幅度更大的显卡。'}</small>
  </div>
  </section>
  <section className="panel stack">
@@ -148,12 +148,12 @@ function Supply(){
  <div className="spread fine"><span>{limits.min}M</span><button className="link" onClick={()=>quote(budget)}>按客户预算报价</button><span>{limits.max}M</span></div>
  </div>
  <div className="spread"><span>全部售出的毛利</span><strong className={profit<0?'red':'mint'}>{signed(profit)}M</strong></div>
- <small>每批卖给其他公司得 {scoreCards(1,true)} 商业分，卖给外部客户得 {scoreCards(1,false)} 分。自用和回收不计分。</small>
+ <small>卖给其他公司，每批获得 {scoreCards(1,true)} 点商业分。卖给外部客户，每批获得 {scoreCards(1,false)} 点商业分。自用和回收不计分。</small>
  {planned?<div className="note"><b>已加入计划 · {planned.kind==='withdraw'?'回收余货':supplyTarget(g,planned.to)+' '+planned.price+'M / 批'}</b><p>调整前请先撤销供货计划。</p></div>:old?<div className="stack tight">
  <Act className="quote-card" primary a={{kind:'quote',to,price}}>更新报价</Act>
  <Act className="withdraw-card" a={{kind:'withdraw'}}>回收余货 · {recycle(old)}M / 批</Act>
  </div>:<Act primary className="supply-card" a={{kind:'supply',use,quantity,to,price}}>确认备货 · {quantity*item.cost}M</Act>}
- <small>{old?'本轮订单仍按原价成交。报价和客户变更从下轮生效，回收只处理本轮成交后剩下的卡。':'本轮支付成本，下轮上架。卖不掉会占用库存，可以改价、回收或在采购页留给自己。'}</small>
+ <small>{old?'本轮订单仍按原价成交。新报价和供货对象从下轮起生效，回收只处理本轮成交后剩下的卡。':'本轮支付成本，下轮上架。未售出的显卡会占用库存。你可以调整报价、回收余货，或在采购页转为自用。'}</small>
  </>}
  </section>
  </div>
@@ -166,12 +166,12 @@ function Stockbook(){
  const item=me.cards?.[i]
  return <div className="panel stack" key={i}>
  <div className="spread"><b>机位 {i+1}</b>{item&&<small>来自 {sellerName(g,item.vendor)} · {turnLabel(g,item.turn)}</small>}</div>
- {item?<Product item={item} description="已安装 · 长期使用"/>:<div className="inset"><Cpu size={28}/><p>空闲机位。购卡后从下一轮生效。</p></div>}
+ {item?<Product item={item} description="已安装 · 长期使用"/>:<div className="inset"><Cpu size={28}/><p>空闲机位。购入的显卡从下轮起生效。</p></div>}
  </div>
  })}
  </div>
  <section className="panel stack">
- <div className="spread"><h3>全行业成交</h3><span className="fine">最多保留 40 笔</span></div>
+ <div className="spread"><h3>全行业成交</h3><span className="fine">仅显示最近 40 笔</span></div>
  {g.trades?.length?g.trades.slice().reverse().map((x,i)=><div className="gpu-trade" key={i}>
  <small>{turnLabel(g,x.turn)}</small>
  <b>{sellerName(g,x.vendor)} <ArrowRight size={13}/> {x.customer||sellerName(g,x.buyer)}</b>

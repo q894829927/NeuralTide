@@ -158,7 +158,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <div className="note">
                 <h4 className="inline amber">
                   <Zap size={18} />
-                  还有 {plan.ap} 个行动点
+                  还剩 {plan.ap} 点行动
                 </h4>
                 <p>未使用的行动不会累积到下一轮。</p>
               </div>
@@ -185,7 +185,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <div className="note">
                 <h4 className="danger">预计出现资金缺口</h4>
                 <p>
-                  结算为负会触发紧急融资。
+                  期末资金为负时会触发紧急融资。
                   <button className="link" onClick={() => open('finance')}>
                     查看融资
                   </button>
@@ -275,7 +275,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               ))}
             </div>
             <div className="subhead">
-              经营方针　·　{g.industry.start === g.turn ? '新时代首轮可免费切换' : '切换消耗 1 行动'}
+              经营方针　·　{g.industry.start === g.turn ? '新时代首轮可免费切换' : '切换消耗 1 点行动'}
             </div>
             <div className="policy-list">
               {(Object.keys(POLICIES) as Policy[]).map((k) => (
@@ -537,8 +537,8 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                 <p>{ending(g)}</p>
                 <button className="link" onClick={() => open('report')}>末轮简报 <ArrowRight size={15} /></button>
                 <p>
-                  这段产业史经历 {winters} 次寒冬。{g.episode ? me.name : '你'}主导了 {changed} 次变革、抢下{' '}
-                  {me.firsts} 项首研，发布 {me.count} 个版本。
+                  行业共经历了 {winters} 次寒冬。{g.episode ? me.name + ' ' : '你'}主导了 {changed} 次变革，率先掌握了{' '}
+                  {me.firsts} 项技术，发布了 {me.count} 个模型版本。
                 </p>
               </div>
             </div>

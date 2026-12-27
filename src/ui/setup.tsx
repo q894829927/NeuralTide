@@ -30,7 +30,7 @@ import { defaultAddress, type Net } from '../network'
 import { Modal, Field, Brand, IconButton, mark } from './common'
 export const DIFFICULTY: Record<Difficulty, string> = { easy: '新锐', normal: '标准', hard: '专家' }
 export const SPEED = ['', '快速 · 24 轮', '标准 · 48 轮', '长局 · 72 轮']
-const timeText = (v: number) => (v ? '首人提交后 ' + v / 60 + ' 分钟' : '不限时')
+const timeText = (v: number) => (v ? '首位玩家提交后 ' + v / 60 + ' 分钟' : '不限时')
 const perPage = 10
 const specialties = ['全部', '前沿科研', '开源生态', '算力硬件', '商业应用']
 // Presentation tags group the company profiles. Keep the original faction ID for selection.
@@ -498,7 +498,7 @@ export function OnlineMenu({ net, host, close }: { net: Net; host: () => void; c
           </label>
         </div>
         <p className="fine">
-          在同一局域网内，可以直接用浏览器打开房主的邀请链接。原型冲突时会分配空闲原型，可在房间中调整。
+          在同一局域网内，可以直接用浏览器打开房主的邀请链接。若首选的公司原型已被占用，系统会另行分配。进入房间后可以调整。
         </p>
         {net.error && (
           <p className="danger" role="alert">
@@ -696,7 +696,7 @@ export function Lobby({ net }: { net: Net }) {
                 种子　{s.config.seed}　·　{timeText(s.config.grace || 0)}
               </small>
               {!!s.config.grace && (
-                <small className="amber">超时未提交时，电脑只代行这一轮。所有人撤回后计时停止。</small>
+                <small className="amber">超时未提交的玩家将由电脑代行本轮。所有人撤回后计时停止。</small>
               )}
               <Chat net={net} />
               {(net.status || net.error) && <p className="danger">{net.error || net.status}</p>}

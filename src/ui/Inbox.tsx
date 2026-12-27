@@ -101,7 +101,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
           ))}
           <p>
             谴责生效的当轮和下轮，{me.project.civic > 0 && '治理工程验收受限。'}
-            {me.project.eco > 0 && '生态工程须取得开源用户第一。'}
+            {me.project.eco > 0 && '开源用户数须排名第一才能通过生态工程验收。'}
             {hearing && HEARING_RULE}
             {orders.some((a) => a.kind === 'project' && a.hearing) && '已安排听证。'}
           </p>
@@ -135,7 +135,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         TALENTS[o.talent].name + ' 收到 ' + g.companies[o.bidder].name + ' 的报价',
         Users,
         <>
-          <p>可同价续约一次，续约到期后回到公开人才池。放弃则下轮加入对方公司。{TALENTS[o.talent].text}</p>
+          <p>你可同价续约一次，新合约到期后专家将重回公开人才池。若不续约，专家将在下轮加入对方公司。{TALENTS[o.talent].text}</p>
           <Act a={{ kind: 'retain', talent: o.talent }}>同价续约 5 轮　{o.amount}M</Act>
         </>,
         true
@@ -183,7 +183,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
           <p>
             {PACTS[o.deal].desc}，持续 3 轮。
             {o.bonus
-              ? '签约收取 ' + o.bonus + 'M。' + (o.deal === 'cloud' ? '对方优先购买你的公开显卡。' : '')
+              ? '签约后你将收到 ' + o.bonus + 'M 签约金。' + (o.deal === 'cloud' ? '对方可优先购买你公开出售的显卡。' : '')
               : ''}
           </p>
           <div className="flow">
@@ -323,7 +323,7 @@ export function InboxPanel({ close, scope }: { close: () => void; scope: 'inbox'
       footer={
         <>
           <small aria-live="polite">
-            {list.length ? '待处理 ' + list.length + ' 项' : '本轮已处理完毕'}　·　剩余 {ctx.plan.ap} 行动
+            {list.length ? '待处理 ' + list.length + ' 项' : '本轮已处理完毕'}　·　剩余 {ctx.plan.ap} 点行动
           </small>
           <button className="primary push" onClick={close}>
             返回计划

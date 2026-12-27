@@ -6,22 +6,22 @@ export const OPENING_ECO = 0.3
 export const TRADITIONS: { name: string; point: string; bonus: string; effect: Effect; sector: number }[] = [
   {
     name: '基础研究',
-    point: '每点开局科研 +1',
+    point: '每积累 1 点，开局科研 +1',
     bonus: '研究消耗 −6%',
     effect: { research: 0.06 },
     sector: 4,
   },
-  { name: '计算工程', point: '每点开局资金 +1.5M', bonus: '常驻算力 +2', effect: { extraGpu: 2 }, sector: 0 },
+  { name: '计算工程', point: '每积累 1 点，开局资金 +1.5M', bonus: '常驻算力 +2', effect: { extraGpu: 2 }, sector: 0 },
   {
     name: '开放协作',
-    point: '每点开局生态 +' + OPENING_ECO,
+    point: '每积累 1 点，开局生态分 +' + OPENING_ECO,
     bonus: '开源吸引力 +10%',
     effect: { open: 0.1 },
     sector: 2,
   },
   {
     name: '可靠验证',
-    point: '每点开局声誉 +0.6',
+    point: '每积累 1 点，开局声誉 +0.6',
     bonus: '可靠性 +4，投标评分 +2',
     effect: { stat: [0, 0, 0, 0, 4], tender: 2 },
     sector: 3,

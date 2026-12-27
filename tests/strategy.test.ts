@@ -607,7 +607,7 @@ test('蒸馏双档降本与评测同步，私有部署和同标准的续约份�
   assert.ok(sum(next.map((s) => s.share)) <= 100)
   assert.ok(sum(next.map((s) => s.units)) <= w.env.demand[3] + 0.1)
   const t = { ...w.env.tenders[0], sector: 3, threshold: m.quality - 1 }
-  assert.equal(tenderScore(w, current, t, 0).reason, '模型未达标')
+  assert.equal(tenderScore(w, current, t, 0).reason, '模型评测未达标')
 })
 
 test('历史用户、联合研究和实验室分享三份额外数据，两款新品不能重复消费', () => {
@@ -733,12 +733,14 @@ test('签约金只划拨一次，未签约退还，附款共享集群优先于�
   const open = play(g, [offer])
   assert.equal(open.reports[0].transfers, -12)
   assert.equal(open.offers[0].bonus, 12)
+  assert.ok(open.reports[1].lines.some((l) => l.text === 'OpenAI 邀请你签订「共享集群」协议，签约后你将收到 12M 签约金，下轮可答复。'))
   const declined = play(open)
   assert.equal(declined.reports[0].transfers, 12)
   assert.equal(declined.offers.length, 0)
   assert.equal(play(declined).reports[0].transfers, 0)
   const signed = play(open, [], [{ kind: 'accept', from: 0 }])
   assert.equal(signed.reports[1].transfers, 12)
+  assert.ok(signed.reports[1].lines.some((l) => l.text === '收到 OpenAI 支付的签约金 12M。'))
   assert.equal(signed.reports[0].transfers, 0)
   assert.equal(signed.pacts[0].bonus, 12)
   for (const w of [open, declined, signed]) charge(w)
@@ -774,6 +776,9 @@ test('高价竞聘冻结岗位，原公司可同价续约，放弃后人才只�
   assert.equal(preview(pending, 0, [retain]).ap, 3)
   const kept = play(pending, [retain])
   assert.equal(kept.reports[2].transfers, bid + 3)
+  const renewal = 'OpenAI 与马库斯同价续约 5 轮。'
+  assert.ok(kept.reports[0].lines.some((l) => l.text === renewal))
+  assert.ok(kept.reports[2].lines.some((l) => l.text === renewal + `你收回 ${bid + 3}M 签约金，科研 +2。`))
   assert.equal(kept.companies[0].team[0].end, kept.turn + 5)
   assert.equal(kept.companies[2].team.length, 0)
   assert.ok(kept.companies[0].team[0].renewed)
@@ -786,6 +791,7 @@ test('高价竞聘冻结岗位，原公司可同价续约，放弃后人才只�
   renewed = play(play(renewed))
   assert.ok(!renewed.companies[0].team.length)
   let joined = play(pending)
+  assert.ok(joined.reports[0].lines.some((l) => l.text === '马库斯转投 Meta，新合约为期 5 轮。'))
   assert.equal(joined.companies[0].team.length, 0)
   assert.equal(joined.companies[2].team[0].end, joined.turn + 5)
   assert.equal(joined.reports[2].spend, bid + 3)

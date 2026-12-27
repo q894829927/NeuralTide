@@ -339,7 +339,7 @@ function Header({ debit }: { debit?: Debit }) {
       '科研',
       n1(me.science),
       () => go('research'),
-      '积累科研点，花费科研点解锁新技术。',
+      '科研点用于研究新技术。',
       g.finish ? undefined : '+' + fx.lab,
     ],
     [
@@ -489,7 +489,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
   const task = lesson?.challenge
   if (task?.turn === g.turn && !has('price') && !has('launch') && !has('promote')) {
     add('练习 · 守住' + SECTORS[task.sector].name + '市场',
-      '争取 ' + task.share + '% 份额和正的产品贡献。试试调价或推广。',
+      '争取 ' + task.share + '% 的份额，同时让产品贡献为正。试试调价或推广。',
       () => go('market', 'sales', task.sector))
   }
   const rival = projectRivals(g, me.id)[0]
@@ -515,7 +515,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
   if (!onMap && g.env.decision >= 0 && !has('choice'))
     add(DECISIONS[g.env.decision].title, '免行动 · 仅限本轮', () => open('choice'), true)
   if (!onMap && g.env.ballot.length && !has('vote'))
-    add('产业议会正在投票', '影响整个行业的下期规则。', () => open('congress'), true)
+    add('产业议会正在投票', '投票决定下一阶段的行业规则。', () => open('congress'), true)
   const invitation = incoming(g, me.id)
   if (!onMap && invitation.length && !has('statement'))
     add(
@@ -543,13 +543,13 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
     TRIALS.some((_, test) => me.models.some((m) => !trialInfo(g, me, test, m).reason))
   )
     add(
-      '可提交 AGI 试验',
-      '行业已通过 ' + testsComplete(g) + ' / 3 项，送测本公司的产品。',
+      '可参加 AGI 试验',
+      '行业已通过 ' + testsComplete(g) + ' / 3 项试验。可选择本公司的在售模型送测。',
       () => go('industry', 'trials'),
       true
     )
   if (!plan.ap) {
-    add('计划已排满', '查看预计收支，准备迎接下一轮。', () => open('finance'))
+    add('行动点已用完', '查看预计收支，准备迎接下一轮。', () => open('finance'))
     return out
   }
   const paper = PAPERS.find((_, i) => !paperInfo(g, me, i).reason)
@@ -563,12 +563,12 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
   if (me.cash < 12)
     add(
       '补充资金',
-      financeOffer(g, me).reason ? '接技术咨询，立即获得 13M。' : '可融资，也可接单获得 13M。',
+      financeOffer(g, me).reason ? '承接技术咨询，立即获得 13M。' : '可融资，也可承接技术咨询获得 13M。',
       () => open('finance'),
       true
     )
   if (!me.techs.length && !me.models.length)
-    add('选定技术方向', '先研究一项基础技术，给首款产品打好基础。', () => go('research'))
+    add('选定技术方向', '先研究一项基础技术，为首款产品做准备。', () => go('research'))
   if (!me.models.length) add('发布首款模型', '选好领域，用「推荐方案」开始训练。', () => go('model'))
   const company = DOSSIERS[me.faction]
   if (me.pivot < 0 && company.ready(me))
@@ -584,9 +584,9 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       go('business')
     )
   if (me.models.length && me.standard < 0 && era(g) < AGI_STAGE)
-    add('争夺行业标准', '发起自己的规范，或加入同行。', () => go('industry', 'standards'))
+    add('争夺行业标准', '发起新标准，或加入同行制定的标准。', () => go('industry', 'standards'))
   if (!me.team.length && !has('bid') && g.env.talent.length)
-    add('招募科研伙伴', '保密出价，竞聘失败全额退回。', () => go('resources', 'team'))
+    add('招募科研伙伴', '保密出价，竞聘失败则全额退回出价。', () => go('resources', 'team'))
   const available = g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research).reason)
   if (available.length)
     add('有 ' + available.length + ' 项技术可研究', '抢先突破能获得声誉和技术分。', () => go('research'))
@@ -626,7 +626,7 @@ function Coach() {
           click: () => open('congress'),
         }
       return {
-        hint: '行动已排满。现在可以撤回修改，也可以结算。其他公司会同时出手。',
+        hint: '行动点已用完。现在可以撤回计划中的行动，也可以结算。其他公司会同时出手。',
         label: net ? '提交本轮' : '结算本轮',
         click: end,
       }
@@ -635,7 +635,7 @@ function Coach() {
       if (here('research') && (!view.tab || view.tab === 'tree'))
         return { hint: '任选一项亮起的技术，点「研究技术」。科研点会扣除，新技术本轮就能用。' }
       return {
-        hint: '每轮有 3 个行动。先花 1 个研究基础技术，再把成果用于训练。',
+        hint: '每轮有 3 点行动。先花 1 点行动研究基础技术，再把研究成果用于训练。',
         label: '挑选技术',
         click: path('research'),
       }
@@ -682,7 +682,7 @@ function Coach() {
       const product = me.models[0]
       if (fx.profit < 0 && me.cash < 20)
         return {
-          hint: '预计亏损。先接单或融资，避免资金为负时被迫融资。',
+          hint: '本轮预计亏损。可先接单或融资，避免期末资金为负触发紧急融资。',
           label: '筹措资金',
           click: () => open('finance'),
         }
@@ -690,7 +690,7 @@ function Coach() {
         if (here('market') && view.tab !== 'portfolio')
           return { hint: '拖动报价比较份额与利润。调价免行动，确定后再决定要不要推广或认证。' }
         return {
-          hint: '首轮已结算。查看' + product.name + '的客户与竞争者，试试调整价格。',
+          hint: '首轮已结算。查看「' + product.name + '」的客户与竞争者，试试调整价格。',
           label: '查看定价',
           click: path('market', 'sales', product.sector),
         }
@@ -766,7 +766,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
               </i>
             ))}
           </div>
-          <span>{locked ? '已锁定' : '剩余 ' + empty + ' 行动'}</span>
+          <span>{locked ? '已锁定' : '剩余 ' + empty + ' 点行动'}</span>
           <button className="link" disabled={!plan.rows.length || locked} onClick={() => undo()}>
             <Undo2 size={15} />
             撤销
@@ -876,7 +876,7 @@ function PlanMenu({ close }: { close: () => void }) {
     ['industry', 'standards', '标准竞争', Network],
   ]
   return (
-    <Modal title="安排行动" superTitle={'回合计划　/　剩余 ' + plan.ap + ' 行动'} close={close} wide="medium">
+    <Modal title="安排行动" superTitle={'回合计划　/　剩余 ' + plan.ap + ' 点行动'} close={close} wide="medium">
       <div className="stack">
         <div className="stack tight">
           {suggestions.map((a) => (
@@ -948,7 +948,7 @@ function Navigation({ mobile }: { mobile: () => void }) {
       </nav>
       <button className="plan-toggle" onClick={mobile}>
         <Zap size={17} />
-        {plan.ap} 行动
+        {plan.ap} 点行动
       </button>
       <button
         data-silent
@@ -1164,7 +1164,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     const science = after.me.science - plan.me.science
     if (prefs.motion && (cash < 0 || science < 0) && !matchMedia('(prefers-reduced-motion: reduce)').matches)
       setDebit((prev) => ({ id: (prev?.id ?? 0) + 1, cash, science }))
-    notify((row?.label || '行动') + ' 已加入计划　·　剩余 ' + after.ap + ' 行动')
+    notify((row?.label || '行动') + ' 已加入计划　·　剩余 ' + after.ap + ' 点行动')
     return true
   }
   function undo(i?: number) {

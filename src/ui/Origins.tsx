@@ -36,11 +36,11 @@ export function Heritage({ g, id }: { g: Match; id: number }) {
           {path.name} · {path.bonus}
         </h4>
         <p>
-          开局获得 {p[0]} 点科研、{p[1] * 1.5}M、{+(p[2] * OPENING_ECO).toFixed(1)} 生态与{' '}
-          {+(p[3] * 0.6).toFixed(1)} 声誉。
+          开局获得 {p[0]} 点科研、{p[1] * 1.5}M 资金、{+(p[2] * OPENING_ECO).toFixed(1)} 点生态分和{' '}
+          {+(p[3] * 0.6).toFixed(1)} 点声誉。
         </p>
         <p>
-          行业共同积累以{trend.name}为首，{SECTORS[trend.sector].name}的市场需求基数提高 12%。
+          全行业在「{trend.name}」方向的积累最多，{SECTORS[trend.sector].name}的市场需求基数提高 12%。
         </p>
       </div>
       <div className="heritage-lines">
@@ -222,8 +222,8 @@ export function Origins(props: SessionProps) {
                 </button>
               ))}
               <small>
-                每轮三选一，同时揭晓。优先资助已计入显示分数。独选 +1，过半选择
-                −1。6 轮后，积累最高的方向成为公司的永久能力。
+                每轮三选一，同时揭晓结果。显示的分数已计入优先资助。仅你选择的课题 +1 分，超过半数实验室选择的课题
+                −1 分。6 轮后，积累最多的方向将为公司带来永久加成。
               </small>
               {s?.clock?.late.includes(id) && (
                 <small className="amber">上次超时，电脑代为选题。本轮已恢复手动选择。</small>

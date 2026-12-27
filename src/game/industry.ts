@@ -295,17 +295,17 @@ export const CYCLES: Record<
 export const FORMATS: Record<License, { name: string; desc: string; legacy: string }> = {
   api: {
     name: '接口协议',
-    desc: '商业 API 加速获客。外部成员每轮付发起者 1M。',
+    desc: '商业 API 加速获客。其他成员每轮向发起者支付 1M。',
     legacy: '商业 API 吸引力 +6%',
   },
   open: {
     name: '权重格式',
-    desc: '开源服务加速扩散。成员每轮科研 +1，发起者按外部成员获生态。',
+    desc: '开源服务加速扩散。成员每轮科研 +1。其他成员越多，发起者每轮获得的生态分越多。',
     legacy: '开源吸引力 +6%',
   },
   private: {
     name: '部署规范',
-    desc: '私有部署加速落地。成员投标评分 +3，发起者按外部成员获商业。',
+    desc: '私有部署加速落地。成员投标评分 +3。其他成员越多，发起者每轮获得的商业分越多。',
     legacy: '私有部署吸引力 +6%',
   },
 }
@@ -523,7 +523,7 @@ function race(g: Match, plans: Plan[]) {
       ? '如期突破'
       : year < base
         ? '提前 ' + (base - year) + ' 年突破'
-        : '历经 ' + (year - base) + ' 年追赶'
+        : '比预期晚 ' + (year - base) + ' 年实现突破'
   const text =
     who +
     ' 推动「' +
@@ -650,7 +650,7 @@ function capital(g: Match, old: Match, plans: Plan[], breakthrough: boolean) {
               : operation > 10
                 ? '营业利润支撑了估值。'
                 : '资本正在观察新模型的表现。'
-  w.cause = reason + (buffer ? '稳定基金回收了 12 点风险。' : '')
+  w.cause = reason + (buffer ? '稳定基金使风险降低了 12 点。' : '')
   w.age = phase === w.phase ? w.age + 1 : 0
   if (phase !== w.phase) {
     log(g, '资本周期', CYCLES[w.phase].name + ' → ' + CYCLES[phase].name + '。' + reason)

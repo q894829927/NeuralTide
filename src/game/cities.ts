@@ -110,17 +110,17 @@ export function cityOffer(g: Match, c: Company, site: City, tier: number) {
   const value = round((model?.quality || 0) + tier * 5)
   const reason =
     site.owner >= 0
-      ? '分部已入驻'
+      ? '已有公司入驻'
       : lengthOf(g) - g.turn < 2 || g.finish
-        ? '经营已结束'
+        ? (g.finish ? '经营已结束' : '已到最后一轮，分部来不及生效')
         : held.length >= limit
           ? limit === 3
             ? '已拥有三处分部'
             : CITIES_OPEN[limit] + ' 年开放' + (limit === 0 ? '首个' : '下个') + '名额'
           : held.some((x) => x.sector === site.sector)
-            ? '本公司已有该领域分部'
+            ? '本公司已在该领域设立分部'
             : !model
-              ? '需先发布' + SECTORS[site.sector].name + '模型'
+              ? '需有在售的' + SECTORS[site.sector].name + '模型'
               : cost > c.cash
                 ? '资金还差 ' + Math.ceil(cost - c.cash) + 'M'
                 : ''

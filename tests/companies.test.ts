@@ -411,7 +411,7 @@ test('开放生态每轮仅首次同行衍生有转型奖励，常规奖励每�
   assert.equal(b.companies[0].science, regular.companies[0].science + 1)
   assert.equal(b.companies[0].eco, regular.companies[0].eco + 0.5)
   const c = next(b, [], [launch(b, 1, 3, 'api', 1, { base })])
-  assert.ok(c.reports[0].advantages?.some((s) => s.includes('本轮首次同行衍生')))
+  assert.ok(c.reports[0].advantages?.includes('开放生态 · 本轮首次有同行基于你的权重训练，你额外获得 1 点科研和 0.5 点生态分'))
 })
 
 test('平台转型省一次跨领域上架行动，有两款在售时须先腾出名额，芯片路线按集群减耗', () => {

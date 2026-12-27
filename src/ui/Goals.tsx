@@ -25,10 +25,10 @@ import type { Route } from '../game/types'
 const sources: Record<Route, string> = {
   tech: '研究技术可得 5 分以上，全球首研再加 2 分，同期首研再加 1 分。刷新行业评测纪录加 2.5 分，主导变革或通过一项 AGI 试验加 5 分。试验后还可开展前沿研究。',
   market:
-    '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。每批显卡卖给同行 +4.5，卖给外部客户 +3.3。',
+    '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。显卡卖给同行每批 +4.5，卖给外部客户每批 +3.3。',
   eco: '开源用户规模每轮贡献分数。开放权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
   civic:
-    '每个领域首次认证 +4，后续版本 +3。认证用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、提升可靠性的技术与 AGI 试验也有贡献。',
+    '每个领域首次认证 +4，后续版本复审 +3。已认证产品的用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、提升可靠性的技术与 AGI 试验也有贡献。',
 }
 export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
   const { g, me, fx, orders, inspect, focusPath } = useGame()
@@ -290,7 +290,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
                 2028 年起可提前立项，一期 {fee}M，二期恢复常规分数和费用。
               </>
             )}
-            常规每期 {projectCost[key]}M。每期消耗 1 行动，每轮限一期。
+            常规费用为每期 {projectCost[key]}M。每期消耗 1 点行动，每轮限建一期。
           </p>
           <ReviewStatus path={key} />
           <p>{REVIEW_RULE}</p>

@@ -149,7 +149,7 @@ export function trialInfo(g: Match, c: Company, test: number, m?: Model) {
           ? '请选择在售模型'
           : m.provider !== undefined ? '托管模型不可参加 AGI 试验'
           : value < required
-            ? '试验分还差 ' + round(required - value)
+            ? '试验成绩还差 ' + round(required - value) + ' 分'
             : c.cash < TRIAL_COST
               ? '还需 ' + Math.ceil(TRIAL_COST - c.cash) + 'M'
               : ''
@@ -169,9 +169,9 @@ export function auditInfo(g: Match, c: Company, m?: Model) {
     : m.certified
       ? '版本已认证'
       : m.stat[4] < required
-        ? '可靠性还差 ' + (required - m.stat[4])
+        ? '可靠性还差 ' + (required - m.stat[4]) + ' 点'
         : c.cash < cost
-          ? '资金不足 ' + cost + 'M'
+          ? '认证需要 ' + cost + 'M，资金不足'
           : ''
   return { required, cost, reason, renewal, privateAudit, points: m ? auditPoints(c, m.sector) : 0 }
 }

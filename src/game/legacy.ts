@@ -37,7 +37,7 @@ export function ending(g: Match) {
     order = ranking(g)
   const built = order.filter((c) => ROUTE_KEYS.some((k) => c.project[k] === 2))
   if (built.length === 1 && finish.victory !== 'score')
-    return win.name + ' 率先完成「' + ROUTES[finish.victory].project + '」，成为唯一在本轮竣工的公司。'
+    return win.name + ' 是本轮唯一完成胜利工程的公司，凭「' + ROUTES[finish.victory].project + '」获胜。'
   const prefix = built.length ? built.length + ' 家公司同轮完工。' : '2035 年结束，仍没有公司完成工程。'
   const second = (built.length ? built : order)[1],
     top = score(g, win),
@@ -48,32 +48,17 @@ export function ending(g: Match) {
       win.name +
       ' 的完工路线得分达到常规门槛的 ' +
       projectRatio(g, win) +
-      '%，领先' +
+      '%，高于 ' +
       second.name +
       ' 的 ' +
       projectRatio(g, second) +
       '%。'
     )
   if (next !== top)
-    return prefix + win.name + ' 以 ' + top + ' 分胜出，领先' + second.name + ' ' + (top - next) + ' 分。'
+    return prefix + win.name + ' 以 ' + top + ' 分胜出，领先 ' + second.name + ' ' + (top - next) + ' 分。'
   if (win.rep !== second.rep)
-    return (
-      prefix +
-      '综合分同为 ' +
-      top +
-      '，' +
-      win.name +
-      ' 以 ' +
-      win.rep +
-      ' 比 ' +
-      second.rep +
-      ' 的声誉领先' +
-      second.name +
-      '。'
-    )
-  return (
-    prefix + '综合分和声誉都相同，' + win.name + ' 以 ' + win.cash + 'M 对 ' + second.cash + 'M 的资金优势胜出。'
-  )
+    return prefix + `综合分同为 ${top} 分。${win.name} 的声誉为 ${win.rep} 点，高于 ${second.name} 的 ${second.rep} 点。`
+  return prefix + `综合分和声誉均相同。${win.name} 的资金为 ${win.cash}M，多于 ${second.name} 的 ${second.cash}M。`
 }
 export function epilogue(g: Match) {
   const { victory, winner } = g.finish!,
@@ -91,7 +76,7 @@ export function epilogue(g: Match) {
       ' 项首研成果写进了研究生教材，下一代研究员开始挑战这些成果的适用边界。',
     market:
       n +
-      ' 将分散的产品接入全球云平台。终局时它服务了参赛企业合计用户的 ' +
+      ' 将分散的产品接入全球云平台。终局时，其用户数占所有参赛公司用户总数的 ' +
       shareOf(c) +
       '%，下游团队纷纷围绕它的接口开发新业务。',
     eco:

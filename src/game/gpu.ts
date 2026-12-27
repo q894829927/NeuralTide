@@ -85,7 +85,7 @@ export function quoteReason(g:Match,c:Company,params:Pick<CardOffer,'generation'
  if(!Number.isInteger(price)||price<limit.min||price>limit.max)return '报价须在 '+limit.min+' 至 '+limit.max+'M 之间'
  return ''
 }
-export const supplyTarget=(g:Match,id:number)=>id<0?'公开出售':'仅供 '+g.companies[id].name
+export const supplyTarget=(g:Match,id:number)=>id<0?'公开出售':'仅向 '+g.companies[id].name+' 供货'
 export const scoreCards=(quantity:number,peer:boolean)=>round(quantity*(peer?4.5:3.3))
 export const recycle=(o:CardOffer)=>Math.floor(o.cost*0.55)
 
@@ -115,7 +115,7 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
    c.cardRevenue=(c.cardRevenue||0)+cash
    c.market=round(c.market+gain)
    g.reports[vendor].hardware+=cash
-   report(vendor,target+' 购入 '+qty+' 批 '+name+'，回款 +'+cash+'M，商业 +'+gain+'。')
+   report(vendor,'你向 '+target+' 售出 '+qty+' 批 '+name+'，收入 +'+cash+'M，商业 +'+gain+'。')
   }
   if(!own){
    trades.push({vendor,buyer,turn:g.turn,price,quantity:qty,use:lot.use,generation:lot.generation,...(customer?{customer}:{})})
@@ -146,7 +146,7 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
    fill(vendor,buyer,1)
    g.reports[buyer].bids+=due
    const replaced=c.cards?.[slot]
-   report(buyer,(vendor===buyer?'自用库存':('从 '+sellerName(g,vendor)+' 购入'))+' '+cardName(lot)+'。'+(replaced?'替换 '+cardName(replaced)+'。':'')+'下轮起 '+cardSummary(lot)+'。')
+   report(buyer,(vendor===buyer?'从库存中调取':('从 '+sellerName(g,vendor)+' 购入'))+' '+cardName(lot)+(replaced?'，替换原有的 '+cardName(replaced):'')+'。下轮起 '+cardSummary(lot)+'。')
    arrivals.push(()=>{
     const cards=c.cards?.slice()||[]
     cards[slot]={vendor,generation:lot.generation,use:lot.use,turn:g.turn}

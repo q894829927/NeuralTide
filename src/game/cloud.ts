@@ -109,24 +109,20 @@ export function clearCloud(g: Match, plans: Plan[]) {
       r.lines.push({
         kind: 'good',
         text:
-          '云算力成交 ' +
-          units +
-          '/' +
-          seller.units +
-          ' 点，其中外部订单 ' +
+          `本轮挂牌 ${seller.units} 点云算力，成交 ${units} 点，其中外部客户租用 ` +
           toPublic +
           ' 点。扣除电费后收入 +' +
           r.hosting +
           'M，商业 +' +
           cloudScore(c, units),
       })
-    } else r.lines.push({ kind: 'warn', text: '本轮算力未成交。低报价优先，空闲额度本轮到期。' })
+    } else r.lines.push({ kind: 'warn', text: '本轮挂牌的算力未售出。报价低的卖家优先成交，未售出的额度本轮到期。' })
   }
   for (const c of g.companies) {
     const r = g.reports[c.id]
     if (!r.discount) continue
     c.cash = round(c.cash + r.discount)
-    r.lines.push({ kind: 'good', text: '向同行购买闲置算力，训练补租差价返还 ' + r.discount + 'M。' })
+    r.lines.push({ kind: 'good', text: '从同行处补租训练算力，退回差价 ' + r.discount + 'M。' })
   }
   g.industry.grid.push({
     demand: demand + reserved,

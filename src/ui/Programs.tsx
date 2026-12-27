@@ -61,7 +61,7 @@ export function Programs(){
      const fits=me.models.filter(m=>programOptions(me,m.sector).includes(service))
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{terms.cost}M / 轮</small></div>
-       <p>{service === 'free' ? (me.faction===0 ? '任何 API 均可开启，平均实收原价的 '+Math.round(trialRate(0,me.pivot)*100)+'%。每阶段首次独占领域销量第一，品牌 +6，下轮全行业该领域需求 +15%。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
+       <p>{service === 'free' ? (me.faction===0 ? '任何 API 均可开启，平均实收原价的 '+Math.round(trialRate(0,me.pivot)*100)+'%。每阶段公开体验产品首次独占所在领域销量榜首时，该领域品牌 +6，下轮需求 +15%。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
      </section>
@@ -73,7 +73,7 @@ export function Programs(){
       {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service)}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区采用评分 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
       {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
       <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
-      <small>同时执行一项，变更不占行动。本轮生效，费用计入维护费。更新同渠道产品可延续，换渠道或下架后自动停止。</small>
+      <small>一次只能执行一项计划。变更不消耗行动点，当轮生效，费用计入维护费。产品换代时沿用原许可可延续计划，更换许可或下架则自动停止。</small>
     </section>
     <Section title="同行动向" extra={<small>{rivals.length} 家执行中</small>}>
       {rivals.length?rivals.map(c=><button className="program-rival" key={c.id} onClick={()=>go('market','sales',c.program!.sector)}>
@@ -126,7 +126,7 @@ export function Projects(){
     </section>
     {jobs.map(job=><Job key={job.sector} job={job}/>)}
     {!jobs.length&&!g.finish&&<section className="panel"><p>首批项目下轮公布。发布开源模型即可参与。</p><Jump to="model" tab="editor">发布模型</Jump></section>}
-    <small>各公司每项自动选用得分最高的版本。开源维护和开发者中心各放宽一档设备上限。每年扣 2.4 分，最多扣 20 分。结算时计入各家的当轮活动。</small>
+    <small>每家公司在每个项目中只用评分最高的版本参选。开源维护和开发者中心各放宽一档设备上限。按模型发布至今的时长，每年扣 2.4 分，最多扣 20 分。结算时会计入各公司本轮举办的开发者日。</small>
    </div>
    <div className="stack">
     <section className="panel stack tight">

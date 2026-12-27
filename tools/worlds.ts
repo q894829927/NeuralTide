@@ -185,7 +185,7 @@ function showStudy() {
   const head = add('div', '')
   head.className = 'head'
   add('h3', t.name, head)
-  add('span', info.cost + ' 点科研 · 1 行动' + (info.hot ? ' · 热点 −15%' : ''), head)
+  add('span', info.cost + ' 点科研 · 1 点行动' + (info.hot ? ' · 热点 −15%' : ''), head)
   add('p', t.explanation)
   add('p', t.detail).className = 'benefit'
   const prior = (keys: string[], label: string) => {

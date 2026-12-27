@@ -14,7 +14,7 @@ function marketReview(rank: string, compact = false) {
 export const REVIEW: Record<Route, string> = {
   tech: '只看非托管的在售模型，最高评测距榜首不超过 3 分',
   market: marketReview('排前二（双人局第一）'),
-  eco: '开源用户数第一即可。也可在近 2 轮获得同行衍生或社区采用，且未受有效谴责',
+  eco: '开源用户数排名第一即可。若近 2 轮有同行衍生或社区采用你的模型，且你未受有效谴责，也可通过',
   civic: '声誉至少 45，近 3 轮无违约，近 2 轮无有效谴责',
 }
 export const REVIEW_RULE =
@@ -90,7 +90,7 @@ export function review(
         (supplier && sold > 0 && profit >= 0),
       detail:
         (basis ? basis + ' · ' : '') +
-        (units > 0 ? '用户第 ' + rank : '暂无用户') +
+        (units > 0 ? '用户数第 ' + rank + ' 名' : '暂无用户') +
         ' · 产品结余 ' +
         margin +
         'M' +
@@ -117,7 +117,7 @@ export function review(
     return {
       met: leader || (!sanctioned(g, c) && forks > 0),
       detail:
-        (users ? '开源用户第 ' + rank : '暂无开源用户') +
+        (users ? '开源用户数第 ' + rank + ' 名' : '暂无开源用户') +
         ' · ' +
         (settled || g.finish ? '近 2 轮' : '') +
         '同行衍生与社区采用共 ' +
@@ -140,8 +140,8 @@ export function review(
 export const reviewText = (g: Match, k: Route, compact = false) =>
   k === 'market' ? marketReview(g.config.seats === 2 ? '第一' : '排前二', compact) : REVIEW[k]
 export const counterPlay: Record<Route, string> = {
-  tech: '发布新模型，把评测领先优势拉到超过 3 分。',
-  market: '争抢对方的主力客户，压低对方利润与用户排名。',
+  tech: '发布新模型，争取在评测中取得超过 3 分的领先优势。',
+  market: '争取对方的主要客户，降低对方的利润和用户排名。',
   eco: '争夺开源用户和开发者项目，留意本轮的设备上限。',
   civic: '有据谴责可推迟验收。降价产品已认证且收入覆盖服务成本时，对方可申请听证。',
 }

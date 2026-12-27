@@ -102,11 +102,11 @@ function CloudExchange() {
               {g.env.spot}M <small>外部租价 / 点</small>
             </strong>
           </div>
-          <p>训练超额时自动按外部租价预留资金。结算时先买同行的低价算力，差价自动退还。卖家支付 20% 电费。</p>
+          <p>训练算力不足时，系统按外部租价预留资金。结算时优先向报价较低的同行补租，差价自动退还。卖家需将成交额的 20% 用于支付电费。</p>
           <div className="flow fine">
             <span>本轮补租 {plan.overflow} 点</span>
             <span>历次供货 {me.hosted} 点</span>
-            <span>上轮供需让本轮硬件与算力租价 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
+            <span>上轮供需对本轮硬件价格和算力租价的影响 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
           </div>
         </div>
       </div>
@@ -139,7 +139,7 @@ function CloudExchange() {
               <h4>
                 {current.units} 点已预留 · 市价 {current.rate}%
               </h4>
-              <p>按低价优先成交。同价时随机排序，多家买方轮流分配，未成交的额度到期作废。</p>
+              <p>报价低的卖家优先成交。同价时随机排序，有多个买家时轮流为各家分配算力，未成交的额度到期作废。</p>
               {!locked && (
                 <button className="subtle" onClick={() => undo(orders.indexOf(current))}>
                   撤回挂牌
@@ -183,8 +183,8 @@ function CloudExchange() {
           )}
           <small>
             只可出售自有闲置额度，每轮最多 16
-            点。低价优先，同价抽签。挂牌后无法同时补租、短租或回售集群。每成交 1 点获得 {cloudScore(me, 1)}{' '}
-            商业分，每轮最多 {cloudScore(me, 16)} 分。未成交仍消耗行动。
+            点。低价优先，同价抽签。挂牌后无法同时补租、短租或回售集群。每售出 1 点算力可获得 {cloudScore(me, 1)}{' '}
+            点商业分，每轮最多 {cloudScore(me, 16)} 分。未成交也不返还已用的行动点。
           </small>
         </section>
         <section className="panel stack">
@@ -204,7 +204,7 @@ function CloudExchange() {
                 ))}
               </div>
               <div className="fine">
-                上轮对同行售出 {last.peer} 点，外部机构采购 {last.filled - last.peer} 点。
+                上轮同行租用 {last.peer} 点，外部机构租用 {last.filled - last.peer} 点。
               </div>
               <div className="spread">
                 <span>最近一期均价</span>
@@ -223,7 +223,7 @@ function CloudExchange() {
             <p>首轮结算后显示历史补租量、挂牌量与成交价。</p>
           )}
           <p className="fine">
-            供不应求将抬高下一轮的设备与算力租价，最多上涨 24%。供过于求时最多下降
+            供不应求将抬高下一轮的设备价格和算力租价，最多上涨 24%。供过于求时最多下降
             16%。资本周期和行业快讯也会影响最终价格。
           </p>
         </section>
@@ -576,7 +576,7 @@ function PricingPolicy({ m }: { m: Model }) {
         </Tooltip>
       </div>
       {studio && <small className={inStudio(g,m) ? 'mint' : ''}>
-        {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '先确定报价，再选专业制作锁价 2 轮'}，高于参考价的价格惩罚减半。锁价期间不能换代、下架或开启免费体验。
+        {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '先确定报价，再选专业制作锁价 2 轮'}，超出参考价部分的价格惩罚减半。锁价期间不能换代、下架或开启免费体验。
       </small>}
       {m.provider !== undefined && <small>托管自 {g.companies[m.provider].name} · 原作者分成 20%，收入已扣除分成。</small>}
       {m.size > 0 && m.provider === undefined &&
@@ -699,9 +699,9 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         </button>
       )}
       {competition && m.license === 'api' && <small className="amber">
-        开放旗舰冲击剩余 {competition.turn + 3 - g.turn} 轮。通用评测不超过 {competition.quality} 分且高于参考价 ¥{SECTORS[m.sector].price} 时，市场吸引力约降 14%（吸引力评分 −0.15）。
+        开放旗舰冲击剩余 {competition.turn + 3 - g.turn} 轮。通用评测不超过 {competition.quality} 分且报价高于参考价 ¥{SECTORS[m.sector].price} 时，市场吸引力约降 14%（吸引力评分 −0.15）。
       </small>}
-      {g.expansion?.sector===m.sector && g.expansion.turn+1===g.turn && <small className="mint">公开体验带动本轮领域需求 +15%</small>}
+      {g.expansion?.sector===m.sector && g.expansion.turn+1===g.turn && <small className="mint">受公开体验带动，本轮该领域需求 +15%</small>}
       <PricingPolicy m={m} />
       <div className="product-actions">
         <Act a={{ kind: 'promote', sector: m.sector }}>
@@ -819,16 +819,16 @@ export function Market() {
                   </Tooltip>
                   <span className="pill">{LICENSE[clients.buyer.license].name} 优先</span>
                   <span className="fine">价格敏感度 {clients.sensitivity > 1.7 ? '高' : clients.sensitivity > 1.2 ? '中' : '低'}</span>
-                  <strong className="display color push">{n1(g.env.demand[sector])} <small>万需求</small></strong>
+                  <strong className="display color push"><small>需求</small> {n1(g.env.demand[sector])} 万</strong>
                 </div>
                 <ShareBar label={g.finish ? '末轮份额' : '上轮份额'}
                   board={g.companies.flatMap((c) => c.sales.filter((s) => s.sector === sector))} />
                 <div className="spread fine">
                   {competitors.length > 3 ? (
                     <button className="link" onClick={() => expandProducts(!allProducts)} aria-expanded={allProducts}>
-                      {allProducts ? '收起列表' : '展开全部'} · {competitors.length} 家竞争
+                      {allProducts ? '收起列表' : '展开全部'} · {competitors.length} 家公司
                     </button>
-                  ) : <b>在售产品 · {competitors.length} 家竞争</b>}
+                  ) : <b>在售产品 · {competitors.length} 家公司</b>}
                   <span>参考 ¥{clients.price} · {g.finish ? '末轮' : '上轮'}份额</span>
                 </div>
                 {competitors.length ? (
@@ -852,7 +852,7 @@ export function Market() {
                 <div className="panel stack">
                   <Scene id={3} />
                   <h3>进入{clients.name}</h3>
-                  <p>设计符合{clients.buyer.name}偏好的模型，填补这个领域的空位。</p>
+                  <p>按{clients.buyer.name}的偏好设计模型，进入这个市场。</p>
                   <button className="primary" onClick={() => design(sector)}>
                     设计首款产品 <ArrowRight size={16} />
                   </button>
@@ -1057,7 +1057,7 @@ function Partner({ c }: { c: Company }) {
                 <p>{PACTS[offer.deal].desc}</p>
                 {!!offer.bonus && (
                   <b className="mint">
-                    接受后收取 {offer.bonus}M 签约金{offer.deal === 'cloud' ? '，向对方优先供卡' : ''}
+                    签约后你将收到 {offer.bonus}M 签约金{offer.deal === 'cloud' ? '，对方可优先购买你公开出售的显卡' : ''}
                   </b>
                 )}
               </div>
@@ -1092,8 +1092,8 @@ function Partner({ c }: { c: Company }) {
               />
               {!!bonus && (
                 <small>
-                  本轮预留，对方接受后支付，未签约退回。
-                  {deal === 'cloud' ? '共享期间，你购买对方公开显卡的优先级高于友好公司。' : ''}
+                  本轮预留签约金，签约后支付给对方，未签约则退回。
+                  {deal === 'cloud' ? '共享期间，购买对方公开出售的显卡时，你比友好公司优先。' : ''}
                 </small>
               )}
               {orders.some((x) => x.kind === 'propose' && x.to === c.id) ? (
@@ -1142,7 +1142,7 @@ export function Business() {
       ) : tab === 'tenders' ? (
         <>
           <div className="spread">
-            {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">有效谴责生效中，投标评分 −6。</p>}
+            {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，投标评分 −6。</p>}
             <p>每轮限投一份合同。中标后获得合同收入，商业分 +5。自行交付时，下轮暂停投标。落标获得 2 点科研。</p>
             <button className="link nowrap" onClick={() => open('finance')}>
               技术咨询 <ArrowRight size={14} />
@@ -1160,7 +1160,7 @@ export function Business() {
           </div>
           <div className="inset fine">
             评标分 = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × 0.42 +
-            投标加成。最高分中标，同分按本局种子抽签。低于评测门槛不能用让价补足。
+            投标加成。最高分中标，同分按本局种子抽签。评测未达标时，不能靠让价取得投标资格。
           </div>
         </>
       ) : tab === 'partners' ? (
@@ -1169,7 +1169,7 @@ export function Business() {
             <h3>战略伙伴　{activePacts(g, me.id).length} / 2</h3>
             <span className="fine">最多两项并行合作</span>
           </div>
-          <p>每轮可发出和接受各一份邀请。接受后下一轮开始，双方共享增益。邀请只在送达当轮有效。</p>
+          <p>每轮可发出一份邀请，也可接受一份邀请。签约后，双方从下轮起共享增益。邀请只在送达当轮有效。</p>
           <div className="cols two">
             {g.companies
               .filter((c) => c.id !== me.id)
@@ -1185,7 +1185,7 @@ export function Business() {
             <Scene id={4} />
             <h3>开发者日</h3>
             <p>
-              集中维护开源文档并举行技术分享。花费 9M 获得 2.5 生态和 2 声誉。本轮开发者项目选用评分
+              集中维护开源文档并举行技术分享。花费 9M，获得 2.5 点生态分和 2 点声誉。本轮开发者项目选用评分
               +3，下轮为筹备期。
             </p>
             <Act primary a={{ kind: 'meetup' }}>
@@ -1218,7 +1218,7 @@ export function Business() {
             <Section title="开源竞争">
               <div className="stack">
                 <p>
-                  开放权重后，同行下轮起可复用。每衍生一款，你获得 {openRewards(me).peer} 生态、0.5 声誉
+                  开放权重后，同行下轮起可复用。同行每衍生一款模型，你获得 {openRewards(me).peer} 点生态分、0.5 点声誉
                   {openRewards(me).peerResearch > 0 && '、1 点科研'}。你的开源模型仍可收取托管费用。
                 </p>
                 <Jump to="market" tab="projects">

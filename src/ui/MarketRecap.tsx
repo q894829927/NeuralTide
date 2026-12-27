@@ -27,7 +27,7 @@ function competitorLine(x: MarketStory, turn: number) {
   const gap = round(x.sale.share - r.share)
   const move =
     r.model.released === turn
-      ? '同期发布' + LICENSE[r.model.license].name + '产品「' + r.model.name + '」，报价 ¥' + r.model.price
+      ? '同期发布了「' + r.model.name + '」（' + LICENSE[r.model.license].name + '），报价 ¥' + r.model.price
       : r.previous && r.previous[0] !== r.model.price
         ? '将报价从 ¥' + r.previous[0] + ' 调至 ¥' + r.model.price
         : '报价 ¥' + r.model.price

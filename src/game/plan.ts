@@ -89,15 +89,15 @@ export function tenderScore(g: Match, c: Company, o: Tender, discount: number) {
     value,
     reward,
     reason: !m
-      ? '需要' + SECTORS[o.sector].short + '模型'
+      ? '需有在售的' + SECTORS[o.sector].name + '模型'
       : ratedQuality(m) < o.threshold
-        ? '模型未达标'
+        ? '模型评测未达标'
         : '',
   }
 }
 function designError(g: Match, c: Company, d: Design): string {
   if (!d || typeof d.name !== 'string' || !d.name || safeName(d.name, 24) !== d.name)
-    return '请填写 1 至 24 字模型名'
+    return '请填写 1 至 24 个字符的模型名称'
   if (
     !legalInt(d.sector, 0, 4) ||
     !legalInt(d.size, 0, 3) ||
@@ -173,16 +173,16 @@ function apply(g: Match, p: Plan, a: Action) {
       break
     }
     case 'reserveCluster': {
-      if (c.faction !== 12) return '仅华为可预订扩建'
+      if (c.faction !== 12) return '仅华为可预订集群扩建'
       if (has('expand') || has('sellCluster') || c.cluster >= 5) return '本轮无法预订扩建'
       if (g.turn + 1 >= lengthOf(g)) return '最后一轮来不及交付'
       cost = b.reservePrice
-      label = '预订集群 ' + (c.cluster + 2) + ' 级 · 下轮交付'
+      label = '预订集群扩建至 ' + (c.cluster + 2) + ' 级 · 下轮交付'
       break
     }
     case 'refresh': {
       const m = c.models.find(m => m.sector === a.sector)
-      if (c.faction !== 22 || !m || m.license !== 'private') return '仅 Cohere 的私有部署可更新知识库'
+      if (c.faction !== 22 || !m || m.license !== 'private') return '仅 Cohere 的私有部署模型可更新知识库'
       if (m.released >= g.turn) return '本轮发布的新版本无需更新知识库'
       if (m.refreshed !== undefined) return '该版本已更新过知识库'
       cost = 4
@@ -227,7 +227,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (done.some((o) => (o.kind === 'audit' || o.kind === 'trial') && o.sector === d.sector))
         return '该模型已送检，请先撤销'
       if (done.some((o) => o.kind === 'city' && g.cities[o.index].sector === d.sector))
-        return '该模型已经申请设立分部'
+        return '已用该模型申请设立分部'
       if (done.some((o) => o.kind === 'launch' && o.design.sector === d.sector)) return '同领域每轮只能发布一款'
       if (
         done.some(
@@ -243,7 +243,7 @@ function apply(g: Match, p: Plan, a: Action) {
       )
         return '该领域已调整旧版本，请先撤销'
       if (done.some((o) => o.kind === 'tender' && g.env.tenders[o.id].sector === d.sector))
-        return '该模型已投标，请先撤销投标'
+        return '已用该模型投标，请先撤销投标'
       const m = buildModel(g, c, d, p.used, b)
       cost = m.cost
       if (cost > c.cash) return '训练还差 ' + Math.ceil(cost - c.cash) + 'M'
@@ -270,7 +270,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!m) return '产品不在销售中'
       if (inStudio(g,m) || (m.provider !== undefined && m.released === g.turn)) return '请先撤销托管或等待锁价结束'
       if (done.some((o) => o.kind === 'city' && g.cities[o.index].sector === a.sector))
-        return '该模型已经申请设立分部'
+        return '已用该模型申请设立分部'
       if (
         done.some(
           (o) =>
@@ -279,7 +279,7 @@ function apply(g: Match, p: Plan, a: Action) {
             (o.kind === 'tender' && g.env.tenders[o.id].sector === a.sector)
         )
       )
-        return '该产品已有行动，请先撤销'
+        return '请先撤销与该产品相关的行动'
       c.retired.push({ ...m, retired: g.turn })
       c.models = c.models.filter((x) => x !== m)
       reconcile(c)
@@ -291,13 +291,13 @@ function apply(g: Match, p: Plan, a: Action) {
       if (index < 0) return '请先选择已下架的自研版本'
       const model = c.retired[index]
       if (model.provider !== undefined) return '托管模型不能开放权重'
-      if (model.retired === g.turn) return '下架后的下一轮起可开放'
+      if (model.retired === g.turn) return '下架后的下一轮起可开放权重'
       if (model.license === 'open') return '该模型已开放权重'
       const released: Model = { ...model, license: 'open' }
       c.retired[index] = released
       c.opened.push(released)
       c.openCount++
-      label = '开放旧版 ' + model.name
+      label = '开放旧版「' + model.name + '」的权重'
       break
     }
     case 'audit': {
@@ -403,7 +403,7 @@ function apply(g: Match, p: Plan, a: Action) {
         reconcile(c)
         c.opened.push({ ...m })
         c.openCount++
-        label = '开放权重 ' + m.name
+        label = '开放「' + m.name + '」的权重'
       } else {
         if (c.campaigns[a.sector] > g.turn) return '推广仍在进行'
         cost = METRIC.promo
@@ -413,7 +413,7 @@ function apply(g: Match, p: Plan, a: Action) {
         if (linked !== undefined) {
           c.campaigns[linked] = g.turn + 3
           label += '与' + SECTORS[linked].name
-          advantage = '联动推广 · 同时推广' + SECTORS[linked].short
+          advantage = '联动推广 · 同时推广' + SECTORS[linked].name + '产品'
         }
       }
       break
@@ -481,7 +481,7 @@ function apply(g: Match, p: Plan, a: Action) {
       break
     }
     case 'withdraw':
-      if(!c.stock||has('quote'))return '没有可回收的库存或已改价'
+      if(!c.stock||has('quote'))return '没有可回收的库存，或本轮已调整报价'
       label='回收成交后的剩余显卡'
       break
     case 'buyCard': {
@@ -491,13 +491,13 @@ function apply(g: Match, p: Plan, a: Action) {
       const lot=listing(g,a.vendor)!
       const own=a.vendor===c.id
       cost=own?0:lot.price
-      label=(own?'库存自用':'购入 '+sellerName(g,a.vendor))+' · '+cardName(lot)
+      label = own ? '库存转自用 · ' + cardName(lot) : '向 ' + sellerName(g, a.vendor) + ' 购买 ' + cardName(lot)
       break
     }
     case 'host': {
       if (has('lease') || p.overflow) return '补租或短租后不能挂牌'
       if (!legalInt(a.units, 1, idleCompute(c, p.used, b.supply))) return '闲置自有算力不足'
-      if (!CLOUD_RATES.includes(a.rate)) return '报价档位不合法'
+      if (!CLOUD_RATES.includes(a.rate)) return '请选择有效的报价档位'
       p.used += a.units
       label = '挂牌出售 ' + a.units + ' 点算力 · 市价 ' + a.rate + '%'
       break
@@ -565,8 +565,8 @@ function apply(g: Match, p: Plan, a: Action) {
       break
     }
     case 'tender': {
-      if (has('tender')) return '每轮只能参与一份采购合同'
-      if (c.nextBid > g.turn) return '正在交付上轮合同'
+      if (has('tender')) return '每轮限投一份采购合同'
+      if (c.nextBid > g.turn) return '正在交付上轮订单，本轮暂停投标'
       if (!legalInt(a.id, 0, g.env.tenders.length - 1) || ![0, 10, 20, 30].includes(a.discount))
         return '投标参数不符'
       if (done.some((o) => o.kind === 'tender' && o.id === a.id)) return '已参与该投标'
@@ -574,7 +574,7 @@ function apply(g: Match, p: Plan, a: Action) {
         q = tenderScore(g, c, o, a.discount)
       if (q.reason) return q.reason
       if (a.outsource !== undefined && (c.faction !== 26 || typeof a.outsource !== 'boolean')) return '委托交付选项无效'
-      label = '投标 ' + o.client + ' · ' + deliveryIncome(q.reward, a.outsource) + 'M' + (a.outsource ? ' · 委托交付' : '')
+      label = '竞标' + o.client + '的订单 · ' + deliveryIncome(q.reward, a.outsource) + 'M' + (a.outsource ? ' · 委托交付' : '')
       break
     }
     case 'propose': {
@@ -600,7 +600,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if(estranged(g,c.id,a.from)||done.some(o=>hostileOrder(o,a.from)))return '争端期间暂停合作'
       if (done.some((o) => o.kind === 'propose' && o.to === a.from)) return '已向该公司发出邀请'
       if (activePacts(g, c.id).length >= 2 || activePacts(g, a.from).length >= 2) return '合作席位已满'
-      label = '接受 ' + g.companies[a.from].name + ' · ' + PACTS[offer.deal].name
+      label = '接受 ' + g.companies[a.from].name + ' 的「' + PACTS[offer.deal].name + '」邀请'
       break
     }
     case 'vote':
@@ -656,8 +656,8 @@ function apply(g: Match, p: Plan, a: Action) {
         safeName(a.name, 26) !== a.name ||
         !a.name
       )
-        return '请输入 1 至 26 字的名称'
-      if (!c.models.some((m) => m.license === a.family)) return '需要同许可的在售模型'
+        return '请输入 1 至 26 个字符的名称'
+      if (!c.models.some((m) => m.license === a.family)) return '需有采用相同许可的在售模型'
       c.standard = c.id
       cost = 6
       label = '发起标准 ' + a.name

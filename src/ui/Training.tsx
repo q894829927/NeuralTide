@@ -191,7 +191,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     return {
       step: 1,
       title: '研究起步技术',
-      text: '每轮有 3 个行动点。先去研究院，用 1 个行动点和科研点为新模型打基础。',
+      text: '每轮有 3 点行动。先去研究院，花 1 点行动和相应的科研点研究基础技术。',
       label: '前往研究院',
       next: () => go('research'),
       target: page === 'campus' ? '.landmark.point-0' : '.dock [data-page="research"]',
@@ -268,7 +268,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         '训练成本已经扣除。预计期末有 ' +
           money(me.cash + fx.profit) +
           '。' +
-          (plan.ap ? '打开资金页，试试用 1 行动接技术咨询。' : '打开资金页，核对本轮营业利润。')
+          (plan.ap ? '打开资金页，试试花 1 点行动承接技术咨询。' : '打开资金页，核对本轮营业利润。')
       )
     if (g.env.decision >= 0 && !orders.some((o) => o.kind === 'choice'))
       return {
@@ -281,7 +281,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
       }
     return endStep(
       4,
-      (plan.ap ? '还可安排 ' + plan.ap + ' 项行动。' : '计划已排满。') +
+      (plan.ap ? '还剩 ' + plan.ap + ' 点行动。' : '行动点已用完。') +
         '结算后看看新品能否覆盖服务成本。简报里可以回放其他报价。'
     )
   }
@@ -366,7 +366,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
 }
 
 const followUp = {
-  tech: '在研究院追踪 1 项技术，按缺少的指标准备下一款模型。',
+  tech: '在研究院追踪 1 项技术，根据尚未达标的指标设计下一款模型。',
   market: '去商务会馆看招标要求，再为客户准备下一款模型。',
   eco: '开放 1 款模型的权重，再去商务会馆举办开发者日。',
   civic: '在交易市场为一款产品申请可靠性认证，争取长期信任。',

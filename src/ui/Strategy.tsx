@@ -129,12 +129,12 @@ function Fronts() {
               <h3>{eraName(g)} · 下一次变革</h3>
               <p className="fine">
                 {i === AGI_STAGE - 1
-                  ? '最早 ' + earliest + ' 年。三项公开试验通过、任一方向达标才会进入 AGI 时代。'
-                  : '三条方向独立竞争。最早 ' + earliest + ' 年、最晚 ' + latest + ' 年变革。'}
+                  ? '全行业合计通过三项公开试验，且至少一个研究方向达标后，最早可在 ' + earliest + ' 年进入 AGI 时代。'
+                  : '三个研究方向分别累计进度。变革最早于 ' + earliest + ' 年、最晚于 ' + latest + ' 年发生。'}
                 {normal > earliest && (
                   <>
                     {' '}
-                    常规进度 {normalTarget}，比 {normal} 年每提前一年多需 22%，本轮目标 {target}。
+                    常规目标为 {normalTarget} 点进度。以 {normal} 年为基准，每提前一年多需 22% 的进度。本轮目标为 {target} 点。
                   </>
                 )}
               </p>
@@ -328,7 +328,7 @@ function StandardBoard() {
               <Scene id={4} />
               <div>
                 <h3>标准尚未确立</h3>
-                <p>抢先发布协议，吸引其他公司加入。属于你的新标准将从下轮开始惠及产品。</p>
+                <p>发起新标准，吸引其他公司加入。从下轮起，兼容该标准的产品就能受益。</p>
               </div>
             </section>
           )}
@@ -352,8 +352,8 @@ function StandardBoard() {
               />
               <p>{FORMATS[family].desc}</p>
               <small>
-                {own ? '发起后退出在位标准。' : ''}首次确立后，{FORMATS[family].legacy}
-                。发起者须留在自己的标准中。
+                {own ? '发起新标准后，你将退出原有标准。' : ''}首次确立后，{FORMATS[family].legacy}
+                。发起者不能退出自己制定的标准。
               </small>
               <Act a={{ kind: 'createStandard', family, name: safeName(name, 26) }} primary>
                 发起协议　6M
@@ -364,16 +364,16 @@ function StandardBoard() {
               <h4>技术标准已选定</h4>
               <p>
                 {me.id === me.standard
-                  ? '发起者须留在自己的标准中，争取吸引更多公司加入。'
-                  : '可迁入其他标准。若当前标准胜出，下一时代也可发起新标准。'}
+                  ? '发起者不能退出自己制定的标准。你可以争取更多公司加入。'
+                  : '可改用其他标准。若当前标准胜出，下一时代也可发起新标准。'}
               </p>
             </div>
           )}
           <Section title="规则与收益">
             <p>
-              本轮影响力 = 上轮 × 52% + 当前兼容订单占比 ×
-              48%。其他许可订单按四分之一计算。首次胜出，发起者声誉 +3、对应路线分 +5、治理 +2。连任改为
-              +1、+2、+1，同一标准的 6% 吸引力只计一次。
+              本轮影响力 = 上轮影响力 × 52% + 当前兼容订单占比 ×
+              48%。其他许可订单按四分之一计算。标准首次胜出时，发起者声誉 +3、对应路线分 +5、治理 +2。连任时依次改为
+              +1、+2、+1，同一标准带来的 6% 吸引力加成只计一次。
             </p>
             <Jump to="market">查看许可与市场</Jump>
           </Section>
@@ -464,8 +464,8 @@ export function Treasury() {
           </p>
         ) : (
           <p>
-            投资人持股 {me.equity}%，盈利时按持股比例分红。股权出让累计扣除 {+(me.equity * 0.72).toFixed(2)}{' '}
-            综合分。
+            投资人持股 {me.equity}%，盈利时按持股比例分红。出让股权已累计扣除 {+(me.equity * 0.72).toFixed(2)}{' '}
+            点综合分。
           </p>
         )}
         {!g.finish && (
@@ -497,7 +497,7 @@ export function Treasury() {
             <small className={isLoss ? 'danger' : ''}>
               {frozen(g, me)
                 ? '紧急融资期 · 本轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'
-                : '期末为负补至 22M，出让最多 10% 股权，声誉 −8，综合分 −25。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'}
+                : '期末资金为负时补至 22M，出让最多 10% 股权，声誉 −8，综合分 −25。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'}
             </small>
           </>
         )}
@@ -561,7 +561,7 @@ function Capital() {
           <small>{fundingClimate(g).description}</small>
           {ind.diagram.length > 0 && (
             <div className="flow fine">
-              最近结算　全行业投入 {money(ind.diagram.at(-1)!.investment)}　降价 {ind.diagram.at(-1)!.cuts}{' '}
+              最近一次结算　全行业投入 {money(ind.diagram.at(-1)!.investment)}　降价 {ind.diagram.at(-1)!.cuts}{' '}
               次　成交 {n1(ind.diagram.at(-1)!.volume)} 万
             </div>
           )}
@@ -729,7 +729,7 @@ export function RankTable() {
           <div>
             <CompanyLabel c={c} me={me.id} />
             <small>
-              {c.bot ? styles[c.style] : '真人'} · {c.techs.length} 技术
+              {c.bot ? styles[c.style] : '真人'} · {c.techs.length} 项技术
             </small>
           </div>
           {ROUTE_KEYS.map((k) => (

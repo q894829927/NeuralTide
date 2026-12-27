@@ -18,7 +18,7 @@ export function Certificate({ m }: { m: Model }) {
         <ShieldCheck size={17} />
         <Tooltip title="可靠性认证规则"
           label={'可靠性认证' + (!m.certified && renewal ? ' · 复审半价' : !m.certified && privateAudit ? ' · 私有部署半价' : '')}>
-          {!m.certified && '治理 +' + points + '，声誉 +1。'}可靠性达标后可申请认证。认证后免发布事故，投标评分 +3。认证产品的用户每轮贡献治理分。
+          {!m.certified && '治理 +' + points + '，声誉 +1。'}可靠性达标后可申请认证。通过认证后，该版本不会发生发布事故，投标评分 +3。认证产品的用户每轮贡献治理分。
         </Tooltip>
         {m.certified ? (
           <span className="mint inline">
@@ -94,7 +94,7 @@ function Test({ test }: { test: number }) {
         </>
       )}
       <small>
-        {leaders.length ? '已通过公司　' + leaders.map((c) => c.name).join('、') : '尚无公司提交有效成绩'}
+        {leaders.length ? '已通过试验的公司　' + leaders.map((c) => c.name).join('、') : '尚无公司提交有效成绩'}
       </small>
     </section>
   )
@@ -111,7 +111,7 @@ export function Trials() {
         <div>
           <h3>{stage === AGI_STAGE ? 'AGI 时代已开启' : '通往通用人工智能'}</h3>
           <p className="fine">
-            第 6 次变革后，每家公司每轮可提交一项试验。全行业共用成果，同一家公司也可独立完成。
+            第 6 次变革后，每家公司每轮可参加一项试验。三项试验可由不同公司分别通过，也可由同一家公司全部通过。
           </p>
         </div>
         <b className="nowrap mint">
@@ -120,7 +120,7 @@ export function Trials() {
       </div>
       {stage === AGI_STAGE - 1 && (
         <div className="inset spread">
-          <span>最早 {earliest} 年，三项试验全部通过且任一研究方向达标后进入 AGI。</span>
+          <span>三项试验全部通过且至少一个研究方向达标后，最早可在 {earliest} 年进入 AGI 时代。</span>
           <Jump to="industry">
             前沿进度 {progress} / {target}
           </Jump>
@@ -132,7 +132,7 @@ export function Trials() {
         ))}
       </div>
       <p className="fine">
-        每项试验首次通过时，本公司技术 +5、治理 +2、声誉 +2。AGI 前另为对应方向贡献 18
+        本公司每通过一项试验，技术 +5、治理 +2、声誉 +2。进入 AGI 时代前，还会为对应研究方向贡献 18
         点进度。试验标准随世界种子和前 6 次技术变革而变化。
       </p>
       <div className="spread">

@@ -25,7 +25,7 @@ export function AdvancedCenters() {
         {me.faction === 25
           ? '工业视觉在售且掌握 3 项技术即可提前建设，在售期间建设和改建免行动。'
           : '第 5 次变革或掌握第 8 阶技术后开放。'}
-        {centerUpkeep(me) ? '每轮维护 ' + centerUpkeep(me) + 'M' : '工业视觉在售，免维护费'}，运行满 3
+        {centerUpkeep(me) ? '每轮维护费 ' + centerUpkeep(me) + 'M' : '工业视觉在售，免维护费'}，运行满 3
         轮可改建。
       </p>
       <div className="cols four">
@@ -121,8 +121,8 @@ export function TalentMoves() {
       {candidates.length > 0 && g.turn + 2 < lengthOf(g) && (
         <>
           <p>
-            合约最后 2 轮可提前报价，与公开竞聘共用名额。最高报价入选，原公司下轮可同价续约一次。新合约从答复后下一轮起生效，服务
-            5 轮。续约到期后回到公开人才池。落选退回全款，科研 +2。
+            专家合约剩余 1 至 2 轮时，可提前报价，与公开竞聘共用名额。最高报价胜出，原公司下轮可同价续约一次。新合约从答复后的下一轮起生效，为期
+            5 轮。续约期满后，专家重回公开人才池。竞聘落选时全额退回签约金，科研 +2。
           </p>
           <div className="cols two">
             {candidates.map((t) => (
