@@ -8,19 +8,16 @@ import { useGame, type Page } from './game'
 import { Bar, Brand, Modal, Tabs, mark, n1, signed } from './common'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import {
-  goals,
-  projectWindow,
+  projectProgress,
   projectCost,
   projectFee,
-  regularWindow,
-  fastTarget,
   prerequisites,
   finishedStage,
   type Requirement,
 } from '../game/economy'
 import { trialInfo, TRIALS } from '../game/future'
-import { lengthOf, yearOf } from '../game/history'
-import { reviewText, review, productBalance, canHear, HEARING_RULE, sanctioned } from '../game/review'
+import { lengthOf } from '../game/history'
+import { reviewText, review, productBalance, canHear, REVIEW_RULE, HEARING_RULE, sanctioned } from '../game/review'
 import { maxBy, round } from '../game/math'
 import type { Route } from '../game/types'
 
@@ -34,19 +31,23 @@ const sources: Record<Route, string> = {
     '每个领域首次认证 +4，后续版本 +3。认证用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、提升可靠性的技术与通用试验也有贡献。',
 }
 export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
-  const { g, me, fx, orders } = useGame()
+  const { g, me, fx, orders, inspect, focusPath } = useGame()
   const state = review(g, me, path)
   const hearing = path === 'civic' && orders.some((a) => a.kind === 'project' && a.hearing)
   const offer = path === 'civic' && !g.finish && canHear(g, me)
   const previous = !g.finish && (path === 'market' || path === 'eco')
-  const rule =
-    compact && path === 'market'
-      ? '用户' + (g.config.seats === 2 ? '第一' : '前二') + '、产品有结余，或售卡满 10 批且本轮售卡、营业不亏'
-      : reviewText(g, path)
   return (
     <div className="review-status">
-      <b>二期验收</b>
-      <p>{rule}。</p>
+      <div className="spread goal-foot">
+        <b>二期验收</b>
+        {compact && !g.finish && (
+          <button className="link nowrap" onClick={() => inspect(path)}>
+            <Flag size={14} />
+            {focusPath === path ? '已追踪' : '规划'}
+          </button>
+        )}
+      </div>
+      <p>{reviewText(g, path, compact)}。</p>
       <small className={state.met || hearing ? 'mint' : 'amber'}>
         {hearing
           ? '已安排听证 · 声誉 ' + me.rep + ' / 45'
@@ -70,12 +71,11 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
 export function RouteRace({ path }: { path: Route }) {
   const { g, me } = useGame()
   const lead = maxBy(g.companies.map((c) => c.id === me.id ? me : c), (c) => c[path])!
-  const early = fastTarget(g, path)
-  // Early construction costs more route points than regular construction.
-  const limit = Math.max(early * 1.08, lead[path], me[path])
+  const { phase, target } = projectProgress(g, me, path)
+  const limit = Math.max(target * 1.08, lead[path], me[path])
   const position = (n: number) => (Math.max(n, 0) * 100) / limit + '%'
   const label = lead.name + ' ' + n1(lead[path])
-  const summary = '我方 ' + n1(me[path]) + ' · 领跑 ' + label + ' · 提前立项 ' + early
+  const summary = '我方 ' + n1(me[path]) + ' · 领跑 ' + label + ' · ' + phase + ' ' + target + ' 分'
   return (
     <span className="race" role="img" title={summary} aria-label={summary}>
       <span className="race-lead" style={{ left: 'clamp(0px, ' + position(lead[path]) + ' - 7em, 100% - 14em)' }}>
@@ -84,7 +84,7 @@ export function RouteRace({ path }: { path: Route }) {
       <span className="race-axis">
         <i className="race-fill" style={{ width: position(me[path]) }} />
         <i className="race-cursor" style={{ left: position(lead[path]) }} />
-        <i className="race-target" style={{ left: position(early) }} />
+        <i className="race-target" style={{ left: position(target) }} />
       </span>
     </span>
   )
@@ -103,7 +103,7 @@ export function GoalStrip() {
       </button>
     ) : null
   const route = ROUTES[key],
-    need = goals(g)[key],
+    { target, phase, difference } = projectProgress(g, me, key),
     items = prerequisites(me, key)
   const next = finishedStage(me, key)
     ? null
@@ -112,17 +112,7 @@ export function GoalStrip() {
       : items.slice(1).some((t) => t.current >= t.goal)
         ? null
         : maxBy(items.slice(1), (t) => t.current / t.goal)
-  const desc = next
-    ? next.label + ' ' + next.current + ' / ' + next.goal
-    : me[key] < need
-      ? '路线分还差 ' + n1(need - me[key])
-      : me.project[key] === 2
-        ? '等待二期验收'
-        : !projectWindow(g, key, me)
-          ? yearOf(g) < 2028
-            ? '2028 年起可提前立项'
-            : '提前立项还差 ' + n1(fastTarget(g, key) - me[key]) + ' 分'
-          : '工程进度 ' + me.project[key] + ' / 2'
+  const desc = me[key] >= target && next ? next.label + ' ' + next.current + ' / ' + next.goal : difference
   return (
     <button className="goal-strip" onClick={() => inspect(key)} style={mark('var(--mint)')}>
       <span className="spread">
@@ -131,13 +121,13 @@ export function GoalStrip() {
           {route.name}胜利
         </b>
         <span>
-          {me[key]} / {need}
+          {me[key]} / {target} 分
         </span>
       </span>
       <RouteRace path={key} />
       <small className="spread">
-        {desc}
-        <span className="nowrap">提前 {fastTarget(g, key)} 分 <ChevronRight size={12} /></span>
+        {phase}
+        <span className="nowrap">{desc} <ChevronRight size={12} /></span>
       </small>
     </button>
   )
@@ -145,15 +135,13 @@ export function GoalStrip() {
 export function GoalGuide({ initial, close }: { initial: Route; close: () => void }) {
   const { g, me, focusPath, track, go, open, can } = useGame()
   const [key, select] = useState<Route>(initial)
-  const target = goals(g)[key],
-    remaining = round(Math.max(0, target - me[key]))
+  const { target, difference, early, phase, alternative } = projectProgress(g, me, key)
   const r = ROUTES[key],
     fee = projectFee(g, me, key),
     tasks = prerequisites(me, key)
   const leader = maxBy(g.companies, (c) => c[key])!,
     stage = me.project[key],
     left = lengthOf(g) - g.turn
-  const early = stage === 0 && !regularWindow(g, key)
   const reason = can({ kind: 'project', path: key })
   const finishable = left >= 2 - g.companies[me.id].project[key]
   const last = me.history.at(-1),
@@ -223,7 +211,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
         <Tabs items={ROUTE_KEYS.map((k) => [k, ROUTES[k].name + '胜利'])} value={key} set={select} />
         <div className="stack tight">
           <div className="spread">
-            <h3 className="color">{r.project}</h3>
+            <h3 className="color">{r.project} · {phase}</h3>
             <b>
               {me[key]} / {target} 分
             </b>
@@ -231,7 +219,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           <Bar value={me[key]} max={target} />
           <div className="spread">
             <small>
-              {remaining ? '还差 ' + remaining + ' 分' : '路线分已达标'}
+              {difference}
               {last ? '　上轮 ' + signed(latest) : ''}
             </small>
             <small className="inline">
@@ -239,6 +227,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
               {leader.name} 领跑 · {leader[key]}
             </small>
           </div>
+          {early && <small>{alternative}。</small>}
           <p>
             {sources[key]}
             {key === 'eco' &&
@@ -298,15 +287,13 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           <p>
             {early && (
               <>
-                2028 年起达成前置成就和 {fastTarget(g, key)} 分可提前开工，一期 {fee}M，二期{' '}
-                {projectCost[key]}M。{key === 'tech' ? '进入 AGI 时代' : '进入 AGI 时代或到 2033 年'}
-                开放常规立项。
+                2028 年起可提前立项，一期 {fee}M，二期恢复常规分数和费用。
               </>
             )}
-            常规每期 {projectCost[key]}M，消耗 1 行动，每轮限一期。
+            常规每期 {projectCost[key]}M。每期消耗 1 行动，每轮限一期。
           </p>
           <ReviewStatus path={key} />
-          <p>结算时须保持前置成就，期末资金至少为 0。未通过则保留一期，退还二期费用的 80%（取整）。</p>
+          <p>{REVIEW_RULE}</p>
           {!finishable ? (
             <p className="amber">剩余 {left} 轮，来不及完成这项工程。可以争取综合分。</p>
           ) : stage === 2 ? (

@@ -14,7 +14,6 @@ import {
   FlaskConical,
   ChartNoAxesCombined,
   BookOpen,
-  Flag,
   ShieldCheck,
 } from 'lucide-react'
 import { Act, Jump, useGame } from './game'
@@ -53,15 +52,12 @@ import { testsComplete } from '../game/future'
 import { yearEntry } from '../game/future'
 import { ERAS, turnLabel, lengthOf, AGI_STAGE, yearOf } from '../game/history'
 import {
-  goals,
+  projectProgress,
   score,
   ranking,
   projectRivals,
   projectReason,
   projectFee,
-  regularWindow,
-  fastTarget,
-  projectWindow,
   finishedStage,
   shareOf,
 } from '../game/economy'
@@ -83,7 +79,7 @@ import type { License } from '../game/types'
 import { sum, safeName } from '../game/math'
 import { DOSSIERS } from '../game/dossiers'
 import { ReviewStatus, RouteRace } from './Goals'
-import { canHear, counterPlay, frozen } from '../game/review'
+import { canHear, counterPlay, frozen, REVIEW_RULE, TIE_RULE } from '../game/review'
 
 export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
 function Fronts() {
@@ -754,7 +750,6 @@ function Competitor() {
   const { g, view, me, go, archive } = useGame()
   const c = g.companies[view.index ?? (me.id === 0 ? 1 : 0)]
   const ft = FACTIONS[c.faction],
-    targets = goals(g),
     fmt = standardFor(g, c)
   const moves = g.log
     .filter((x) => x.who === c.id)
@@ -812,20 +807,23 @@ function Competitor() {
           <em className="pill">{fmt ? fmt.name : '无现行标准'}</em>
         </div>
         <div className="cols four">
-          {ROUTE_KEYS.map((k) => (
-            <div className="inset stack tight" key={k} style={mark(ROUTES[k].color)}>
-              <div className="spread">
-                <b className="color">{ROUTES[k].name}</b>
-                <span>
-                  {c[k]} / {targets[k]}
-                </span>
+          {ROUTE_KEYS.map((k) => {
+            const { target, phase, difference } = projectProgress(g, c, k)
+            return (
+              <div className="inset stack tight" key={k} style={mark(ROUTES[k].color)}>
+                <div className="spread">
+                  <b className="color">{ROUTES[k].name}</b>
+                  <span>{c[k]} / {target} 分</span>
+                </div>
+                <Bar value={c[k]} max={target} />
+                <small>
+                  {phase}
+                  {!g.finish && ' · ' + (c[k] < target ? difference : projectReason(g, c, k) ||
+                    (c.project[k] ? '可申请验收' : '可以开工'))}
+                </small>
               </div>
-              <Bar value={c[k]} max={targets[k]} />
-              <small>
-                {c.project[k] > 0 ? '工程 ' + c.project[k] + '/2' : projectReason(g, c, k) || '可以开工'}
-              </small>
-            </div>
-          ))}
+            )
+          })}
         </div>
         <p className="fine">
           {c.proofs.length} 项 AGI 试验 · {c.sectorsAudited.length} 个认证领域 · {c.tenders} 份采购合同 ·
@@ -879,15 +877,14 @@ function Competitor() {
   )
 }
 function VictoryPaths() {
-  const { g, me, go, inspect, focusPath, orders, undo } = useGame(),
-    t = goals(g),
-    rivals = projectRivals(g, me.id)
+  const { g, me, go, focusPath, orders, undo } = useGame()
+  const rivals = g.finish ? [] : projectRivals(g, me.id)
   return (
     <>
       <div className="spread path-overview">
         <p>
-          本局 {g.companies.length} 家公司，{lengthOf(g)} 轮。2028 年起，超额达标可加价 50%
-          提前开建一期。先通过二期验收者胜出。
+          本局 {g.companies.length} 家公司，{lengthOf(g)} 轮。2028 年起可提前立项，一期加价 50%，
+          二期恢复常规分数和费用。先通过验收者胜出。
         </p>
         <Jump to="industry" tab="trials">
           AGI 试验 {testsComplete(g)} / 3
@@ -898,7 +895,7 @@ function VictoryPaths() {
           const r = ROUTES[k],
             I = pathIcons[k],
             achieved = finishedStage(me, k),
-            opened = projectWindow(g, k, me),
+            { target, early, phase, difference, alternative } = projectProgress(g, me, k),
             stage = me.project[k],
             pending = orders.findIndex((a) => a.kind === 'project' && a.path === k)
           return (
@@ -906,18 +903,15 @@ function VictoryPaths() {
               <div className="path-banner">
                 <I size={30} />
                 <div>
-                  <small>
-                    {r.name}胜利 ·{' '}
-                    {stage === 2 ? (g.finish ? '已完工' : '待验收') : stage === 1 ? '一期' : '筹备'}
-                  </small>
+                  <small>{r.name}胜利 · {phase}</small>
                   <h3>{r.project}</h3>
                 </div>
               </div>
               <div className="spread">
                 <b className="display color">
-                  {me[k]} <small>/ {t[k]}</small>
+                  {me[k]} <small>/ {target} 分</small>
                 </b>
-                <em className="pill">{Math.round((me[k] / t[k]) * 1000) / 10}%</em>
+                <em className={'pill' + (me[k] >= target ? ' mint' : '')}>{difference}</em>
               </div>
               <RouteRace path={k} />
               <div className="stack tight path-tasks">
@@ -925,17 +919,7 @@ function VictoryPaths() {
                   {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
                   {achieved ? '前置成就已完成' : r.need}
                 </div>
-                <div className={opened ? 'met' : ''}>
-                  {opened ? <CheckCircle2 size={15} /> : <Circle size={15} />}
-                  {regularWindow(g, k)
-                    ? '常规立项已开放'
-                    : me.project[k]
-                      ? '已提前立项'
-                      : (k === 'tech' ? 'AGI 时代' : 'AGI 时代或 2033 年') +
-                        '，或从 2028 年起达到 ' +
-                        fastTarget(g, k) +
-                        ' 分'}
-                </div>
+                {early && !g.finish && <small>{alternative}</small>}
                 {k === 'civic' && !g.finish && pending < 0 && canHear(g, me) && (
                   <Act small reason={false} className="project-hearing" a={{ kind: 'project', path: k, hearing: true }}>
                     听证并验收　{projectFee(g, me, k)}M
@@ -947,8 +931,8 @@ function VictoryPaths() {
                   {stage === 1 ? '撤回一期建设' : '撤回验收申请'}
                 </button>
               ) : stage < 2 && !g.finish ? (
-                <Act primary className="project-plain" a={{ kind: 'project', path: k }}>
-                  {stage ? (k === 'civic' && canHear(g, me) ? '普通验收' : '申请验收') : regularWindow(g, k) ? '开建一期' : '提前立项'}　{projectFee(g, me, k)}
+                <Act primary className="project-plain" a={{ kind: 'project', path: k }} reason={me[k] >= target}>
+                  {stage ? (k === 'civic' && canHear(g, me) ? '普通验收' : '申请验收') : early ? '提前立项' : '开建一期'}　{projectFee(g, me, k)}
                   M
                 </Act>
               ) : (
@@ -956,17 +940,6 @@ function VictoryPaths() {
                   {stage === 2 ? (g.finish ? '已通过验收' : '已申请本轮验收') : '工程 ' + stage + ' / 2'}
                 </strong>
               )}
-              <div className="spread goal-foot">
-                <small>
-                  提前立项　{fastTarget(g, k)} 分
-                </small>
-                {!g.finish && (
-                  <button className="link nowrap" onClick={() => inspect(k)}>
-                    <Flag size={14} />
-                    {focusPath === k ? '已追踪' : '规划'}
-                  </button>
-                )}
-              </div>
               <ReviewStatus path={k} compact />
               {rivals.some((x) => x.k === k && x.started) && (
                 <small className="amber">{counterPlay[k]}</small>
@@ -989,10 +962,7 @@ function VictoryPaths() {
             查看排名 <ArrowRight size={16} />
           </button>
         </div>
-        <p>
-          验收时须保有前置成就，期末资金不能为负。未通过则保留一期，退回二期费用的 80%（取整）。
-          同轮通过先比完工路线的达成百分比，再比综合分、声誉、资金。2035 年末无人完工，从综合分开始比较。
-        </p>
+        <p>{REVIEW_RULE}{TIE_RULE}</p>
       </section>
     </>
   )

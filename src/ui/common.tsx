@@ -168,19 +168,21 @@ export function Tooltip({
     const place = () => {
       const box = anchor.getBoundingClientRect()
       const parent = anchor.closest('.hint-panel')?.getBoundingClientRect()
+      // 局内提示锁定后仍要能点到底栏导航。弹窗和菜单使用整个视口。
+      const bottom = anchor.closest('.game-body')?.getBoundingClientRect().bottom ?? innerHeight
       const width = el.offsetWidth, height = el.offsetHeight
       // Keep both levels readable. In narrow windows, stack them if space permits.
       let x = box.left, y = box.top
       if (parent && parent.left >= width + 16) x = parent.left - width - 8
       else if (parent && innerWidth - parent.right >= width + 16) x = parent.right + 8
       else {
-        const bounds = parent && Math.max(parent.top, innerHeight - parent.bottom) >= height + 16
+        const bounds = parent && Math.max(parent.top, bottom - parent.bottom) >= height + 16
           ? parent : box
-        const below = innerHeight - bounds.bottom
+        const below = bottom - bounds.bottom
         y = below >= height + 16 || below >= bounds.top ? bounds.bottom + 6 : bounds.top - height - 6
       }
       el.style.left = clamp(x, 8, innerWidth - width - 8) + 'px'
-      el.style.top = clamp(y, 8, innerHeight - height - 8) + 'px'
+      el.style.top = clamp(y, 8, bottom - height - 8) + 'px'
     }
     const dismiss = (event: Event) => {
       if (!anchor.contains(event.target as Node)) set('closed')

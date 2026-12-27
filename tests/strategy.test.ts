@@ -13,6 +13,7 @@ import {
   goals,
   projectCost,
   projectFee,
+  projectProgress,
   projectReason,
   projectRatio,
   projectWindow,
@@ -33,7 +34,7 @@ import {
   AGI_STAGE,
 } from '../src/game/history'
 import { communityJobs, fitProject } from '../src/game/programs'
-import { canHear, frozen, review, sanctioned } from '../src/game/review'
+import { canHear, frozen, review, reviewText, sanctioned } from '../src/game/review'
 import { dispute, friendly, priceWarning } from '../src/game/relations'
 import { round, sum } from '../src/game/math'
 import { buyersMarket, generation, canSell } from '../src/game/gpu'
@@ -165,6 +166,57 @@ test('工程同时通过，完工路线达成率优先于综合分，完全相�
   assert.deepEqual(play(g, [build('civic')], [build('civic')]).finish?.shared, [0, 1])
 })
 
+test('胜局进度随立项窗口和工程阶段切换，常规分与决胜比例保持独立', () => {
+  const g = match([0, 1, 2, 3])
+  g.config.speed = 2
+  const c = g.companies[0]
+  const progress = (k: Route = 'market') => projectProgress(g, c, k)
+  c.market = 288.9
+  assert.match(progress().phase, /2028 年起/)
+  g.turn = 35
+  assert.equal(progress().phase, '提前立项')
+  assert.equal(progress().target, 317)
+  assert.equal(progress().difference, '还差 28.1 分')
+  assert.match(progress().alternative, /AGI 时代或 2033 年起，常规立项需 278 分/)
+  assert.equal(goals(g).market, 278)
+  assert.match(projectReason(g, c, 'market'), /317 分/)
+  c.market = 317
+  assert.equal(progress().difference, '分数已达标')
+  assert.match(projectReason(g, c, 'market'), /前置成就/)
+  c.sold = 10
+  c.cash = 200
+  const planned = preview(g, 0, [build('market')])
+  assert.equal(projectProgress(g, planned.me, 'market').phase, '一期已安排')
+  assert.equal(progress().target, 317)
+  c.project.market = 1
+  assert.equal(progress().target, 278)
+  assert.equal(progress().phase, '二期验收')
+  assert.equal(progress().alternative, '')
+  c.project.market = 2
+  assert.equal(projectRatio(g, c), 114)
+  c.project.market = 0
+  g.turn = firstTurnOf(g, 2033)
+  assert.equal(progress().target, 278)
+  assert.equal(progress().phase, '常规立项')
+  assert.ok(progress('tech').early)
+  waves(g, AGI_STAGE)
+  assert.equal(progress('tech').target, goals(g).tech)
+  g.turn = firstTurnOf(g, 2030)
+  assert.equal(progress().target, 278)
+})
+
+test('商业验收简述与详述共用同一条排名或结余条件，双人局须第一', () => {
+  for (const seats of [[0, 1], [0, 1, 2], [0, 1, 2, 3]]) {
+    const g = match(seats)
+    const short = reviewText(g, 'market', true)
+    const full = reviewText(g, 'market')
+    assert.ok(full.startsWith(short))
+    assert.match(short, seats.length === 2 ? /有用户时，用户数第一或产品结余为正/ : /有用户时，用户数排前二或产品结余为正/)
+    assert.match(short, /售卡满 10 批.*本轮售卡.*营业不亏/)
+    assert.match(full, /累计出租满 36 点算力.*出租净收入/)
+  }
+})
+
 test('提前立项按分数和成就，2028 前不可抢跑，二期恢复原价', () => {
   const g = match([0, 1], 2028),
     a = g.companies[0]
@@ -207,6 +259,10 @@ test('商业工程在验收时重查在售产品和客户，双人局须第一�
   b.sales = [sale(m, 55)]
   a.sales = [sale(a.models[0], 44)]
   const state = { profit: 0, forks: 0, sold: 0 }
+  const finalDetail = (settled = state) => review(
+    { ...g, finish: { winner: 0, shared: [0], victory: 'market' } },
+    { ...a, project: { ...a.project, market: 2 } }, 'market', settled
+  ).detail
   assert.equal(review(g, a, 'market', state).met, false)
   assert.equal(review(g, a, 'market', { ...state, profit: 0.1 }).met, false)
   const report = (g.reports[0] = {
@@ -223,16 +279,20 @@ test('商业工程在验收时重查在售产品和客户，双人局须第一�
   assert.ok(!review(g, a, 'market', { ...state, profit: 28 }).met)
   a.hosted = 36
   assert.ok(review(g, a, 'market', { ...state, profit: 28 }).met)
+  assert.match(finalDetail(), /计入出租净收入后结余达标/)
   report.hosting = 0
   assert.ok(!review(g, a, 'market', { ...state, profit: 8 }).met)
   report.revenue += 0.1
   assert.equal(review(g, a, 'market', { ...state, profit: 0.1 }).met, true)
+  assert.match(finalDetail(), /产品结余达标/)
   report.revenue = 0
   a.sold = 10
   assert.equal(review(g, a, 'market', { ...state, sold: 1, profit: -0.1 }).met, false)
   assert.equal(review(g, a, 'market', { ...state, sold: 1 }).met, true)
+  assert.match(finalDetail({ ...state, sold: 1 }), /显卡销售达标/)
   a.sales[0].units = 55
   assert.equal(review(g, a, 'market', { ...state, profit: -4 }).met, true)
+  assert.match(finalDetail(), /用户排名达标/)
 })
 
 test('社区采用产生科研、生态和里程碑，每四次折算一个工程成就', () => {

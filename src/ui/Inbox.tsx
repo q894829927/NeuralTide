@@ -120,7 +120,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         Flag,
         <>
           <p>
-            {reviewText(g, k)}。{counterPlay[k]}
+            {reviewText(g, k, true)}。{counterPlay[k]}
           </p>
           <button className="link" onClick={() => go('victory', 'intel', c.id)}>
             查看对手 <ArrowRight size={15} />

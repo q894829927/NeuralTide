@@ -5,13 +5,22 @@ import { CARD_TARGET } from './gpu'
 import { censureCases } from './relations'
 import { CLOUD_TARGET } from './cloud'
 
+function marketReview(rank: string, compact = false) {
+  const rule = '有用户时，用户数' + rank + '或产品结余为正即可。累计售卡满 ' + CARD_TARGET +
+    ' 批，本轮售卡且营业不亏也可通过'
+  return compact ? rule : rule + '。产品结余为产品收入减去服务成本、工资和运营费。累计出租满 ' +
+    CLOUD_TARGET + ' 点算力后，验收时还可计入本轮出租净收入'
+}
 export const REVIEW: Record<Route, string> = {
-  tech: '在售模型最高评测与榜首相差不超过 3 分',
-  market:
-    '用户数排前二，或产品收入扣除服务、薪资与运营费后有结余。累计出租 36 点算力可计入本轮出租收入。售卡满 10 批且本轮售卡、营业不亏也可通过',
-  eco: '开源用户第一，或近 2 轮有同行衍生或社区采用且未受有效谴责',
+  tech: '只看非托管的在售模型，最高评测距榜首不超过 3 分',
+  market: marketReview('排前二（双人局第一）'),
+  eco: '开源用户数第一即可。也可在近 2 轮获得同行衍生或社区采用，且未受有效谴责',
   civic: '声誉至少 45，近 3 轮无违约，近 2 轮无有效谴责',
 }
+export const REVIEW_RULE =
+  '二期按本轮结算结果验收。须保有前置成就，期末资金不能为负。未通过则保留一期，退回二期费用的 80%（向下取整）。'
+export const TIE_RULE =
+  '同轮通过先比完工路线得分占常规门槛的百分比，再比综合分、声誉、资金。2035 年末无人完工，从综合分开始比较。'
 export const frozen = (g: Match, c: Company) => (c.freezeUntil ?? 0) > g.turn
 export const sanctioned = (g: Match, c: Company) => g.turn - (c.lastPenalty ?? -10) < 2
 const appealable = (c: Company) => c.lastPenalty !== undefined && c.lastAppealable === c.lastPenalty
@@ -53,7 +62,7 @@ export function review(
     const gap = round(best - high)
     return {
       met: high > 0 && gap <= 3,
-      detail: high ? '在售最高 ' + high + ' 分 · 距榜首 ' + gap + ' 分' : '需要在售模型',
+      detail: high ? '在售最高 ' + high + ' 分 · 距榜首 ' + gap + ' 分' : '需要非托管的在售模型',
     }
   }
   if (path === 'market') {
@@ -67,11 +76,20 @@ export function review(
     const sold =
       settled?.sold ??
       (g.trades || []).filter((t) => t.vendor === c.id && t.turn === (g.finish ? g.turn : g.turn - 1)).length
+    // 只为已通过的工程指出一项充分依据。预览、结算及存档中的数值明细不变。
+    let basis = ''
+    if (g.finish && c.project.market === 2) {
+      if (units > 0 && rank <= Math.min(2, g.config.seats - 1)) basis = '用户排名达标'
+      else if (units > 0 && round(margin + hosting) > 0)
+        basis = margin > 0 ? '产品结余达标' : '计入出租净收入后结余达标'
+      else if (supplier && sold > 0 && profit >= 0) basis = '显卡销售达标'
+    }
     return {
       met:
         (units > 0 && (rank <= Math.min(2, g.config.seats - 1) || round(margin + hosting) > 0)) ||
         (supplier && sold > 0 && profit >= 0),
       detail:
+        (basis ? basis + ' · ' : '') +
         (units > 0 ? '用户第 ' + rank : '暂无用户') +
         ' · 产品结余 ' +
         margin +
@@ -119,8 +137,8 @@ export function review(
       (wait ? '还需等 ' + wait + ' 轮' : heard && sanctioned(g, c) ? '听证通过' : '信用正常'),
   }
 }
-export const reviewText = (g: Match, k: Route) =>
-  k === 'market' && g.config.seats === 2 ? REVIEW.market.replace('排前二', '第一') : REVIEW[k]
+export const reviewText = (g: Match, k: Route, compact = false) =>
+  k === 'market' ? marketReview(g.config.seats === 2 ? '第一' : '排前二', compact) : REVIEW[k]
 export const counterPlay: Record<Route, string> = {
   tech: '发布新模型，把评测领先优势拉到超过 3 分。',
   market: '争抢对方的主力客户，压低对方利润与用户排名。',

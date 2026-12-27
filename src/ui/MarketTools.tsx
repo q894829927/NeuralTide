@@ -78,7 +78,8 @@ export function PriceRuler({ sector, value, current, set, replay = false }: {
       name: c.name, id: c.id, faction: c.faction, color: FACTIONS[c.faction].color, price: m.price,
     }))
   ).sort((a, b) => a.price - b.price)
-  const danger = range(max - min + 1).map((n) => n + min).filter((p) => priceWarning(g, me.id, sector, p)).at(-1)
+  const danger = g.finish ? undefined :
+    range(max - min + 1).map((n) => n + min).filter((p) => priceWarning(g, me.id, sector, p)).at(-1)
   const labels = width && quotes.length ? layoutQuotes(quotes.map((q) => q.price), width) : []
   const height = !quotes.length ? 0 : labels.some((q) => q.lane) ? 57 : 33
   return (

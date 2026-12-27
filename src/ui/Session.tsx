@@ -66,7 +66,7 @@ import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
-import { forecast, goals, ranking, projectReason, projectRivals } from '../game/economy'
+import { forecast, projectProgress, ranking, projectReason, projectRivals } from '../game/economy'
 import { era, eraName, phaseInfo, financeOffer } from '../game/industry'
 import { TECH, techInfo, researchRecords, PAPERS, paperInfo } from '../game/research'
 import { maxBy, range } from '../game/math'
@@ -508,7 +508,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       (me.project[pendingProject] ? '可验收' : '可建造') + ROUTES[pendingProject].project,
       pendingProject === 'civic' && canHear(g, me)
         ? (sanctioned(g, me) ? '上轮受到谴责。' : '对手有降价抢客记录。') + '花 2 点行动可同时听证和验收。'
-        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + reviewText(g, pendingProject) + '。',
+        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + reviewText(g, pendingProject, true) + '。',
       () => go('victory'),
       true
     )
@@ -1061,7 +1061,8 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     save('goals', rows.slice(0, 16))
   }
   function inspect(next?: Route) {
-    browse(next || focusPath || maxBy(ROUTE_KEYS, (k) => g.companies[id][k] / goals(g)[k])!)
+    const c = plan.me
+    browse(next || focusPath || maxBy(ROUTE_KEYS, (k) => c[k] / projectProgress(g, c, k).target)!)
     open('goal')
   }
   const [overlay, setOverlay] = useState<Overlay>(() => {

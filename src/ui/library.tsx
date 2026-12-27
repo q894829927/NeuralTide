@@ -15,7 +15,7 @@ import {
 import { DOSSIERS, CASES } from '../game/dossiers'
 import { EPISODES } from '../game/episodes'
 import type { Legacy } from '../game/legacy'
-import { REVIEW, HEARING_RULE } from '../game/review'
+import { REVIEW, REVIEW_RULE, TIE_RULE, HEARING_RULE } from '../game/review'
 import { FRONTS } from '../game/industry'
 import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS, SCENARIOS, medalName } from '../game/catalog'
 import { FUTURE, yearEntry } from '../game/future'
@@ -386,7 +386,7 @@ const help: [typeof BookOpen, string, ReactNode][] = [
         在「胜局」点某条路线的「规划」可查看分数来源、缺少的成就和建设成本。点「追踪」后进度显示在回合计划内，可以随时切换。
       </p>
       <p>
-        常规工程在 AGI 时代开放，商业、生态、治理最晚于 2033 年开放。2028 年起，达成前置成就并达到胜局页的提前分数，一期加价 50% 即可开工。每期花 1 行动，每轮最多建一期。
+        胜局页显示当前阶段所需分数。2028 年起，达到提前立项分数和前置成就，一期加价 50% 即可开工。进入 AGI 时代后按常规分数立项，商业、生态、治理最晚于 2033 年开放。二期始终按常规分数和费用申请。每期花 1 行动，每轮最多建一期。
       </p>
       {ROUTE_KEYS.map((k) => (
         <div className="rule" key={k}>
@@ -395,14 +395,14 @@ const help: [typeof BookOpen, string, ReactNode][] = [
           </h4>
           <p>
             {ROUTES[k].desc}前置成就为{ROUTES[k].need.replace(/。$/, '')}。
-            </p>
-            <p>
-              二期验收要求{REVIEW[k]}。{k === 'market' && '双人局的用户排名要求为第一。'}{k === 'civic' && HEARING_RULE}
+          </p>
+          <p>
+            二期验收时，{REVIEW[k]}。{k === 'civic' && HEARING_RULE}
           </p>
         </div>
       ))}
       <p>
-        二期在本轮结算后验收。若未满足路线要求、前置成就失效或资金为负，保留一期，二期退 80%（取整）。同轮通过先比完工路线的达成百分比，再比综合分、声誉、资金。2035 年末无人完工，从综合分开始比较。综合分看 4 条路线的达标比例，最强项权重最高，超额部分收益递减。声誉、里程碑、资金和在建工程加分，出让股权和紧急融资扣分。
+        {REVIEW_RULE}{TIE_RULE}综合分看 4 条路线相对常规门槛的进度，最强项权重最高，超额部分收益递减。声誉、里程碑、资金和在建工程加分，出让股权和紧急融资扣分。
       </p>
     </>,
   ],

@@ -189,7 +189,7 @@ export function Spotlight({ story: x, open, children }: { story: MarketStory; op
         <div className="spread">
           <h3>{marketHeadline(x)}</h3>
           <button className="link review-link" onClick={open}>
-            {x.sale.replay ? '换个报价试试' : '查看领域'} <ArrowRight size={15} />
+            {x.sale.replay ? (g.finish ? '查看报价回放' : '换个报价试试') : '查看领域'} <ArrowRight size={15} />
           </button>
         </div>
         {!x.launched && (
@@ -202,7 +202,7 @@ export function Spotlight({ story: x, open, children }: { story: MarketStory; op
         <ShareComparison story={x} />
         <p>{competitorLine(x, turn)}</p>
         {priceImpact(x)}
-        {learning && x.sale.replay && (
+        {learning && !g.finish && x.sale.replay && (
           <small>点「换个报价试试」，比较不同报价下的用户数和产品贡献。</small>
         )}
       </div>
@@ -336,7 +336,7 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
           </small>
         </>
       ) : (
-        <p className="note">这轮没有留存报价快照。下次结算后，可在此试算不同价格。</p>
+        <p className="note">这轮没有留存报价快照。{!g.finish && '下次结算后，可在此试算不同价格。'}</p>
       )}
     </section>
   )

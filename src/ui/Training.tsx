@@ -14,7 +14,7 @@ import {
 import { FACTIONS, ROUTES, STANDARD, SECTORS } from '../game/catalog'
 import { TECH, techInfo } from '../game/research'
 import { newMatch } from '../game/engine'
-import { buildModel, goals } from '../game/economy'
+import { buildModel, projectProgress } from '../game/economy'
 import { recommendedSector } from '../game/advisor'
 import { contribution, marketStories } from '../game/brief'
 import { METRIC } from '../game/plan'
@@ -375,6 +375,7 @@ export function LessonResult({ close }: { close: () => void }) {
   const { g, me, original, focusPath, teach, notify, inspect, fx } = useGame()
   const key = focusPath!
   const route = ROUTES[key]
+  const { target, phase } = projectProgress(g, me, key)
   const m = me.models.find((m) => original.sales.some((x) => x.id === m.id))!
   const s = original.sales.find((x) => x.id === m.id)!
   const next = fx.sales.find((x) => x.id === m.id)!
@@ -440,11 +441,11 @@ export function LessonResult({ close }: { close: () => void }) {
               {route.name}胜利
             </b>
             <b>
-              {me[key]} / {goals(g)[key]} 分
+              {me[key]} / {target} 分
             </b>
           </div>
           <p>{followUp[key]}</p>
-          <small>达成路线分和前置成就后，用 2 轮建成「{route.project}」。</small>
+          <small>{phase}。达到分数和前置成就后，最快 2 轮建成「{route.project}」。</small>
         </section>
       </div>
     </Modal>

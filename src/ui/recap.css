@@ -8,6 +8,19 @@
 .report-modal .modal-content { padding: 15px 20px; scrollbar-gutter: stable }
 .report-modal .modal-actions { padding: 12px 22px }
 .report-body.stack { gap: 12px; overflow-wrap: anywhere }
+.final-outcome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--amber);
+  background: var(--surface2);
+  border-radius: var(--radius);
+}
+.final-outcome svg { flex: none }
+.final-outcome h3 { color: var(--amber); font-size: 18px }
+.final-outcome p { margin-top: 3px; font-size: 14px; line-height: 1.5; text-wrap: balance }
 .report-body .link {
   min-height: 32px;
   flex-shrink: 0;
@@ -496,6 +509,10 @@
 }
 
 @media (max-width: 515px) {
+  .final-outcome { padding: 10px 12px }
+  .final-outcome svg { display: none }
+  .final-outcome h3 { font-size: 16px }
+  .final-outcome p { font-size: 13px; word-break: keep-all }
   .premiere-stats { grid-template-columns: 1fr 1fr }
   .premiere-stats div { grid-template-columns: 1fr; gap: 0 }
   .premiere-stats small:last-child { display: none }

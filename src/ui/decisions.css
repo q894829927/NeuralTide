@@ -120,7 +120,7 @@
 }
 .victory-page .path-tasks {
   flex: none;
-  min-height: 8em;
+  min-height: 6.5em;
   gap: 6px;
   line-height: 1.5;
   padding-top: 8px;
@@ -167,9 +167,6 @@
     padding-block: 1px;
     min-height: 25px;
   }
-  .victory-page .path-tasks {
-    min-height: 7.65em;
-  }
   .victory-page .review-status {
     gap: 2px;
   }
@@ -181,7 +178,6 @@
   .victory-page .path-tasks {
     padding-top: 4px;
     line-height: 1.4;
-    min-height: 7.65em;
     gap: 4px;
   }
   .victory-page .path-card .review-status {

@@ -1,6 +1,8 @@
-import type { Company, Match, Sale } from './types'
+import type { Company, Ledger, Match, Sale } from './types'
 import { round } from './math'
 import { ratedQuality } from './products'
+import { ROUTES, ROUTE_KEYS } from './catalog'
+import { projectProgress } from './economy'
 
 type Standing = { owner: number; share: number }
 export function position(board: Standing[], share: number) {
@@ -10,6 +12,54 @@ export function position(board: Standing[], share: number) {
 }
 
 export const contribution = (s: Pick<Sale, 'revenue' | 'service'>) => round(s.revenue - s.service)
+
+// 存档的消息只有整句文本。仅在末轮简报裁掉后续安排，保留当轮成交、扣款和退款。
+function finalFact(text: string) {
+  if (/下轮可(?:在商务会馆)?答复。$|下轮到显卡市场下单。$|下轮可同价续约。$/.test(text)) return ''
+  if (text.startsWith('下轮专属部署需求') || text.startsWith('仍未进入市场。')) return ''
+  return text
+    .replace(/，(?:下轮起 3 轮|该领域下轮需求 \+15%)(?=，|$)/, '')
+    .replace(/[，。](?:最快下轮完成|下轮(?:起|交付|生效|暂停|可降至|可继续投标)|接下来 \d+ 轮|随后 \d+ 轮).*$/, '。')
+    .replace(/[，。](?:二期验收(?:时，|须满足)|后续训练获得|等待原公司答复|双方暂停合作和显卡交易).*$/, '。')
+    .replace(/，(?:可再次申请|可改价、转自用或回收|可向同行或外部客户供货|可以继续往来|双方将自然恢复往来)。?$/, '。')
+    .replace(' · 下一次融资金额提高 20%，不叠加', '')
+}
+
+export function reportEvents(g: Match, c: Company) {
+  const r = g.reports[c.id]
+  const news = g.log.filter((l) => l.turn === r.turn && l.who !== c.id)
+  const advantages = r.advantages ?? []
+  const lines: Ledger['lines'] = []
+  let ownReview: string | undefined
+  for (const line of r.lines) {
+    // 结算记录的是越过常规线的时刻。打开简报时可能已换年或进入 AGI 时代。
+    const k = line.kind === 'star' && ROUTE_KEYS.find((key) =>
+      line.text === ROUTES[key].name + '路线进度达标，查看胜利工程。')
+    if (k) {
+      if (g.finish) continue
+      const { phase, target, difference } = projectProgress(g, c, k)
+      lines.push({
+        kind: c[k] < target ? 'info' : 'star',
+        text: ROUTES[k].name + '胜利 · ' + phase + ' ' + c[k] + ' / ' + target + ' 分，' + difference + '。',
+      })
+      continue
+    }
+    if (!g.finish) {
+      lines.push(line)
+      continue
+    }
+    const text = finalFact(line.text)
+    // 胜方依据在标题下展示。我方同轮通过或验收失败时并列说明，保留原始退款金额。
+    if (/^「[^」]+」(?:通过验收|验收未通过)。/.test(text)) {
+      if (!g.finish.shared.includes(c.id)) ownReview = text.replace('。保留一期。', '。')
+    } else if (text) lines.push({ ...line, text })
+  }
+  return {
+    lines, ownReview,
+    advantages: g.finish ? advantages.map(finalFact).filter(Boolean) : advantages,
+    news: g.finish ? news.map((l) => ({ ...l, text: finalFact(l.text) })).filter((l) => l.text) : news,
+  }
+}
 
 // 仅从已结算的产品和历史中取数。打开简报时玩家可能已在下一轮下架或换代。
 export function marketStories(g: Match, c: Company) {

@@ -27,6 +27,7 @@ import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
 import { ending, epilogue } from '../game/legacy'
+import { TIE_RULE } from '../game/review'
 import { score, scoreParts, ranking } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
 import type { Policy } from '../game/types'
@@ -583,7 +584,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                   <strong>{score(g, comparison)}</strong>
                 </div>
                 <small>
-                  合计按未取整分值求和后四舍五入。同轮通过验收先比完工路线达成百分比，再比综合分、声誉、资金。无人完工时从综合分开始比较。
+                  合计按未取整分值求和后四舍五入。{TIE_RULE}
                 </small>
               </div>
             ) : (

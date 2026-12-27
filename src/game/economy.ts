@@ -647,6 +647,24 @@ export function projectWindow(g: Match, path: Route, c?: Company) {
 export function projectFee(g: Match, c: Company, path: Route) {
   return Math.ceil(projectCost[path] * (!c.project[path] && !regularWindow(g, path) ? 1.5 : 1))
 }
+// 仅用于展示下一步的分数要求。综合分和同轮决胜始终按常规线计算。
+export function projectProgress(g: Match, c: Company, path: Route) {
+  const stage = c.project[path]
+  const early = !stage && !regularWindow(g, path)
+  const regular = goals(g)[path]
+  const target = early ? fastTarget(g, path) : regular
+  const gap = round(Math.max(0, target - c[path]))
+  const phase = stage === 2 ? (g.finish ? '已通过验收' : '待验收')
+    : stage === 1 ? (g.companies[c.id].project[path] ? '二期验收' : '一期已安排')
+    : !early ? '常规立项'
+    : yearOf(g) < 2028 ? '2028 年起提前立项' : '提前立项'
+  const regularAt = path === 'tech' ? 'AGI 时代' : 'AGI 时代或 ' + (END_YEAR - 2) + ' 年'
+  return {
+    target, early, phase,
+    difference: gap ? '还差 ' + gap + ' 分' : '分数已达标',
+    alternative: early ? regularAt + '起，常规立项需 ' + regular + ' 分' : '',
+  }
+}
 export const projectRatio = (g: Match, c: Company) => {
   const k = ROUTE_KEYS.find((path) => c.project[path] === 2)
   return k ? Math.round((1000 * c[k]) / goals(g)[k]) / 10 : 0

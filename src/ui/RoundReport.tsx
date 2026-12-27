@@ -1,15 +1,43 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
-import { marketStories, contribution } from '../game/brief'
+import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronDown, ChevronRight, TriangleAlert, Trophy } from 'lucide-react'
+import { marketStories, contribution, reportEvents } from '../game/brief'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import { projectRivals } from '../game/economy'
 import { turnLabel } from '../game/history'
+import { ending } from '../game/legacy'
+import { review } from '../game/review'
 import { era, eraName, FRONTS } from '../game/industry'
 import { round } from '../game/math'
 import { NEWS } from '../game/world'
 import { Modal, Tabs, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
+
+function FinalOutcome({ ownReview }: { ownReview?: string }) {
+  const { g, original } = useGame()
+  const { shared, winner, victory } = g.finish!
+  const company = shared.includes(original.id) ? original : g.companies[winner]
+  const path = ROUTE_KEYS.find((k) => company.project[k] === 2)
+  const tied = shared.length > 1
+  const names = shared.map((id) => g.companies[id].name).join('、')
+  const title = tied ? '并列胜出' : victory === 'score' ? '综合胜利' : ROUTES[victory].name + '胜利'
+  const contested = g.companies.filter((c) => ROUTE_KEYS.some((k) => c.project[k] === 2)).length > 1
+  return (
+    <section className="final-outcome" aria-label="终局结果">
+      <Trophy size={24} className="amber" />
+      <div>
+        <h3>{names} · {title}</h3>
+        {path && (
+          <p>
+            {tied && company.name + ' '}「{ROUTES[path].project}」通过验收 · {review(g, company, path).detail}
+          </p>
+        )}
+        {ownReview && <p>{original.name} {ownReview}</p>}
+        {tied ? <p>各项决胜指标完全相同。</p> : (!path || contested) && <p>{ending(g)}</p>}
+      </div>
+    </section>
+  )
+}
 
 function MoneyReport() {
   const { g, original: c } = useGame()
@@ -106,19 +134,19 @@ export function RoundReport({ close }: { close: () => void }) {
   const past = c.history.at(-2)
   const stories = marketStories(g, c)
   const current = stories.at(index)
-  const news = g.log.filter((l) => l.turn === r.turn && l.who !== c.id)
+  const { lines, ownReview, advantages, news } = reportEvents(g, c)
   const fresh = g.turn === g.industry.start && g.turn > 0 && !g.finish
   const danger = projectRivals(g, c.id).find((x) => x.started)
   const wave = fresh ? g.industry.waves.at(-1) : undefined
-  const lead = r.lines.find((x) => x.kind === 'warn') ?? r.lines.find((x) => x.kind === 'star')
-  const first = current ? undefined : lead
-  const condensed = current?.launched && !g.finish && !r.lines.some((x) => x.kind === 'warn')
+  const lead = lines.find((x) => x.kind === 'warn') ?? lines.find((x) => x.kind === 'star')
+  const first = current || g.finish ? undefined : lead
+  const condensed = current?.launched && !g.finish && !lines.some((x) => x.kind === 'warn')
   const amount = round(r.delta - r.profit)
   const task = lesson?.challenge
   const result = c.sales.find((s) => s.sector === task?.sector)
   const finances = (
     <section className="report-economy">
-      <h3>本轮财务与路线进展</h3>
+      <h3>{g.finish ? '我方末轮财务与路线进展' : '本轮财务与路线进展'}</h3>
       <button className="report-kpis" onClick={() => select('money')} title="查看经营明细">
         {[
           ['资金净变化', signed(r.delta) + 'M'],
@@ -147,19 +175,19 @@ export function RoundReport({ close }: { close: () => void }) {
       </div>
     </section>
   )
-  const headline = tab === 'summary' && current?.launched
+  const headline = !g.finish && tab === 'summary' && current?.launched
     ? current.model.incident ? '新品发布 · 事故预警'
       : current.record ? '新品发布 · 刷新行业纪录'
       : current.qualityRank === 1 ? '新品发布 · 评测第一' : '新品发布'
     : undefined
   return (
     <Modal
-      title={headline ?? (fresh ? '进入' + eraName(g) + '时代' : '回合简报')}
+      title={g.finish ? '末轮简报' : headline ?? (fresh ? '进入' + eraName(g) + '时代' : '回合简报')}
       superTitle={turnLabel(g, r.turn) + '　/　' + c.name + (headline ? ' · 回合简报' : '')}
       controls={
         <Tabs
           items={[
-            ['summary', '本轮要闻'],
+            ['summary', g.finish ? '终局回顾' : '本轮要闻'],
             ...(current ? [['market', '领域复盘'] as [string, string]] : []),
             ['money', '经营明细'],
             ['competitors', '竞争动态', news.length],
@@ -182,6 +210,7 @@ export function RoundReport({ close }: { close: () => void }) {
       }
     >
       <div ref={body} className="report-body stack">
+        {g.finish && tab === 'summary' && <FinalOutcome ownReview={ownReview} />}
         {(tab === 'market' || tab === 'summary') && stories.length > 1 && (
           <div className="story-picker" aria-label="选择复盘领域">
             {stories.map((x, i) => (
@@ -207,12 +236,12 @@ export function RoundReport({ close }: { close: () => void }) {
                   <b className="amber">
                     {danger.c.name} 距{ROUTES[danger.k].name}胜利只差一期
                   </b>
-                  <small>查看对手的验收条件。同轮完工先比路线达成百分比。</small>
+                  <small>查看对手的验收条件。同轮完工先比路线得分占常规门槛的百分比。</small>
                 </span>
                 <ChevronRight size={18} />
               </button>
             )}
-            {net?.room?.state.clock?.late.includes(c.id) && (
+            {!g.finish && net?.room?.state.clock?.late.includes(c.id) && (
               <p className="note amber">上轮倒计时结束时尚未提交，电脑代行了这一轮。你现在已恢复手动经营。</p>
             )}
             {wave && (
@@ -225,7 +254,7 @@ export function RoundReport({ close }: { close: () => void }) {
                 </div>
               </div>
             )}
-            {task?.turn === r.turn && (
+            {!g.finish && task?.turn === r.turn && (
               <div className="note">
                 <b className="mint">实战练习 · {SECTORS[task.sector].name}</b>
                 <p>
@@ -263,26 +292,26 @@ export function RoundReport({ close }: { close: () => void }) {
               </div>
             )}
             {!current && finances}
-            {!!r.advantages?.length && (
+            {!!advantages.length && (
               <div className="inset stack tight">
                 <b className="mint">公司优势</b>
-                {r.advantages.map(text => <span key={text}>{text}</span>)}
+                {advantages.map(text => <span key={text}>{text}</span>)}
               </div>
             )}
             {condensed && (
               <div className="inset next-news">
                 <span className="pill amber">新一轮</span>
                 <span>{NEWS[g.env.news].text}</span>
-                {r.lines.length > 0 && (
+                {lines.length > 0 && (
                   <button className="link" aria-expanded={expanded} aria-controls="report-events"
                     onClick={() => expand(!expanded)}>
-                    本轮动态 {r.lines.length} <ChevronDown size={15} />
+                    本轮动态 {lines.length} <ChevronDown size={15} />
                   </button>
                 )}
               </div>
             )}
             <div id="report-events" className="brief-list" hidden={condensed && !expanded}>
-              {r.lines.map((x, i) =>
+              {lines.map((x, i) =>
                 x === first ? null : (
                   <div className={'brief-line ' + x.kind} key={i}>
                     {x.kind === 'star' ? (

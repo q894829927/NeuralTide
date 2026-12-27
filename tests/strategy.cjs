@@ -10,7 +10,7 @@ const { fastTarget, projectFee, template, buildModel, forecast } = require('../s
 const { feedback } = require('../src/game/products.ts')
 const { preview } = require('../src/game/plan.ts')
 const { reserveBid } = require('../src/game/recruitment.ts')
-const { yearOf } = require('../src/game/history.ts')
+const { firstTurnOf, yearOf } = require('../src/game/history.ts')
 const key = 'neural-tide:v1:save-0'
 
 function middle() {
@@ -429,8 +429,65 @@ async function run() {
     await l('.save-slot').first().click()
     await l('.campus').waitFor()
     assert.deepEqual((await get()).orders, [{ kind: 'consult' }])
+
+    // 标准四人局第 36 轮。常规分已够，提前立项还差 28.1 分。
+    let race = newMatch({ ...STANDARD, seed: 'victory-review' },
+      [0, 3, 2, 4].map((faction, i) => ({ name: FACTIONS[faction].name, faction, bot: i !== 0 })))
+    while (race.turn < 35) race = resolve(race, [[], [], [], []])
+    const company = race.companies[0]
+    Object.assign(company, { market: 288.9, cash: 1200, tenders: 3 })
+    for (let sector = 0; sector < 4; sector++) {
+      const model = buildModel(race, company, template(race, company, sector, 1, 0, 'api'))
+      model.released = race.turn - 1
+      company.count++
+      company.models.push(model)
+    }
+    await save(race)
+    await nav('victory')
+    const market = l('.path-card').nth(1)
+    assert.match(await market.innerText(), /商业胜利 · 提前立项/)
+    assert.match(await market.innerText(), /288.9\s*\/ 317 分/)
+    assert.match(await market.innerText(), /还差 28.1 分/)
+    assert.match(await market.innerText(), /2033 年起，常规立项需 278 分/)
+    assert.match(await market.locator('.race').getAttribute('aria-label'), /提前立项 317 分/)
+    assert.ok(await market.locator('.project-plain').isDisabled())
+    const rule = await market.locator('.review-status p').innerText()
+    await market.locator('.goal-foot button').click()
+    assert.match(await l('dialog').innerText(), /288.9 \/ 317 分/)
+    assert.match(await l('dialog').innerText(), /还差 28.1 分/)
+    assert.ok((await l('dialog .review-status p').innerText()).startsWith(rule))
+    await btn('追踪商业胜利').click()
+    await nav('campus')
+    const strip = l('.agenda .goal-strip')
+    assert.match(await strip.innerText(), /288.9 \/ 317 分/)
+    assert.match(await strip.innerText(), /还差 28.1 分/)
+    await save({ ...race, turn: firstTurnOf(race, 2033) })
+    assert.match(await strip.innerText(), /288.9 \/ 278 分/)
+    await nav('victory')
+    assert.match(await market.innerText(), /商业胜利 · 常规立项/)
+    assert.doesNotMatch(await market.innerText(), /317 分/)
+    assert.ok(await market.locator('.project-plain').isEnabled())
+
+    company.market = 317
+    company.project.market = 1
+    const last = resolve(race, [[{ kind: 'project', path: 'market' }],
+      [{ kind: 'statement', move: 'friend', to: 0 }], [], []])
+    assert.equal(last.finish.victory, 'market')
+    assert.ok(last.reports[0].lines.some((line) => line.text.includes('下轮可在商务会馆答复')))
+    await save(last)
+    await btn('末轮简报').click()
+    assert.match(await l('.final-outcome h3').innerText(), /商业胜利/)
+    assert.match(await l('.final-outcome p').innerText(), /全球云平台.*通过验收.*排名达标/)
+    assert.doesNotMatch(await l('dialog').innerText(), /下轮|新一轮|希望与你宣布友好|查看胜利工程/)
+    assert.equal(await l('.report-body').getByText(/通过验收/).count(), 1)
+    await shot('final-report')
+    await l('dialog .tabs').getByRole('button', { name: '领域复盘' }).click()
+    await l('.trial').waitFor()
+    assert.doesNotMatch(await l('dialog').innerText(), /去市场定价|下次结算|加入本轮计划/)
+    await btn('经营明细').click()
+    await l('.cash-breakdown').waitFor()
     assert.deepEqual(errors, [])
-    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、提前立项、旧计划恢复与 7 种视口通过')
+    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
   } finally {
     await browser.close()
   }

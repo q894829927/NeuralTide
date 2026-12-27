@@ -46,7 +46,7 @@ export function ending(g: Match) {
     return (
       prefix +
       win.name +
-      ' 的工程路线达到门槛的 ' +
+      ' 的完工路线得分达到常规门槛的 ' +
       projectRatio(g, win) +
       '%，领先' +
       second.name +
