@@ -29,6 +29,13 @@
 | 收支 | 区分产品贡献、产品结余、营业利润、资金净变化。区分费用总额和资金缺口。交易、续约和退款消息写清付款人、收款人和金额。专项计划写出领域全称和方案名，例如 `OpenAI 为搜索助手启动「公开体验」`。 |
 | 指引 | 更改入口和术语后，检查 [教学](../../src/ui/Training.tsx)、[手册](../../src/ui/library.tsx)、[开始游戏](../开始游戏.txt) 和 [离线指南模板](../guide-template.html)，避免旧步骤找不到控件。 |
 
+### 史料、事件与说明
+
+- [科研序章](../../src/ui/Origins.tsx)和[产业年表](../../src/game/history.ts)把史实与玩家面临的选择分开。标题点明事件，正文写清谁做了什么。年份、产品名和原始资料要能互相对照。[未来事件](../../src/game/future.ts)属于游戏设想。
+- [公司简介](../../src/game/catalog.ts)写业务和特长。[档案](../../src/game/dossiers.ts)分开写历史事实、经营建议和风险。[历史挑战](../../src/ui/Episodes.tsx)从当时的处境引出选择，目标和星级以界面列出的条件为准。
+- [科技说明](../../src/game/research.ts)用通行术语，配一个玩家容易理解的例子。[关联阅读](../../src/game/researchNotes.ts)补充方法或实验细节。[客户画像](../../src/game/demand.ts)说明客户看重的能力、报价或部署方式。
+- [产业变革](../../src/game/industry.ts)用具体应用说明技术变化。[终局回顾](../../src/ui/Overlays.tsx)引用本局成绩，不替玩家编写赛后经历。核对不同胜利路线的数字、单位和前后句衔接。
+
 ## 布局验证
 
 [menu.css](../../src/ui/menu.css) 管菜单，[game.css](../../src/ui/game.css) 管局内框架，[panels.css](../../src/ui/panels.css) 管功能面板，[mobile.css](../../src/ui/mobile.css) 含宽屏、矮屏、窄屏、横屏适配。最终覆盖顺序看主程序的样式导入及专题组件导入。

@@ -31,15 +31,15 @@ type Dossier = {
 }
 export const DOSSIERS: Dossier[] = [
   {
-    theme: '从接口到大众产品',
+    theme: '开发者接口与大众应用',
     facts: [
-      [2019, '与微软达成投资与算力平台合作。', source.ms],
-      [2020, '发布通用文本 API，让开发者将同一基础模型接入各类应用。', source.api],
-      [2022, 'ChatGPT 开放研究预览，用户可直接对话和追问。', HISTORY[10][2]],
+      [2019, '获得微软投资，双方合作建设算力平台。', source.ms],
+      [2020, '推出通用文本 API，开发者可以在不同应用中调用同一个基础模型。', source.api],
+      [2022, 'ChatGPT 研究预览版上线，用户可以在对话中连续追问。', HISTORY[10][2]],
     ],
     lesson:
-      '通用接口借开发者网络快速铺开，直面大众则能第一时间掌握真实需求。发新越勤，训练折扣越划算。',
-    risk: '只顾扩大用户规模，可能被高额服务成本吃掉利润。先站稳搜索，再选第二个市场。',
+      '新 API 发布当轮推广免行动，适合趁新品上线试探需求。训练成本较低，后续换代也能省下不少资金。',
+    risk: '用户增长也会增加服务开销。先看搜索助手的产品贡献，再决定是否进入第二个领域。',
     trigger: '至少 2 个不同领域同时有产品在售',
     ready: (c) => c.models.length >= 2,
     choices: [
@@ -48,13 +48,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '把长期研究变成突破',
+    theme: '从围棋到蛋白质结构预测',
     facts: [
-      [2016, 'AlphaGo 在五局围棋对决中取得四胜。', HISTORY[4][2]],
+      [2016, 'AlphaGo 在与李世石的五局围棋比赛中赢了四局。', HISTORY[4][2]],
       [2020, 'AlphaFold 在 CASP14 蛋白质结构预测评测中取得突破。', source.fold],
     ],
-    lesson: '拿可量化的高难度任务检验算法，再把研究积累迁移到新领域。抢下推理分支首研能更快攒技术分。',
-    risk: '研究所和专家团队每轮都有开销。要把科研成果用于新模型的训练，才能靠新能力获得收入。',
+    lesson: '在科研编程领域，推理能力直接影响客户选择。优先争取推理分支的首研，还能积累技术分。',
+    risk: '研究所和专家团队每轮都要花钱。为下一款模型留好训练预算，尽早让新技术带来收入。',
     trigger: '掌握至少 4 项技术',
     ready: (c) => c.techs.length >= 4,
     choices: [
@@ -63,14 +63,14 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '用开放平台扩大影响',
+    theme: '开放模型与开发者社区',
     facts: [
-      [2015, 'FAIR 公开用于 Torch 的深度学习模块。', source.torch],
-      [2023, 'Meta 与微软联手分发 Llama 2，附带条款允许研究与商用。', source.llama],
+      [2015, 'FAIR 团队公开了为 Torch 开发的深度学习模块。', source.torch],
+      [2023, 'Meta 与微软合作发布 Llama 2。许可条款允许研究和商业使用。', source.llama],
     ],
     lesson:
-      '开发者可以用开放权重训练新版本。同行每衍生一款模型，你都能获得生态分。',
-    risk: '竞争者也会用你的成果缩短差距。可以先收取商业 API 费用，再把上一代转为开源。',
+      '开发者可以用你开放的权重训练新模型。同行每训练出一款衍生模型，你都能获得生态分。',
+    risk: '竞争对手也能利用这些权重缩小差距。可以先通过商业 API 收费，等新版上市再开放旧版。',
     trigger: '累计开放至少 2 个模型版本的权重，旧版也计入',
     ready: (c) => c.openCount >= 2,
     choices: [
@@ -79,13 +79,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '将芯片与软件打包',
+    theme: '深度学习整机与计算平台',
     facts: [
       [2016, '推出 DGX-1，把 GPU、高速互连与深度学习软件集成进一台整机。', source.dgx],
       [2020, '发布 A100，支持将单块 GPU 切分为多个独立计算实例。', source.a100],
       [2024, '发布 Nemotron-4 340B 系列，包含基础模型、指令微调模型和奖励模型。', source.nemotron],
     ],
-    lesson: '先看同行询价和外部采购。每代首批可强化训练或推理，销量没把握就选标准量产。',
+    lesson: '每代显卡首次备货前，先看同行询价和外部采购需求，再决定选训练增强还是推理增强。销量难估时可选标准量产。',
     risk: '显卡能帮对手节省算力租金。供货前，先考虑这笔利润是否值得让对手提前完成模型换代。',
     trigger: '自建集群达到 2 级，且有大型或旗舰模型在售',
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.size >= 2),
@@ -95,13 +95,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '提高企业模型的可靠性',
+    theme: '企业服务与模型可靠性',
     facts: [
-      [2022, '发表“宪法 AI”论文，探索用预设准则和 AI 反馈约束模型输出。', source.cai],
-      [2024, 'Claude 企业版推出单点登录、分级权限等企业管理功能。', source.enterprise],
+      [2022, '发表“宪法 AI”论文，研究如何用预先设定的准则和 AI 反馈约束模型输出。', source.cai],
+      [2024, '推出 Claude 企业版，支持单点登录和分级权限管理。', source.enterprise],
     ],
-    lesson: '企业采购会衡量模型能力、权限和可控性。可靠性加成适合高客单价的办公服务和有门槛的采购项目。',
-    risk: '私有部署的效率优势未必适合大众市场。在创作和搜索领域尝试 API，保留利润空间。',
+    lesson: '可靠性加成有助于通过认证。可以先做企业办公产品，再争取评测门槛较高的采购合同。',
+    risk: '搜索助手和创意内容客户未必愿意为私有部署多付费。尝试商业 API 时，记得把服务成本计入报价。',
     trigger: '赢得至少 1 份采购合同',
     ready: (c) => c.tenders > 0,
     choices: [
@@ -110,13 +110,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '控制每次调用的服务成本',
+    theme: '推理成本与知识蒸馏',
     facts: [
-      [2024, 'DeepSeek-V2 结合混合专家与多头潜在注意力，减少激活参数及缓存开销。', source.v2],
-      [2025, 'DeepSeek-R1 论文公开强化学习推理路线，以及向小模型蒸馏的实测效果。', HISTORY[13][2]],
+      [2024, 'DeepSeek-V2 采用混合专家架构和多头潜在注意力机制，推理时激活的参数更少，占用的缓存也更小。', source.v2],
+      [2025, 'DeepSeek 团队公布了用强化学习训练 DeepSeek-R1 的方法，以及小模型经知识蒸馏后的推理测试结果。', HISTORY[13][2]],
     ],
-    lesson: '让每次请求只用到部分参数，能把节省的成本转为更低的报价。蒸馏还能让小模型承担高频调用。',
-    risk: '价格战会同时压缩自己的毛利。先降服务成本，再观察降价带来的份额变化。',
+    lesson: '用已有模型做知识蒸馏，微型和标准模型也能保留推理能力。对于调用频繁的服务，降低单次成本尤其划算。',
+    risk: '降价也会压缩自己的利润。先降低服务成本，再比较不同报价下的客户份额和产品贡献。',
     trigger: '掌握至少 2 项「计算系统」技术',
     ready: (c) => c.techs.filter((k) => k.startsWith('3.')).length >= 2,
     choices: [
@@ -125,14 +125,14 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '从云渠道进入业务流程',
+    theme: '云平台上的模型服务',
     facts: [
-      [2023, '阿里云推出通义千问，公布面向企业客户的接入和定制计划。', source.qw],
-      [2024, 'Qwen1.5 提供多种参数规模，并与推理、量化和微调框架适配。', source.qw15],
+      [2023, '阿里云发布通义千问，公布了企业接入和定制模型的计划。', source.qw],
+      [2024, 'Qwen1.5 提供多种参数规模，支持多种推理、量化和微调框架。', source.qw15],
     ],
     lesson:
-      '云渠道让同一组能力适配多类客户，多个规格则能覆盖不同预算。先用标准模型进入多个市场，再把旗舰留给高毛利客户。',
-    risk: '同时面对 5 个领域，模型很快会老化。优先更新份额下降最快的服务。',
+      '可以先用标准模型试探几个领域的需求。客户愿意为更高的评测成绩多付费时，再考虑训练旗舰模型。',
+    risk: '同时经营 5 个领域，很难让所有模型都及时换代。优先检查份额下滑最快的产品。',
     trigger: '至少 3 个不同领域同时有产品在售',
     ready: (c) => c.models.length >= 3,
     choices: [
@@ -141,13 +141,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '开放小模型与商业旗舰',
+    theme: '开源小模型与商业旗舰模型',
     facts: [
-      [2023, 'Mistral 7B 以 Apache 2.0 协议开源，主打小参数高效率。', source.mistral],
-      [2024, 'Mistral Large 通过自有平台与 Azure 分发。', source.large],
+      [2023, '按 Apache 2.0 许可协议开源 Mistral 7B，重点提高小模型的运行效率。', source.mistral],
+      [2024, '通过自有平台和 Azure 提供 Mistral Large。', source.large],
     ],
-    lesson: '小模型争取开发者，旗舰用商业渠道回收研发费用。两种许可可以在不同产品线上互补。',
-    risk: '低价小模型的生命周期较短。通过借用开放基础模型和快速迭代，保持评测竞争力。',
+    lesson: '开源小模型方便开发者试用，旗舰模型则可以通过商业 API 收费，逐步收回研发投入。',
+    risk: '小模型价格低，评测成绩落后时很难再靠降价留住客户。用已有的开放模型训练新版，可以节省算力。',
     trigger: '曾开放模型权重，且至少 2 个不同领域同时有产品在售',
     ready: (c) => c.openCount > 0 && c.models.length >= 2,
     choices: [
@@ -156,21 +156,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '搜索入口与开放模型并行',
+    theme: '搜索问答与开放权重',
     facts: [
       [
         2023,
-        '文心一言面向对话场景发布，底层搭载文心大模型。',
+        '百度发布基于文心大模型的对话产品文心一言。',
         'https://ir.baidu.com/static-files/6053f234-9dbd-4afb-b300-7fcba9cb6f27#page=103',
       ],
       [
         2025,
-        '开放文心 4.5 系列，覆盖多种架构和规模，并接入千帆平台。',
+        '开放文心 4.5 系列模型，提供多种架构和参数规模，并接入千帆平台。',
         'https://ir.baidu.com/news-releases/news-release-details/baidu-announces-second-quarter-2025-results/',
       ],
     ],
-    lesson: '搜索入口奖励回答速度和相关性。知识积累还能用于企业检索。两类客户对定价与交付方式的要求不同。',
-    risk: '全线都用大模型会拖慢高频服务，面对注重速度或端侧部署的客户，不妨试试蒸馏或小模型。',
+    lesson: '搜索用户在意回答是否切题、响应是否够快。用同一套技术做企业检索时，要重新考虑报价和部署方式。',
+    risk: '所有请求都交给大模型处理，服务开销会很高。面对注重速度或端侧部署的客户，可以试试知识蒸馏或小模型。',
     trigger: '有「搜索助手」产品在售，且掌握至少 2 项「语言建模」技术',
     ready: (c) => c.models.some((m) => m.sector === 1) && c.techs.filter((k) => k[0] === '1').length >= 2,
     choices: [
@@ -179,17 +179,17 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '企业工具走向多模态创作',
+    theme: '企业办公与多模态创作',
     facts: [
       [
         2023,
-        '腾讯在腾讯云发布混元，企业可使用 API 接入。',
+        '在腾讯云发布混元大模型，企业可通过 API 接入。',
         'https://www.tencent.com/tencent-unveils-hunyuan-its-proprietary-large-foundation-model-on-tencent-cloud/',
       ],
-      [2025, '混元 3D 2.0 论文介绍了从几何形状到纹理的分阶段生成方法。', 'https://arxiv.org/abs/2501.12202'],
+      [2025, '混元 3D 2.0 先生成几何形状，再为模型添加纹理。', 'https://arxiv.org/abs/2501.12202'],
     ],
-    lesson: '同一基础模型可接入办公软件和内容生产工具。企业重视交付，创作者更在意视觉效果和单价。',
-    risk: '推广需要占用行动。用客户画像判断从办公切到创作的时机，避免多头扩张。',
+    lesson: '同一个基础模型可以用来开发办公软件和创作工具。企业客户看重可靠性，创作者更在意画面质量和价格。',
+    risk: '分开推广两款产品要多花行动点。企业办公和创意内容都有产品在售时，可以一起推广。',
     trigger: '赢得 1 份采购合同，或至少 2 个不同领域同时有商业 API 在售',
     ready: (c) => c.tenders > 0 || c.models.filter((m) => m.license === 'api').length >= 2,
     choices: [
@@ -198,21 +198,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '从单张画面到多镜头叙事',
+    theme: '从图像生成到多镜头视频',
     facts: [
       [
         2025,
-        '公布 Seedream 3.0 技术报告，重点改进文生图效果与小字渲染。',
+        '发布 Seedream 3.0 技术报告，介绍如何改善文生图效果，让画面中的小字更清晰。',
         'https://seed.bytedance.com/en/blog/seedream-3-0-text-to-image-model-technical-report-released',
       ],
       [
         2025,
-        '发布 Seedance 1.0，支持图文输入与多镜头视频生成。',
+        '发布 Seedance 1.0，可根据文字和图像生成多镜头视频。',
         'https://seed.bytedance.com/en/blog/tech-report-of-seedance-1-0-is-now-publicly-available',
       ],
     ],
-    lesson: '图像和文字的联合训练有利于创作工具。推广可抢到用户，足够低的单位成本才能把需求转化成利润。',
-    risk: '创作市场对价格敏感。降价前先看报价与服务成本的差额，再估算销售收入能否覆盖训练成本。',
+    lesson: '视觉和语言能力都能用在创意内容上。免费体验能吸引用户，广告收入可以抵消部分服务成本。',
+    risk: '创意内容客户对价格敏感。降价前先算每次调用能赚多少，再估计需要多少用户才能收回训练成本。',
     trigger: '有「创意内容」产品在售，且所有领域合计发布过至少 3 个模型版本',
     ready: (c) => c.count >= 3 && c.models.some((m) => m.sector === 2),
     choices: [
@@ -221,13 +221,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '通用语言与工具调用',
+    theme: '语言模型与工具调用',
     facts: [
-      [2024, 'ChatGLM 论文梳理了从 GLM-130B 到 GLM-4 工具调用的技术演进。', 'https://arxiv.org/abs/2406.12793'],
-      [2025, '发布 GLM-4.5，将智能体、推理与编程能力统一训练。', 'https://arxiv.org/abs/2508.06471'],
+      [2024, 'ChatGLM 团队回顾了从 GLM-130B 到 GLM-4 的研发过程，介绍了模型调用工具的方法。', 'https://arxiv.org/abs/2406.12793'],
+      [2025, '发布 GLM-4.5，把智能体任务、推理和编程纳入同一套训练流程。', 'https://arxiv.org/abs/2508.06471'],
     ],
-    lesson: '科研编程看重推理，问答看重语言。两条技术线的结合可以用共同基础模型覆盖不同任务。',
-    risk: '多线并进会拖慢高阶技术进度，多留意启发和交叉研究，尽量别错过首研窗口。',
+    lesson: '科研编程看重推理，搜索问答看重语言。两类产品可以共用基础模型，再针对各自的任务微调。',
+    risk: '同时研究多个方向会拖慢高阶技术进度。善用启发和交叉研究，争取在关键技术上拿到首研。',
     trigger: '「语言建模」和「推理决策」各掌握至少 2 项技术',
     ready: (c) => ['1', '2'].every((i) => c.techs.filter((k) => k[0] === i).length >= 2),
     choices: [
@@ -236,16 +236,16 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '从处理器到行业交付',
+    theme: '昇腾芯片与盘古行业模型',
     facts: [
       [
         2019,
-        '华为年报介绍昇腾 910 训练处理器与昇思 MindSpore 计算框架。',
+        '华为在年报中介绍了昇腾 910 训练处理器和昇思 MindSpore 计算框架。',
         'https://solar.huawei.com/~/media/Solar/company/AnnualReport2019_en.pdf#page=65',
       ],
       [
         2023,
-        '发布多种盘古行业模型和昇腾 AI 云服务，场景包括矿山与气象。',
+        '发布盘古行业模型和昇腾 AI 云服务，应用于矿山、气象等领域。',
         'https://www.huawei.com/en/news/2023/9/ascend-aicloud-service',
       ],
     ],
@@ -259,7 +259,7 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '让助手进入已有工作流',
+    theme: '办公与编程助手',
     facts: [
       [
         2022,
@@ -268,12 +268,12 @@ export const DOSSIERS: Dossier[] = [
       ],
       [
         2023,
-        '微软公布 Microsoft 365 Copilot，计划把生成式 AI 接入常用办公软件。',
+        '微软公布 Microsoft 365 Copilot，计划在常用办公软件中加入生成式 AI 功能。',
         'https://blogs.microsoft.com/blog/2023/03/16/introducing-microsoft-365-copilot-your-copilot-for-work/',
       ],
     ],
-    lesson: '企业席位提供持续渠道。与模型供应商合作能减少重复投入，编程助手和办公产品也能共用部分技术。',
-    risk: '大客户合同有交付间隔。空档期依靠日常订阅和其他领域维持现金流。',
+    lesson: '办公和编程助手能共用部分技术。两类产品在续约时都能留住更多老客户，适合长期经营。',
+    risk: '中标后，下轮要交付合同，不能继续投标。安排支出时，记得给这段时间留足周转资金。',
     trigger: '与其他公司达成过合作，或累计赢得至少 2 份采购合同',
     ready: (c) => c.deals > 0 || c.tenders >= 2,
     choices: [
@@ -282,13 +282,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '集中算力与快速迭代',
+    theme: '大规模集群与旗舰模型',
     facts: [
-      [2024, 'xAI 开源采用混合专家架构的 Grok-1 基础模型权重。', 'https://x.ai/news/grok-os'],
-      [2025, '在 Colossus 集群上训练出 Grok 3，引入深度推理能力。', 'https://x.ai/news/grok-3'],
+      [2024, 'xAI 公开了 Grok-1 基础模型的权重。该模型采用混合专家架构。', 'https://x.ai/news/grok-os'],
+      [2025, '在 Colossus 集群上训练出支持深度推理的 Grok 3。', 'https://x.ai/news/grok-3'],
     ],
-    lesson: '暂时的算力优势能转化为更早的旗舰发布。训练前抢到租约，常比长期持有闲置设备省钱。',
-    risk: '竞拍金与固定维护费都会挤压研发预算。注意资本周期，不要依赖下一轮融资解围。',
+    lesson: '旗舰模型训练需要大量算力。临时缺口可以通过竞拍补足，避免训练结束后设备长期闲置。',
+    risk: '竞拍支出和集群维护费都会挤占研发预算。融资条件随景气变化，下一轮未必能筹到足够的资金。',
     trigger: '有旗舰模型在售，或自建集群达到 3 级',
     ready: (c) => c.models.some((m) => m.size === 3) || c.cluster >= 2,
     choices: [
@@ -297,13 +297,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '用工具和演示连接开发者',
+    theme: '模型仓库与在线演示',
     facts: [
-      [2019, 'Transformers 论文介绍用于调用多种预训练模型的统一工具库。', 'https://arxiv.org/abs/1910.03771'],
-      [2021, '推出 Spaces 与 Gradio 组合方案，方便开发者托管在线交互演示。', 'https://huggingface.co/blog/gradio-spaces'],
+      [2019, 'Transformers 工具库为多种预训练模型提供了统一的调用接口。', 'https://arxiv.org/abs/1910.03771'],
+      [2021, '开发者可以用 Gradio 制作交互式演示，托管在 Spaces 上供人试用。', 'https://huggingface.co/blog/gradio-spaces'],
     ],
-    lesson: '工具、模型和可运行演示共同降低试用成本。适合在技术更新前建立权重标准，让同行沿用你的基础模型。',
-    risk: '开源托管的单价收入较低。保证文档与模型吸引用户，同时用商业产品支撑社区开支。',
+    lesson: '在线演示方便开发者试用模型。开放旧版后，无论是社区采用，还是同行用它训练衍生模型，你都能获得科研。',
+    risk: '开源服务每位用户带来的收入较低。维护多个版本前，先看商业产品的收入能否负担开销。',
     trigger: '举办 1 场开发者日',
     ready: (c) => c.meetups > 0,
     choices: [
@@ -312,13 +312,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '长文推理与工具编排',
+    theme: '长文本推理与工具调用',
     facts: [
-      [2025, 'Kimi k1.5 报告探讨强化学习、长上下文扩展与长短思维链推理。', 'https://arxiv.org/abs/2501.12599'],
-      [2025, 'Kimi K2 报告推出面向工具调用与智能体任务的混合专家模型。', 'https://arxiv.org/abs/2507.20534'],
+      [2025, 'Kimi k1.5 团队研究了如何用强化学习提高推理能力、扩展上下文，并结合长短两种思维链。', 'https://arxiv.org/abs/2501.12599'],
+      [2025, 'Kimi K2 采用混合专家架构，重点改进工具调用和智能体执行任务的能力。', 'https://arxiv.org/abs/2507.20534'],
     ],
-    lesson: '多步任务要把理解和推理接起来。既要训练出大模型，也要关注在高频请求里如何节省服务成本。',
-    risk: '过早做大规模训练容易透支。尽可能先找到愿意付溢价的专业客户。',
+    lesson: '处理长文档既要读懂原文，也要能推理。增加文本数据有助于吸引搜索和办公客户，但服务成本也会提高。',
+    risk: '大规模训练很快就会耗尽预算。先看看哪些专业客户愿意为长文档处理能力多付费。',
     trigger: '曾发布评测达到 50 分的模型，下架后仍计入',
     ready: (c) => c.best >= 50,
     choices: [
@@ -327,13 +327,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '长上下文与语音产品',
+    theme: '长上下文与语音合成',
     facts: [
-      [2025, 'MiniMax-01 论文将 Lightning Attention 与混合专家架构结合。', 'https://arxiv.org/abs/2501.08313'],
-      [2025, 'MiniMax-Speech 论文介绍利用说话人编码器合成语音。', 'https://arxiv.org/abs/2505.07916'],
+      [2025, 'MiniMax-01 将 Lightning Attention 与混合专家架构结合，用于处理长序列。', 'https://arxiv.org/abs/2501.08313'],
+      [2025, 'MiniMax-Speech 使用说话人编码器提取声音特征，再据此合成语音。', 'https://arxiv.org/abs/2505.07916'],
     ],
-    lesson: '对长序列的投入可以支撑文档与内容服务。跨领域时要区分买方是在意延迟、语义，还是可定制性。',
-    risk: '多种模态同时投入很难保持领先。选择市场缺口最大的方向先迭代。',
+    lesson: '创意内容产品能带来额外科研。再推出搜索助手或企业办公产品，两项加成就能叠加。',
+    risk: '同时更新多类产品会分散训练预算。先看哪个领域需求旺盛、在售产品又少。',
     trigger: '「计算系统」和「语言建模」各掌握至少 1 项技术，且至少 2 个领域同时有产品在售',
     ready: (c) => c.models.length >= 2 && ['1', '3'].every((i) => c.techs.some((k) => k[0] === i)),
     choices: [
@@ -342,21 +342,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '开放图像生成工具',
+    theme: '图像与视频生成',
     facts: [
       [
         2022,
-        'Stability AI 与合作研究团队共同发布 Stable Diffusion。',
+        'Stability AI 与合作团队发布了 Stable Diffusion。',
         'https://stability.ai/news-updates/celebrating-one-year-of-stable-diffusion',
       ],
       [
         2023,
-        '在图像模型基础上推出视频生成模型 Stable Video Diffusion。',
+        '以图像生成模型为基础，推出视频生成模型 Stable Video Diffusion。',
         'https://stability.ai/news-updates/stable-video-diffusion-open-ai-video-model',
       ],
     ],
-    lesson: '开放的基础视觉模型能让社区补全插件和工作流，也给其他团队提供低成本训练起点。',
-    risk: '如果视觉需求没有增长，单一技术优势很快饱和。可以把成果移植到工业检测或图文检索。',
+    lesson: '社区开发者能为开放的视觉模型编写插件、设计工作流程。其他团队也可以用这些权重训练自己的版本。',
+    risk: '创意内容需求放缓时，可以用已有的视觉技术做工业质检或图文检索。',
     trigger: '曾开放「工业视觉」或「创意内容」模型的权重，且掌握至少 2 项「机器感知」技术',
     ready: (c) =>
       c.opened.some((m) => [0, 2].includes(m.sector)) && c.techs.filter((k) => k[0] === '0').length >= 2,
@@ -366,21 +366,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '端侧体验与私有云计算',
+    theme: '端侧模型与私有云计算',
     facts: [
       [
         2024,
-        '苹果公布端侧计算与私有云计算的协同方案。',
+        '苹果公布私有云计算方案。设备在本地处理日常任务，复杂请求可交给云端。',
         'https://security.apple.com/blog/private-cloud-compute/',
       ],
       [
         2025,
-        '在 WWDC 上推出 Foundation Models 框架，方便开发者调用端侧模型。',
+        '苹果在全球开发者大会（WWDC）上推出 Foundation Models 框架，开发者可直接调用设备上的模型。',
         'https://developer.apple.com/videos/play/wwdc2025/286/',
       ],
     ],
-    lesson: '设备端应用在本地处理常见需求，能兼顾延迟与隐私。适合从轻量模型起步，争取可靠性认证。',
-    risk: '小模型难以刷新通用评测纪录，可通过微调与审校数据，提升在目标客户群中的匹配度。',
+    lesson: '在设备上处理常用任务可以缩短响应时间，减少数据外传。可以先推出轻量模型，再申请可靠性认证。',
+    risk: '小模型不易刷新通用评测纪录。根据目标客户的需求微调模型、补充审校数据，有助于提升匹配度。',
     trigger: '通过 1 次可靠性认证，或同时有至少 2 款微型模型在售',
     ready: (c) => c.audits > 0 || c.models.filter((m) => m.size === 0).length >= 2,
     choices: [
@@ -389,21 +389,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '企业治理与开放许可',
+    theme: '企业数据治理与开放模型',
     facts: [
       [
         2023,
-        '推出 watsonx，产品规划涵盖模型开发、数据管理和治理工具。',
+        '推出 watsonx，提供模型开发、数据管理和治理工具。',
         'https://newsroom.ibm.com/2023-05-09-IBM-Unveils-the-Watsonx-Platform-to-Power-Next-Generation-Foundation-Models-for-Business',
       ],
       [
         2024,
-        '发布采用 Apache 2.0 许可的 Granite 3.0 语言模型。',
+        '按 Apache 2.0 许可协议发布 Granite 3.0 语言模型。',
         'https://newsroom.ibm.com/2024-10-21-ibm-introduces-granite-3-0-high-performing-ai-models-built-for-business',
       ],
     ],
-    lesson: '开放权重与企业交付可以分工。一条产品线积累复用，另一条用审查和私有部署竞争合同。',
-    risk: '审查的是具体版本。频繁换代会让认证投入打水漂，先确认目标客户再排期。',
+    lesson: '用开放权重训练私有部署产品，可以节省训练成本。通过可靠性认证后，再争取企业采购合同。',
+    risk: '认证只对当前版本有效。换代前先核对采购要求，避免刚通过认证就要复审。',
     trigger: '通过 1 次可靠性认证，或赢得 1 份采购合同',
     ready: (c) => c.audits >= 1 || c.tenders >= 1,
     choices: [
@@ -412,11 +412,11 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '云平台与专用加速芯片',
+    theme: '云端模型托管与专用芯片',
     facts: [
       [
         2023,
-        'Amazon Bedrock 正式商用，在同一托管平台提供多家公司的基础模型。',
+        'Amazon Bedrock 正式商用，客户可以在同一平台调用多家公司的基础模型。',
         'https://aws.amazon.com/blogs/aws/amazon-bedrock-is-now-generally-available-build-and-scale-generative-ai-applications-with-foundation-models/',
       ],
       [
@@ -425,8 +425,8 @@ export const DOSSIERS: Dossier[] = [
         'https://aws.amazon.com/cn/about-aws/whats-new/2024/12/amazon-ec2-trn2-instances-available/',
       ],
     ],
-    lesson: '算力可在自研与供货间切换。同行扎堆发布旗舰产品时，把空闲自有额度挂上交易市场。',
-    risk: '成交要看同行实际补租。高价挂牌若遇竞争出价，可能整轮闲置。',
+    lesson: '自家业务和对外出租共用算力。同行集中训练旗舰模型时，可以把闲置的自有算力挂牌出租。',
+    risk: '同行需要补租算力才有机会成交。挂牌价高于其他卖家，算力可能整轮无人租用。',
     trigger: '累计出租至少 6 点算力，或自建集群达到 3 级',
     ready: (c) => c.hosted >= 6 || c.cluster >= 2,
     choices: [
@@ -435,21 +435,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '把检索接入企业知识库',
+    theme: '企业知识库检索',
     facts: [
       [
         2024,
-        '发布 Command R，主打规模化检索增强生成与工具调用。',
+        '发布 Command R，支持大规模检索增强生成和工具调用。',
         'https://docs.cohere.com/changelog/command-r-retrieval-augmented-generation-at-production-scale',
       ],
       [
         2025,
-        'Command A 围绕多语言、工具调用和企业检索任务继续迭代。',
+        'Command A 改进了多语言处理、工具调用和企业知识库检索能力。',
         'https://docs.cohere.com/v2/changelog/command-a',
       ],
     ],
-    lesson: '不同市场愿意为私有部署支付的溢价差别很大。把通用搜索产品与企业内部助手拆开经营。',
-    risk: '私有产品在创作市场很难扩散。客户转向开放渠道时，别把所有产品锁在同一许可上。',
+    lesson: '企业客户更愿意为私有部署付费。可以把面向公众的搜索服务和企业内部助手分开经营，分别定价。',
+    risk: '创作者未必需要私有部署。留意客户画像，看看他们是否更愿意使用开源模型。',
     trigger: '同时有至少 2 款私有部署模型在售',
     ready: (c) => c.models.filter((m) => m.license === 'private').length >= 2,
     choices: [
@@ -458,21 +458,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '从有据可查的答案到研究工具',
+    theme: '带引用的搜索与研究工具',
     facts: [
       [
         2025,
-        '基于 Llama 3.3 70B 训练 Sonar，重点优化搜索回答的准确性与可读性。',
+        '在 Llama 3.3 70B 的基础上训练 Sonar，着重提高搜索答案的准确性和可读性。',
         'https://www.perplexity.ai/en-GB/hub/blog/meet-new-sonar',
       ],
       [
         2025,
-        '推出 Perplexity Labs，把检索、代码执行与报告制作组合成项目工具。',
+        '推出 Perplexity Labs，用户可以在同一项目中检索资料、运行代码、编写报告。',
         'https://www.perplexity.ai/en-GB/hub/blog/introducing-perplexity-labs',
       ],
     ],
-    lesson: '有合适的开源模型时，可以省下早期训练支出。资金腾出来后，尽快触及科研或办公客户。',
-    risk: '只靠外部权重会受到供给与能力上限限制。储备一条自己的语言或推理路线。',
+    lesson: '用同行的开放模型训练搜索助手可以节省算力，剩余预算可用于开发科研或办公产品。',
+    risk: '同行未必会开放你需要的模型。尽早研究语言或推理技术，方便日后自行训练。',
     trigger: '曾用同行的权重发布模型，或「搜索助手」和「科研编程」同时有产品在售',
     ready: (c) => c.licensed > 0 || [1, 4].every((i) => c.models.some((m) => m.sector === i)),
     choices: [
@@ -486,12 +486,12 @@ export const DOSSIERS: Dossier[] = [
       [2023, '发布 Gen-2，支持用文字、图像或视频片段生成新视频。', 'https://runway.com/research/gen-2'],
       [
         2024,
-        '发布 Gen-3 Alpha，介绍面向大规模多模态训练的新基础设施。',
+        '发布 Gen-3 Alpha，同时介绍了用于大规模多模态训练的新一代基础设施。',
         'https://runway.com/research/introducing-gen-3-alpha',
       ],
     ],
-    lesson: '创作领域能放大视觉优势。想把领先转化为长期订单，需在渲染成本与版本更新中取舍。',
-    risk: '单一领域会跟着创作工具的热度起伏。用同一批感知技术开拓工业视觉可以分散风险。',
+    lesson: '创意内容客户看重视觉效果。锁定创意 API 的报价前，先看现有版本是否快要换代。',
+    risk: '只做创意内容，收入容易随市场需求起伏。已有的视觉技术也可以用于工业检测。',
     trigger: '有「创意内容」产品在售，且该产品的评测达到 43 分',
     ready: (c) => c.models.some((m) => m.sector === 2 && m.quality >= 43),
     choices: [
@@ -500,21 +500,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '算力设施和多模态并行',
+    theme: '算力集群与多模态模型',
     facts: [
       [
         2023,
-        '依托商汤 AI 大装置 SenseCore，面向公众开放“商量 SenseChat”。',
+        '依托商汤 AI 大装置 SenseCore，向公众开放对话产品“商量 SenseChat”。',
         'https://www.sensetime.com/cn/news/51167247',
       ],
       [
         2024,
-        '发布日日新 5.0，并介绍算力基础设施与训练算法的联合调优。',
+        '发布日日新 5.0，介绍如何配合算力基础设施优化训练算法。',
         'https://www.sensetime.com/cn/news/51168386',
       ],
     ],
-    lesson: '先靠感知技术打开工业市场。把空余算力用于更大规模的模型，或在紧缺时对外供货。',
-    risk: '集群无论开工与否都要维护。逆周期扩建前，先看行业实际补租量。',
+    lesson: '可以先做工业视觉产品。闲置算力既能用来训练更大的模型，也能在同行急需算力时出租。',
+    risk: '即使设备闲置，集群也要付维护费。趁低价扩建前，先看同行实际租了多少算力。',
     trigger: '自建集群达到 2 级，且有「工业视觉」产品在售',
     ready: (c) => c.cluster > 0 && c.models.some((m) => m.sector === 0),
     choices: [
@@ -527,21 +527,21 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '教育场景和专用助手',
+    theme: '教学与办公助手',
     facts: [
       [
         2023,
-        '发布讯飞星火，展示教育、办公等场景的应用。',
+        '发布讯飞星火，演示了它在教学和办公中的用法。',
         'https://edu.iflytek.com/about-us/news/company-news/83.html',
       ],
       [
         2024,
-        '发布星火 V4.0 和教育产品，涵盖作业批阅与个性化辅导。',
+        '发布星火 V4.0 和配套教育产品，支持批改作业和个性化辅导。',
         'https://edu.iflytek.com/about-us/news/company-news/1095',
       ],
     ],
-    lesson: '用语言专长切入问答，在强调可靠性的客户面前，认证与采购记录可以巩固优势。',
-    risk: '自行交付订单时，下轮不能投标。委托交付则可以连续投标。同一套语料也可以做面向个人的助手来平滑收入。',
+    lesson: '语言能力有助于做好问答服务。争取重视可靠性的客户时，可以优先为准备投标的模型申请认证。',
+    risk: '中标后自行交付，下轮就不能投标。委托交付能让你连续投标，但要分出一部分合同款。',
     trigger: '在至少 2 个不同领域获得可靠性认证，或赢得 1 份采购合同',
     ready: (c) => c.sectorsAudited.length >= 2 || c.tenders > 0,
     choices: [
@@ -554,17 +554,17 @@ export const DOSSIERS: Dossier[] = [
     facts: [
       [
         2024,
-        '推出视频生成模型可灵，开放测试。',
+        '推出视频生成模型可灵并开放测试。',
         'https://ir.kuaishou.com/news-releases/news-release-details/kuaishou-unveils-proprietary-video-generation-model-kling/',
       ],
       [
         2025,
-        '发布可灵 2.0，升级视频和图像生成模型。',
+        '发布可灵 2.0，更新了视频和图像生成模型。',
         'https://ir.kuaishou.com/news-releases/news-release-details/kling-ai-advances-20-era-empowering-everyone-tell-great-stories/',
       ],
     ],
-    lesson: '社区分发能帮新工具触达更多创作者。高峰需求下要判断是降价抢份额，还是保护每次调用利润。',
-    risk: '降价能迅速给对手施压，也可能拖累全行业一起让利。动手前先用报价预演检查利润变化。',
+    lesson: '短视频社区让创作者更容易试用新工具。需求旺盛时，先算算降价能多留住多少用户，每次调用又会少赚多少。',
+    risk: '竞争对手也可能跟着降价。调价前，先用报价预演看看产品贡献会怎样变化。',
     trigger: '累计发布至少 4 个模型版本，或有「创意内容」产品在售且公司曾获单轮用户总量第一',
     ready: (c) => (c.roundsLed > 0 && c.models.some((m) => m.sector === 2)) || c.count >= 4,
     choices: [
@@ -573,17 +573,17 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '轻量推理与视觉语言',
+    theme: '轻量推理与视觉语言模型',
     facts: [
       [
         2025,
-        '小米团队开源 MiMo，系统梳理了从预训练到后训练打磨推理能力的方案。',
+        '小米团队开源 MiMo，介绍了如何在预训练和后训练阶段提高模型的推理能力。',
         'https://arxiv.org/abs/2505.07608',
       ],
-      [2025, '发布 MiMo-VL 技术报告，公布视觉语言理解与多模态推理路线。', 'https://arxiv.org/abs/2506.03569'],
+      [2025, '发布 MiMo-VL 技术报告，介绍模型理解图文、进行多模态推理的方法。', 'https://arxiv.org/abs/2506.03569'],
     ],
-    lesson: '效率与推理可以同时积累。开放一款成本可控的小模型，再决定加大训练还是扩大终端覆盖。',
-    risk: '普及之后，托管服务的薄利容易被维护费吃掉。跟踪各领域的成本，把预算留给第二代。',
+    lesson: '先开放一款微型模型，再用知识蒸馏提高标准模型的运行效率，尽量保留推理能力。',
+    risk: '开源托管的利润较薄，扣除维护费后可能所剩无几。核算各项成本，留出下一代模型的训练预算。',
     trigger: '掌握至少 3 项技术，且有微型或标准规模的开源模型在售',
     ready: (c) => c.models.some((m) => m.size <= 1 && m.license === 'open') && c.techs.length >= 3,
     choices: [
@@ -592,13 +592,13 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '开放基础模型与专业知识',
+    theme: '开源基础模型与专业应用',
     facts: [
       [2023, '开源 Baichuan 2 中英文大语言模型系列，并公开技术报告。', 'https://arxiv.org/abs/2309.10305'],
-      [2025, 'Baichuan-M1 报告探讨医疗专业模型的训练与评测方法。', 'https://arxiv.org/abs/2502.12671'],
+      [2025, 'Baichuan-M1 团队公布了医疗专业模型的训练和评测方法。', 'https://arxiv.org/abs/2502.12671'],
     ],
-    lesson: '先让开发者接触通用模型，随后把研究资源集中在推理和可靠性上，拓展高要求客户。',
-    risk: '专业化过早会错过用户扩张。可用低成本产品保留大众市场，再为重点客户申请审查。',
+    lesson: '先开放通用模型供开发者使用，再补充审校数据，提高推理能力和可靠性，争取专业客户。',
+    risk: '太早专攻一个领域，容易失去其他客户。可以保留一款低成本产品，再为专业客户使用的版本申请可靠性认证。',
     trigger: '通过至少 1 次可靠性认证，且掌握至少 5 项技术',
     ready: (c) => c.audits >= 1 && c.techs.length >= 5,
     choices: [
@@ -617,7 +617,7 @@ export const CASES: Decision[] = [
     title: '共享训练工具',
     source: source.torch,
     fact: 'FAIR 公开了 Torch 的深度学习模块。',
-    text: '你的研究员也写出了一套工具，准备如何分发？',
+    text: '你的团队也开发了训练工具。接下来是公开代码、推出收费版，还是留在内部使用？',
     options: [
       { name: '公开代码', detail: '生态 +3，科研 +3', eco: 3, science: 3 },
       { name: '发布专业版', detail: '资金 +11M', cash: 11 },
@@ -626,10 +626,10 @@ export const CASES: Decision[] = [
   },
   {
     year: 2016,
-    title: '整机进入实验室',
+    title: '深度学习整机试用',
     source: source.dgx,
     fact: '英伟达推出 DGX-1，将 GPU 与深度学习软件集成进一台整机。',
-    text: '本地代理商开放首批试用名额。',
+    text: '本地代理商开始接受首批试用申请，邀请你的团队参与测试。',
     options: [
       { name: '预订一台', detail: '资金 −5M，3 轮算力 +8', cash: -5, gpu: 8 },
       { name: '合作评测', detail: '科研 +6，声誉 +2', science: 6, rep: 2 },
@@ -640,8 +640,8 @@ export const CASES: Decision[] = [
     year: 2017,
     title: '专用芯片上云',
     source: source.tpu,
-    fact: '谷歌宣布第二代 TPU 将登陆 Google Cloud，用于模型训练与推理。',
-    text: '是迁移工具链，还是保留通用硬件？',
+    fact: '谷歌宣布将在 Google Cloud 提供第二代 TPU，用于模型训练和推理。',
+    text: '团队一直用通用硬件训练模型。现有工具要不要迁到云端？',
     options: [
       { name: '适配云端', detail: '3 轮算力 +5，科研 +2', gpu: 5, science: 2 },
       { name: '维护兼容层', detail: '生态 +2，声誉 +2', eco: 2, rep: 2 },
@@ -650,10 +650,10 @@ export const CASES: Decision[] = [
   },
   {
     year: 2019,
-    title: '云服务商的支票',
+    title: '云服务商的合作邀请',
     source: source.ms,
     fact: '微软宣布向 OpenAI 投资 10 亿美元，双方合作开发软硬件平台。',
-    text: '本地云服务商也来谈合作，正等你答复。',
+    text: '本地云服务商也提出了合作方案，愿意独家赞助，或与你们共建算力集群。',
     options: [
       { name: '接受独家赞助', detail: '资金 +18M，声誉 −4', cash: 18, rep: -4 },
       { name: '共建算力', detail: '3 轮算力 +6，科研 +3', gpu: 6, science: 3 },
@@ -662,10 +662,10 @@ export const CASES: Decision[] = [
   },
   {
     year: 2020,
-    title: '把模型做成接口',
+    title: '通用文本 API 发布',
     source: source.api,
-    fact: 'OpenAI 发布通用文本 API，开发者可直接把模型能力集成到自家产品中。',
-    text: '下一笔预算该花在哪里？',
+    fact: 'OpenAI 推出通用文本 API，开发者可以在自己的产品里直接调用语言模型。',
+    text: '团队也准备推出 API。你打算怎样吸引首批开发者？',
     options: [
       { name: '补贴开发者', detail: '资金 −5M，全领域品牌 +8', cash: -5, brand: 8 },
       { name: '预售调用额度', detail: '资金 +12M', cash: 12 },
@@ -674,10 +674,10 @@ export const CASES: Decision[] = [
   },
   {
     year: 2022,
-    title: '排队试用的夜晚',
+    title: '试用申请激增',
     source: HISTORY[10][2],
-    fact: 'ChatGPT 研究预览上线，用自然语言连续追问成为产品入口。',
-    text: '试用申请比预期多了十倍，如何应对？',
+    fact: 'OpenAI 邀请公众试用 ChatGPT，反馈使用中遇到的问题。',
+    text: '你们收到的试用申请比预期多了十倍，现有服务器忙不过来。',
     options: [
       { name: '投入扩容', detail: '资金 −4M，3 轮算力 +6，全领域品牌 +3', cash: -4, gpu: 6, brand: 3 },
       { name: '限量邀请', detail: '科研 +8，声誉 +2', science: 8, rep: 2 },
@@ -686,10 +686,10 @@ export const CASES: Decision[] = [
   },
   {
     year: 2023,
-    title: '下载，还是调用？',
+    title: '模型下载与托管',
     source: source.llama,
-    fact: 'Llama 2 附带许可条件开放权重，允许用于研究与商业场景。',
-    text: '合作伙伴急着了解你的分发策略。',
+    fact: 'Llama 2 开放了模型权重，开发者可按许可协议将模型用于研究或商业项目。',
+    text: '合作方想知道，你们会提供模型下载、在线托管，还是帮他们用行业数据训练？',
     options: [
       { name: '建立模型镜像', detail: '生态 +5，资金 −5M', eco: 5, cash: -5 },
       { name: '提供模型托管服务', detail: '资金 +12M，全领域品牌 +2', cash: 12, brand: 2 },
@@ -698,10 +698,10 @@ export const CASES: Decision[] = [
   },
   {
     year: 2024,
-    title: '每次调用再便宜一点',
+    title: 'API 价格下调',
     source: source.pricing,
-    fact: 'OpenAI 下调 GPT-3.5 Turbo 的输入与输出价格。',
-    text: '行业开始比拼单位成本。产品价格可在市场单独调整。',
+    fact: 'OpenAI 下调了 GPT-3.5 Turbo 的输入和输出价格。',
+    text: '团队在讨论如何降低成本、留住客户。产品报价可以在市场单独调整。',
     options: [
       { name: '投入推广', detail: '资金 −5M，全领域品牌 +10', cash: -5, brand: 10 },
       { name: '优化缓存', detail: '科研 +12', science: 12 },
@@ -712,8 +712,8 @@ export const CASES: Decision[] = [
     year: 2025,
     title: '推理走向小模型',
     source: HISTORY[13][2],
-    fact: 'DeepSeek 发布 R1 系列及多个蒸馏版本。',
-    text: '推理技术走向普及。你会怎样让它进入更多应用？',
+    fact: 'DeepSeek 发布 R1 系列，同时推出多个蒸馏版本。',
+    text: '客户希望在自己的设备上运行推理模型。你打算提供哪些支持？',
     options: [
       { name: '公开技术笔记', detail: '生态 +4，声誉 +2', eco: 4, rep: 2 },
       { name: '优化小模型', detail: '科研 +14', science: 14 },
@@ -722,10 +722,10 @@ export const CASES: Decision[] = [
   },
   {
     year: 2026,
-    title: '把模型放到哪朵云上',
+    title: '云平台的选择',
     source: 'https://blogs.microsoft.com/blog/2026/04/27/the-next-phase-of-the-microsoft-openai-partnership/',
-    fact: '4 月，微软与 OpenAI 调整协议。微软仍是主要云合作方，OpenAI 可通过其他云平台提供全部产品。',
-    text: '一家长期伙伴希望优先上线你的产品，另一家提出了更便宜的算力报价。',
+    fact: '4 月，微软与 OpenAI 调整合作协议。微软仍是主要云合作方，OpenAI 可以在其他云平台提供全部产品。',
+    text: '长期合作的云平台希望优先发布你的产品，另一家平台则愿意降低算力租金。',
     options: [
       { name: '继续优先合作', detail: '治理 +5，声誉 +2，资金 −8M', cash: -8, civic: 5, rep: 2 },
       { name: '同时接入多家平台', detail: '生态 +4，科研 +6', eco: 4, science: 6 },

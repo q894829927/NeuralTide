@@ -35,7 +35,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '新模型视觉 +4',
     perk: { stat: [4, 0, 0, 0, 0] },
-    tail: '机器视觉最早在车间和工作室里站稳脚跟。',
+    tail: '工厂开始用摄像头筛查次品，工作室用图像识别整理素材。',
   },
   {
     name: '神经语言',
@@ -45,7 +45,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '新模型语言 +4',
     perk: { stat: [0, 4, 0, 0, 0] },
-    tail: '自然语言早早取代菜单，成了办公软件的入口。',
+    tail: '办公软件开始接受文字指令。用户写下要做的事，就能调用原先分散在各级菜单里的功能。',
   },
   {
     name: '强化决策',
@@ -55,7 +55,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '每轮科研 +1',
     perk: { lab: 1 },
-    tail: '决策系统从棋盘走到生产线，改变了科研投入的方向。',
+    tail: '研究人员把对弈时用的决策算法用于生产排程，比较不同工序安排的耗时。',
   },
   {
     name: '注意力架构',
@@ -65,7 +65,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '全行业训练成本 −6%',
     perk: { train: 0.06 },
-    tail: '通用预训练取代大量专用模型，算法团队开始共享同一个基础模型。',
+    tail: '翻译、检索和问答团队开始共用同一个预训练模型，再分别用各自的数据微调。',
   },
   {
     name: '端侧智能',
@@ -75,7 +75,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '服务成本 −10%',
     perk: { serve: 0.1 },
-    tail: '本地芯片先于云端平台普及，廉价终端成了主战场。',
+    tail: '越来越多的手机能在本地运行模型。设备厂商开始比较同一项任务的耗时和耗电量。',
   },
   {
     name: '可靠数据网络',
@@ -85,7 +85,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '新模型可靠性 +5',
     perk: { stat: [0, 0, 0, 0, 5] },
-    tail: '行业率先建立共享评估机制，采购者开始追问每一个结论的来历。',
+    tail: '多家公司开始共用一套评测标准。采购方可以对照测试记录，核实厂商公布的成绩。',
   },
   {
     name: '跨模态生成',
@@ -95,7 +95,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '新模型视觉、语言各 +3',
     perk: { stat: [3, 3, 0, 0, 0] },
-    tail: '生成工具把图像、文字与声音的生产流程合为一体。',
+    tail: '创作者写好脚本，就能在同一套工具里生成画面、配音，再按文字说明修改。',
   },
   {
     name: '共享基础模型',
@@ -105,7 +105,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '开源吸引力 +14%',
     perk: { open: 0.14 },
-    tail: '创业者利用开放权重开发新产品，行业中心转向模型仓库与开发者网络。',
+    tail: '创业团队从模型仓库下载开放权重，用自己的数据训练新版本，省去了从头预训练的开销。',
   },
   {
     name: '企业知识库',
@@ -115,7 +115,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '私有部署收入 +9%',
     perk: { license: 0.09 },
-    tail: '企业内网先于消费互联网迎来生成式应用的繁荣。',
+    tail: '员工可以在公司内网上向助手提问，查找内部文件、核对合同条款或起草报告。',
   },
   {
     name: '深度推理',
@@ -125,7 +125,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '新模型推理 +6',
     perk: { stat: [0, 0, 6, 0, 0] },
-    tail: '人们开始愿意为求解难题多等几分钟。',
+    tail: '研究人员愿意多等几分钟，让模型试算几种解法，再核对结果。',
   },
   {
     name: '普惠小模型',
@@ -135,7 +135,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '新模型效率 +6，常驻算力 +2',
     perk: { extraGpu: 2, stat: [0, 0, 0, 6, 0] },
-    tail: '小模型能在普通设备上部署，算力不再只属于大型实验室。',
+    tail: '普通电脑也能运行小模型。小团队可以先在本地试验，确定方案后再租用算力。',
   },
   {
     name: '具身感知',
@@ -145,7 +145,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '新模型视觉、可靠性各 +4',
     perk: { stat: [4, 0, 0, 0, 4] },
-    tail: '视觉和控制走向一体化，下一批客户来自现实世界的工厂。',
+    tail: '工厂把视觉识别接入机械臂控制系统。零件位置稍有变化，机械臂也能调整抓取角度。',
   },
   {
     name: '桌面智能体',
@@ -155,7 +155,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '语言 +4，推理 +4',
     perk: { stat: [0, 4, 4, 0, 0] },
-    tail: '零散的软件服务被串成工作流，独立开发者也能交付整套应用。',
+    tail: '用户给出一条指令，桌面智能体就能从邮件中提取数据，填入表格并生成报告。',
   },
   {
     name: '本地机器人',
@@ -165,7 +165,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '效率 +5，服务成本 −8%',
     perk: { stat: [0, 0, 0, 5, 0], serve: 0.08 },
-    tail: '现场计算取代远程操控，码头与车间成了实战训练场。',
+    tail: '码头的搬运机器人在本地识别障碍、调整路线，减少了等待远程指令的时间。',
   },
   {
     name: '开放工具协议',
@@ -175,7 +175,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '开源吸引力 +10%，科研 +2',
     perk: { open: 0.1, lab: 2 },
-    tail: '统一接口让不同公司的模型能够互相委托任务。',
+    tail: '不同厂商采用统一的工具接口后，用户可以让一家公司的助手调用另一家公司的服务。',
   },
   {
     name: '自主实验室',
@@ -185,7 +185,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '科研 +3，推理 +4',
     perk: { lab: 3, stat: [0, 0, 4, 0, 0] },
-    tail: '自动仪器和规划模型相连，一夜之间可以测试上百种假设。',
+    tail: '研究人员设定实验条件后，系统能连夜安排多组实验，控制仪器并记录结果。',
   },
   {
     name: '现实模拟器',
@@ -195,7 +195,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '视觉 +6，推理 +3',
     perk: { stat: [6, 0, 3, 0, 0] },
-    tail: '人们开始在模拟环境中预演行动，模型出错的代价随之下降。',
+    tail: '工程师先在模拟环境中测试方案，找出可能出错的步骤，再到现场试验。',
   },
   {
     name: '责任验证网络',
@@ -205,7 +205,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '可靠性 +7，投标评分 +2',
     perk: { stat: [0, 0, 0, 0, 7], tender: 2 },
-    tail: '每一步决策都能回溯到数据和操作记录，更多行业愿意交出复杂任务。',
+    tail: '审查人员可以沿着操作记录，查清系统在每一步用了哪些数据、做了什么决定。',
   },
   {
     name: '跨域认知',
@@ -215,7 +215,7 @@ export const FRONTS: Revolution[] = [
     license: 'api',
     impact: '全能力 +4',
     perk: { stat: [4, 4, 4, 4, 4] },
-    tail: '单个系统就能承接原先要多名专家配合的工作，教育与创作方式随之改写。',
+    tail: '同一套系统能读懂工程图纸、核算材料成本，还能根据预算调整设计方案。',
   },
   {
     name: '自主发现',
@@ -225,7 +225,7 @@ export const FRONTS: Revolution[] = [
     license: 'private',
     impact: '推理 +8，常驻算力 +6',
     perk: { stat: [0, 0, 8, 0, 0], extraGpu: 6 },
-    tail: '通用系统开始独立设计、执行并校验实验，人类则专注提出真正关键的问题。',
+    tail: '通用智能系统能自行设计实验、操作仪器并复核数据。研究人员可以按实验记录逐项核查。',
   },
   {
     name: '分布式共智',
@@ -235,7 +235,7 @@ export const FRONTS: Revolution[] = [
     license: 'open',
     impact: '可靠性 +7，开源吸引力 +15%',
     perk: { stat: [0, 0, 0, 0, 7], open: 0.15 },
-    tail: '大批智能体彼此校验、分工协作，通用智能由此融入整张网络。',
+    tail: '多个智能体分头检索文献、计算和验证结果。遇到结论不一致的地方，它们会重新核对原始数据。',
   },
 ]
 export const CYCLES: Record<
@@ -259,7 +259,7 @@ export const CYCLES: Record<
     grant: -3,
     raise: 0.65,
     share: 17,
-    desc: '订单收缩，芯片滞销。资方压价，适合精简产能或逆势收购算力。',
+    desc: '订单减少，芯片滞销，融资条件收紧。可以缩减产能，也可以趁低价购入算力。',
   },
   steady: {
     name: '平稳复苏',
@@ -269,7 +269,7 @@ export const CYCLES: Record<
     grant: 0,
     raise: 1,
     share: 12,
-    desc: '订单与真实需求同步。生产率和用户增长能带动下一轮投资。',
+    desc: '订单逐渐恢复。生产效率提高、用户增加，都有助于吸引下一轮投资。',
   },
   boom: {
     name: '资本繁荣',
@@ -279,7 +279,7 @@ export const CYCLES: Record<
     grant: 1,
     raise: 1.28,
     share: 10,
-    desc: '资本追逐增长，订单增加，硬件也更贵。注意扩张速度。',
+    desc: '投资增加，订单增多，硬件价格也在上涨。扩建前先算好成本。',
   },
   bubble: {
     name: '估值泡沫',
@@ -295,17 +295,17 @@ export const CYCLES: Record<
 export const FORMATS: Record<License, { name: string; desc: string; legacy: string }> = {
   api: {
     name: '接口协议',
-    desc: '商业 API 加速获客。其他成员每轮向发起者支付 1M。',
+    desc: '商业 API 更容易吸引客户。其他成员每轮向发起者支付 1M。',
     legacy: '商业 API 吸引力 +6%',
   },
   open: {
     name: '权重格式',
-    desc: '开源服务加速扩散。成员每轮科研 +1。其他成员越多，发起者每轮获得的生态分越多。',
+    desc: '开源服务更容易吸引用户。成员每轮科研 +1。其他成员越多，发起者每轮获得的生态分越多。',
     legacy: '开源吸引力 +6%',
   },
   private: {
     name: '部署规范',
-    desc: '私有部署加速落地。成员投标评分 +3。其他成员越多，发起者每轮获得的商业分越多。',
+    desc: '客户更愿意选择私有部署。成员投标评分 +3。其他成员越多，发起者每轮获得的商业分越多。',
     legacy: '私有部署吸引力 +6%',
   },
 }
@@ -347,7 +347,7 @@ export const freshIndustry = (config: Config): Industry => ({
   age: 0,
   cause:
     config.scenario === 'winter'
-      ? '投资人观望，订单与硬件价格同步收缩。'
+      ? '投资人仍在观望，订单减少，硬件价格下跌。'
       : '首批风投进入产业，芯片价格平稳。',
   diagram: [],
 })

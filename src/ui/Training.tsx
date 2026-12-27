@@ -103,16 +103,16 @@ export function TrainingMenu({ close, play }: { close: () => void; play: (data: 
             <h3 className="mint">{money(current.cash)}</h3>
           </div>
         ) : (
-          <h3>先做出一款有人用、收入能覆盖服务成本的模型。</h3>
+          <h3>发布首款模型，争取客户，让收入覆盖服务成本。</h3>
         )}
         {!restart && (
           <div className="practice-outline">
             {(
               [
-                [FlaskConical, '选 1 项技术', '从 5 个方向挑选目标客户'],
-                [Boxes, '发布首款模型', '比较客户需求和训练成本'],
+                [FlaskConical, '选 1 项技术', '了解 5 个领域的客户需求'],
+                [Boxes, '发布首款模型', '按客户需求安排训练预算'],
                 [Wallet, '看懂收支', '安排资金，完成本轮结算'],
-                [ChartNoAxesCombined, '和对手争客户', '回放报价，再决定新价格'],
+                [ChartNoAxesCombined, '和对手争客户', '比较不同报价下的收入'],
                 [Flag, '定下胜利目标', '挑选一条发展路线'],
               ] as const
             ).map(([Icon, title, hint]) => (
@@ -124,7 +124,7 @@ export function TrainingMenu({ close, play }: { close: () => void; play: (data: 
             ))}
           </div>
         )}
-        <small>本局独立自动保存。完成指导后，可以继续经营这家公司。</small>
+        <small>指导进度会单独自动保存。完成指导后，你可以继续经营这家公司。</small>
       </div>
     </Modal>
   )
@@ -175,7 +175,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
   if (!me.techs.length && plan.ap) {
     const available = g.available.some((k) => !techInfo(g, me, TECH[k], fx.research).reason)
     if (!available)
-      return endStep(1, '科研点还不够。结算后会获得 ' + fx.lab + ' 点科研，也可以在「科研设施」做实验。')
+      return endStep(1, '科研不足。结算后会获得 ' + fx.lab + ' 点科研，也可以在「科研设施」做实验。')
     if (page === 'research' && (!tab || tab === 'tree'))
       return {
         step: 1,
@@ -191,7 +191,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     return {
       step: 1,
       title: '研究起步技术',
-      text: '每轮有 3 点行动。先去研究院，花 1 点行动和相应的科研点研究基础技术。',
+      text: '每轮有 3 点行动。先去研究院选一项基础技术，查看需要多少科研，再花 1 点行动研究。',
       label: '前往研究院',
       next: () => go('research'),
       target: page === 'campus' ? '.landmark.point-0' : '.dock [data-page="research"]',
@@ -282,7 +282,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     return endStep(
       4,
       (plan.ap ? '还剩 ' + plan.ap + ' 点行动。' : '行动点已用完。') +
-        '结算后看看新品能否覆盖服务成本。简报里可以回放其他报价。'
+        '结算后，看看新品的收入能否覆盖服务成本。还可以在简报里试试其他报价。'
     )
   }
   const sales = original.sales.find((x) => x.id === live.id)!
@@ -297,7 +297,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
       title: '试试新的报价',
       text: here
         ? (rival ? rival.name + ' 上轮报价 ¥' + rival.model.price + '。' : '') +
-          '这次试算面向新一轮。争取更多份额，也要看产品贡献。可以沿用原价。'
+          '调整本轮报价，比较预计份额和产品贡献。你也可以沿用原价。'
         : SECTORS[live.sector].name +
           '上轮拿到 ' +
           sales.share +
@@ -313,7 +313,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     return {
       step: 6,
       title: '选择胜利目标',
-      text: '技术、商业、生态、治理都能获胜。看看 4 条路线，追踪你想尝试的一条，之后可以再换。',
+      text: '技术、商业、生态、治理这 4 条路线都能获胜。先选一条追踪，之后可以随时切换。',
       label: '选择路线',
       next: () => inspect(),
       target: '.dock [data-page="victory"]',
@@ -321,7 +321,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
   return {
     step: 6,
     title: '目标已选定',
-    text: '你正在追踪' + ROUTES[focusPath].name + '胜利。回顾首款模型的表现，看看下一笔钱可以花在哪里。',
+    text: '你正在追踪' + ROUTES[focusPath].name + '胜利。回顾首款模型的表现，再安排下一笔预算。',
     label: '查看成果',
     next: () => open('debrief'),
   }
@@ -369,7 +369,7 @@ const followUp = {
   tech: '在研究院追踪 1 项技术，根据尚未达标的指标设计下一款模型。',
   market: '去商务会馆看招标要求，再为客户准备下一款模型。',
   eco: '开放 1 款模型的权重，再去商务会馆举办开发者日。',
-  civic: '在交易市场为一款产品申请可靠性认证，争取长期信任。',
+  civic: '在交易市场为一款产品申请可靠性认证，提高投标评分。',
 }
 export function LessonResult({ close }: { close: () => void }) {
   const { g, me, original, focusPath, teach, notify, inspect, fx } = useGame()

@@ -7,8 +7,8 @@ import { round, rng } from './math'
 export const FUTURE: Decision[] = [
   {
     year: 2027,
-    title: '超长任务的账单',
-    text: '客户只愿按完成的结果付费，长达数小时的自主运行却占满了服务器。',
+    title: '长任务的算力成本',
+    text: '智能体执行一次任务就要占用服务器好几个小时，客户却只肯按完成的任务付费。',
     options: [
       { name: '预购闲时算力', detail: '资金 −12M，3 轮算力 +12', cash: -12, gpu: 12 },
       { name: '发布调度器', detail: '科研 +9，生态 +3', science: 9, eco: 3 },
@@ -18,7 +18,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2028,
     title: '跨城港口调度',
-    text: '港口邀请多家公司联合优化调度方案，跨城数据该如何交换成了争论焦点。',
+    text: '两座城市的港口准备联合调度船舶。参与项目的几家公司对如何共享数据意见不一。',
     options: [
       { name: '建立互认规则', detail: '资金 −10M，治理 +6，声誉 +3', cash: -10, civic: 6, rep: 3 },
       { name: '分区运营', detail: '资金 +20M，全领域品牌 +1', cash: 20, brand: 1 },
@@ -27,8 +27,8 @@ export const FUTURE: Decision[] = [
   },
   {
     year: 2029,
-    title: '模拟世界的偏差',
-    text: '一套物流系统在仿真环境里表现稳定，到了真实码头却认错了反光的货柜，客户要求给出解释。',
+    title: '码头夜间识别失误',
+    text: '物流系统通过了仿真测试，到了码头却在夜间认错了反光的集装箱。客户要求查明原因。',
     options: [
       { name: '补采夜间样本', detail: '资金 −9M，科研 +22', cash: -9, science: 22 },
       { name: '公开失效样本', detail: '治理 +3，生态 +4', civic: 3, eco: 4 },
@@ -37,8 +37,8 @@ export const FUTURE: Decision[] = [
   },
   {
     year: 2030,
-    title: '没有标准答案的考试',
-    text: '行业联合制定跨任务评测。有人提议保密题库，有人担心评测会被少数公司控制。',
+    title: '评测题库由谁管理',
+    text: '几家公司准备联合开展跨任务评测。题库保密有助于防止泄题，但谁来监督出题的公司？',
     options: [
       { name: '独立公证题库', detail: '治理 +5，科研 +5', civic: 5, science: 5 },
       { name: '建设公共基准', detail: '资金 −12M，生态 +7，声誉 +2', cash: -12, eco: 7, rep: 2 },
@@ -48,7 +48,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2031,
     title: '联合成果的归属',
-    text: '一家研究团队借助多家公司的工具做出了亮眼设计，第一笔授权费该归谁？',
+    text: '研究人员用多家公司的工具完成了一项设计。现在有客户愿意买下使用权，授权费该怎么分？',
     options: [
       { name: '共建开源项目', detail: '生态 +6，科研 +4', eco: 6, science: 4 },
       { name: '平分收益', detail: '治理 +4，资金 +12M', civic: 4, cash: 12 },
@@ -57,8 +57,8 @@ export const FUTURE: Decision[] = [
   },
   {
     year: 2032,
-    title: '算法的解释权',
-    text: '城市管理者要求在关键决策中保留人工复核的入口，并允许居民查看记录。',
+    title: '算法决策的人工复核',
+    text: '市政府要求保留算法的决策记录，供居民查阅。居民对结果有异议，还可以申请人工复核。',
     options: [
       { name: '开放审计工具', detail: '治理 +5，生态 +3', civic: 5, eco: 3 },
       { name: '开发解释模块', detail: '科研 +17，声誉 +2', science: 17, rep: 2 },
@@ -68,7 +68,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2033,
     title: '无人值守实验室',
-    text: '自动化科研设施只剩最后一间实验室，学界、企业和公共机构都在争相申请。',
+    text: '园区只剩一间无人值守实验室可供预约。高校、企业和公共机构都递交了申请。',
     options: [
       { name: '支持基础研究', detail: '科研 +24', science: 24 },
       { name: '社区共享', detail: '生态 +6，治理 +2', eco: 6, civic: 2 },
@@ -78,7 +78,7 @@ export const FUTURE: Decision[] = [
   {
     year: 2034,
     title: '跨境服务公约',
-    text: '新一代模型服务准备推向海外市场，合作方请你敲定优先投入的交付方式。',
+    text: '新一代模型即将在海外提供服务。合作方想知道，先协调标准、增加语种，还是建设海外节点？',
     options: [
       { name: '参与互认', detail: '治理 +6，声誉 +3', civic: 6, rep: 3 },
       { name: '开放语言包', detail: '生态 +5，全领域品牌 +4', eco: 5, brand: 4 },
@@ -87,8 +87,8 @@ export const FUTURE: Decision[] = [
   },
   {
     year: 2035,
-    title: '留给下一代的接口',
-    text: '董事会商议公司的长远布局，最后一笔专项预算只能投给一个项目。',
+    title: '最后一笔专项预算',
+    text: '专项经费只够再投一个项目。董事会要在资助研究员、设立公共信托和签订长期授权协议之间做出选择。',
     options: [
       { name: '资助研究员', detail: '科研 +20，声誉 +4', science: 20, rep: 4 },
       { name: '设立公共信托', detail: '生态 +4，治理 +4', eco: 4, civic: 4 },
@@ -105,7 +105,7 @@ export function yearEntry(year: number): readonly [string, string, string, numbe
 export const TRIALS = [
   {
     name: '跨域迁移',
-    desc: '在陌生任务上综合处理图文、推理和审校。',
+    desc: '面对新任务，模型要读懂图文、推理并核对结果。',
     formula: '四项能力均值 × 70% + 最弱项 × 30%（不计效率）',
     base: 57,
     value: (m: Model) => {
@@ -115,14 +115,14 @@ export const TRIALS = [
   },
   {
     name: '长程自主',
-    desc: '在有限计算预算下，完成连续、多步的工作。',
+    desc: '在有限的算力预算内，独立完成一连串相互关联的任务。',
     formula: '推理 45% + 语言 30% + 效率 25%',
     base: 65,
     value: (m: Model) => m.stat[2] * 0.45 + m.stat[1] * 0.3 + m.stat[3] * 0.25,
   },
   {
     name: '协作可靠性',
-    desc: '在团队中处理指令冲突，保持结果可追溯。',
+    desc: '处理团队成员之间相互冲突的指令，并保留可供核查的记录。',
     formula: '可靠性 55% + 语言 20% + 效率 25%，已认证 +5',
     base: 61,
     value: (m: Model) => m.stat[4] * 0.55 + m.stat[1] * 0.2 + m.stat[3] * 0.25 + (m.certified ? 5 : 0),

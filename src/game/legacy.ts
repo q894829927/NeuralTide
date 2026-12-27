@@ -32,7 +32,7 @@ export type Legacy = {
 export function ending(g: Match) {
   const finish = g.finish!
   const winners = finish.shared.map((i) => g.companies[i].name).join('、')
-  if (finish.shared.length > 1) return winners + ' 的决胜指标全部相同，共同引领下一段产业史。'
+  if (finish.shared.length > 1) return winners + ' 的决胜指标全部相同，并列获胜。'
   const win = g.companies[finish.winner],
     order = ranking(g)
   const built = order.filter((c) => ROUTE_KEYS.some((k) => c.project[k] === 2))
@@ -66,34 +66,34 @@ export function epilogue(g: Match) {
   const n = c.name
   const era = g.industry.waves[6]
   const future = era
-    ? turnLabel(g, era.turn) + '，行业走进「' + FRONTS[era.id].era + '」时代。'
-    : '直到赛季结束，各家公司仍在争论通用智能的实现路径。'
+    ? turnLabel(g, era.turn) + '，行业进入「' + FRONTS[era.id].era + '」时代。'
+    : '本局结束时，行业尚未进入 AGI 时代。'
   const result: Record<Victory, string> = {
     tech:
       n +
-      ' 的通用智能实验室获得持续研究经费。' +
+      ' 建成了通用智能实验室。本局共取得 ' +
       c.firsts +
-      ' 项首研成果写进了研究生教材，新一代研究者正试图突破这些理论的边界。',
+      ' 项首研成果。',
     market:
       n +
-      ' 将分散的产品接入全球云平台。终局时，其用户数占所有参赛公司用户总数的 ' +
+      ' 建成了全球云平台。最后一轮，该公司的用户数占所有参赛公司用户总数的 ' +
       shareOf(c) +
-      '%，下游团队纷纷围绕它的接口开发新业务。',
+      '%。',
     eco:
       n +
-      ' 把 ' +
+      ' 成立了开放基金会，累计开放 ' +
       c.openCount +
-      ' 份开放权重交给基金会维护，同行衍生 ' +
+      ' 份模型权重。同行据此训练衍生模型 ' +
       c.forks +
-      ' 次，社区采用 ' +
+      ' 次，开发者社区采用 ' +
       (c.communityForks ?? 0) +
-      ' 次。下一代模型的演进方向，从此交由开发者社区共同投票决定。',
+      ' 次。',
     civic:
       n +
-      ' 主导的全球可靠性公约成为公共采购的参照。' +
+      ' 牵头制定了全球可靠性公约。该公司已有 ' +
       c.sectorsAudited.length +
-      ' 个领域积累的认证经验写进了新协议，后来者入场前都得先过这一关。',
-    score: n + ' 凭借跨领域经营保住领先，企业、实验室和开发社区仍在争夺下一代智能的主导权。',
+      ' 个领域的产品通过可靠性认证。',
+    score: n + ' 最终凭综合成绩获胜。',
   }
   return future + result[victory]
 }

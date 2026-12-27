@@ -584,14 +584,14 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                   <strong>{score(g, comparison)}</strong>
                 </div>
                 <small>
-                  合计按未取整分值求和后四舍五入。{TIE_RULE}
+                  先将各项原始分数相加，再对总分四舍五入。{TIE_RULE}
                 </small>
               </div>
             ) : (
               <div className="stack">
                 <p>
-                  带领{me.name}收获 {score(g, me)} 分，累计营收 {money(me.revenue)}，赢得 {me.tenders}{' '}
-                  份采购合同。开放权重 {me.openCount} 份，同行衍生 {me.forks} 次，社区采用 {me.communityForks ?? 0} 次。
+                  {me.name}的综合分为 {score(g, me)} 分，累计营收 {money(me.revenue)}，赢得 {me.tenders}{' '}
+                  份采购合同。共开放 {me.openCount} 份模型权重，同行据此训练衍生模型 {me.forks} 次，社区采用 {me.communityForks ?? 0} 次。
                 </p>
                 <div className="flow">
                   {me.medals.map((x) => (

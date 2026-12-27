@@ -178,7 +178,7 @@ export function EpisodePicker({
               .join('、')}
           </small>
           <p className="fine">
-            接手前，公司已从 2012 年开始经营。先看看账本和现有产品。6 轮挑战结束后可继续争夺胜利。
+            电脑从 2012 年起代为经营公司。接手时，先查看收支和在售产品。6 轮挑战结束后，你还可以继续经营，争取获胜。
           </p>
           {error && (
             <p role="alert" className="danger">
@@ -252,12 +252,12 @@ export function EpisodeReport({ close }: { close: () => void }) {
               {done
                 ? score === 3
                   ? '全部目标达成！本次挑战取得三星。'
-                  : '达成的目标计入本机最佳星级，重试时保留最高纪录。'
+                  : '每完成一项目标得一星。重复挑战时，本机只保留最高星级。'
                 : '从 ' +
                   turnLabel(g, e.first) +
                   ' 到 ' +
                   turnLabel(g, e.first + WINDOW - 1) +
-                  '。每项达成一次即可，按轮次结算后的实际结果判定。'}
+                  '。每轮结算后按实际结果判定，每项目标只需完成一次。'}
             </p>
             <small>
               账上 {money(original.cash)}　·　上轮营业利润 {signed(r.profit)}M
@@ -272,7 +272,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
           </b>
           <p>
             {done
-              ? '历史挑战已经结束，路线分和产业记录全部延续。回到园区后可以从「胜局」追踪一项胜利工程。'
+              ? '挑战结束后，路线分和产业记录都会保留。回到园区后，可以在「胜局」中追踪一项胜利工程。'
               : x.tip}
           </p>
         </div>

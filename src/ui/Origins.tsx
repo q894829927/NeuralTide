@@ -222,7 +222,7 @@ export function Origins(props: SessionProps) {
                 </button>
               ))}
               <small>
-                每轮三选一，同时揭晓结果。显示的分数已计入优先资助。仅你选择的课题 +1 分，超过半数实验室选择的课题
+                每轮三选一，各实验室同时公布选择。显示的分数已计入优先资助。只有你选的课题 +1 分，超过半数实验室选择的课题
                 −1 分。6 轮后，积累最多的方向将为公司带来永久加成。
               </small>
               {s?.clock?.late.includes(id) && (
@@ -275,13 +275,13 @@ export function Origins(props: SessionProps) {
                     {t.name} · {t.point}
                   </b>
                   <p>
-                    继承时获得{t.bonus}。行业领先时，{SECTORS[t.sector].name}市场需求基数 +12%。
+                    继承这个方向的加成后，{t.bonus}。若全行业在这个方向的积累最多，{SECTORS[t.sector].name}市场需求基数 +12%。
                   </p>
                 </div>
               ))}
             </div>
             <p className="fine">
-              各项积累都能转为起始资源。个人最高项的加成延续到终局，同分以最近选择为准。全行业总分最高的方向影响整个市场。
+              四个方向的积累都会转为开局资源。你得分最高的方向决定公司的永久加成。如果几个方向并列第一，以你最近选择的方向为准。
             </p>
             {g.companies.map((c) => (
               <div className="inset flow" key={c.id}>
