@@ -22,7 +22,7 @@ export const TRADITIONS: { name: string; point: string; bonus: string; effect: E
   {
     name: '可靠验证',
     point: '每点开局声誉 +0.6',
-    bonus: '可信 +4，投标评分 +2',
+    bonus: '可靠性 +4，投标评分 +2',
     effect: { stat: [0, 0, 0, 0, 4], tender: 2 },
     sector: 3,
   },

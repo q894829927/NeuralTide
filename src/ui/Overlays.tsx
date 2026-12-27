@@ -21,7 +21,7 @@ import { RankTable, Chronicle, Treasury } from './Strategy'
 import { MatchRoom } from './setup'
 import { Modal, money, n1, Tabs, Brand, Face, Scene, Link } from './common'
 import { RoundReport } from './RoundReport'
-import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES } from '../game/catalog'
+import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES, medalName } from '../game/catalog'
 import { yearEntry } from '../game/future'
 import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
@@ -587,7 +587,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                   {me.medals.map((x) => (
                     <em className="pill amber" key={x}>
                       <Award size={14} />
-                      {x}
+                      {medalName(x)}
                     </em>
                   ))}
                 </div>

@@ -16,9 +16,9 @@ export function Certificate({ m }: { m: Model }) {
     <div className="stack tight certification">
       <div className="flow tight">
         <ShieldCheck size={17} />
-        <Tooltip title="可信认证规则"
-          label={'可信认证' + (!m.certified && renewal ? ' · 复审半价' : !m.certified && privateAudit ? ' · 私有部署半价' : '')}>
-          {!m.certified && '治理 +' + points + '，声誉 +1。'}认证后免发布事故，投标评分 +3。认证用户每轮贡献治理分。
+        <Tooltip title="可靠性认证规则"
+          label={'可靠性认证' + (!m.certified && renewal ? ' · 复审半价' : !m.certified && privateAudit ? ' · 私有部署半价' : '')}>
+          {!m.certified && '治理 +' + points + '，声誉 +1。'}可靠性达标后可申请认证。认证后免发布事故，投标评分 +3。认证产品的用户每轮贡献治理分。
         </Tooltip>
         {m.certified ? (
           <span className="mint inline">
@@ -27,11 +27,11 @@ export function Certificate({ m }: { m: Model }) {
           </span>
         ) : (
           <small>
-            可信 {m.stat[4]} / {required}
+            可靠性 {m.stat[4]} / {required}
           </small>
         )}
       </div>
-      {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请可信认证　{cost}M</Act>}
+      {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请可靠性认证　{cost}M</Act>}
     </div>
   )
 }
@@ -111,7 +111,7 @@ export function Trials() {
         <div>
           <h3>{stage === AGI_STAGE ? 'AGI 时代已开启' : '通往通用人工智能'}</h3>
           <p className="fine">
-            第六次变革后，每家公司每轮可提交一项试验。全行业共用成果，同一家公司也可独立完成。
+            第 6 次变革后，每家公司每轮可提交一项试验。全行业共用成果，同一家公司也可独立完成。
           </p>
         </div>
         <b className="nowrap mint">
@@ -133,7 +133,7 @@ export function Trials() {
       </div>
       <p className="fine">
         每项试验首次通过时，本公司技术 +5、治理 +2、声誉 +2。AGI 前另为对应方向贡献 18
-        点进度。试验标准随世界种子和前六次技术变革而变化。
+        点进度。试验标准随世界种子和前 6 次技术变革而变化。
       </p>
       <div className="spread">
         <Link href="https://deepmind.google/research/publications/66938/">设计参考 · 通用智能的能力与自主性</Link>

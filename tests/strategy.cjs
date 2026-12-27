@@ -6,7 +6,7 @@ const { chromium } = require('playwright-core')
 const { newMatch, resolve } = require('../src/game/engine.ts')
 const { createRound } = require('../src/game/world.ts')
 const { FACTIONS, STANDARD } = require('../src/game/catalog.ts')
-const { fastTarget, projectFee, template } = require('../src/game/economy.ts')
+const { fastTarget, projectFee, template, buildModel, forecast } = require('../src/game/economy.ts')
 const { feedback } = require('../src/game/products.ts')
 const { preview } = require('../src/game/plan.ts')
 const { reserveBid } = require('../src/game/recruitment.ts')
@@ -129,6 +129,47 @@ async function run() {
       const design = template(base,base.companies[id],sector,1,0,license)
       return resolve(base, base.companies.map(c => c.id === id ? [{kind:'launch',design}] : []))
     }
+    // 自有权重与三款同行权重。对手已建好生态一期，尚缺近期衍生或采用。
+    let studio = companyGame(0, 1)
+    for (let sector = 0; sector < 3; sector++) {
+      studio = resolve(studio, studio.companies.map((c) =>
+        c.id === 0 && sector ? [] : [{ kind: 'launch', design: template(studio, c, sector, 0, 0, 'open') }]
+      ))
+    }
+    const [designer, author] = studio.companies
+    studio.community = []
+    designer.sales[0].units = 100
+    author.eco = fastTarget(studio, 'eco')
+    author.project.eco = 1
+    author.meetups = 3
+    await save(studio)
+    await nav('model')
+    await l('.studio .sector-rail button').nth(2).click()
+    const catalog = p.getByRole('combobox', { name: '基于已有模型' })
+    const cards = l('.base-option')
+    assert.equal(await cards.count(), 3)
+    assert.equal(await catalog.locator('option').count(), 5)
+    assert.equal(await catalog.inputValue(), '')
+    const suggested = await cards.last().getAttribute('data-base')
+    const other = author.opened.find((m) => m.id !== suggested)
+    await catalog.selectOption(other.id)
+    assert.match(await l('.base-heading > small').innerText(), /生态验收/)
+    await cards.nth(1).click()
+    assert.equal(await catalog.inputValue(), designer.models[0].id)
+    assert.doesNotMatch(await l('.base-heading > small').innerText(), /生态验收/)
+    await btn('从零训练').click()
+    assert.equal(await catalog.inputValue(), '')
+    await cards.last().click()
+    assert.equal(await catalog.inputValue(), other.id)
+    assert.deepEqual((await get()).orders, [])
+    const draft = { ...template(studio, designer, 2), base: other.id }
+    const model = buildModel(studio, designer, draft)
+    const projected = forecast(studio, { ...designer, models: [...designer.models, model] })
+    const share = projected.sales.find((s) => s.sector === 2).share
+    assert.equal(await cards.last().locator('small span').last().innerText(), '预计份额 ' + share + '%')
+    await shot('base-picker')
+    await l('button.launch').click()
+    assert.deepEqual((await get()).orders, [{ kind: 'launch', design: draft }])
     await save(companyGame(1))
     await nav('research')
     await l('.tech-actions input[type=checkbox]').check()
@@ -253,7 +294,7 @@ async function run() {
     for (let n = 0; n < 3; n++) await add.click()
     assert.ok(await add.isDisabled())
     assert.match(await l('.launch-risk').innerText(), /事故率/)
-    assert.match(await l('.feedback-hint').innerText(), /实验室/)
+    assert.match(await l('.feedback-hint').innerText(), /研发中心/)
     await shot('studio')
     await l('button.launch').click()
     const placed = await get()

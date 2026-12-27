@@ -26,7 +26,7 @@ export const CENTERS: Record<Center, { name: string; note: string }> = {
   lab: { name: '研发中心', note: '每轮科研 +4，额外获得 1 份训练数据。' },
   hub: { name: '开发者中心', note: '开源吸引力 +12%，社区项目的设备上限放宽一档。' },
   grid: { name: '超算中心', note: '常驻算力 +10，服务成本 −10%。' },
-  review: { name: '评测中心', note: '事故率减半，新模型可信 +6，投标评分 +3。' },
+  review: { name: '评测中心', note: '事故率减半，新模型可靠性 +6，投标评分 +3。' },
 }
 export const CENTER_PRICE = 34,
   CENTER_UPKEEP = 4

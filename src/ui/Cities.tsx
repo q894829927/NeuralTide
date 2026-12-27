@@ -232,12 +232,12 @@ export function Cities() {
               <small>{owner ? (links ? '已连通' : '独立') : links ? '预期连通' : '预期独立'}</small>
             </div>
             <p>
-              {type.summary[+links]}。{SECTORS[site.sector].short}市场吸引力 +{links ? 20 : 10}%。
+              {type.summary[+links]}。{SECTORS[site.sector].short}领域吸引力 +{links ? 20 : 10}%。
             </p>
             {links ? (
               <small className="mint">连接{adjacency.map((j) => CITIES[j]).join('、')}</small>
             ) : (
-              <small>连通后 · {type.summary[1]}，领域市场吸引力 +20%</small>
+              <small>连通后 · {type.summary[1]}，所在领域吸引力 +20%</small>
             )}
           </div>
           {owner ? (

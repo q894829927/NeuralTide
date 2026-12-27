@@ -7,7 +7,7 @@ import {weightedAccuracy} from './demand'
 
 export const SERVICES:Record<Service,{title:string;cost:number;description:string}>={
  free:{title:'免费体验',cost:1,description:'为搜索助手或创意内容开通免费版，扩大用户群。每次使用平均收取原价的 55%，服务成本照付。'},
- priority:{title:'企业专享',cost:3,description:'为工业、办公或科研客户提供优先服务，单价提高 15%。可信表现和认证带来额外吸引力。'},
+ priority:{title:'企业专享',cost:3,description:'为工业、办公或科研客户提供优先服务，单价提高 15%。提高可靠性和通过认证都能增加吸引力。'},
  support:{title:'开源维护',cost:2,description:'提升在售开源产品的吸引力，为同领域的开放版本提供部署支持。社区采用评分 +6，设备上限放宽一档。'}
 }
 export const serviceKeys=Object.keys(SERVICES) as Service[]

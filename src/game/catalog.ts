@@ -43,7 +43,7 @@ export const FACTIONS: Faction[] = [
     style: 'share',
     sector: 2,
     about: '用开放模型吸引开发者，让社区承担一部分推广。',
-    bonus: '开源吸引力 +10%，初始声誉 +4，视觉 +4。在售满 2 轮后开放权重免行动。每阶段首发达标的大型或旗舰开源模型，可冲击同领域高价 API 两轮。同行首次基于该版本训练少用 2 点算力。',
+    bonus: '开源吸引力 +10%，初始声誉 +4，视觉 +4。在售满 2 轮后开放权重免行动。每阶段首发达标的大型或旗舰开源模型，可冲击同领域高价 API 2 轮。同行首次基于该版本训练少用 2 点算力。',
     perk: { open: 0.1, trust: 4, stat: [4, 0, 0, 0, 0] },
   },
   {
@@ -64,8 +64,8 @@ export const FACTIONS: Faction[] = [
     color: '#ffcc78',
     style: 'guard',
     sector: 3,
-    about: '做企业敢于部署的模型，以可信度赢得采购。',
-    bonus: '可信 +8，投标评分 +5，私有部署收入 +10%。私有部署免事故，认证模型换代后复审半价。已认证的办公和编程 API 开启企业专享后，单价 +25%，额外保留 15% 客户，多预留 2 点算力。',
+    about: '做企业敢于部署的模型，以可靠性赢得采购。',
+    bonus: '可靠性 +8，投标评分 +5，私有部署收入 +10%。私有部署免事故，认证模型换代后复审半价。已认证的办公和编程 API 开启企业专享后升级为「专业工作流」，单价 +25%，额外保留 15% 客户，多预留 2 点算力。',
     perk: { stat: [0, 0, 0, 0, 8], tender: 5, license: 0.1 },
   },
   {
@@ -110,7 +110,7 @@ export const FACTIONS: Faction[] = [
     style: 'adapt',
     sector: 1,
     about: '搜索流量与知识积累为问答模型提供起点，随后可向外开放权重。',
-    bonus: '语言 +6，可信 +4，每轮科研 +2。搜索助手上轮有用户，本轮多 1 份训练数据。',
+    bonus: '语言 +6，可靠性 +4，每轮科研 +2。搜索助手上轮有用户，本轮多 1 份训练数据。',
     perk: { stat: [0, 6, 0, 0, 4], lab: 2 },
   },
   {
@@ -154,7 +154,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 0,
     about: '把训练芯片、开发框架与行业模型组合交付。',
-    bonus: '扩建成本 −24%，常驻算力 +2，可信 +4，私有部署收入 +12%，投标评分 +2。可预付常规成本预订集群扩建，下轮交付，免受涨价影响。',
+    bonus: '扩建成本 −24%，常驻算力 +2，可靠性 +4，私有部署收入 +12%，投标评分 +2。可预付常规成本预订集群扩建，下轮交付，免受涨价影响。',
     perk: { stat: [0, 0, 0, 0, 4], build: 0.24, extraGpu: 2, license: 0.12, tender: 2 },
   },
   {
@@ -231,7 +231,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 3,
     about: '在设备上完成常见任务，复杂请求交给受控的云计算平台。',
-    bonus: '效率 +8，可信 +6，服务成本 −9%。微型或端侧模型服务算力预留 −65%，API 收入 +8%。',
+    bonus: '效率 +8，可靠性 +6，服务成本 −9%。微型或端侧模型服务算力预留 −65%，API 收入 +8%。',
     perk: { stat: [0, 0, 0, 8, 6], serve: 0.09 },
   },
   {
@@ -242,7 +242,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 3,
     about: '用数据治理和模型审查建立采购信任，也可以把开放模型带进企业。',
-    bonus: '可信 +7，投标评分 +4，开源吸引力 +9%。私有部署认证费减半。基于开放权重训练私有部署产品时训练成本 −15%，同领域沿用相同开放模型复审免行动。',
+    bonus: '可靠性 +7，投标评分 +4，开源吸引力 +9%。私有部署认证费减半。基于开放权重训练私有部署产品时训练成本 −15%，同领域沿用相同开放模型复审免行动。',
     perk: { stat: [0, 0, 0, 0, 7], tender: 4, open: 0.09 },
   },
   {
@@ -265,7 +265,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 1,
     about: '擅长检索企业内部资料，对私有部署、引用质量和运营成本格外敏感。',
-    bonus: '语言 +5，效率 +4，私有部署收入 +12%，投标评分 +2。私有部署可信 +4，使用检索增强时免额外算力，每个往期私有版本可花 4M 更新一次知识库并保留认证。',
+    bonus: '语言 +5，效率 +4，私有部署收入 +12%，投标评分 +2。私有部署可靠性 +4，使用检索增强时免额外算力，每个往期私有版本可花 4M 更新一次知识库并保留认证。',
     perk: { stat: [0, 5, 0, 4, 0], license: 0.12, tender: 2 },
   },
   {
@@ -276,7 +276,7 @@ export const FACTIONS: Faction[] = [
     style: 'adapt',
     sector: 1,
     about: '把检索与生成连在一起，借用成熟基础模型快速进入搜索和研究市场。',
-    bonus: '语言 +5，推理 +4，开源吸引力 +8%，训练成本 −7%。基于同行模型训练再省 1 点算力，自动检索提升语言和可信。',
+    bonus: '语言 +5，推理 +4，开源吸引力 +8%，训练成本 −7%。基于同行模型训练再省 1 点算力，自动检索提升语言和可靠性。',
     perk: { stat: [0, 5, 4, 0, 0], open: 0.08, train: 0.07 },
   },
   {
@@ -310,7 +310,7 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 1,
     about: '从语音与语言应用切入教育、办公和公共采购，认证有助于扩大覆盖。',
-    bonus: '语言 +5，可信 +4，投标评分 +2，初始声誉 +1。投标可选委托交付，中标支付合同收入的 25%，下轮可继续投标。',
+    bonus: '语言 +5，可靠性 +4，投标评分 +2，初始声誉 +1。投标可选委托交付，中标支付合同收入的 25%，下轮可继续投标。',
     perk: { stat: [0, 5, 0, 0, 4], tender: 2, trust: 1 },
   },
   {
@@ -342,12 +342,14 @@ export const FACTIONS: Faction[] = [
     color: '#81dec2',
     style: 'guard',
     sector: 4,
-    about: '从开放的基础语言模型深入高要求的专业知识领域，积累审校与可信技术。',
-    bonus: '推理 +5，可信 +5，每轮科研 +1。投入至少 3 份审校数据时，推理额外 +2。',
+    about: '从开放的基础语言模型深入高要求的专业知识领域，用审校技术提高模型可靠性。',
+    bonus: '推理 +5，可靠性 +5，每轮科研 +1。投入至少 3 份审校数据时，推理额外 +2。',
     perk: { stat: [0, 0, 5, 0, 5], lab: 1 },
   },
 ]
-export const STATS = ['视觉', '语言', '推理', '效率', '可信']
+export const STATS = ['视觉', '语言', '推理', '效率', '可靠性']
+// 旧存档用奖章原名去重，只替换展示名称。
+export const medalName = (key: string) => key === '可信供应商' ? '可靠供应商' : key
 export const BRANCHES = ['机器感知', '语言建模', '推理决策', '计算系统', '安全对齐']
 export const COLORS = ['#ff9672', '#75bbff', '#c3a0ff', '#57d9c3', '#f2c367']
 export const SECTORS: Sector[] = [
@@ -389,7 +391,7 @@ export const SECTORS: Sector[] = [
     price: 15,
     growth: 1.02,
     sensitivity: 1.05,
-    info: '文档与流程自动化，需要可信输出，偏好私有部署。',
+    info: '文档与流程自动化，重视输出的可靠性，偏好私有部署。',
   },
   {
     name: '科研编程',
@@ -431,7 +433,7 @@ export const RULES: Record<string, { name: string; desc: string; perk: Effect }>
   },
   review: {
     name: '前沿模型审查',
-    desc: '可信未达当年认证线的旗舰训练费增加 12M。可信达标的旗舰免收。',
+    desc: '旗舰模型的可靠性低于当年认证线时，训练成本增加 12M。达标后免收。',
     perk: {},
   },
   open: {
@@ -443,7 +445,7 @@ export const RULES: Record<string, { name: string; desc: string; perk: Effect }>
   fund: { name: '基础研究基金', desc: '每家公司科研 +2，研究消耗 −8%', perk: { lab: 2, research: 0.08 } },
   audit: {
     name: '本地化采购',
-    desc: '私有部署收入 +24%，新模型可信 +4',
+    desc: '私有部署收入 +24%，新模型可靠性 +4',
     perk: { license: 0.24, stat: [0, 0, 0, 0, 4] },
   },
   trade: { name: '数字贸易协定', desc: '市场吸引力 +15%，每轮固定收入 +2M', perk: { sales: 0.15, grant: 2 } },
@@ -473,7 +475,7 @@ export const SCENARIOS: Record<Scenario, { name: string; desc: string; perk: Eff
   enterprise: { name: '产业升级', desc: '工业与企业需求 +35%，私有部署收入 +12%。', perk: { license: 0.12 } },
   winter: {
     name: '资本寒冬',
-    desc: '初始资金 −30M，固定收入 −3M，算力租价上浮。',
+    desc: '初始资金 −30M，每轮固定收入 −3M，算力租价上浮。',
     perk: { cash: -30, grant: -3 },
   },
 }
@@ -486,7 +488,7 @@ export const ROUTES: Record<
     project: '通用智能实验室',
     desc: '完成研究、争取首研、刷新模型纪录。',
     color: '#80bfff',
-    need: '掌握第 8 阶技术，通过两项 AGI 试验',
+    need: '掌握第 8 阶技术，通过 2 项 AGI 试验',
   },
   market: {
     name: '商业',
@@ -504,7 +506,7 @@ export const ROUTES: Record<
   },
   civic: {
     name: '治理',
-    project: '全球可信公约',
+    project: '全球可靠性公约',
     desc: '认证在售模型、促成决议，联合对手制定行业规则。',
     color: '#c2a2ff',
     need: '认证 3 个领域，促成 2 项议案或达成 3 项合作',
@@ -539,7 +541,7 @@ export const TALENTS: Talent[] = [
   {
     name: '米拉',
     job: '语言学家',
-    text: '语言 +10，可信 +4',
+    text: '语言 +10，可靠性 +4',
     perk: { stat: [0, 10, 0, 0, 4] },
     salary: 2,
     base: 7,
@@ -578,8 +580,8 @@ export const TALENTS: Talent[] = [
   },
   {
     name: '乔安',
-    job: '可信度专家',
-    text: '可信 +10，私有部署收入 +12%',
+    job: '可靠性专家',
+    text: '可靠性 +10，私有部署收入 +12%',
     perk: { stat: [0, 0, 0, 0, 10], license: 0.12 },
     salary: 3,
     base: 8,
@@ -611,7 +613,7 @@ export const TALENTS: Talent[] = [
   {
     name: '卡洛',
     job: '采购经理',
-    text: '竞拍评分 +4，投标评分 +7，固定收入 +3M',
+    text: '竞拍评分 +4，投标评分 +7，每轮固定收入 +3M',
     perk: { bid: 4, tender: 7, grant: 3 },
     salary: 1,
     base: 7,
@@ -619,7 +621,7 @@ export const TALENTS: Talent[] = [
   {
     name: '萨娜',
     job: '产品负责人',
-    text: '市场吸引力 +18%，可信 +4',
+    text: '市场吸引力 +18%，可靠性 +4',
     perk: { sales: 0.18, stat: [0, 0, 0, 0, 4] },
     salary: 3,
     base: 9,
@@ -627,7 +629,7 @@ export const TALENTS: Talent[] = [
   {
     name: '叶仪',
     job: '云业务负责人',
-    text: '固定收入 +6M，常驻算力 +2',
+    text: '每轮固定收入 +6M，常驻算力 +2',
     perk: { grant: 6, extraGpu: 2 },
     salary: 2,
     base: 8,

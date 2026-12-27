@@ -303,7 +303,7 @@ export function Resources() {
               <p>
                 {!!platformLoad(me) && <b className="mint">含模型托管预留 {platformLoad(me)} 点。 </b>}
                 {!!workflowLoad(me) && <b className="mint">含专业工作流预留 {workflowLoad(me)} 点。 </b>}
-                服务占用算力取决于上轮调用量和单次成本。剩余算力可用于训练，超额自动补租。当前外部租价{' '}
+                服务算力预留取决于上轮调用量和单次成本。剩余算力可用于训练，超额自动补租。当前外部租价{' '}
                 <b className="amber">{g.env.spot}M / 点</b>。集群维护 {me.cluster * 2}M / 轮。{' '}
                 <button className="link" onClick={() => go('resources', 'cloud')}>
                   出售闲置算力 <ArrowRight size={14} />
@@ -699,7 +699,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         </button>
       )}
       {competition && m.license === 'api' && <small className="amber">
-        开放旗舰冲击剩余 {competition.turn + 3 - g.turn} 轮。通用评测不超过 {competition.quality} 分且高于参考价 ¥{SECTORS[m.sector].price} 时吸引力评分 −0.15。
+        开放旗舰冲击剩余 {competition.turn + 3 - g.turn} 轮。通用评测不超过 {competition.quality} 分且高于参考价 ¥{SECTORS[m.sector].price} 时，市场吸引力约降 14%（吸引力评分 −0.15）。
       </small>}
       {g.expansion?.sector===m.sector && g.expansion.turn+1===g.turn && <small className="mint">公开体验带动本轮领域需求 +15%</small>}
       <PricingPolicy m={m} />

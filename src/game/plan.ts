@@ -197,7 +197,7 @@ function apply(g: Match, p: Plan, a: Action) {
           (o.kind === 'city' && g.cities[o.index].sector === src.sector))) return '本轮已安排该领域行动'
       const previous = c.models.find(m => m.sector === src.sector)
       const other = c.models.filter(m => m.provider !== undefined && m.sector !== src.sector)
-      if (other.length >= 2) return '最多同时托管两个领域，先下架其他托管版本'
+      if (other.length >= 2) return '最多同时托管 2 个领域，先下架其他托管版本'
       if (previous?.sourceId === src.id || previous?.released === g.turn) return '该领域已有相同模型或本轮已发布'
       if (previous) c.retired.push({ ...previous, retired: g.turn })
       cost = platformFee(c)
@@ -289,7 +289,7 @@ function apply(g: Match, p: Plan, a: Action) {
       const index = c.retired.findIndex((m) => m.id === a.model)
       if (index < 0) return '请先选择已下架的自研版本'
       const model = c.retired[index]
-      if (model.provider !== undefined) return '不能开放托管版本'
+      if (model.provider !== undefined) return '托管模型不能开放权重'
       if (model.retired === g.turn) return '下架后的下一轮起可开放'
       if (model.license === 'open') return '该模型已开放权重'
       const released: Model = { ...model, license: 'open' }
@@ -303,7 +303,7 @@ function apply(g: Match, p: Plan, a: Action) {
       const m = c.models.find((m) => m.sector === a.sector)
       const info = auditInfo(g, c, m)
       if (!m || info.reason) return info.reason
-      label = '可信认证 · ' + m.name
+      label = '可靠性认证 · ' + m.name
       cost = info.cost
       m.certified = true
       c.audits++
@@ -368,7 +368,7 @@ function apply(g: Match, p: Plan, a: Action) {
         label=m.name+' · '+PRICING[a.policy]
       }else{
         if(typeof a.dual!=='boolean'||!!m.dual===a.dual)return '请选择新的服务方式'
-        if(m.provider !== undefined)return '托管模型不能更改服务架构'
+        if(m.provider !== undefined)return '托管模型不能切换双档服务'
         if(!knows(c,'3.2'))return '先研究知识蒸馏'
         if(m.size===0)return '微型模型已是最低档'
         if(done.some(o=>o.kind==='tender'&&g.env.tenders[o.id].sector===a.sector))return '本轮已投标'
@@ -392,7 +392,7 @@ function apply(g: Match, p: Plan, a: Action) {
         m.price = a.value
         label = m.name + ' 调价至 ¥' + m.price
       } else if (a.kind === 'release') {
-        if (m.provider !== undefined) return '不能开放托管版本'
+        if (m.provider !== undefined) return '托管模型不能开放权重'
         if (done.some(o=>o.kind==='refresh' && o.sector===a.sector)) return '本轮已更新知识库'
         if (m.license === 'open') return '已开源'
         if (m.released === g.turn) return '请在发布时选择开源'
@@ -674,7 +674,7 @@ function apply(g: Match, p: Plan, a: Action) {
       const d = DOSSIERS[c.faction]
       if (c.pivot !== -1) return '本局已转型，不能改选'
       if (!legalInt(a.index, 0, 1)) return '请选择一项公司专长'
-      if (!d.ready(c)) return '尚未达标。转型要求　' + d.trigger
+      if (!d.ready(c)) return '尚未达标，转型要求：' + d.trigger
       label = '战略转型 · ' + d.choices[a.index].name
       c.pivot = a.index
       break

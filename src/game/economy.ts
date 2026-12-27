@@ -118,14 +118,14 @@ type Tool = {
   power?: number
 }
 export const ARCH: Tool[] = [
-  { id: 'mlp', name: '多层感知机', stat: [3, 3, 3, 4, 3], load: 0, desc: '通用基础架构，轻量省钱' },
+  { id: 'mlp', name: '多层感知机', stat: [3, 3, 3, 4, 3], load: 0, desc: '通用基础架构，成本较低' },
   {
     id: 'trust',
     name: '概率图模型',
     tech: '4.0',
     stat: [0, 2, 4, 1, 12],
     load: 1,
-    desc: '可追溯的判断过程，适合企业审校',
+    desc: '判断过程可追溯，适合企业审校',
   },
   { id: 'cnn', name: '卷积网络', tech: '0.0', stat: [14, 0, 1, 4, 1], load: 1, desc: '擅长图像识别' },
   { id: 'rnn', name: '循环神经网络', tech: '1.0', stat: [0, 14, 2, 1, 2], load: 1, desc: '适合序列数据' },
@@ -156,7 +156,7 @@ export const ARCH: Tool[] = [
     tech: '3.5',
     stat: [10, 11, 13, 10, 6],
     load: 3,
-    desc: '综合表现与能耗平衡',
+    desc: '兼顾综合表现与服务成本',
     power: 0.72,
   },
   {
@@ -165,7 +165,7 @@ export const ARCH: Tool[] = [
     tech: '2.6',
     stat: [3, 11, 25, -2, 10],
     load: 6,
-    desc: '复杂问题和严谨任务',
+    desc: '擅长复杂与严谨任务',
     power: 1.25,
   },
   {
@@ -182,7 +182,7 @@ export const ARCH: Tool[] = [
     tech: '2.7',
     stat: [6, 15, 24, 1, 9],
     load: 7,
-    desc: '长程决策',
+    desc: '擅长长程规划与决策',
     power: 1.18,
   },
   {
@@ -196,19 +196,19 @@ export const ARCH: Tool[] = [
   },
 ]
 export const METHODS: Tool[] = [
-  { id: 'basic', name: '标准训练', stat: [0, 0, 0, 0, 0], load: 0, desc: '额外开销为零' },
-  { id: 'fine', name: '专项微调', stat: [2, 2, 2, -1, 5], load: 2, desc: '增强可信与三项能力' },
+  { id: 'basic', name: '标准训练', stat: [0, 0, 0, 0, 0], load: 0, desc: '无额外算力与成本' },
+  { id: 'fine', name: '专项微调', stat: [2, 2, 2, -1, 5], load: 2, desc: '提升可靠性与视觉、语言、推理' },
   {
     id: 'lite',
     name: '知识蒸馏',
     tech: '3.2',
     stat: [-1, -1, -1, 12, 2],
     load: -2,
-    desc: '精度略降，显著节能',
+    desc: '能力略降，显著降低算力与成本',
     power: 0.67,
   },
   { id: 'few', name: '少样本学习', tech: '1.5', stat: [3, 6, 5, 3, 0], load: 1, desc: '低成本适配场景' },
-  { id: 'rag', name: '检索增强', tech: '4.4', stat: [0, 6, 4, 1, 10], load: 2, desc: '用外部知识提升可信' },
+  { id: 'rag', name: '检索增强', tech: '4.4', stat: [0, 6, 4, 1, 10], load: 2, desc: '用外部知识提升可靠性' },
   { id: 'align', name: '偏好对齐', tech: '4.5', stat: [3, 5, 5, 0, 13], load: 4, desc: '优先减少错误与偏差' },
   {
     id: 'cot',
@@ -216,10 +216,10 @@ export const METHODS: Tool[] = [
     tech: '2.5',
     stat: [0, 3, 12, -2, 5],
     load: 3,
-    desc: '推理与可信提升',
+    desc: '提升推理与可靠性',
     power: 1.15,
   },
-  { id: 'lifelong', name: '持续学习', tech: '1.8', stat: [4, 8, 8, 5, 4], load: 4, desc: '综合语言与推理' },
+  { id: 'lifelong', name: '持续学习', tech: '1.8', stat: [4, 8, 8, 5, 4], load: 4, desc: '强化语言与推理' },
   {
     id: 'elastic',
     name: '弹性计算',
@@ -235,7 +235,7 @@ export const METHODS: Tool[] = [
     tech: '4.8',
     stat: [2, 5, 7, 2, 15],
     load: 5,
-    desc: '以多模型复核提高可信度',
+    desc: '用多个模型交叉复核，提高可靠性',
   },
 ]
 export const SCALE = ['微型', '标准', '大型', '旗舰']

@@ -268,7 +268,7 @@ const priorities = [
   ['decision', '董事会决策', 'choice'],
   ['vote', '议会表决', 'congress'],
   ['relation', '外交提议', 'relation'],
-  ['hire', '专家留任', 'hire'],
+  ['hire', '专家续约', 'hire'],
 ] as const
 export function UrgentStack() {
   const ctx = useGame()

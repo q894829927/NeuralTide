@@ -1034,6 +1034,18 @@
   .campus { min-height: 189px }
 }
 @media (min-width: 851px) {
+  /* 选配行增高时，先收拢编辑区的留白，给发布按钮保留首屏空间。 */
+  .studio .studio-body .studio-editor:has(.base-options) { gap: 5px }
+  .studio-editor:has(.base-options) .tool-tile {
+    min-height: clamp(48px, 16vh - 84px, 82px);
+    padding-block: 5px;
+    row-gap: 2px;
+  }
+  .studio-editor:has(.base-options) .mix-grid > div { display: flex; align-items: center; gap: 5px; white-space: nowrap }
+  .studio-editor:has(.base-options) .mix-grid .numeric { margin-top: 0 }
+  .studio-editor:has(.base-options) .mix-grid .numeric button { min-width: 23px; padding-inline: 3px }
+  .studio-summary > .spread { flex-wrap: nowrap; white-space: nowrap }
+  .studio-summary .pill { min-width: 0 }
   .studio-summary .preview-chart {
     flex: 1 0 168px;
     min-height: 168px;
@@ -1046,14 +1058,11 @@
   .page.studio { padding-block: clamp(9px, 1.5vh, 15px); gap: 10px }
   .studio .studio-body .panel { padding: 12px 16px; gap: 9px }
   .studio-editor .stack.tight { gap: 6px }
-  .studio-base .field { flex-direction: row; align-items: center; gap: 12px }
-  .studio-base .field > span { flex-shrink: 0; flex-direction: column; align-items: start; gap: 2px }
-  .studio-base .field select { flex: 1; min-width: 0 }
   .studio-summary .launch { min-height: 43px }
 }
-@media (min-width: 851px) and (max-height: 835px) {
+@media (min-width: 851px) and (max-height: 864px) {
   .page.studio { padding-block: 8px; gap: 7px }
-  .sector-rail button { min-height: 38px }
+  .studio .sector-rail button { min-height: 38px }
   .studio .studio-body .panel { padding: 9px 13px; gap: 6px }
   .tool-grid { margin-top: 4px }
   .tool-tile { min-height: 52px; padding-block: 6px; row-gap: 2px }
@@ -1061,11 +1070,21 @@
   .studio-editor .stack.tight { gap: 4px }
   .sizes button { min-height: 43px }
   .mix-grid .numeric { margin-top: 3px }
-  .studio-base .field select { min-height: 34px; padding-block: 4px }
+  .base-options { margin-top: 3px }
+  .base-option { min-height: 48px; padding-block: 4px; gap: 2px }
   .studio-summary .launch { min-height: 40px; padding-block: 6px }
   .radar-view .radar text { font-size: 17px }
   .score-pair div + div { margin-top: 5px }
   .studio .estimate { padding-block: 6px }
+}
+@media (min-width: 851px) and (max-height: 835px) {
+  .sector-rail button { min-height: 38px }
+}
+@media (min-width: 851px) and (max-height: 760px) {
+  .studio-editor:has(.base-options) .stack:has(.sizes) { flex-direction: row; align-items: center; gap: 10px }
+  .studio-editor:has(.base-options) .stack:has(.sizes) > .spread small { display: none }
+  .studio-editor:has(.base-options) .sizes { flex: 1; min-width: 0 }
+  .studio-editor:has(.base-options) .sizes button { padding-inline: 0 }
 }
 @media (min-width: 851px) and (max-height: 744px) {
   .page.studio { padding-block: 5px; gap: 5px }

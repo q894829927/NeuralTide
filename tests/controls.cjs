@@ -207,7 +207,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         if (a.kind === 'price') {
           await setPrice('input[aria-label="调整报价"]', a.value)
           await btn(/确认调价/)
-        } else await btn(a.kind === 'release' ? /转为开源/ : a.kind === 'audit' ? /申请可信认证/ : /推广 3 轮/)
+        } else await btn(a.kind === 'release' ? /转为开源/ : a.kind === 'audit' ? /申请可靠性认证/ : /推广 3 轮/)
         break
       case 'retire':
         await nav(4, 1)

@@ -176,8 +176,8 @@
   color: var(--ink);
 }
 .seat[data-status="思考中"] i { animation: waiting 2s ease-in-out infinite }
-.seat[data-status="托管"] { opacity: .48 }
-.seat[data-status="托管"] i { background: var(--muted) }
+.seat[data-status="代管"] { opacity: .48 }
+.seat[data-status="代管"] i { background: var(--muted) }
 .seat[data-status="离线"] i { background: var(--danger) }
 @keyframes waiting { 50% { box-shadow: 0 0 8px 2px #ffbd70a6; } }
 .top-actions .icon-btn {

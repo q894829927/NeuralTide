@@ -97,22 +97,22 @@ function PremiereReadout({ story: x, motion }: { story: MarketStory; motion: boo
         <div>
           <small>首轮用户</small>
           <b>{n1(current(sale.units))} 万</b>
-          <small>赛道{rankText(x.rank, x.tied)}</small>
+          <small>领域{rankText(x.rank, x.tied)}</small>
         </div>
         <div>
-          <small>赛道份额</small>
+          <small>领域份额</small>
           <b>{n1(current(sale.share))}%</b>
           <small>{x.expected != null ? '预估 ' + x.expected + '%' : SECTORS[sale.sector].name}</small>
         </div>
         <div>
           <small>产品收入</small>
           <b>{money(current(sale.revenue))}</b>
-          <small>服务费 {money(sale.service)}</small>
+          <small>服务成本 {money(sale.service)}</small>
         </div>
         <div>
-          <small>扣服务费贡献</small>
+          <small>产品贡献</small>
           <b className={gain < 0 ? 'danger' : 'mint'}>{signed(current(gain))}M</b>
-          <small>训练费 {money(model.cost)}</small>
+          <small>训练成本 {money(model.cost)}</small>
         </div>
       </div>
     </div>

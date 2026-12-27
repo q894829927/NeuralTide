@@ -57,7 +57,7 @@ export const BRANCHES: Branch[] = [
   {
     name: '合规评测站',
     short: '评测',
-    summary: ['新模型可信 +4，投标评分 +1', '新模型可信 +6，投标评分 +2'],
+    summary: ['新模型可靠性 +4，投标评分 +1', '新模型可靠性 +6，投标评分 +2'],
     effects: [
       { stat: [0, 0, 0, 0, 4], tender: 1 },
       { stat: [0, 0, 0, 0, 6], tender: 2 },

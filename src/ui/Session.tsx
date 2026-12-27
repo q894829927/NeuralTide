@@ -141,7 +141,7 @@ function Map() {
   const status = situation(ctx)
   const alerts: Record<string, string> = locked ? {} : {
     compute: status.reserved ? '定向留货' : '',
-    team: status.poached ? '专家挖角 ×' + status.poached : '',
+    team: status.poached ? '专家竞聘 ×' + status.poached : '',
     business: status.invitation ? '合作邀约' : status.proposal ? '外交提议' : '',
   }
   const signals = [
@@ -267,12 +267,12 @@ function Map() {
           <button
             className="map-eye"
             onClick={() => labels(!visible)}
-            title={visible ? '隐藏园区标记 / 原彩观景' : '显示园区标记 / 返回经营'}
+            title={visible ? '隐藏园区标记 / 欣赏园区' : '显示园区标记 / 返回经营'}
             aria-pressed={!visible}
             aria-label={visible ? '隐藏园区标记' : '显示园区标记'}
           >
             {visible ? <Eye size={18} /> : <EyeOff size={18} />}
-            <span>{visible ? '原彩观景' : '返回经营'}</span>
+            <span>{visible ? '欣赏园区' : '返回经营'}</span>
           </button>
         </div>
       </div>
@@ -307,11 +307,11 @@ function ReadyStrip() {
   if (!net?.room) return null
   const { members, submitted } = net.room.state
   const badges = members.map((m) => ({
-    ...m, status: m.auto ? '托管' : submitted.includes(m.id) ? '已提交' : m.online ? '思考中' : '离线',
+    ...m, status: m.auto ? '代管' : submitted.includes(m.id) ? '已提交' : m.online ? '思考中' : '离线',
   }))
   const summary = badges.map((m) => m.name + ' · ' + m.status).join('，')
   return (
-    <button className="ready-strip" title={summary} aria-label={'联机就绪状态，' + summary} onClick={() => open('session')}>
+    <button className="ready-strip" title={summary} aria-label={'联机提交状态，' + summary} onClick={() => open('session')}>
       <span className="mono">{submitted.length}/{members.length}</span>
       {badges.map((m) => (
         <span key={m.id} className="seat" data-status={m.status} title={m.name + ' · ' + m.status}>
@@ -917,7 +917,7 @@ function Navigation({ mobile }: { mobile: () => void }) {
   const warning = me.models.some((m) => priceWarning(g, me.id, m.sector, m.price))
   const signals: Partial<Record<Page, string>> = locked ? {} : {
     research: status.research && plan.ap ? '可研究 ' + status.research + ' 项' : '',
-    resources: status.poached ? '专家挖角预警' : status.reserved ? '定向留货' : '',
+    resources: status.poached ? '专家竞聘预警' : status.reserved ? '定向留货' : '',
     market: warning ? '降价争议' : fx.profit < 0 ? '预计亏损' : fx.sales.some((s) => contribution(s) < 0) ? '产品亏损' : '',
     business: status.invitation || status.proposal ? '收到邀约' : '',
     victory: plan.ap && ROUTE_KEYS.some((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me)))

@@ -109,8 +109,8 @@ export function TrainingMenu({ close, play }: { close: () => void; play: (data: 
           <div className="practice-outline">
             {(
               [
-                [FlaskConical, '选 1 项技术', '从五个方向挑选目标客户'],
-                [Boxes, '发布首款模型', '比较客户需求和训练费'],
+                [FlaskConical, '选 1 项技术', '从 5 个方向挑选目标客户'],
+                [Boxes, '发布首款模型', '比较客户需求和训练成本'],
                 [Wallet, '看懂收支', '安排资金，完成本轮结算'],
                 [ChartNoAxesCombined, '和对手争客户', '回放报价，再决定新价格'],
                 [Flag, '定下胜利目标', '挑选一条发展路线'],
@@ -204,7 +204,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         step: 2,
         title: '设计首款模型',
         text: draft
-          ? '设计稿还在工坊。回去核对报价和训练费，再把模型加入计划。'
+          ? '设计稿还在工坊。回去核对报价和训练成本，再把模型加入计划。'
           : (me.techs.length ? '「' + TECH[me.techs[0]].name + '」已生效。' : '') +
             '试试「' +
             SECTORS[sector].name +
@@ -217,7 +217,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
       return {
         step: 2,
         title: '选一套方案',
-        text: '打开「推荐方案」，比较评测、预计份额和训练费。第一次可以试试「精简上线」。',
+        text: '打开「推荐方案」，比较评测、预计份额和训练成本。第一次可以试试「精简上线」。',
         label: '定位推荐方案',
         next: () => locate('.pick-recipe'),
         target: '.pick-recipe',
@@ -265,7 +265,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     if (lesson.reviewed !== model.id && !orders.some((o) => o.kind === 'finance' || o.kind === 'consult'))
       return funds(
         3,
-        '训练费已经扣除。预计期末有 ' +
+        '训练成本已经扣除。预计期末有 ' +
           money(me.cash + fx.profit) +
           '。' +
           (plan.ap ? '打开资金页，试试用 1 行动接技术咨询。' : '打开资金页，核对本轮营业利润。')
@@ -369,7 +369,7 @@ const followUp = {
   tech: '在研究院追踪 1 项技术，按缺少的指标准备下一款模型。',
   market: '去商务会馆看招标要求，再为客户准备下一款模型。',
   eco: '开放 1 款模型的权重，再去商务会馆举办开发者日。',
-  civic: '在交易市场为一款产品申请可信认证，争取长期信任。',
+  civic: '在交易市场为一款产品申请可靠性认证，争取长期信任。',
 }
 export function LessonResult({ close }: { close: () => void }) {
   const { g, me, original, focusPath, teach, notify, inspect, fx } = useGame()

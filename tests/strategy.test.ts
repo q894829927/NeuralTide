@@ -1085,7 +1085,7 @@ test('认证奖励按领域计首发，随后看新版本与实际用户', () =>
     assert.ok(users > 0)
     const coverage = users / (sum(g.env.demand) / g.config.seats)
     assert.equal(round(company.civic - c.civic), round(points + Math.min(4.1, Math.sqrt(coverage) * 3.8)))
-    assert.ok(next.reports[0].lines.some((l) => l.text.includes('获可信认证，治理 +' + points)))
+    assert.ok(next.reports[0].lines.some((l) => l.text.includes('获可靠性认证，治理 +' + points)))
     assert.equal(m.certified ?? false, false)
   }
 })

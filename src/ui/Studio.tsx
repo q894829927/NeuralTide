@@ -18,6 +18,7 @@ import {
   GitFork,
 } from 'lucide-react'
 import { Act, Jump, useGame } from './game'
+import { BasePicker, launchForecast } from './BasePicker'
 import { ResearchPreview } from './Research'
 import {
   Head,
@@ -36,7 +37,7 @@ import {
   SectorName,
   Brand,
 } from './common'
-import { firstDerivative, longText, platformFee, specialist } from '../game/traits'
+import { longText, platformFee, specialist } from '../game/traits'
 import { recipes, recommendedSector } from '../game/advisor'
 import { suggestNames, suggestedName } from '../game/modelNames'
 import { STATS, SECTORS, COLORS, LICENSE } from '../game/catalog'
@@ -54,7 +55,6 @@ import {
   template,
   parameters,
   toolOk,
-  forecast,
   priceRate,
   serviceRate,
 } from '../game/economy'
@@ -183,9 +183,9 @@ function ToolCards({ label, tools, value, select }: {
         {catalog.slice(first, first + toolsPerPage).map((x) => {
           const best = x.stat.indexOf(Math.max(...x.stat))
           const Icon = !x.ready ? LockKeyhole : x.stat[best] ? statIcons[best] : Boxes
-          const need = x.tech === 'fusion' ? '任一第十阶技术'
+          const need = x.tech === 'fusion' ? '任一第 10 阶技术'
             : x.tech && TECH[g.available.find((id) => slotId(id) === x.tech) ?? x.tech].name
-          const boost = x.stat[best] ? STATS[best] + ' ' + signed(x.stat[best]) : '零额外开销'
+          const boost = x.stat[best] ? STATS[best] + ' ' + signed(x.stat[best]) : '基础默认'
           const detail = x.ready ? x.desc : '需研究' + need
           return (
             <button key={x.id} className="tool-tile" aria-pressed={x.id === value} disabled={!x.ready}
@@ -281,9 +281,7 @@ function RecipePicker({
         ) : (
           <p className="note">现有资金不足以覆盖训练。可先承接咨询，或选择已有的基础模型。</p>
         )}
-        <small>
-          各方案的训练预算上限不同。预计利润只计算营业收支，未扣训练费。对手同轮发布和调价会影响结果。
-        </small>
+        <small>各方案的训练预算上限不同。训练成本在加入计划时扣除。</small>
       </div>
     </Modal>
   )
@@ -295,7 +293,7 @@ export function Studio() {
   const defaultSector = view.index ?? recommendedSector(g, me)
   const [showPicker, show] = useState(false)
   const [naming, askName] = useState(false)
-  const bases = openBases(g, me)
+  const bases = useMemo(() => openBases(g, me), [g, me])
   const fresh = (sector: number, size = 1, license: License = customersBy[sector].buyer.license): Design => {
     return template(g, me, sector, size, plan.used, license)
   }
@@ -323,17 +321,15 @@ export function Studio() {
   const a = { kind: 'launch' as const, design: { ...d, name } }
   const error = can(a),
     match = weightedAccuracy(g, d.sector, model.stat)
-  const estimate = forecast(g, { ...me, models: [...me.models.filter((m) => m.sector !== d.sector), model] })
-  const one = estimate.sales.find((s) => s.sector === d.sector)!
-  const diff = round(estimate.profit - fx.profit),
+  const { sale: one, profit } = launchForecast(g, me, model)
+  const diff = round(profit - fx.profit),
     pool = feedback(g, me),
     allocated = sum(d.data),
     free = 8 + pool.available - allocated,
     risk = riskFor(g, me, model),
     line = auditLine(g),
     warning = priceWarning(g, me.id, model.sector, model.price),
-    surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line,
-    borrowed = d.base && bases.some((x) => x.id === d.base && x.owner !== me.id)
+    surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
   const tab = view.tab === 'library' ? 'library' : view.tab === 'versions' ? 'versions' : 'editor'
   function launch() {
@@ -458,8 +454,8 @@ export function Studio() {
                   <b>数据配比</b>
                   {!pool.lab && !pool.shared && !pool.search && !pool.spent && (
                     <small className="feedback-hint">
-                      历代累计 {pool.reach}万
-                      {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + '万' : ''} ·
+                      历代累计 {pool.reach} 万
+                      {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + ' 万' : ''} ·
                       额外 +{pool.feedback}
                     </small>
                   )}
@@ -475,12 +471,12 @@ export function Studio() {
                 </div>
                 {!!(pool.lab || pool.shared || pool.search || pool.spent) && (
                   <small className="feedback-hint">
-                    基础 8 份 · 可加 {pool.available} 份{' · '}历代累计 {pool.reach}万
-                    {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + '万' : ''}
+                    基础 8 份 · 可加 {pool.available} 份{' · '}历代累计 {pool.reach} 万
+                    {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + ' 万' : ''}
                     {pool.feedback > 0 ? '（+' + pool.feedback + '）' : ''}
                     {pool.search ? ' · 搜索反馈 +1' : ''}
                     {pool.shared ? ' · 联合研究 +1' : ''}
-                    {pool.lab ? ' · 实验室 +1' : ''}
+                    {pool.lab ? ' · 研发中心 +1' : ''}
                     {pool.spent ? ' · 已用 ' + pool.spent : ''}
                   </small>
                 )}
@@ -517,43 +513,8 @@ export function Studio() {
                 {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'} · 推理额外 +2
               </small>}
               {me.faction === 18 && d.sector === 2 && <small>开源创意模型训练成本 −20%，每次创意社区采用品牌 +4</small>}
-              {me.faction === 22 && d.license === 'private' && <small>私有部署可信 +4，检索增强免 2 点额外算力，发布后可更新一次知识库</small>}
-              <div className="studio-base">
-                <Field
-                  label="基于已有模型"
-                  extra={
-                    d.base ? (
-                      <span className="mint">
-                        减 {borrowed && me.faction === 23 ? 4 : 3} 算力，基础费用 ×0.76
-                      </span>
-                    ) : undefined
-                  }
-                  value={d.base || ''}
-                  options={[
-                    ['', '从零训练'],
-                    ...bases.map(
-                      (x) =>
-                        [
-                          x.id,
-                          (x.owner === me.id
-                            ? x.retired == null
-                              ? '自研'
-                              : '旧版'
-                            : g.companies[x.owner].name) +
-                            ' · ' +
-                            x.name +
-                            ' / ' +
-                            x.quality,
-                        ] as [string, string]
-                    ),
-                  ]}
-                  set={(v) => change({ base: v || undefined })}
-                />
-                {d.base && firstDerivative(g,me,d.base) && <small className="mint">首次衍生 Meta 开放旗舰，少用 2 点算力</small>}
-                <Tooltip title="衍生训练">
-                  衍生训练弥补部分能力差距，会损失少量独立创新空间。外部权重会为原作者带来生态贡献。
-                </Tooltip>
-              </div>
+              {me.faction === 22 && d.license === 'private' && <small>私有部署可靠性 +4，检索增强免 2 点额外算力，发布后可更新一次知识库</small>}
+              <BasePicker key={d.sector} bases={bases} design={d} share={one.share} select={(base) => change({ base })} />
             </div>
             <div className="panel studio-summary stack">
               <div className="spread">
@@ -609,14 +570,14 @@ export function Studio() {
               </div>
               <div className={'launch-risk' + (risk ? ' at-risk' : '')}>
                 {risk ? <TriangleAlert size={16} /> : <ShieldCheck size={16} />}
-                <b>事故率 {risk}% · {risk ? '可信差 ' + (line - model.stat[4]) : model.stat[4] >= line
-                  ? '可信达标' : model.size < 2 ? '规模豁免' : '私有豁免'}</b>
+                <b>事故率 {risk}% · {risk ? '还差 ' + (line - model.stat[4]) + ' 分' : model.stat[4] >= line
+                  ? '可靠性达标' : model.size < 2 ? '规模豁免' : '私有豁免'}</b>
                 {surcharge && <span className="danger">审查 +12M</span>}
-                <Tooltip title="可信审查与事故" label={<span>可信 {model.stat[4]} / {line}</span>}>
-                  可信 {model.stat[4]}，认证线 {line}。微型和标准模型免事故，大型和旗舰可增配审校数据或同轮认证。
+                <Tooltip title="可靠性与发布事故" label={<span>可靠性 {model.stat[4]}/{line}</span>}>
+                  可靠性 {model.stat[4]}，认证线 {line}。微型和标准模型免事故。大型和旗舰模型未达标时可能因回答错误引发事故。增加审校数据可提高可靠性。
                   {me.faction === 4 && ' 私有部署免事故。'}
                   {g.industry.phase === 'bubble' && ' 泡沫期基础风险增加 5 个百分点。'}
-                  {me.center === 'review' && ' 审查中心使事故率减半。'}
+                  {me.center === 'review' && ' 评测中心使事故率减半。'}
                   发生事故时，声誉 −5，全领域品牌 −6。
                   {surcharge && ' 前沿审查已计入 12M 附加费。'}
                   {me.faction === 4 && old?.certified && ' 换代复审费减半。'}
@@ -829,7 +790,7 @@ function ModelArchive({
                 <SectorName i={focused.sector} />
                 <span className="pill">{version(focused)}</span>
                 <span className="pill">{LICENSE[focused.license].name}</span>
-                {focused.certified && <span className="pill mint">可信认证</span>}
+                {focused.certified && <span className="pill mint">可靠性认证</span>}
               </div>
               <div className="version-comparison">
                 <div>
@@ -867,7 +828,7 @@ function ModelArchive({
                     <small>累计产品贡献</small>
                     <b className={focused.margin < 0 ? 'danger' : 'mint'}>{signed(focused.margin)}M</b>
                   </div>
-                  <small>产品贡献扣除了服务与版本维护费用，尚未扣训练费。</small>
+                  <small>产品贡献为收入减服务成本（含版本维护费），尚未扣除训练成本。</small>
                 </div>
               </div>
               {focused.provider !== undefined && <small>原作者　{g.companies[focused.provider].name} · 模型托管收入分成 20%</small>}

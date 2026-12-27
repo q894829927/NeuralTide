@@ -95,17 +95,17 @@ export const DOSSIERS: Dossier[] = [
     ],
   },
   {
-    theme: '把可信性带入企业',
+    theme: '提高企业模型的可靠性',
     facts: [
       [2022, '宪法 AI 论文探索用一组原则和 AI 反馈来改进模型行为。', source.cai],
       [2024, 'Claude 企业版推出单点登录、分级权限等组织管控能力。', source.enterprise],
     ],
-    lesson: '企业采购会衡量模型能力、权限和可控性。可信加成适合高客单价的办公服务和有门槛的采购项目。',
+    lesson: '企业采购会衡量模型能力、权限和可控性。可靠性加成适合高客单价的办公服务和有门槛的采购项目。',
     risk: '私有部署的效率优势未必适合大众市场。在创作和搜索领域尝试 API，保留利润空间。',
     trigger: '获得 1 份采购合同',
     ready: (c) => c.tenders > 0,
     choices: [
-      { name: '评测规范', benefit: '同领域复审均半价，每次认证额外得 1 治理分，可信 +3', effect: { stat: [0, 0, 0, 0, 3] } },
+      { name: '评测规范', benefit: '同领域复审均半价，每次认证额外得 1 治理分，可靠性 +3', effect: { stat: [0, 0, 0, 0, 3] } },
       { name: '开发者工具', benefit: '科研编程专业工作流只多预留 1 点算力，服务成本 −10%', effect: { serve: 0.1 } },
     ],
   },
@@ -212,7 +212,7 @@ export const DOSSIERS: Dossier[] = [
       ],
     ],
     lesson: '图像和文字的联合训练有利于创作工具。推广可抢到用户，足够低的单位成本才能把需求转化成利润。',
-    risk: '创作市场对价格敏感。降价前先看报价与服务成本的差额，以及用户能否覆盖训练费。',
+    risk: '创作市场对价格敏感。降价前先看报价与服务成本的差额，以及用户能否覆盖训练成本。',
     trigger: '持有创作产品，且已发布 3 个版本',
     ready: (c) => c.count >= 3 && c.models.some((m) => m.sector === 2),
     choices: [
@@ -255,7 +255,7 @@ export const DOSSIERS: Dossier[] = [
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.license === 'private'),
     choices: [
       { name: '昇腾集群', benefit: '常驻算力 +4，训练成本 −8%', effect: { extraGpu: 4, train: 0.08 } },
-      { name: '行业解决方案', benefit: '可信 +8，投标评分 +4', effect: { stat: [0, 0, 0, 0, 8], tender: 4 } },
+      { name: '行业解决方案', benefit: '可靠性 +8，投标评分 +4', effect: { stat: [0, 0, 0, 0, 8], tender: 4 } },
     ],
   },
   {
@@ -277,7 +277,7 @@ export const DOSSIERS: Dossier[] = [
     trigger: '达成合作或拿下 2 份采购合同',
     ready: (c) => c.deals > 0 || c.tenders >= 2,
     choices: [
-      { name: '办公订阅', benefit: '私有部署收入 +9%，可信 +5', effect: { license: 0.09, stat: [0, 0, 0, 0, 5] } },
+      { name: '办公订阅', benefit: '私有部署收入 +9%，可靠性 +5', effect: { license: 0.09, stat: [0, 0, 0, 0, 5] } },
       { name: '开发者云', benefit: '科研 +1，市场吸引力 +10%', effect: { lab: 1, sales: 0.1 } },
     ],
   },
@@ -379,13 +379,13 @@ export const DOSSIERS: Dossier[] = [
         'https://developer.apple.com/videos/play/wwdc2025/286/',
       ],
     ],
-    lesson: '设备端应用在本地处理常见需求，能兼顾延迟与隐私。适合从轻量模型起步，争取可信认证。',
+    lesson: '设备端应用在本地处理常见需求，能兼顾延迟与隐私。适合从轻量模型起步，争取可靠性认证。',
     risk: '小规模不容易刷新通用评测纪录。通过微调与审校数据，在目标客户群提高实际匹配。',
-    trigger: '完成一次模型认证或有 2 款微型模型在售',
+    trigger: '通过 1 次可靠性认证，或同时有至少 2 款微型模型在售',
     ready: (c) => c.audits > 0 || c.models.filter((m) => m.size === 0).length >= 2,
     choices: [
       { name: '端侧框架', benefit: '效率 +7，服务成本 −12%', effect: { stat: [0, 0, 0, 7, 0], serve: 0.12 } },
-      { name: '私密计算', benefit: '可信 +7，私有部署收入 +9%', effect: { stat: [0, 0, 0, 0, 7], license: 0.09 } },
+      { name: '私密计算', benefit: '可靠性 +7，私有部署收入 +9%', effect: { stat: [0, 0, 0, 0, 7], license: 0.09 } },
     ],
   },
   {
@@ -404,10 +404,10 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '开放权重与企业交付可以分工。一条产品线积累复用，另一条用审查和私有部署竞争合同。',
     risk: '审查的是具体版本。频繁换代会让认证投入打水漂，先确认目标客户再排期。',
-    trigger: '通过一次可信认证或赢得一份采购合同',
+    trigger: '通过 1 次可靠性认证，或赢得 1 份采购合同',
     ready: (c) => c.audits >= 1 || c.tenders >= 1,
     choices: [
-      { name: '治理工具链', benefit: '可信 +5，投标评分 +5', effect: { stat: [0, 0, 0, 0, 5], tender: 5 } },
+      { name: '治理工具链', benefit: '可靠性 +5，投标评分 +5', effect: { stat: [0, 0, 0, 0, 5], tender: 5 } },
       { name: '开放企业套件', benefit: '开源吸引力 +12%，私有部署收入 +8%', effect: { open: 0.12, license: 0.08 } },
     ],
   },
@@ -477,7 +477,7 @@ export const DOSSIERS: Dossier[] = [
     ready: (c) => c.licensed > 0 || [1, 4].every((i) => c.models.some((m) => m.sector === i)),
     choices: [
       { name: '实时答案', benefit: '服务成本 −14%，市场吸引力 +7%', effect: { serve: 0.14, sales: 0.07 } },
-      { name: '研究工作台', benefit: '推理 +6，可信 +5', effect: { stat: [0, 0, 6, 0, 5] } },
+      { name: '研究工作台', benefit: '推理 +6，可靠性 +5', effect: { stat: [0, 0, 6, 0, 5] } },
     ],
   },
   {
@@ -542,10 +542,10 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '用语言专长切入问答，在强调可靠性的客户面前，认证与采购记录可以巩固优势。',
     risk: '采购订单需要交付，不能每轮连续投标。同一套语料也可以做面向个人的助手来平滑收入。',
-    trigger: '在 2 个领域通过认证或拿下一份采购合同',
+    trigger: '在至少 2 个不同领域获得可靠性认证，或赢得 1 份采购合同',
     ready: (c) => c.sectorsAudited.length >= 2 || c.tenders > 0,
     choices: [
-      { name: '教学助手', benefit: '语言 +5，可信 +4', effect: { stat: [0, 5, 0, 0, 4] } },
+      { name: '教学助手', benefit: '语言 +5，可靠性 +4', effect: { stat: [0, 5, 0, 0, 4] } },
       { name: '场景交付', benefit: '私有部署收入 +10%，服务成本 −9%', effect: { license: 0.1, serve: 0.09 } },
     ],
   },
@@ -597,9 +597,9 @@ export const DOSSIERS: Dossier[] = [
       [2023, 'Baichuan 2 研究介绍开放的中英文大语言模型系列。', 'https://arxiv.org/abs/2309.10305'],
       [2025, 'Baichuan-M1 报告讨论面向专业医学知识的模型训练与评价。', 'https://arxiv.org/abs/2502.12671'],
     ],
-    lesson: '先让开发者接触通用模型，随后把研究资源集中在推理和可信度上，拓展高要求客户。',
+    lesson: '先让开发者接触通用模型，随后把研究资源集中在推理和可靠性上，拓展高要求客户。',
     risk: '专业化过早会错过用户扩张。可用低成本产品保留大众市场，再为重点客户申请审查。',
-    trigger: '完成一次认证并掌握 5 项技术',
+    trigger: '通过至少 1 次可靠性认证，且掌握至少 5 项技术',
     ready: (c) => c.audits >= 1 && c.techs.length >= 5,
     choices: [
       {
@@ -607,7 +607,7 @@ export const DOSSIERS: Dossier[] = [
         benefit: '语言 +5，开源吸引力 +12%',
         effect: { stat: [0, 5, 0, 0, 0], open: 0.12 },
       },
-      { name: '专业评测', benefit: '推理 +5，可信 +6', effect: { stat: [0, 0, 5, 0, 6] } },
+      { name: '专业评测', benefit: '推理 +5，可靠性 +6', effect: { stat: [0, 0, 5, 0, 6] } },
     ],
   },
 ]

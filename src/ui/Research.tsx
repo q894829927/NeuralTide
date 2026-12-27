@@ -46,7 +46,7 @@ const steps: Record<Metric, [string, Page, string?, number?]> = {
   language: ['提高文本比例，用语言架构训练新版本。', 'model', 'editor', 1],
   logic: ['增加逻辑数据，训练推理能力更强的模型。', 'model', 'editor', 4],
   efficiency: ['选择精简的规模，试试高效率的架构。', 'model', 'editor', 0],
-  trust: ['增加审校数据，提高新版本的可信表现。', 'model', 'editor', 3],
+  trust: ['增加审校数据，提高新版本的可靠性。', 'model', 'editor', 3],
   quality: ['按目标领域的能力权重设计模型，提升通用评测。', 'model', 'editor'],
   lab: ['扩建研究所，提高每轮的科研产出。', 'research', 'lab'],
   cluster: ['扩建自有集群，增加每轮可用算力。', 'resources', 'compute'],
@@ -63,7 +63,7 @@ const steps: Record<Metric, [string, Page, string?, number?]> = {
   review: ['训练模型时多分配审校数据，历代用量可以累加。', 'model', 'editor', 3],
   open: ['发布开源模型，或开放已有版本的权重。', 'model', 'versions'],
   techs: ['研究其他分支的技术，拓宽团队的知识面。', 'research', 'tree'],
-  audits: ['为在售产品申请可信认证。', 'market', 'portfolio'],
+  audits: ['为在售产品申请可靠性认证。', 'market', 'portfolio'],
   deals: ['与其他公司达成合作，双方签约后计入。', 'business', 'partners'],
   teacher: ['自研一款高分模型，或选用同行开放权重的模型作为教师模型。', 'model', 'library'],
 }

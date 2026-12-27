@@ -46,7 +46,7 @@ const indicators = [
       ],
       [
         '2026 年 9 月节点',
-        '企业 API 支出估算中，Anthropic 约占 55%，OpenAI 约占 31%，Google 约占 9%。',
+        '企业 API 支出估算中，Anthropic 约占 55%，OpenAI 约占 31%，谷歌约占 9%。',
         'Menlo Ventures',
         'https://menlovc.com/perspective/2026-the-state-of-enterprise-ai/',
       ],

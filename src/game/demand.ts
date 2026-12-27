@@ -35,7 +35,7 @@ export const BUYERS: { name: string; license: License; priority: number; sensiti
     sensitivity: 0.72,
     info: '偏好独立交付，愿为复杂推理付费。',
   },
-  { name: '教育网络', license: 'open', priority: 4, sensitivity: 1.04, info: '偏好可复现且可信的开放模型。' },
+  { name: '教育网络', license: 'open', priority: 4, sensitivity: 1.04, info: '偏好结果可复现、可靠性高的开放模型。' },
   { name: '内容平台', license: 'api', priority: 0, sensitivity: 1.12, info: '用接口支撑大批量图像业务。' },
 ]
 export type Customer = Sector & { buyer: (typeof BUYERS)[number] }

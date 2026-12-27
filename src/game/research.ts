@@ -527,7 +527,7 @@ export function knows(c: Company, key: string) {
   return c.techs.includes(key) || c.techs.includes(key + '.1')
 }
 export const BOOST: Record<string, [string, (c: Company) => boolean]> = {
-  audit: ['获得 1 次可信认证', (c) => c.audits >= 1],
+  audit: ['获得 1 次可靠性认证', (c) => c.audits >= 1],
   industry: ['在售工业模型', (c) => c.models.some((m) => m.sector === 0)],
   language: ['在售搜索模型', (c) => c.models.some((m) => m.sector === 1)],
   creative: ['在售创作模型', (c) => c.models.some((m) => m.sector === 2)],
@@ -571,7 +571,7 @@ const metricNames = {
   language: '语言最高',
   logic: '推理最高',
   efficiency: '效率最高',
-  trust: '可信最高',
+  trust: '最高可靠性',
   compute: '累计训练算力',
   lab: '研究所等级',
   cluster: '集群等级',
@@ -580,7 +580,7 @@ const metricNames = {
   quality: '最高评测',
   architectures: '用过的架构',
   experts: '在职专家',
-  audits: '可信认证',
+  audits: '可靠性认证',
   open: '开源模型',
   review: '累计审校数据',
   fields: '进入过的领域',
@@ -926,7 +926,7 @@ export function techInfo(g: Match, c: Company, t: Tech, discount = 0, records?: 
 export const PAPERS: { name: string; focus: number[]; stat: Five; detail: string }[] = [
   { name: '跨域知识压缩', focus: [0, 1], stat: [5, 4, 0, 0, 0], detail: '后续训练积累　视觉 +5 · 语言 +4' },
   { name: '分层任务规划', focus: [2, 3], stat: [0, 0, 5, 4, 0], detail: '后续训练积累　推理 +5 · 效率 +4' },
-  { name: '协同决策校验', focus: [4, 1], stat: [0, 4, 0, 0, 5], detail: '后续训练积累　可信 +5 · 语言 +4' },
+  { name: '协同决策校验', focus: [4, 1], stat: [0, 4, 0, 0, 5], detail: '后续训练积累　可靠性 +5 · 语言 +4' },
 ]
 export function paperInfo(g: Match, c: Company, i: number) {
   const topic = PAPERS[i],

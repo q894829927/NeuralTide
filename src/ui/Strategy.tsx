@@ -44,6 +44,7 @@ import {
   ROUTES,
   LICENSE,
   POLICIES,
+  medalName,
 } from '../game/catalog'
 import { Comparison } from './Comparison'
 import { Trials } from './Frontier'
@@ -704,7 +705,7 @@ const styles = {
   sell: '商业扩张',
   share: '开放生态',
   adapt: '多线经营',
-  guard: '可信治理',
+  guard: '可靠性治理',
 }
 export function RankTable() {
   const { g, me, go } = useGame()
@@ -1036,7 +1037,7 @@ export function Victory() {
               ['采购合同', me.tenders + ' 份'],
               ['调低报价', me.cuts + ' 次'],
               ['紧急融资', me.rescued + ' 次'],
-              ['可信认证', me.audits + ' 次'],
+              ['可靠性认证', me.audits + ' 次'],
               ['通过议案', me.votes + ' 项'],
               ['达成合作', me.deals + ' 项'],
               ['AGI 试验', me.proofs.length + ' / 3'],
@@ -1052,7 +1053,7 @@ export function Victory() {
               {me.medals.map((x) => (
                 <span className="pill amber" key={x}>
                   <Award size={14} />
-                  {x}
+                  {medalName(x)}
                 </span>
               ))}
               {!me.medals.length && <p>尝试首研 5 项技术、覆盖 5 个市场或签下 3 份合同。</p>}

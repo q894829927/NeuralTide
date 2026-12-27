@@ -4,7 +4,7 @@ import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, lo
 import { settleCommunity, openRewards, SERVICES, programTitle } from './programs'
 import {clearCards} from './gpu'
 import {settleRelations, estranged, hostileOrder} from './relations'
-import { FACTIONS, SEAT_COUNTS, TALENTS, SECTORS, PACTS, RULES, ROUTES, ROUTE_KEYS, SCENARIOS } from './catalog'
+import { FACTIONS, SEAT_COUNTS, TALENTS, SECTORS, PACTS, RULES, ROUTES, ROUTE_KEYS, SCENARIOS, medalName } from './catalog'
 import { freshIndustry, advanceIndustry, copyIndustry, standardFor, members } from './industry'
 import { ORIGINS, startOrigins, resolveOrigin } from './origins'
 import { clearCloud, CLOUD_TARGET } from './cloud'
@@ -245,7 +245,7 @@ function record(g: Match, title: string, text: string, who = -1) {
 function addMedal(g: Match, c: Company, k: string) {
   if (c.medals.includes(k)) return
   c.medals.push(k)
-  note(g, c, '里程碑 · ' + k, 'star')
+  note(g, c, '里程碑 · ' + medalName(k), 'star')
 }
 function advantage(g: Match, c: Company, text: string) {
   const list = (g.reports[c.id].advantages ??= [])
@@ -333,8 +333,8 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
         if (c.faction === 4 && c.pivot === 0) {
           advantage(g,c, '评测规范 · 认证额外获得 1 治理分')
         }
-        note(g, c, m.name + ' 获可信认证，治理 +' + auditPoints({...was, pivot:c.pivot}, a.sector) + '，声誉 +1', 'good')
-        record(g, '可信认证', c.name + ' · ' + m.name + ' 通过独立审查', c.id)
+        note(g, c, m.name + ' 获可靠性认证，治理 +' + auditPoints({...was, pivot:c.pivot}, a.sector) + '，声誉 +1', 'good')
+        record(g, '可靠性认证', c.name + ' · ' + m.name + ' 通过独立审查', c.id)
       }
       if (a.kind === 'trial') {
         const proof = c.proofs.at(-1)!
@@ -623,7 +623,7 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       if (m.compact && m.dual) advantage(g,c,'端侧协同 · 双档通用评测和客户匹配仅扣 1 分')
       if (facingMeta(g,m) && m.price > SECTORS[m.sector].price) {
         const left = challengeFor(g,m.sector)!.turn + 2 - g.turn
-        note(g,c, m.name + ' 受开放旗舰影响，吸引力评分 −0.15。' +
+        note(g,c, m.name + ' 受开放旗舰影响，市场吸引力约降 14%（吸引力评分 −0.15）。' +
           (left ? '下轮可降至 ¥' + SECTORS[m.sector].price + ' 或换代。' : '影响已结束。'), 'warn')
       }
       m.reach = round(m.reach + s.units)
@@ -933,7 +933,7 @@ export function resolve(old: Match, orders: Action[][]): Match {
       delete c.deployment
       if (units) {
         c.deployment = units
-        advantage(g,c,'下轮专属部署需求 ' + units + ' 点，挂牌不超过市场租价的 75% 可成交')
+        advantage(g,c,'下轮专属部署需求 ' + units + ' 点，挂牌不超过市价的 75% 可优先成交')
       }
     }
     if (c.faction === 7 && g.community?.some(w => w.turn === g.turn && w.owner === c.id && w.limit === 0 &&
@@ -941,7 +941,7 @@ export function resolve(old: Match, orders: Action[][]): Match {
     if (c.faction === 15 && ((c.communityForks ?? 0) > (old.companies[c.id].communityForks ?? 0) || c.forks > old.companies[c.id].forks))
       advantage(g,c,'开放社区 · 每次社区采用或同行衍生额外获得 1 科研')
     if (c.faction===18 && g.community?.some(w=>w.turn===g.turn && w.owner===c.id && w.sector===2))
-      advantage(g,c,'创作社区 · 每次创意内容社区采用获得 4 品牌')
+      advantage(g,c,'创作社区 · 每次创意内容社区采用使创意领域品牌 +4')
   }
   settleRelations(g,old,plans)
   diplomacy(g, plans)

@@ -14,7 +14,7 @@ export function ShareBar({ board, label }: { board: Share[]; label: string }) {
     const c = g.companies[owner]
     return { owner, share, name: owner === me.id ? '你' : c.name, color: FACTIONS[c.faction].color }
   })
-  if (rest > 0) parts.push({ owner: -1, share: rest, name: '场外空白市场', color: 'transparent' })
+  if (rest > 0) parts.push({ owner: -1, share: rest, name: '场外产品', color: 'transparent' })
   const caption = (s: typeof parts[number]) => s.name + ' ' + n1(s.share) + '%'
   return (
     <div className="share-bar" role="img" aria-label={label + ' · ' + parts.map(caption).join('，')}>

@@ -163,7 +163,7 @@ function Title({
                 {!practice ? '推荐首玩' : practice === 'complete' ? '已完成' : '继续指导'}
               </em></span>
               <b>新手指导</b>
-              <small>六步发布首款模型</small>
+              <small>6 步发布首款模型</small>
             </button>
             <button aria-label="历史挑战" aria-description={'已收集 ' + total + ' 颗星'}
               onClick={() => dispatch('episodes')}>

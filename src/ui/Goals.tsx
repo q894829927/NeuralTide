@@ -31,7 +31,7 @@ const sources: Record<Route, string> = {
     '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。每批显卡卖给同行 +4.5，卖给外部客户 +3.3。',
   eco: '开源用户规模每轮贡献分数。开放权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
   civic:
-    '每个领域首次认证 +4，后续版本 +3。认证用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、可信技术与通用试验也有贡献。',
+    '每个领域首次认证 +4，后续版本 +3。认证用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、提升可靠性的技术与通用试验也有贡献。',
 }
 export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
   const { g, me, fx, orders } = useGame()
@@ -183,7 +183,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     ],
     meetups: ['举办活动', 'business', 'community'],
     forks: ['查看权重', 'model', 'library'],
-    audit: ['申请可信认证', 'market', 'portfolio'],
+    audit: ['申请可靠性认证', 'market', 'portfolio'],
     votes: [g.env.ballot.length ? '参与表决' : '查看产业', 'industry', 'chronicle'],
     deals: ['洽谈合作', 'business', 'partners'],
   }

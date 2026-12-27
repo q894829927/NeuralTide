@@ -121,9 +121,9 @@ export const TRIALS = [
     value: (m: Model) => m.stat[2] * 0.45 + m.stat[1] * 0.3 + m.stat[3] * 0.25,
   },
   {
-    name: '可信协作',
+    name: '协作可靠性',
     desc: '在团队中处理指令冲突，保持结果可追溯。',
-    formula: '可信 55% + 语言 20% + 效率 25%，已认证 +5',
+    formula: '可靠性 55% + 语言 20% + 效率 25%，已认证 +5',
     base: 61,
     value: (m: Model) => m.stat[4] * 0.55 + m.stat[1] * 0.2 + m.stat[3] * 0.25 + (m.certified ? 5 : 0),
   },
@@ -142,7 +142,7 @@ export function trialInfo(g: Match, c: Company, test: number, m?: Model) {
     required = trialThreshold(g, test)
   const reason =
     g.industry.waves.length < AGI_STAGE - 1
-      ? '第六次变革后开放'
+      ? '第 6 次变革后开放'
       : c.proofs.some((p) => p.test === test)
         ? '本公司已通过'
         : !m
@@ -165,11 +165,11 @@ export function auditInfo(g: Match, c: Company, m?: Model) {
   const cost = (8 + (m?.size || 0) * 2) * (renewal || privateAudit ? 0.5 : 1)
   const reason = !m
     ? '请选择在售模型'
-    : m.provider !== undefined ? '托管模型不能申请自研认证'
+    : m.provider !== undefined ? '托管模型不能申请可靠性认证'
     : m.certified
       ? '版本已认证'
       : m.stat[4] < required
-        ? '可信还差 ' + (required - m.stat[4])
+        ? '可靠性还差 ' + (required - m.stat[4])
         : c.cash < cost
           ? '资金不足 ' + cost + 'M'
           : ''
