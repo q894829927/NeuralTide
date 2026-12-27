@@ -296,7 +296,7 @@ function StudyComparison({
 }
 
 export function Research() {
-  const { g, me, fx, view, go, plan, watchId, watch, draft } = useGame()
+  const { g, me, fx, view, go, plan, watchId, watch, draft, lesson } = useGame()
   const records = researchRecords(g, me)
   const infos = g.available.map((k) => ({ t: TECH[k], ...techInfo(g, me, TECH[k], fx.research, records) }))
   const focus = [0, 1, 0, 4, 2][recommendedSector(g, me)]
@@ -321,6 +321,7 @@ export function Research() {
   )
   const [details, inspect] = useState(false)
   const [pathsOpen, compare] = useState(false)
+  const [intro, showIntro] = useState(!me.techs.length && view.index === undefined)
   const start = scope === 'front' ? 5 : 0,
     stop = scope === 'base' ? 5 : 10
   const inRange = (x: typeof cur) => x.t.level >= start && x.t.level < stop
@@ -363,6 +364,63 @@ export function Research() {
   const owner = g.founders[t.id]
   const reading = READINGS[t.id]
   const suggested = recommendedSector(g, me, t.branch)
+  if (intro && lesson?.state === 'active' && tab === 'tree' && t.level === 0 && view.index === undefined) {
+    const target = SECTORS[suggested]
+    return (
+      <div className="page opening-research">
+        <Head name="第一项研究" en="RESEARCH" icon={FlaskConical}>
+          <button className="subtle" onClick={() => showIntro(false)}>完整技术树 <ChevronRight size={16} /></button>
+        </Head>
+        <div className="first-study">
+          <div className="tech-grid" aria-label="起步技术">
+            {infos.filter((x) => x.t.level === 0).map((x) => {
+              const branch = x.t.branch
+              const Icon = statIcons[branch]
+              const sector = recommendedSector(g, me, branch)
+              return (
+                <button
+                  key={x.t.id}
+                  className={'tech-node last' + (x.learned ? ' known' : !x.reason ? ' ready' : '')}
+                  data-tech={x.t.id}
+                  style={mark(COLORS[branch])}
+                  aria-pressed={x.t.id === selected}
+                  onClick={() => pick(x.t.id)}
+                >
+                  <Icon size={23} className="color" />
+                  <div><b>{x.t.name}</b><small><em className="study-branch">{BRANCHES[branch]} · </em>适合{SECTORS[sector].name}</small></div>
+                  <span>{x.learned ? '已掌握' : x.cost + ' 科研'}</span>
+                </button>
+              )
+            })}
+          </div>
+          <section className="first-study-detail panel" style={mark(COLORS[t.branch])}>
+            <Scene id={0} />
+            <div>
+              <h3>{t.name}</h3>
+              <p>{t.explanation}</p>
+              <b className="color">{t.detail}</b>
+            </div>
+            <div className="inset">
+              <h4>{target.name} · {n1(g.env.demand[suggested])} 万需求</h4>
+              <p>{target.info}</p>
+            </div>
+            <div className="tech-actions">
+              {cur.learned ? (
+                <button className="primary" onClick={() => go('model', 'editor', suggested)}>
+                  设计{target.name}模型 <ArrowRight size={16} />
+                </button>
+              ) : (
+                <>
+                  <small>可用 {me.science} 科研</small>
+                  <Act primary a={{ kind: 'research', tech: t.id }}>研究技术 · {cur.cost} 科研</Act>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+    )
+  }
   const discounts = [
     cur.inspired && '启发 −28%',
     cur.hot && '热点 −15%',

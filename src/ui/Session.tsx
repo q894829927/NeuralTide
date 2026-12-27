@@ -362,7 +362,7 @@ function Ticker() {
   )
 }
 type Advice = { title: string; text: string; click: () => void; priority?: boolean }
-function tips({ g, me, fx, orders, plan, go, open }: GameUI): Advice[] {
+function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI): Advice[] {
   const out: Advice[] = [],
     add = (title: string, text: string, click: () => void, priority = false) =>
       out.push({ title, text, click, priority })
@@ -371,6 +371,12 @@ function tips({ g, me, fx, orders, plan, go, open }: GameUI): Advice[] {
     return out
   }
   const has = (k: string) => orders.some((a) => a.kind === k)
+  const task = lesson?.challenge
+  if (task?.turn === g.turn && !has('price') && !has('launch') && !has('promote')) {
+    add('练习 · 守住' + SECTORS[task.sector].name + '市场',
+      '争取 ' + task.share + '% 份额和正的产品贡献。试试调价或推广。',
+      () => go('market', 'sales', task.sector))
+  }
   const rival = projectRivals(g, me.id)[0]
   if (rival)
     add(
@@ -959,7 +965,12 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
   }, [net?.error])
   useEffect(() => {
     if (g.finish) play('win')
-    else if (g.turn > 0) play(g.turn === g.industry.start ? 'era' : 'next')
+    else if (g.turn > 0) {
+      const launches = g.companies[id].models.filter((m) => m.released === g.reports[id]?.turn)
+      if (overlay === 'report' && launches.length)
+        play(launches.some((m) => m.incident) ? 'warn' : 'premiere')
+      else play(g.turn === g.industry.start ? 'era' : 'next')
+    }
   }, [])
   const plan = useMemo(() => preview(g, id, orders), [g, id, orders])
   const fx = useMemo(() => {

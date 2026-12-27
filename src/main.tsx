@@ -58,6 +58,7 @@ import './ui/mobile.css'
 import './ui/trade.css'
 import './ui/training.css'
 import './ui/decisions.css'
+import './ui/recap.css'
 const desktop = window.desktop
 function fullscreen() {
   if (desktop) return desktop.fullscreen()
@@ -478,7 +479,7 @@ function App() {
               />
               <Toggle
                 label="回合简报"
-                hint="回合结算后展开收支与竞争动态"
+                hint="自动展开新品发布和经营结果，也可从菜单回看简报"
                 value={prefs.reports}
                 set={(reports) => settings({ reports })}
               />

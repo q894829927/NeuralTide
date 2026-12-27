@@ -111,7 +111,19 @@ export type Model = Design & {
   retired?: number
   certified?: boolean
 }
+// 只保留最近一次成交的需求和价格参数，不保留上一局面或其他公司的计划。
+export type MarketReplay = {
+  appeal: { base: number; reference: number; sensitivity: number; age: number }
+  field: { owner: number; rating: number; local: number; retained: number }[]
+  seats: number
+  demand: number
+  rate: number
+  invoice: number
+  unit: number
+  fee: number
+}
 export type Sale = {
+  replay?: MarketReplay
   id: string
   owner: number
   sector: number
@@ -361,6 +373,8 @@ export type Round = {
 }
 export type Ledger = {
   turn: number
+  estimate?: { profit: number; shares: Record<number, number> }
+  records?: string[]
   revenue: number
   service: number
   salary: number

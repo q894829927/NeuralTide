@@ -1,11 +1,12 @@
 // 短促的程序化交互音。高度、节奏区分计划、撤回、发布与回合结算。
 export type Cue =
-  'tap' | 'back' | 'place' | 'launch' | 'research' | 'end' | 'begin' | 'win' | 'warn' | 'next' | 'message' | 'era'
+  'tap' | 'back' | 'place' | 'launch' | 'research' | 'end' | 'begin' | 'win' | 'warn' | 'next' | 'message' | 'era' | 'premiere'
 const tones: Record<Cue, number[]> = {
   tap: [620],
   back: [493, 370],
   place: [440, 660],
   launch: [330, 494, 660, 831],
+  premiere: [196, 294, 392, 494, 587, 784, 988],
   research: [587, 880, 1175],
   end: [370, 494, 554, 740],
   begin: [294, 440, 554, 660, 880],

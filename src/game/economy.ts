@@ -2,7 +2,7 @@ import { frozen, civicWait, canHear } from './review'
 import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from './products'
 import { programFee, programAppeal } from './programs'
 import { suggestedName } from './modelNames'
-import type { Effect, Five, Match, Company, Sale, Model, Route, Design, Quad, License } from './types'
+import type { Effect, Five, Match, Company, Sale, Model, Route, Design, Quad, License, MarketReplay } from './types'
 import { installed, cardUpkeep, cardBonus, CARD_TARGET } from './gpu'
 import { tradition } from './origins'
 import { linked, branchAppeal, BRANCHES as OFFICES } from './cities'
@@ -365,10 +365,9 @@ export function template(
     }
   return best!
 }
-export function modelAppeal(g: Match, c: Company, m: Model, b = effects(g, c)) {
+function appealTerms(g: Match, c: Company, m: Model, b: Bonuses) {
   const sector = customers(g)[m.sector]
   const age = yearsSince(g, m.released)
-  const price = m.price / sector.price
   const perf = (weightedAccuracy(g, m.sector, m.stat) - (m.dual ? 3 : 0) - barAt(yearOf(g))) * 0.066
   const promo = c.campaigns[m.sector] > g.turn ? 0.48 : 0
   const brand = Math.min(0.34, c.brand[m.sector] * 0.012)
@@ -383,7 +382,7 @@ export function modelAppeal(g: Match, c: Company, m: Model, b = effects(g, c)) {
         : 0
   const obsolete = g.industry.waves.filter((w) => w.turn > m.released).length
   const certificate = m.certified ? (sector.buyer.priority === 4 ? 0.32 : 0.14) : 0
-  const rating =
+  const base =
     perf +
     programAppeal(g, c, m) +
     certificate +
@@ -393,14 +392,21 @@ export function modelAppeal(g: Match, c: Company, m: Model, b = effects(g, c)) {
     promo +
     support +
     brand +
-    distribution -
-    (price - 1) * sector.sensitivity * 0.98 -
-    0.08 * age
+    distribution
+  return { base, reference: sector.price, sensitivity: sector.sensitivity, age }
+}
+function ratingAt({ base, reference, sensitivity, age }: MarketReplay['appeal'], price: number) {
+  return base - (price / reference - 1) * sensitivity * 0.98 - 0.08 * age
+}
+function appealWeight(rating: number, local: number) {
   // 热销产品进入饱和区后，吸引力按线性增加。降价或改进仍能抢到客户。
   const saturation = 4
   const appeal =
     rating > saturation ? Math.exp(saturation) * (1 + (rating - saturation)) : Math.exp(Math.max(-5, rating))
-  return appeal * b.local[m.sector]
+  return appeal * local
+}
+export function modelAppeal(g: Match, c: Company, m: Model, b = effects(g, c)) {
+  return appealWeight(ratingAt(appealTerms(g, c, m, b), m.price), b.local[m.sector])
 }
 export function serviceRate(m: Model, b: Bonuses) {
   return unitRate(m, b)
@@ -414,37 +420,68 @@ export function operatingFee(g: Match, m: Model) {
 export function priceRate(m: Model, b: Bonuses) {
   return m.price * invoiceRate(b, m, b)
 }
-// 市场的外部选项始终有权重。竞争者空缺时，也不会白送整片市场。
-export function clearMarkets(g: Match, companies = g.companies, old = g) {
+// 外部选项始终有权重。回放时改变一家公司的报价，其余公司的份额也要重新分配。
+function allocate(field: MarketReplay['field'], seats: number) {
+  // 不同运行环境的 Math.exp 末位可能不同，存档保留原始评分，权重只用于计算。
+  const weights = field.map((x) => appealWeight(x.rating, x.local))
+  const total = sum(weights) + 0.7 + 0.24 * seats
+  const openPool = 1 - sum(field.map((x) => x.retained))
+  const shares = field.map((x, i) => x.retained + (openPool * weights[i]) / total)
+  return { weights, shares }
+}
+function deal(terms: Pick<MarketReplay, 'demand' | 'invoice' | 'rate' | 'unit' | 'fee'>, price: number, share: number) {
+  const units = round(terms.demand * share)
+  const revenue = round(units * (price * terms.invoice) * terms.rate)
+  const service = round(units * terms.unit * terms.rate + terms.fee)
+  return { units, revenue, service, share: round(share * 100) }
+}
+export function replayPrice(frame: MarketReplay, owner: number, price: number) {
+  const field = frame.field.map((x) =>
+    x.owner === owner ? { ...x, rating: ratingAt(frame.appeal, price) } : x
+  )
+  const { shares } = allocate(field, frame.seats)
+  const own = deal(frame, price, shares[field.findIndex((x) => x.owner === owner)])
+  const board = field.map((x, j) => ({ owner: x.owner, share: round(shares[j] * 100) }))
+  return { ...own, board }
+}
+export function clearMarkets(g: Match, companies = g.companies, old?: Match) {
   const out: Sale[][] = companies.map(() => [])
   const perks = companies.map((c) => effects(g, c))
   for (let i = 0; i < 5; i++) {
     const items = companies.flatMap((c) =>
-      c.models.filter((m) => m.sector === i).map((m) => ({ c, m, b: perks[c.id] }))
+      c.models.filter((m) => m.sector === i).map((m) => ({
+        c, m, b: perks[c.id], appeal: appealTerms(g, c, m, perks[c.id]),
+      }))
     )
-    const weights = items.map((x) => modelAppeal(g, x.c, x.m, x.b))
-    const total = sum(weights) + 0.7 + 0.24 * companies.length
-    const retained = items.map(({ c, m }) => retainedShare(old, c, m))
-    const openPool = 1 - sum(retained)
+    const field = items.map(({ c, m, b, appeal }) => ({
+      owner: c.id,
+      rating: ratingAt(appeal, m.price),
+      local: b.local[i],
+      retained: retainedShare(old ?? g, c, m),
+    }))
+    const { weights, shares } = allocate(field, companies.length)
     for (let j = 0; j < items.length; j++) {
-      const { c, m, b } = items[j],
-        share = retained[j] + (openPool * weights[j]) / total,
-        units = round(g.env.demand[i] * share)
-      const rate = 0.065 / (1 + 0.055 * (yearOf(g) - 2012))
-      const revenue = round(units * priceRate(m, b) * rate)
-      const service = round(units * serviceRate(m, b) * rate + operatingFee(g, m))
+      const { c, m, b, appeal } = items[j]
+      const terms = {
+        demand: g.env.demand[i],
+        rate: 0.065 / (1 + 0.055 * (yearOf(g) - 2012)),
+        invoice: invoiceRate(b, m, b),
+        unit: serviceRate(m, b),
+        fee: operatingFee(g, m),
+      }
+      const sale = deal(terms, m.price, shares[j])
       const local = c.faction === 19 && (m.size === 0 || m.arch === 'edge')
-      const load = round(((units * serviceRate(m, b)) / 36) * (local ? 0.35 : 1))
+      const load = round(((sale.units * terms.unit) / 36) * (local ? 0.35 : 1))
       out[c.id].push({
         id: m.id,
         owner: c.id,
         sector: i,
         load,
-        share: round(share * 100),
-        units,
-        revenue,
-        service,
+        ...sale,
         rating: round(weights[j]),
+        ...(old && !c.bot && {
+          replay: { ...terms, field, seats: companies.length, appeal },
+        }),
       })
     }
   }
