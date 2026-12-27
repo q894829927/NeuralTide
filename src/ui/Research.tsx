@@ -103,9 +103,9 @@ export function ResearchWatch() {
   const note = q.learned
     ? '本轮已安排'
     : q.prior
-      ? '还缺前置技术'
+      ? '前置技术未满足'
       : !q.qualified
-        ? '还差研究指标'
+        ? '研究指标未达标'
         : q.reason || (!plan.ap ? '本轮行动已用完' : '可研究')
   return (
     <div className="watch-tech" style={mark(COLORS[tech.branch])}>
@@ -119,7 +119,7 @@ export function ResearchWatch() {
         </div>
         <div className="spread">
           <span className={ready || q.learned ? 'mint' : ''}>{note}</span>
-          {!q.learned && <b>{q.cost} 科研</b>}
+          {!q.learned && <b>{q.cost} 点科研</b>}
         </div>
         {!q.learned && q.prior && (
           <span>
@@ -234,7 +234,7 @@ function StudyComparison({
             <button key={i} aria-pressed={branch === i} onClick={() => setBranch(i)}>
               <b>{route.cross ? '交叉研究' : '常规研究'}</b>
               <span>
-                {route.steps.length} 步 · {route.cost} 科研
+                {route.steps.length} 步 · {route.cost} 点科研
               </span>
             </button>
           ))}
@@ -246,11 +246,11 @@ function StudyComparison({
             <div className="spread">
               <h3>{route.cross ? '交叉研究' : '常规研究'}</h3>
               <strong className="mint">
-                {route.steps.length} 步 · {route.cost} 科研
+                {route.steps.length} 步 · {route.cost} 点科研
               </strong>
             </div>
             <small className={route.pending ? 'amber' : 'mint'}>
-              {route.pending ? route.pending + ' 项技术还缺指标' : '研究指标已达标'}
+              {route.pending ? route.pending + ' 项技术的研究指标未达标' : '研究指标已达标'}
             </small>
             <div className="path-steps">
               {route.steps.map(({ t, cross, cost, missing }, index) => (
@@ -290,7 +290,7 @@ function StudyComparison({
         按当前折扣和逐步累积的技术数估算，每步消耗 1 行动。
         {routes.length > 1 && (
           <>
-            带 <Layers size={13} /> 的步骤{me.faction === 11 ? '免收额外科研' : '加收 12% 科研'}。交叉路线优先少走几步。
+            带 <Layers size={13} /> 的步骤{me.faction === 11 ? '免收额外科研' : '加收 12% 科研'}。交叉路线优先选择步骤更少的路径。
           </>
         )}
       </p>
@@ -303,12 +303,12 @@ function ResearchOrder({ tech, cost }: { tech: string; cost?: number }) {
   const [publish, setPublish] = useState(false)
   const first = me.faction === 1 && !Object.hasOwn(g.founders,tech)
   return <>
-    {first && <label className="inline" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 2 科研、1 声誉，每轮限 2 次。">
+    {first && <label className="inline" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 2 点科研、1 点声誉，每轮限 2 次。">
       <input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} />
-      {publish ? '首研即发表 · 首次引用 +2 科研、+1 声誉' : '首研即发表 · 未勾选则保密'}
+      {publish ? '首研即发表 · 首次被引用时科研 +2、声誉 +1' : '首研即发表 · 未勾选则保密'}
     </label>}
     <Act primary a={{kind:'research', tech, ...(first && publish ? { publish: true } : {})}}>
-      研究技术{cost !== undefined && ' · ' + cost + ' 科研'}
+      研究技术{cost !== undefined && ' · ' + cost + ' 点科研'}
     </Act>
   </>
 }
@@ -411,7 +411,7 @@ export function Research() {
                 >
                   <Icon size={23} className="color" />
                   <div><b>{x.t.name}</b><small><em className="study-branch">{BRANCHES[branch]} · </em>适合{SECTORS[sector].name}</small></div>
-                  <span>{x.learned ? '已掌握' : x.cost + ' 科研'}</span>
+                  <span>{x.learned ? '已掌握' : x.cost + ' 点科研'}</span>
                 </button>
               )
             })}
@@ -434,7 +434,7 @@ export function Research() {
                 </button>
               ) : (
                 <>
-                  <small>可用 {me.science} 科研</small>
+                  <small>可用 {me.science} 点科研</small>
                   <ResearchOrder key={me.id + '-' + t.id} tech={t.id} cost={cur.cost} />
                 </>
               )}
@@ -451,21 +451,23 @@ export function Research() {
     const ratios = info.tests.map((test) => test.current / test.goal)
     return info.requireBoth ? Math.min(...ratios) : Math.max(...ratios)
   }
+  const discountPercent = Math.round(cur.cut * 100)
+  const diffusionPercent = Math.round((cur.follow + cur.diffusion) * 100)
   const discounts = [
     cur.inspired && '启发 −28%',
     cur.hot && '热点 −15%',
     cur.wave && '产业变革 −6%',
-    cur.followers && '同行普及 −' + Math.round((cur.follow + cur.diffusion) * 100) + '%',
+    diffusionPercent > 0 && '同行普及 −' + diffusionPercent + '%',
     cur.partner !== undefined && g.companies[cur.partner].name + ' 友好共享 −15%',
     fx.research > 0 && '团队加成 −' + Math.round(fx.research * 100) + '%',
   ].filter(Boolean)
   const breakdown = (
-    <Tooltip title="科研消耗明细" label={'科研折扣 −' + Math.round(cur.cut * 100) + '%'}>
-      <span className="spread">基础消耗<b>{t.cost} 科研</b></span>
+    <Tooltip title="科研消耗明细" label={discountPercent > 0 ? '科研折扣 −' + discountPercent + '%' : '暂无折扣'}>
+      <span className="spread">基础消耗<b>{t.cost} 点科研</b></span>
       {discounts.map((item) => <span key={String(item)} className="discount-item">{item}</span>)}
       <span className="spread">交叉研究<b className={cur.cross ? 'amber' : ''}>{cur.cross ? (me.faction === 11 ? '智谱免收' : '+12%') : '未加收'}</b></span>
       <span>基础消耗 ×（1 − 折扣）× 交叉系数 × 对局节奏系数，向上取整。折扣至多 68%。</span>
-      <span className="spread"><b>本轮需要</b><b className="mint">{cur.cost} 科研</b></span>
+      <span className="spread"><b>本轮需要</b><b className="mint">{cur.cost} 点科研</b></span>
       <Tooltip title="启发与交叉研究" label="如何触发">
         {BOOST[t.boost][0]}可触发启发，减少 28% 消耗。常规前置不齐时，满足整组交叉前置可跳过部分技术，{me.faction === 11 ? '智谱 AI 免除附加费用' : '额外消耗 12% 科研'}。研究指标仍需达标。
       </Tooltip>
@@ -595,7 +597,7 @@ export function Research() {
                           x.t.detail +
                           '\n' +
                           (x.reason || '可研究') +
-                          (x.learned ? '' : ' · ' + x.cost + ' 科研')
+                          (x.learned ? '' : ' · ' + x.cost + ' 点科研')
                         }
                         aria-pressed={x.t.id === selected}
                         onClick={() => pick(x.t.id)}
@@ -737,7 +739,7 @@ export function Research() {
                   <div className="inline">
                     <FlaskConical size={15} />
                     <strong className={me.science < cur.cost ? 'amber' : 'mint'}>
-                      {n1(me.science)} / {cur.cost} 科研
+                      {n1(me.science)} / {cur.cost} 点科研
                     </strong>
                     <span className="research-discounts" key={t.id}>{breakdown}</span>
                   </div>
@@ -771,13 +773,13 @@ export function Research() {
           </section>
           <div className="fine tech-foot">
             <span>
-              <Lock size={13} /> 缺前置
+              <Lock size={13} /> 前置未满
             </span>
             <span>
-              <ListChecks size={14} /> 缺指标
+              <ListChecks size={14} /> 指标未达
             </span>
             <span>
-              <CircleDashed size={13} /> 缺科研
+              <CircleDashed size={13} /> 科研不足
             </span>
             <span>
               <FlaskConical size={13} /> 可研究
@@ -897,7 +899,7 @@ export function Research() {
                     <h3>本轮投入</h3>
                     <b className="inline">
                       <FlaskConical size={15} />
-                      {n1(me.science)} / {cur.cost} 科研
+                      {n1(me.science)} / {cur.cost} 点科研
                       <Zap size={15} />
                       {plan.ap} / 1 行动
                     </b>
@@ -908,7 +910,7 @@ export function Research() {
                   </p>
                   {!!discounts.length && (
                     <small>
-                      {discounts.join('　')}　·　合计 −{Math.round(cur.cut * 100)}%
+                      {discounts.join('　')}　·　合计 −{discountPercent}%
                     </small>
                   )}
                   {owner && <small>首研　{owner.map((k) => g.companies[k].name).join('、')}</small>}
@@ -944,10 +946,10 @@ export function Research() {
                   {!data.existing ? (
                     <>
                       <div className="spread">
-                        <b className="mint">{data.science} 科研</b>
+                        <b className="mint">{data.science} 点科研</b>
                         <b>{data.cash}M · 1 行动</b>
                       </div>
-                      {data.resource && <small>{data.resource.name} 已公开材料，消耗减少 12 科研。</small>}
+                      {data.resource && <small>{data.resource.name} 已公开材料，消耗减少 12 点科研。</small>}
                       <div className="inset stack tight">
                         <b>内部应用 · 技术 +12</b>
                         <p>{topic.detail}</p>
@@ -957,7 +959,7 @@ export function Research() {
                       </div>
                       <div className="inset stack tight">
                         <b>同行评审 · 技术 +7，生态 +6，声誉 +2</b>
-                        <p>公开研究材料，下轮起其他公司跟进时少花 12 科研。</p>
+                        <p>公开研究材料，下轮起其他公司跟进时少花 12 点科研。</p>
                         <Act a={{ kind: 'paper', topic: i, published: true }}>公开成果</Act>
                       </div>
                     </>
@@ -983,9 +985,9 @@ export function Research() {
             <Scene id={0} />
             <div className="spread">
               <h3>研究所 {me.labLevel + 1} 级</h3>
-              <strong className="mint">+{fx.lab} 科研 / 轮</strong>
+              <strong className="mint">+{fx.lab} 点科研 / 轮</strong>
             </div>
-            <p>每次扩建让科研产出永久增加 2，维护费每轮增加 2M。从本轮结算起生效。</p>
+            <p>每次扩建让科研产出永久增加 2 点，维护费每轮增加 2M。从本轮结算起生效。</p>
             <Act a={{ kind: 'lab' }} primary>
               扩建研究所　{money(fx.upgrade)}
             </Act>
@@ -993,7 +995,7 @@ export function Research() {
           <div className="stack">
             <Section title="专项实验" extra={<Beaker size={18} />}>
               <div className="stack">
-                <p>立即将资金转为 {METRIC.study} 科研，补足抢先研究的最后一点差距。每轮一次。</p>
+                <p>立即将资金转为 {METRIC.study} 点科研，补足抢先研究的最后一点差距。每轮一次。</p>
                 <Act a={{ kind: 'study' }}>投入 {METRIC.studyCost}M</Act>
               </div>
             </Section>
@@ -1008,7 +1010,7 @@ export function Research() {
                 ))}
               </div>
               <p className="fine">
-                同一属性超过 23 的部分按 66% 计入模型。可通过人才、技术和产业变革提高上限内的效果。
+                同一属性超过 23 点的部分按 66% 折算计入模型，可通过招募人才、研究技术和产业变革持续积累。
               </p>
             </Section>
           </div>

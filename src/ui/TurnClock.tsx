@@ -17,7 +17,7 @@ export function TurnClock() {
     <span
       role="timer"
       className={'turn-clock mono ' + (left <= 15 ? 'danger' : 'amber')}
-      title="已有玩家提交，到时缺席者由电脑代行本轮"
+      title="已有玩家提交，超时未提交者将由电脑代行本轮"
     >
       <Timer size={14} />
       {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}

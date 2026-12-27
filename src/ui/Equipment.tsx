@@ -75,7 +75,7 @@ function Shop(){
   return <button key={id} data-vendor={id} aria-pressed={chosen===id} className={'offer-row '+(id===chosen?'chosen':'')} onClick={()=>select(id)}>
   {id<0?<Factory size={29}/>:<Brand f={g.companies[id].faction} size={34}/>}
   <span><b>{sellerName(g,id)} {id===me.id?'· 你':''}</b><small>{cardName(x)}</small>
-  <small className={blocked?'red':'mint'}>{blocked|| (x.to===me.id?'仅供你':friendly(g,id,me.id)?'友好优先':id===me.id?'可转自用':'公开出售')}</small></span>
+  <small className={blocked?'red':'mint'}>{blocked|| (x.to===me.id?'为你预留':friendly(g,id,me.id)?'友好优先':id===me.id?'可转自用':'公开出售')}</small></span>
   <span><b className="amber">{x.price}M</b><small>{x.quantity} 批</small></span>
   </button>
  })}
@@ -96,7 +96,7 @@ function Shop(){
  <p>{own?'使用尚未被其他公司订走的库存，不产生销售分。':reserved?'对方为你保留了这批显卡，其他公司和外部客户无法购买。':friend?'双方已宣布友好，缺货时你比普通买家优先。':'同价下友好公司优先。优先级相同时，缺货按本局种子抽签。'}</p>
  {old&&<small className="amber">成交后旧卡将被替换，不返还旧卡费用。</small>}
  {pending?<div className="note"><b>已下单 · {sellerName(g,pending.vendor)}</b><p>等待结算。换购前请先撤销本轮购卡计划。</p></div>:<Act className="wide buy-card" primary a={{kind:'buyCard',vendor:chosen,slot}}>{own?'库存转自用':'下单购卡 · '+cost+'M'}</Act>}
- <small>预留全款，缺货会退回并补偿 2 科研。成交后从下一轮开始长期使用。</small>
+ <small>预留全款，缺货会退回并补偿 2 点科研。成交后从下一轮开始长期使用。</small>
  </>}
  </section>
  </div>
@@ -131,7 +131,7 @@ function Supply(){
  <div className="inset stack tight">
  <b className="inline"><Truck size={16}/> 下轮外部采购 · {forecast.client}</b>
  <p>需要 {forecast.quantity} 批，优先{APPLICATIONS[forecast.use]}。这款最高出价 <b>{budget}M / 批</b>。</p>
- <small className={to>=0||price>budget?'amber':'mint'}>{to>=0?'定向供货不参加外部采购。':price>budget?'超出预算，下轮仅其他公司可能购买。':'进入候选。客户优先买相对预算更便宜的卡。'}</small>
+ <small className={to>=0||price>budget?'amber':'mint'}>{to>=0?'定向供货不参加外部采购。':price>budget?'超出预算，下轮仅其他公司可能购买。':'进入候选。外部客户优先采购低于预算幅度更大的显卡。'}</small>
  </div>
  </section>
  <section className="panel stack">
@@ -182,7 +182,7 @@ function Stockbook(){
  <p>换代后，旧卡可以继续使用。训练卡提升算力，推理卡还能降低服务成本。</p>
  <div className="gpu-series">
  {GPUS.map((x,i)=><div key={x.year} className={i===currentGen(g)?'active':''}>
- <small>{x.year} 年{yearOf(g)===x.year?' · 当年':''}</small><b>{x.name}</b><span>训练 +{x.power} 算力</span>
+ <small>{x.year} 年{yearOf(g)===x.year?' · 当年':''}</small><b>{x.name}</b><span>训练算力 +{x.power}</span>
  {x.source?<Link href={x.source}>来源</Link>:<small>{i<=currentGen(g)?'已上市':'待上市'}</small>}
  </div>)}
  </div>

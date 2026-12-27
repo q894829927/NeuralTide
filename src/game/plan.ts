@@ -183,7 +183,8 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'refresh': {
       const m = c.models.find(m => m.sector === a.sector)
       if (c.faction !== 22 || !m || m.license !== 'private') return '仅 Cohere 的私有部署可更新知识库'
-      if (m.refreshed !== undefined || m.released >= g.turn) return '仅可更新未维护的往期版本'
+      if (m.released >= g.turn) return '本轮发布的新版本无需更新知识库'
+      if (m.refreshed !== undefined) return '该版本已更新过知识库'
       cost = 4
       m.refreshed = g.turn
       label = '更新知识库 · ' + m.name
@@ -504,7 +505,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'lease':
       if (has('host')) return '挂牌算力后不能同时短租'
       cost = Math.round(4 * g.env.spot)
-      label = '短租 6 算力 · 本轮'
+      label = '短租 6 点算力 · 本轮'
       c.leased.push({ units: 6, end: g.turn + 1 })
       break
     case 'study':
@@ -550,7 +551,7 @@ function apply(g: Match, p: Plan, a: Action) {
         label = '竞聘 ' + who.name
       } else if (a.which === 'compute' && a.target === 0) {
         if (!legalInt(a.amount, g.env.floor, 60)) return '报价超出范围'
-        label = '竞拍 ' + g.env.lot + ' 算力'
+        label = '竞拍 ' + g.env.lot + ' 点算力'
       } else return '无效的竞拍'
       cost = a.amount
       break
@@ -640,7 +641,7 @@ function apply(g: Match, p: Plan, a: Action) {
       break
     case 'sponsor':
       if (era(g) >= AGI_STAGE || !legalInt(a.index, 0, 2)) return '当前无此产业课题'
-      if (c.science < 6) return '至少需要 6 科研'
+      if (c.science < 6) return '至少需要 6 点科研'
       label = '攻关 ' + FRONTS[era(g) * 3 + a.index].name
       cost = 10
       c.science -= 6

@@ -185,7 +185,7 @@ function showStudy() {
   const head = add('div', '')
   head.className = 'head'
   add('h3', t.name, head)
-  add('span', info.cost + ' 科研 · 1 行动' + (info.hot ? ' · 热点 −15%' : ''), head)
+  add('span', info.cost + ' 点科研 · 1 行动' + (info.hot ? ' · 热点 −15%' : ''), head)
   add('p', t.explanation)
   add('p', t.detail).className = 'benefit'
   const prior = (keys: string[], label: string) => {
@@ -223,7 +223,7 @@ function showStudy() {
     for (const plan of plans) {
       add(
         'h4',
-        (plan.cross ? '交叉研究' : '常规研究') + '　' + plan.steps.length + ' 步 · ' + plan.cost + ' 科研',
+        (plan.cross ? '交叉研究' : '常规研究') + '　' + plan.steps.length + ' 步 · ' + plan.cost + ' 点科研',
         details
       )
       const row = add('div', '', details)

@@ -99,9 +99,9 @@ export function BasePicker({ bases, design, share, select }: {
         </Tooltip>
         <small aria-live="polite" className={warn ? 'amber' : ''}>
           {!bases.length && '从零训练'}
-          {!selected && bestSaving > 0 && `复用最多省 ${bestSaving} 算力`}
+          {!selected && bestSaving > 0 && `复用最多省 ${bestSaving} 点算力`}
           {warn ? <><TriangleAlert size={14} />{owner.name} 可能因此通过生态验收</> : selected && <>
-            省 {scratch.compute - selected.model.compute} 算力
+            省 {scratch.compute - selected.model.compute} 点算力
             {borrowed && owner && ` · ${owner.name} 获得 1 次衍生`}
           </>}
         </small>

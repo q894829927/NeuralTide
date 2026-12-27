@@ -36,7 +36,7 @@ export function Heritage({ g, id }: { g: Match; id: number }) {
           {path.name} · {path.bonus}
         </h4>
         <p>
-          开局获得 {p[0]} 科研、{p[1] * 1.5}M、{+(p[2] * OPENING_ECO).toFixed(1)} 生态与{' '}
+          开局获得 {p[0]} 点科研、{p[1] * 1.5}M、{+(p[2] * OPENING_ECO).toFixed(1)} 生态与{' '}
           {+(p[3] * 0.6).toFixed(1)} 声誉。
         </p>
         <p>

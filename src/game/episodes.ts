@@ -166,7 +166,7 @@ export const EPISODES: EpisodeSpec[] = [
         value: (p) => new Set(p.newModels.map((m) => m.size)).size,
       },
       {
-        title: '新版私有部署产品同时在售',
+        title: '同时在售的新版私有部署产品',
         target: 2,
         unit: '款',
         value: (p) => breadth(p.newModels.filter((m) => m.license === 'private')),

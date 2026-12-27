@@ -47,8 +47,8 @@ function priceImpact({ sale, model, prior }: MarketStory) {
   const kept = replayPrice(sale.replay, sale.owner, prior[0])
   return (
     <p>
-      按本轮市场复算，相比沿用 ¥{prior[0]}，定价 ¥{model.price} 使用户数变化 {signed(sale.units - kept.units)}{' '}
-      万， 产品贡献变化 {signed(contribution(sale) - contribution(kept))}M。
+      按本轮市场复算，相比沿用 ¥{prior[0]}，调价至 ¥{model.price} 后用户数变化 {signed(sale.units - kept.units)}{' '}
+      万，产品贡献变化 {signed(contribution(sale) - contribution(kept))}M。
     </p>
   )
 }

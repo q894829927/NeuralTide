@@ -16,7 +16,7 @@ const begin = (seed = 'AURORA4', speed: Config['speed'] = 1) =>
 const key = (g: Match, slot: string) => g.available.find((id) => slotId(id) === slot)!
 const study = (tech: string): Action => ({ kind: 'research', tech })
 
-test('八席新锐快速局，2012 年用剩余 12 科研连续攻克生成对抗网络', () => {
+test('八席新锐快速局，2012 年用剩余 12 点科研连续攻克生成对抗网络', () => {
   const g = begin()
   const plan = preview(g, 0, [study('0.0')])
   assert.equal(plan.me.science, 12)
@@ -25,6 +25,7 @@ test('八席新锐快速局，2012 年用剩余 12 科研连续攻克生成对�
   const ready = preview(g, 0, actions)
   assert.equal(ready.error, undefined)
   assert.equal(ready.me.science, 2)
+  assert.equal(preview(g, 0, [...actions, study('1.0')]).error, '还需 5 点科研')
   assert.equal(ready.ap, 1)
   assert.deepEqual(ready.me.techs, ['0.0', '0.1'])
   assert.equal(g.turn, 0)

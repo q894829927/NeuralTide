@@ -145,9 +145,9 @@ function Map() {
     business: status.invitation ? '合作邀约' : status.proposal ? '外交提议' : '',
   }
   const signals = [
-    status.research + ' 项可研发',
+    status.research + ' 项可研究',
     me.count ? me.models.length + ' 款在售' : '设计首款模型',
-    fx.supply + ' 算力',
+    fx.supply + ' 点算力',
     g.env.talent.length + ' 位候选',
     g.env.tenders.length + ' 份招标',
     SECTORS[g.env.demand.indexOf(Math.max(...g.env.demand))].short + '需求领先',
@@ -535,7 +535,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
   if (me.faction === 3 && !me.stock && !has('supply') && (me.sold || 0) < 3 && plan.ap)
     add('英伟达 · 卖显卡', '先看下轮采购，按预算备货或为伙伴留货。', () => go('resources', 'cards', me.id))
   if (g.offers.some((o) => o.to === me.id) && !has('accept'))
-    add('收到合作邀请', '这轮答复可获得双方增益。', () => go('business', 'partners'), true)
+    add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
   if (
     era(g) >= AGI_STAGE - 1 &&
     plan.ap &&

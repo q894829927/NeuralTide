@@ -310,15 +310,18 @@ test('文本、审校、视觉开源和私有检索按各自的配置生效', ()
     buildModel(g, co, { ...rag, license: 'private' }).compute,
     buildModel(g, co, { ...rag, license: 'api' }).compute - 2
   )
-  const a = next(g, [], [], [], [launch(g, 3, 3, 'private')])
+  const product = launch(g, 3, 3, 'private')
+  const refresh: Action = { kind: 'refresh', sector: 3 }
+  assert.equal(preview(g, 3, [product, refresh]).error, '本轮发布的新版本无需更新知识库')
+  const a = next(g, [], [], [], [product])
   a.companies[3].models[0].certified = true
-  const b = next(a, [], [], [], [{ kind: 'refresh', sector: 3 }])
+  const b = next(a, [], [], [], [refresh])
   assert.ok(b.companies[3].models[0].certified)
   assert.equal(b.companies[3].models[0].refreshed, a.turn)
-  assert.ok(preview(b, 3, [{ kind: 'refresh', sector: 3 }]).error)
+  assert.equal(preview(b, 3, [refresh]).error, '该版本已更新过知识库')
 })
 
-test('Runway 创意 API 锁价两轮，不能通过换代、下架或免费体验绕过', () => {
+test('Runway 创意 API 锁价两轮，不能通过换代、下架或开启免费体验绕过', () => {
   const g = game(24, 0)
   const lock: Action = { kind: 'pricing', sector: 2, policy: 'studio' }
   const api = launch(g, 0, 2, 'api', 1, { price: 20 })

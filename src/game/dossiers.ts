@@ -74,7 +74,7 @@ export const DOSSIERS: Dossier[] = [
     trigger: '累计开放至少 2 个模型版本的权重，旧版也计入',
     ready: (c) => c.openCount >= 2,
     choices: [
-      { name: '开放生态', benefit: '每轮首次同行衍生再获 1 科研和 0.5 生态分，开源吸引力 +10%', effect: { open: 0.1 } },
+      { name: '开放生态', benefit: '每轮首次同行衍生再获 1 点科研和 0.5 生态分，开源吸引力 +10%', effect: { open: 0.1 } },
       { name: '社交应用', benefit: '搜索与创意共享一半品牌影响，服务成本 −8%', effect: { serve: 0.08 } },
     ],
   },
@@ -431,7 +431,7 @@ export const DOSSIERS: Dossier[] = [
     ready: (c) => c.hosted >= 6 || c.cluster >= 2,
     choices: [
       { name: '芯片自研', benefit: '自建集群每升 1 级服务成本 −3%，扩建成本 −12%', effect: { build: 0.12 } },
-      { name: '多模型平台', benefit: '托管部署费降至 3M，已有其他领域托管时免行动，每轮限免 1 次，市场吸引力 +5%', effect: { sales: 0.05 } },
+      { name: '多模型平台', benefit: '托管部署费降至 3M，已托管其他领域时再次托管免行动（每轮限 1 次），市场吸引力 +5%', effect: { sales: 0.05 } },
     ],
   },
   {

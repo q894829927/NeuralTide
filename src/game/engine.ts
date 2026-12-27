@@ -368,7 +368,8 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       if (c.faction === 2 && m.size >= 2 && m.license === 'open' && m.quality >= barAt(yearOf(g))
         && !g.flagships?.some(x => x.stage === g.industry.waves.length)) {
         ;(g.flagships ??= []).push({id:m.id, stage:g.industry.waves.length, turn:g.turn, sector:m.sector, quality:m.quality})
-        const notice = c.name + ' 开放 ' + m.name + '，随后 2 轮' + sector + '高价 API 面临竞争。首个衍生版本少用 2 点算力。'
+        const notice = c.name + ' 开放了「' + m.name + '」的权重。随后 2 轮，' + SECTORS[m.sector].name +
+          '领域的高价 API 面临竞争。每家同行首次基于该版本训练少用 2 点算力。'
         record(g, '开放旗舰', notice, c.id)
         for (const rival of cs) if (rival !== c) note(g, rival, notice, 'info')
         advantage(g,c,notice)
@@ -409,7 +410,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
             owner.eco += 0.5
             owner.science++
             g.reports[owner.id].science++
-            advantage(g,owner, '开放生态 · 本轮首次同行衍生额外获得 1 科研和 0.5 生态分')
+            advantage(g,owner, '开放生态 · 本轮首次同行衍生额外获得 1 点科研和 0.5 生态分')
           }
           owner.science += peerResearch
           g.reports[owner.id].science += peerResearch
@@ -430,7 +431,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       c.eco += 1.25 + quality * 0.75
       c.rep++
       if (m.released !== g.turn) {
-        const message = c.name + ' 开放了' + (m.retired !== undefined ? '旧版' : '') + m.name + ' 的权重'
+        const message = c.name + ' 开放了' + (m.retired !== undefined ? '旧版' : '') + '「' + m.name + '」的权重'
         record(g, '开放权重', message, c.id)
         note(g, c, message + '，下轮起可供其他团队使用。', 'good')
       }
@@ -472,23 +473,19 @@ function auctions(g: Match, plans: Plan[]) {
     const win = maxBy(shuffled(items, rng(g.config.seed + '/bid/' + g.turn + '/' + key)), (o) => o.score)!
     const { a, c } = win,
       gpu = a.which === 'compute'
-    const title = gpu ? g.env.lot + ' 算力' : TALENTS[a.target].name
+    const outcome = gpu ? '拍下 ' + g.env.lot + ' 点算力' : '签下' + TALENTS[a.target].name
+    const message = c.name + ' 以 ' + a.amount + 'M ' + outcome
     for (const o of items)
       if (o !== win) {
         o.c.cash = round(o.c.cash + o.a.amount)
         o.c.science += 2
-        note(
-          g,
-          o.c,
-          title + ' 由' + c.name + ' 以 ' + a.amount + 'M 获得，退回 ' + o.a.amount + 'M，科研 +2',
-          'warn'
-        )
+        note(g, o.c, message + '。你收回 ' + o.a.amount + 'M，科研 +2。', 'warn')
       }
     if (gpu) awards.push(() => c.leased.push({ units: g.env.lot, end: g.turn + 1 + LEASE }))
     else awards.push(() => c.team.push({ talent: a.target, end: g.turn + 1 + TENURE }))
     g.reports[c.id].bids += a.amount
-    note(g, c, '竞得 ' + title + '，下轮生效，持续 ' + (gpu ? LEASE : TENURE) + ' 轮', 'good')
-    record(g, gpu ? '算力竞拍' : '人才签约', c.name + ' 以 ' + a.amount + 'M 获得 ' + title, c.id)
+    note(g, c, outcome + '，下轮生效，持续 ' + (gpu ? LEASE : TENURE) + ' 轮', 'good')
+    record(g, gpu ? '算力竞拍' : '人才签约', message, c.id)
   }
   // 分部按产品评测和承诺预算综合评选。结果统一在市场结算后生效。
   const entrants = plans.flatMap((p) =>
@@ -648,12 +645,13 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     r.revenue = round(sum(c.sales.map((s) => s.revenue)))
     r.service = round(sum(c.sales.map((s) => s.service)))
     r.upkeep = b.upkeep
-    if(c.program){
-      const terms=SERVICES[c.program.service]
-      const message=SECTORS[c.program.sector].short+' · '+programTitle(c,c.program.service)
-      if(c.program.start===g.turn)record(g,'专项计划',c.name+' 启动'+message,c.id)
-      note(g,c,message+' 已计入维护费 '+terms.cost+'M。','info')
-    }else if(old.companies[c.id].program)note(g,c,'专项计划已结束，停止收取费用。')
+    if (c.program) {
+      const { sector, service, start } = c.program
+      const field = SECTORS[sector].name
+      const title = '「' + programTitle(c, service) + '」'
+      if (start === g.turn) record(g, '专项计划', c.name + ' 为' + field + '启动' + title, c.id)
+      note(g, c, field + title + '本轮维护费为 ' + SERVICES[service].cost + 'M。', 'info')
+    } else if (old.companies[c.id].program) note(g, c, '专项计划已结束，不再收取维护费。')
     r.salary = b.salary
     r.grant = b.grant
     const fmt = standardFor(g, c)
@@ -939,7 +937,7 @@ export function resolve(old: Match, orders: Action[][]): Match {
     if (c.faction === 7 && g.community?.some(w => w.turn === g.turn && w.owner === c.id && w.limit === 0 &&
         c.opened.some(m => m.id === w.model && m.size === 1))) advantage(g,c,'轻量部署 · 标准模型进入微型社区项目')
     if (c.faction === 15 && ((c.communityForks ?? 0) > (old.companies[c.id].communityForks ?? 0) || c.forks > old.companies[c.id].forks))
-      advantage(g,c,'开放社区 · 每次社区采用或同行衍生额外获得 1 科研')
+      advantage(g,c,'开放社区 · 每次社区采用或同行衍生额外获得 1 点科研')
     if (c.faction===18 && g.community?.some(w=>w.turn===g.turn && w.owner===c.id && w.sector===2))
       advantage(g,c,'创作社区 · 每次创意内容社区采用使创意领域品牌 +4')
   }

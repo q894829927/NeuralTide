@@ -371,7 +371,7 @@ async function run() {
       b: 1,
       status: 'neutral',
       until: 0,
-      grievance: { by: 0, turn: g.turn - 1, reason: '搜索降价抢客', covered: true },
+      grievance: { by: 0, turn: g.turn - 1, reason: '搜索助手领域降价抢客', covered: true },
     })
     await save(hearing)
     await nav('victory')
@@ -380,7 +380,7 @@ async function run() {
     assert.equal(await civic.locator('.project-plain .ap-cost').innerText(), '1')
     await shot('hearing')
     await l('.inbox-bell').click()
-    assert.match(await box.innerText(), /搜索降价抢客 · 可听证/)
+    assert.match(await box.innerText(), /搜索助手领域降价抢客 · 可听证/)
     await box.getByRole('button', { name: '查看验收', exact: true }).click()
     await listen.click()
     assert.deepEqual((await get()).orders.at(-1), { kind: 'project', path: 'civic', hearing: true })

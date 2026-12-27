@@ -436,7 +436,7 @@ test('低于成本、撕毁协议与多家公司同时举证时，听证不能�
       b: 1,
       status: 'neutral',
       until: 0,
-      grievance: { by: 0, turn: g.turn - 1, reason: '搜索降价抢客', covered: false },
+      grievance: { by: 0, turn: g.turn - 1, reason: '搜索助手领域降价抢客', covered: false },
     },
     { a: 0, b: 2, status: 'neutral', until: 0, grievance: { by: 0, turn: g.turn - 2, reason: '撕毁协议' } },
   ]
@@ -479,7 +479,8 @@ test('自动定价避让友好公司，手调覆盖当轮，降价确实抢走�
   assert.equal(safe.companies[0].lastBreach, undefined)
   for (const orders of [[manual], [auto, manual]]) {
     const next = play(last, orders)
-    assert.match(dispute(next, 1, 0), /降价抢客/)
+    assert.equal(dispute(next, 1, 0), '搜索助手领域降价抢客')
+    assert.match(next.log.find((e) => e.title === '友好破裂')!.text, /^OpenAI 在搜索助手领域降价抢客，/)
     assert.equal(friendly(next, 0, 1), false)
     assert.equal(next.companies[0].rep, promised.rep - 4)
     assert.equal(next.companies[0].lastBreach, last.turn)

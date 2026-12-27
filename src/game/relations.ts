@@ -146,7 +146,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
     if(!next||round(prior.share-next.share)<4)continue
     const r=edge(id,rival.id)
     if(r.status==='conflict'||(r.grievance&&r.grievance.reason==='撕毁协议'))continue
-    const reason = SECTORS[sector].short + '降价抢客'
+    const reason = SECTORS[sector].name + '领域降价抢客'
     if (r.status === 'friend' && !orders.some((o) => o.from === id && hostileOrder(o, rival.id))) {
       r.status = 'neutral'
       r.until = 0

@@ -157,6 +157,14 @@ test('人才与算力保密竞价，同价可复现，未中标不扣费，租�
   assert.equal(g.companies.flatMap((c) => c.team).length, 1)
   assert.equal(g.companies.flatMap((c) => c.leased).length, 1)
   assert.equal(g.companies.flatMap((c) => c.leased)[0].units, fixed)
+  const signer = g.companies.find((c) => c.team.length)!
+  const buyer = g.companies.find((c) => c.leased.length)!
+  const signed = signer.name + ' 以 ' + talent.amount + 'M 签下' + TALENTS[t].name
+  const bought = buyer.name + ' 以 ' + gpu.amount + 'M 拍下 ' + fixed + ' 点算力'
+  assert.equal(g.log.find((e) => e.title === '人才签约')?.text, signed)
+  assert.equal(g.log.find((e) => e.title === '算力竞拍')?.text, bought)
+  assert.ok(g.reports[1 - signer.id].lines.some((l) => l.text === signed + '。你收回 ' + talent.amount + 'M，科研 +2。'))
+  assert.ok(g.reports[1 - buyer.id].lines.some((l) => l.text === bought + '。你收回 ' + gpu.amount + 'M，科研 +2。'))
   assert.equal(g.reports[0].bids + g.reports[1].bids, gpu.amount + talent.amount)
   for (const r of g.reports) assert.equal(r.delta, r.profit - r.bids)
   assert.equal(g.env.talent.includes(t), false)
@@ -201,6 +209,7 @@ test('市场报价、重复调价、可信认证、版本迭代与财报', () =>
   assert.ok(forecast(g, plan.me).sales[0].share > forecast(g, c).sales[0].share)
   assert.ok(!preview(g, 0, [launch({ ...d, base: m.id })]).me.models[0].certified)
   g = run(g, [change, { kind: 'release', sector: 3 }])
+  assert.equal(g.log.find((e) => e.title === '开放权重')?.text, 'OpenAI 开放了「' + m.name + '」的权重')
   assert.ok(g.companies[0].opened.length === 1 && g.companies[0].cuts === 1)
 })
 test('招标优胜者获奖、次轮交付，合作和议案从下轮生效', () => {
@@ -374,6 +383,8 @@ test('试验后的前沿研究有互斥收益，公开材料只能从下轮起�
   const x = preview(next, 1, [own])
   assert.ok(!x.error)
   assert.equal(next.companies[1].science - x.me.science, 20)
+  next.companies[1].science = 17
+  assert.equal(preview(next, 1, [own]).error, '还需 3 点科研')
   assert.ok(preview(next, 0, [own]).error)
   assert.equal(g.companies[0].papers.length, 0)
 })
@@ -556,6 +567,7 @@ test('模型替换保留经营数据和自有权重，旧版开源不会影响�
   assert.equal(c.retired[0].license, 'api')
   assert.ok(!openBases(h, h.companies[1]).some((m) => m.id === one.id))
   const open = run(h, [publication])
+  assert.equal(open.log.find((e) => e.title === '开放权重')?.text, 'OpenAI 开放了旧版「' + one.name + '」的权重')
   assert.equal(openBases(open, open.companies[1]).filter((m) => m.id === one.id).length, 1)
   assert.ok(preview(open, 0, [publication]).error)
   const fork = run(open, [], [launch(next)])

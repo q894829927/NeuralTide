@@ -323,7 +323,7 @@ export function Resources() {
               extra={<strong className="mint">+4</strong>}
             >
               <p>
-                每轮固定增加 4 算力，同时支付 2M 维护费。当前设备价格为基准的{' '}
+                每轮固定增加 4 点算力，同时支付 2M 维护费。当前设备价格为基准的{' '}
                 {Math.round(g.env.hardware * 100)}
                 %。
               </p>
@@ -350,7 +350,7 @@ export function Resources() {
               }
               extra={<strong className="mint">+6</strong>}
             >
-              <p>只在本轮增加 6 算力，价格相当于 4 点云端补租。适合大型模型集中上线。</p>
+              <p>只在本轮增加 6 点算力，费用相当于从云端补租 4 点算力。适合大型模型集中上线。</p>
               <Act a={{ kind: 'lease' }}>短租 {Math.round(4 * g.env.spot)}M</Act>
             </Section>
             <Section
@@ -362,7 +362,7 @@ export function Resources() {
               }
               extra={<strong className="mint">+{g.env.lot}</strong>}
             >
-              <p>保密出价争夺一组闲置芯片。从下一轮起可用 {LEASE} 轮，落标全额退款并获得 2 科研。</p>
+              <p>保密出价争夺一组闲置芯片。从下一轮起可用 {LEASE} 轮，落标全额退款并获得 2 点科研。</p>
               <Auction key={g.turn} />
             </Section>
           </div>
@@ -401,7 +401,7 @@ export function Resources() {
               </div>
               <p>
                 每轮可参与一次竞聘。出价加竞拍加成最高者签约，从下轮起服务 {TENURE}{' '}
-                轮。未中标返还全部签约金并获得 2 科研。
+                轮。未签约时退回全部签约金并获得 2 点科研。
               </p>
               <div className="flow">
                 {me.team.map((x) => (
@@ -576,7 +576,7 @@ function PricingPolicy({ m }: { m: Model }) {
         </Tooltip>
       </div>
       {studio && <small className={inStudio(g,m) ? 'mint' : ''}>
-        {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '先确定报价，再选专业制作锁价 2 轮'}，高于参考价的价格惩罚减半。锁价期间不能换代、下架或免费体验。
+        {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '先确定报价，再选专业制作锁价 2 轮'}，高于参考价的价格惩罚减半。锁价期间不能换代、下架或开启免费体验。
       </small>}
       {m.provider !== undefined && <small>托管自 {g.companies[m.provider].name} · 原作者分成 20%，收入已扣除分成。</small>}
       {m.size > 0 && m.provider === undefined &&
@@ -933,7 +933,7 @@ export function Market() {
           </section>
           <small>
             服务成本包括版本维护费。每轮服务量越大、模型越耗资源，下轮服务算力预留越高，最多占用 13
-            点。每轮可免费下架一个产品，停止收取费用与获取收入。已开放的权重依然保留。
+            点。每轮可免费下架一款产品，下架后不再产生维护费与收入。已开放的权重依然保留。
           </small>
         </>
       )}
@@ -997,7 +997,7 @@ function Contract({ t }: { t: Tender }) {
           {me.faction === 26 && (
             <label className="inline">
               <input type="checkbox" checked={outsource} onChange={e => delegate(e.target.checked)}/>
-              委托交付 · 中标支付 25%，下轮可继续投标
+              委托交付 · 中标后分出 25% 合同款，下轮可继续投标
             </label>
           )}
           <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}) }}>
@@ -1143,7 +1143,7 @@ export function Business() {
         <>
           <div className="spread">
             {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">有效谴责生效中，投标评分 −6。</p>}
-            <p>每轮投标一份，胜者获合同收入和 5 商业分，下一轮须交付。落标获得 2 科研。</p>
+            <p>每轮限投一份合同。中标后获得合同收入，商业分 +5。自行交付时，下轮暂停投标。落标获得 2 点科研。</p>
             <button className="link nowrap" onClick={() => open('finance')}>
               技术咨询 <ArrowRight size={14} />
             </button>
@@ -1219,7 +1219,7 @@ export function Business() {
               <div className="stack">
                 <p>
                   开放权重后，同行下轮起可复用。每衍生一款，你获得 {openRewards(me).peer} 生态、0.5 声誉
-                  {openRewards(me).peerResearch > 0 && '、1 科研'}。你的开源模型仍可收取托管费用。
+                  {openRewards(me).peerResearch > 0 && '、1 点科研'}。你的开源模型仍可收取托管费用。
                 </p>
                 <Jump to="market" tab="projects">
                   查看开发者项目

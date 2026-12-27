@@ -281,7 +281,7 @@ export function RoundReport({ close }: { close: () => void }) {
               <div className="note report-lead">
                 <h3>{first ? first.text : '本轮没有在售产品'}</h3>
                 <p>
-                  新增 {r.science} 科研。{r.hardware > 0 && '显卡收入 ' + money(r.hardware) + '。'}
+                  新增 {r.science} 点科研。{r.hardware > 0 && '显卡收入 ' + money(r.hardware) + '。'}
                   {r.hosting > 0 && '出租算力净收入 ' + money(r.hosting) + '。'}
                 </p>
                 {!g.finish && (

@@ -900,7 +900,7 @@ export function techInfo(g: Match, c: Company, t: Tech, discount = 0, records?: 
       : !qualified
         ? '研究指标未达标'
         : c.science < cost
-          ? '缺 ' + (cost - c.science) + ' 科研'
+          ? '还需 ' + (cost - c.science) + ' 点科研'
           : ''
   return {
     learned,
@@ -945,7 +945,7 @@ export function paperInfo(g: Match, c: Company, i: number) {
       : !c.techs.some((k) => TECH[k].level >= 7 && topic.focus.includes(TECH[k].branch))
         ? '需掌握对应分支第 8 阶或更高技术'
         : c.science < science
-          ? '还差 ' + (science - c.science) + ' 科研'
+          ? '还需 ' + (science - c.science) + ' 点科研'
           : c.cash < cash
             ? '资金不足'
             : ''

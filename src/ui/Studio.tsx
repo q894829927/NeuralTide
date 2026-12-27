@@ -807,7 +807,7 @@ function ModelArchive({
                         {ARCH.find((x) => x.id === focused.arch)!.name} · {SCALE[focused.size]}
                       </b>
                       <small>
-                        {METHODS.find((x) => x.id === focused.method)!.name}　·　{focused.compute} 训练算力
+                        {METHODS.find((x) => x.id === focused.method)!.name}　·　训练算力 {focused.compute} 点
                       </small>
                       <div className="allocation">
                         {focused.data.map((v, i) => (

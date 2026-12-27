@@ -26,7 +26,7 @@ export const BUYERS: { name: string; license: License; priority: number; sensiti
     license: 'private',
     priority: 3,
     sensitivity: 1.13,
-    info: '优先考虑在终端运行成本与独立部署。',
+    info: '重视终端运行成本与独立部署。',
   },
   {
     name: '专业机构',
