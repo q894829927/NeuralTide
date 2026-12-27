@@ -219,6 +219,8 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
       const file = DOSSIERS[me.faction],
         f = FACTIONS[me.faction]
       const applied = orders.find((o) => o.kind === 'policy')
+      const ready = me.pivot < 0 && file.ready(me)
+      const pending = me.pivot >= 0 && ctx.original.pivot < 0
       return (
         <Modal title={me.name} superTitle={'COMPANY  /  ' + f.badge} close={close} wide="wide">
           <div className="stack">
@@ -246,19 +248,28 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                 <Heritage g={g} id={me.id} />
               </details>
             )}
-            <div className="subhead">战略转型　·　达成「{file.trigger}」后永久二选一</div>
+            <div className="subhead">战略转型　·　每局可选一项专长</div>
+            {me.pivot < 0 ? (
+              <div>
+                <p>
+                  <b className={ready ? 'mint' : 'amber'}>{ready ? '已达标' : '未达标'}　</b>
+                  {file.trigger}。
+                </p>
+                <small>转型消耗 1 点行动。回合结算后，本局不能改选。</small>
+              </div>
+            ) : (
+              <p>{pending ? '转型已加入本轮计划，结算前可以撤回。' : '本局已转型，不能改选。'}</p>
+            )}
             <div className="cols two">
               {file.choices.map((x, i) => (
                 <div key={i} className="inset stack tight">
                   <h3>{x.name}</h3>
                   <p>{x.benefit}</p>
                   {me.pivot === i ? (
-                    <span className="mint">已选择</span>
-                  ) : me.pivot < 0 && file.ready(me) ? (
-                    <Act a={{ kind: 'pivot', index: i }}>确认转型</Act>
-                  ) : (
-                    <small>{me.pivot < 0 ? '尚未满足条件' : '本局已选其他路线'}</small>
-                  )}
+                    <span className="mint">{pending ? '已加入计划' : '已选择'}</span>
+                  ) : ready ? (
+                    <Act a={{ kind: 'pivot', index: i }}>选择{x.name}</Act>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -364,9 +375,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
             {yearRow[2] && <Link href={yearRow[2]}>查看原始论文或发布记录</Link>}
             <div className="note">
               <h4>市场影响</h4>
-              <p>
-                今年{SECTORS[yearRow[3]].name}需求获得 20% 年度热度加成。局内技术变革由各公司的实际行动推动。
-              </p>
+              <p>今年{SECTORS[yearRow[3]].name}需求增加 20%。</p>
             </div>
             <div className="spread">
               <button

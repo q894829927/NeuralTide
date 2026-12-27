@@ -203,7 +203,7 @@ export function Spotlight({ story: x, open, children }: { story: MarketStory; op
         <p>{competitorLine(x, turn)}</p>
         {priceImpact(x)}
         {learning && x.sale.replay && (
-          <small>预估只参考提交前的公开竞品。试着改一次报价，看看能多争取多少用户。</small>
+          <small>点「换个报价试试」，比较不同报价下的用户数和产品贡献。</small>
         )}
       </div>
       {children}
@@ -331,7 +331,8 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
         <>
           <PricingTrial story={x} frame={sale.replay} />
           <small>
-            固定成交时的需求、对手和其他收支，只试算这款产品的价格。产品贡献为收入减服务成本（含维护费），其变化计入分红前营业利润。回放不会改变结算或下轮计划。
+            试算沿用成交时的市场条件。产品贡献的变化计入分红前营业利润。
+            {!g.finish && current && '在「市场」确认调价后，新报价会加入本轮计划。'}
           </small>
         </>
       ) : (

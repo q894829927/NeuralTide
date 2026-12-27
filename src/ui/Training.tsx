@@ -255,7 +255,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         built.compute +
         ' 点算力和 ' +
         money(built.cost) +
-        '。点「训练并发布」加入计划。预估里还没有对手正在准备的新品。',
+        '。点「训练并发布」加入计划。',
       label: '定位发布按钮',
       next: () => locate('.launch'),
       target: '.launch',

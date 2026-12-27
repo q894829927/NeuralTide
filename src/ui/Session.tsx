@@ -572,7 +572,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
   if (!me.models.length) add('发布首款模型', '选好领域，用「推荐方案」开始训练。', () => go('model'))
   const company = DOSSIERS[me.faction]
   if (me.pivot < 0 && company.ready(me))
-    add('可进行战略转型', '永久选择一项公司专长。', () => open('profile'))
+    add('可进行战略转型', '花 1 点行动选择一项专长，结算后不能改选。', () => open('profile'))
   if (!has('city') && yearOf(g) >= 2016 && g.cities.some((s) => !cityOffer(g, me, s, 0).reason)) {
     const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn === firstTurnOf(g, yearOf(g))
     if (fresh || me.cash > 120)

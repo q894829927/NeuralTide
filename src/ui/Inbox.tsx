@@ -256,7 +256,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
       '战略转型',
       Flag,
       <>
-        <p>{book.choices.map((x) => x.name).join('　/　')}</p>
+        <p>已达标，可花 1 点行动选「{book.choices[0].name}」或「{book.choices[1].name}」。</p>
         <button className="link" onClick={() => open('profile')}>
           查看转型方向 <ArrowRight size={15} />
         </button>

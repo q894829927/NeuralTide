@@ -675,7 +675,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         <span>单位净收入 / 成本　<b>¥{n1(priceRate(copy, pred))} / ¥{n1(serviceRate(copy, pred))}</b></span>
         <span>维护费 {money(operatingFee(g, m))}</span>
         <Tooltip title="试算口径" label="计算说明">
-          按已公开的产品和报价预估，实际成交受同轮竞争影响。产品贡献为收入减服务成本（含版本维护费），营业利润还计入工资和设施等开支。
+          产品贡献为收入减服务成本（含版本维护费），营业利润还计入工资和设施等开支。
         </Tooltip>
       </div>
       <button

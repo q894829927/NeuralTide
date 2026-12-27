@@ -1126,11 +1126,15 @@
   .company-grid .firm-card .brand { grid-row: 2; width: 22px !important; height: 22px !important }
   .company-grid .firm-card b { grid-column: 1 / -1 }
 }
-@media (max-height: 820px) and (min-width: 851px) {
-  .company-setup .setup-left, .company-setup .setup-right { padding: 12px 22px }
+@media (max-height: 920px) and (min-width: 851px) {
   .company-setup .firm-filters { margin-block: 7px }
-  .company-setup .company-grid .firm-card { min-height: 50px; padding-block: 5px }
+  .company-setup .company-grid { margin-bottom: 7px; row-gap: 5px }
+  .company-setup .company-grid .firm-card { min-height: 50px; padding-block: 4px }
   .company-setup .firm-card small { margin: 0 }
   .company-setup .firm-info { padding-top: 8px }
+  .company-setup .firm-info .ability, .company-setup .firm-info p { margin-block: 4px }
+}
+@media (max-height: 820px) and (min-width: 851px) {
+  .company-setup .setup-left, .company-setup .setup-right { padding: 12px 22px }
   .company-setup .firm-info .ability, .company-setup .firm-info p { line-height: 1.4; font-size: 13px }
 }

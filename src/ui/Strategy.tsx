@@ -829,8 +829,7 @@ function Competitor() {
         </div>
         <p className="fine">
           {c.proofs.length} 项 AGI 试验 · {c.sectorsAudited.length} 个认证领域 · {c.tenders} 份采购合同 ·
-          开源覆盖 {new Set(c.opened.map((m) => m.sector)).size} 个领域 · {c.deals}{' '}
-          次合作。数据取自已结算的公开记录。
+          开源覆盖 {new Set(c.opened.map((m) => m.sector)).size} 个领域 · {c.deals} 次合作
         </p>
       </section>
       <div className="cols two">

@@ -40,7 +40,7 @@ export const DOSSIERS: Dossier[] = [
     lesson:
       '通用接口把产品交给开发者扩散，直接面向消费者则能迅速观察真实使用场景。新版本越多，训练折扣越有价值。',
     risk: '只顾扩大用户规模，可能被高额服务成本吃掉利润。先站稳搜索，再选第二个市场。',
-    trigger: '进入 2 个领域',
+    trigger: '至少 2 个不同领域同时有产品在售',
     ready: (c) => c.models.length >= 2,
     choices: [
       { name: '开发者平台', benefit: '推广一个 API 可联动另一领域 API，刷新行业评测纪录后下次融资额 +20%，每轮科研 +1', effect: { lab: 1 } },
@@ -55,7 +55,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '用可量化的困难任务检验算法，再把研究能力迁移到新领域。争取推理分支的首研能更快积累技术分。',
     risk: '研究所与人才要持续付费。科研成果要重新训练成产品，才能转为收入。',
-    trigger: '掌握 4 项技术',
+    trigger: '掌握至少 4 项技术',
     ready: (c) => c.techs.length >= 4,
     choices: [
       { name: '基础科学', benefit: '论文首次被引用时再得 1 技术分，每轮科研 +1', effect: { lab: 1 } },
@@ -71,7 +71,7 @@ export const DOSSIERS: Dossier[] = [
     lesson:
       '开发者可以直接用已开放的模型训练新版本。每有一家同行采用你的基础模型，就能积累更多生态分。',
     risk: '竞争者也会用你的成果缩短差距。可以先收取商业 API 费用，再把上一代转为开源。',
-    trigger: '开放 2 款模型的权重',
+    trigger: '累计开放至少 2 个模型版本的权重，旧版也计入',
     ready: (c) => c.openCount >= 2,
     choices: [
       { name: '开放生态', benefit: '每轮首次同行衍生再获 1 科研和 0.5 生态分，开源吸引力 +10%', effect: { open: 0.1 } },
@@ -87,7 +87,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '开局就能委托生产显卡。看准下轮订单公开卖卡，或给伙伴单独报价，再把回款投进自有集群。',
     risk: '给对手卖卡会让它的训练更便宜。供货前先比较买家的实力和你的利润。',
-    trigger: '扩建集群并发布大型或旗舰模型',
+    trigger: '自建集群达到 2 级，且有大型或旗舰模型在售',
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.size >= 2),
     choices: [
       { name: '整机平台', benefit: '常驻算力 +5，效率 +4', effect: { extraGpu: 5, stat: [0, 0, 0, 4, 0] } },
@@ -102,7 +102,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '企业采购会衡量模型能力、权限和可控性。可靠性加成适合高客单价的办公服务和有门槛的采购项目。',
     risk: '私有部署的效率优势未必适合大众市场。在创作和搜索领域尝试 API，保留利润空间。',
-    trigger: '获得 1 份采购合同',
+    trigger: '赢得至少 1 份采购合同',
     ready: (c) => c.tenders > 0,
     choices: [
       { name: '评测规范', benefit: '同领域复审均半价，每次认证额外得 1 治理分，可靠性 +3', effect: { stat: [0, 0, 0, 0, 3] } },
@@ -117,7 +117,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '让每次请求只用到部分参数，能把节省的成本转为更低的报价。蒸馏还能让小模型承担高频调用。',
     risk: '价格战会同时压缩自己的毛利。先降服务成本，再观察降价带来的份额变化。',
-    trigger: '掌握 2 项计算系统技术',
+    trigger: '掌握至少 2 项「计算系统」技术',
     ready: (c) => c.techs.filter((k) => k.startsWith('3.')).length >= 2,
     choices: [
       { name: '稀疏计算', benefit: '服务成本 −20%，效率 +4', effect: { serve: 0.2, stat: [0, 0, 0, 4, 0] } },
@@ -133,7 +133,7 @@ export const DOSSIERS: Dossier[] = [
     lesson:
       '云渠道让同一组能力适配多类客户，多个规格则能覆盖不同预算。先用标准模型进入多个市场，再把旗舰留给高毛利客户。',
     risk: '同时面对 5 个领域，模型很快会老化。优先更新份额下降最快的服务。',
-    trigger: '进入 3 个领域',
+    trigger: '至少 3 个不同领域同时有产品在售',
     ready: (c) => c.models.length >= 3,
     choices: [
       { name: '云上应用', benefit: '专属部署订单上限增至 8 点，常驻算力 +2', effect: { extraGpu: 2 } },
@@ -148,7 +148,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '小模型争取开发者，旗舰用商业渠道回收研发费用。两种许可可以在不同产品线上互补。',
     risk: '低价小模型的生命周期较短。通过借用开放基础模型和快速迭代，保持评测竞争力。',
-    trigger: '发布开源模型并进入 2 个领域',
+    trigger: '曾开放模型权重，且至少 2 个不同领域同时有产品在售',
     ready: (c) => c.openCount > 0 && c.models.length >= 2,
     choices: [
       { name: '轻量产品线', benefit: '训练成本 −16%，效率 +4', effect: { train: 0.16, stat: [0, 0, 0, 4, 0] } },
@@ -171,7 +171,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '搜索入口奖励回答速度和相关性。知识积累还能用于企业检索。两类客户对定价与交付方式的要求不同。',
     risk: '所有产品都用大模型会拖慢高频服务。设备客户增加时，试试蒸馏或较小规模。',
-    trigger: '在搜索领域发布并掌握 2 项语言技术',
+    trigger: '有「搜索助手」产品在售，且掌握至少 2 项「语言建模」技术',
     ready: (c) => c.models.some((m) => m.sector === 1) && c.techs.filter((k) => k[0] === '1').length >= 2,
     choices: [
       { name: '知识搜索', benefit: '语言 +6，服务成本 −12%', effect: { stat: [0, 6, 0, 0, 0], serve: 0.12 } },
@@ -190,7 +190,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '同一基础模型可接入办公软件和内容生产工具。企业重视交付，创作者更在意视觉效果和单价。',
     risk: '推广需要占用行动。用客户画像判断从办公切到创作的时机，避免多头扩张。',
-    trigger: '赢得 1 份合同或发布 2 款不同领域的 API 产品',
+    trigger: '赢得 1 份采购合同，或至少 2 个不同领域同时有商业 API 在售',
     ready: (c) => c.tenders > 0 || c.models.filter((m) => m.license === 'api').length >= 2,
     choices: [
       { name: '协作套件', benefit: '投标评分 +4，私有部署收入 +10%', effect: { tender: 4, license: 0.1 } },
@@ -213,7 +213,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '图像和文字的联合训练有利于创作工具。推广可抢到用户，足够低的单位成本才能把需求转化成利润。',
     risk: '创作市场对价格敏感。降价前先看报价与服务成本的差额，以及用户能否覆盖训练成本。',
-    trigger: '持有创作产品，且已发布 3 个版本',
+    trigger: '有「创意内容」产品在售，且所有领域合计发布过至少 3 个模型版本',
     ready: (c) => c.count >= 3 && c.models.some((m) => m.sector === 2),
     choices: [
       { name: '创作工具', benefit: '视觉 +7，语言 +4', effect: { stat: [7, 4, 0, 0, 0] } },
@@ -228,7 +228,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '科研编程看重推理，问答看重语言。两条技术线的结合可以用共同基础模型覆盖不同任务。',
     risk: '齐头并进会延缓高阶技术。关注启发和交叉研究，尽量别错过首研窗口。',
-    trigger: '语言与推理技术各 2 项',
+    trigger: '「语言建模」和「推理决策」各掌握至少 2 项技术',
     ready: (c) => ['1', '2'].every((i) => c.techs.filter((k) => k[0] === i).length >= 2),
     choices: [
       { name: '智能体研究', benefit: '推理 +6，科研 +2', effect: { stat: [0, 0, 6, 0, 0], lab: 2 } },
@@ -251,7 +251,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '自有设备、框架和行业交付可以相互支撑。私有部署降低长期服务开销，适合持续迭代的场景。',
     risk: '自购设备和工程交付都占用预算。先锁定合适的招标项目，再扩建机房。',
-    trigger: '扩建集群并有私有部署模型',
+    trigger: '自建集群达到 2 级，且有私有部署模型在售',
     ready: (c) => c.cluster >= 1 && c.models.some((m) => m.license === 'private'),
     choices: [
       { name: '昇腾集群', benefit: '常驻算力 +4，训练成本 −8%', effect: { extraGpu: 4, train: 0.08 } },
@@ -274,7 +274,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '企业席位提供持续渠道。与模型供应商合作能减少重复投入，编程助手和办公产品也能共用部分技术。',
     risk: '大客户合同有交付间隔。空档期依靠日常订阅和其他领域维持现金流。',
-    trigger: '达成合作或拿下 2 份采购合同',
+    trigger: '与其他公司达成过合作，或累计赢得至少 2 份采购合同',
     ready: (c) => c.deals > 0 || c.tenders >= 2,
     choices: [
       { name: '办公订阅', benefit: '私有部署收入 +9%，可靠性 +5', effect: { license: 0.09, stat: [0, 0, 0, 0, 5] } },
@@ -289,7 +289,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '暂时的算力优势能转化为更早的旗舰发布。训练前抢到租约，常比长期持有闲置设备省钱。',
     risk: '竞拍金与固定维护费都会挤压研发预算。注意资本周期，不要依赖下一轮融资解围。',
-    trigger: '发布旗舰或把集群扩建至 3 级',
+    trigger: '有旗舰模型在售，或自建集群达到 3 级',
     ready: (c) => c.models.some((m) => m.size === 3) || c.cluster >= 2,
     choices: [
       { name: '超级集群', benefit: '扩建成本 −20%，常驻算力 +4', effect: { build: 0.2, extraGpu: 4 } },
@@ -319,7 +319,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '多步任务要把理解和推理接起来。既要训练出大模型，也要关注在高频请求里如何节省服务成本。',
     risk: '过早做大规模训练容易透支。尽可能先找到愿意付溢价的专业客户。',
-    trigger: '发布评测达到 50 的模型',
+    trigger: '曾发布评测达到 50 分的模型，下架后仍计入',
     ready: (c) => c.best >= 50,
     choices: [
       { name: '长文助手', benefit: '语言 +7，服务成本 −12%', effect: { stat: [0, 7, 0, 0, 0], serve: 0.12 } },
@@ -334,7 +334,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '对长序列的投入可以支撑文档与内容服务。跨领域时要区分买方是在意延迟、语义，还是可定制性。',
     risk: '多种模态同时投入很难保持领先。选择市场缺口最大的方向先迭代。',
-    trigger: '掌握计算系统和语言建模技术，并进入 2 个领域',
+    trigger: '「计算系统」和「语言建模」各掌握至少 1 项技术，且至少 2 个领域同时有产品在售',
     ready: (c) => c.models.length >= 2 && ['1', '3'].every((i) => c.techs.some((k) => k[0] === i)),
     choices: [
       { name: '实时交互', benefit: '效率 +6，市场吸引力 +8%', effect: { stat: [0, 0, 0, 6, 0], sales: 0.08 } },
@@ -357,7 +357,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '开放的基础视觉模型能让社区补全插件和工作流，也给其他团队提供低成本训练起点。',
     risk: '如果视觉需求没有增长，单一技术优势很快饱和。可以把成果移植到工业检测或图文检索。',
-    trigger: '开放工业或创意模型，并掌握 2 项感知技术',
+    trigger: '曾开放「工业视觉」或「创意内容」模型的权重，且掌握至少 2 项「机器感知」技术',
     ready: (c) =>
       c.opened.some((m) => [0, 2].includes(m.sector)) && c.techs.filter((k) => k[0] === '0').length >= 2,
     choices: [
@@ -427,7 +427,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '算力可在自研与供货间切换。同行扎堆发布旗舰产品时，把空闲自有额度挂上交易市场。',
     risk: '成交要看同行实际补租。高价挂牌若遇竞争出价，可能整轮闲置。',
-    trigger: '累计卖出 6 点算力，或扩建 2 次集群',
+    trigger: '累计出租至少 6 点算力，或自建集群达到 3 级',
     ready: (c) => c.hosted >= 6 || c.cluster >= 2,
     choices: [
       { name: '芯片自研', benefit: '自建集群每升 1 级服务成本 −3%，扩建成本 −12%', effect: { build: 0.12 } },
@@ -450,7 +450,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '不同市场愿意为私有部署支付的溢价差别很大。把通用搜索产品与企业内部助手拆开经营。',
     risk: '私有产品在创作市场很难扩散。客户转向开放渠道时，别把所有产品锁在同一许可上。',
-    trigger: '有两款私有部署模型在售',
+    trigger: '同时有至少 2 款私有部署模型在售',
     ready: (c) => c.models.filter((m) => m.license === 'private').length >= 2,
     choices: [
       { name: '多语言检索', benefit: '语言 +6，每轮科研 +1', effect: { stat: [0, 6, 0, 0, 0], lab: 1 } },
@@ -473,7 +473,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '有合适的开源模型时，可以省下早期训练支出。资金腾出来后，尽快触及科研或办公客户。',
     risk: '只靠外部权重会受到供给与能力上限限制。储备一条自己的语言或推理路线。',
-    trigger: '使用过同行权重或同时经营搜索和科研',
+    trigger: '曾用同行的权重发布模型，或「搜索助手」和「科研编程」同时有产品在售',
     ready: (c) => c.licensed > 0 || [1, 4].every((i) => c.models.some((m) => m.sector === i)),
     choices: [
       { name: '实时答案', benefit: '服务成本 −14%，市场吸引力 +7%', effect: { serve: 0.14, sales: 0.07 } },
@@ -492,7 +492,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '创作领域能放大视觉优势。想把领先转化为长期订单，需在渲染成本与版本更新中取舍。',
     risk: '单一领域会跟着创作工具的热度起伏。用同一批感知技术开拓工业视觉可以分散风险。',
-    trigger: '有评测至少 43 分的创意产品',
+    trigger: '有「创意内容」产品在售，且该产品的评测达到 43 分',
     ready: (c) => c.models.some((m) => m.sector === 2 && m.quality >= 43),
     choices: [
       { name: '专业剪辑', benefit: '视觉 +7，语言 +4', effect: { stat: [7, 4, 0, 0, 0] } },
@@ -515,7 +515,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '先靠感知技术打开工业市场。把空余算力用于更大规模的模型，或在紧缺时对外供货。',
     risk: '集群无论开工与否都要维护。逆周期扩建前，先看行业实际补租量。',
-    trigger: '扩建一次集群并进入工业视觉',
+    trigger: '自建集群达到 2 级，且有「工业视觉」产品在售',
     ready: (c) => c.cluster > 0 && c.models.some((m) => m.sector === 0),
     choices: [
       { name: '公共算力设施', benefit: '常驻算力 +3，每轮固定收入 +2M', effect: { extraGpu: 3, grant: 2 } },
@@ -565,7 +565,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '社区分发能帮新工具触达更多创作者。高峰需求下要判断是降价抢份额，还是保护每次调用利润。',
     risk: '降价能很快带来压力，也可能带动同行一起让利。先用报价预演检查利润变化。',
-    trigger: '创意产品在售并取得一次全行业用户领先，或累计发布 4 款',
+    trigger: '累计发布至少 4 个模型版本，或有「创意内容」产品在售且公司曾获单轮用户总量第一',
     ready: (c) => (c.roundsLed > 0 && c.models.some((m) => m.sector === 2)) || c.count >= 4,
     choices: [
       { name: '大众创作', benefit: '市场吸引力 +10%，效率 +4', effect: { sales: 0.1, stat: [0, 0, 0, 4, 0] } },
@@ -584,7 +584,7 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '效率与推理可以同时积累。开放一款成本可控的小模型，再决定加大训练还是扩大终端覆盖。',
     risk: '普及之后，托管服务的薄利容易被维护费吃掉。跟踪各领域的成本，把预算留给第二代。',
-    trigger: '有微型或标准开源模型在售且掌握 3 项技术',
+    trigger: '掌握至少 3 项技术，且有微型或标准规模的开源模型在售',
     ready: (c) => c.models.some((m) => m.size <= 1 && m.license === 'open') && c.techs.length >= 3,
     choices: [
       { name: '设备协同', benefit: '效率 +6，视觉 +4', effect: { stat: [4, 0, 0, 6, 0] } },

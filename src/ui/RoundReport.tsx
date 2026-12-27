@@ -56,8 +56,7 @@ function MoneyReport() {
           {r.profit === r.estimate.profit
             ? '与预估一致'
             : (r.profit > r.estimate.profit ? '高出 ' : '少了 ') +
-              money(Math.abs(r.profit - r.estimate.profit))}
-          。预估按对手原有产品和报价计算，未计入当轮实际出租收入。
+              money(Math.abs(r.profit - r.estimate.profit))}。
         </p>
       )}
       <div className="cash-breakdown">

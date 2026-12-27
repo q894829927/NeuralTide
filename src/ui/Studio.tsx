@@ -222,7 +222,7 @@ function RecipePicker({
         <p>
           {training
             ? '试试「精简上线」，把钱留给下一轮。想冲击评测或吸引开发者，也可以选另外两种方案。'
-            : '按现有技术、资金和对手上轮报价试算。选用后可以继续调整。'}
+            : '选用方案后，可以继续调整配置和报价。'}
         </p>
         {options.length ? (
           <div className="cols three recipe-cards">
@@ -268,7 +268,7 @@ function RecipePicker({
                     <b>{share}%</b>
                   </div>
                   <div className="spread">
-                    <span>预计利润变化</span>
+                    <span>预计营业利润变化</span>
                     <b className={profit < 0 ? 'danger' : 'mint'}>{signed(profit)}M</b>
                   </div>
                 </div>
@@ -599,7 +599,6 @@ export function Studio() {
                 <Tooltip title={LICENSE[d.license].name + ' · 收入与成本'} label="许可">
                   {LICENSE[d.license].note}
                   <br />单价净额 ¥{n1(priceRate(model, fx))}，服务成本 ¥{n1(serviceRate(model, fx))}。
-                  <br />预计用户与份额按公开竞品估算，实际随同轮竞争变化。
                 </Tooltip>
               </div>
               {warning && <p className="fine danger">{warning}</p>}

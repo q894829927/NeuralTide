@@ -274,7 +274,7 @@ export function Setup({
                   {f.bonus}
                 </div>
                 <small>
-                  转型条件　{desc.trigger}　·　{desc.choices.map((x) => x.name).join(' / ')}
+                  <b className="mint">战略转型　</b>{desc.trigger}。达标后可花 1 点行动选「{desc.choices[0].name}」或「{desc.choices[1].name}」，每局限一次。
                 </small>
               </div>
             </div>
