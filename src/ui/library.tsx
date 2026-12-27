@@ -179,7 +179,7 @@ function Records({ list, again }: { list: Legacy[]; again?: (entry: Legacy) => v
     </>
   )
 }
-const years = [...EARLY_YEARS, ...Array.from({ length: END_YEAR - 2012 + 1 }, (_, i) => 2012 + i)]
+const archiveYears = [...EARLY_YEARS, ...Array.from({ length: END_YEAR - 2012 + 1 }, (_, i) => 2012 + i)]
 const boardCases = [...CASES, ...FUTURE]
 function Timeline({ entry }: { entry: number }) {
   const pre = EARLY_YEARS.indexOf(entry),
@@ -236,17 +236,20 @@ export function Archive({
   close,
   initial,
   year,
+  currentYear,
   records,
   again,
 }: {
   close: () => void
   initial?: number
+  currentYear?: number
   year?: number
   records: Legacy[]
   again?: (entry: Legacy) => void
 }) {
+  const years = archiveYears.filter((y) => y <= (currentYear ?? END_YEAR))
   const [f, setF] = useState(initial ?? 0)
-  const [entry, setEntry] = useState(years.includes(year ?? 2012) ? (year ?? 2012) : 2012)
+  const [entry, setEntry] = useState(year != null && years.includes(year) ? year : currentYear ?? 2012)
   const [tab, setTab] = useState<'history' | 'firms' | 'records'>(initial != null ? 'firms' : 'history')
   const current = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -254,7 +257,7 @@ export function Archive({
   }, [tab, entry, f])
   const i = years.indexOf(entry)
   return (
-    <Modal title="产业档案" superTitle="ARCHIVES  /  1956 — AGI" close={close} wide="wide">
+    <Modal title="产业档案" superTitle={'ARCHIVES  /  1956 — ' + (currentYear ?? 'AGI')} close={close} wide="wide">
       <Tabs
         items={[
           ['firms', '公司原型'],
@@ -517,6 +520,7 @@ const help: [typeof BookOpen, string, ReactNode][] = [
     '行业与资本',
     <>
       <h3>日历与局内历史</h3>
+      <p>「产业 → 技术革命」上方只列出本局经历的阶段。点阶段查看它开始那年的纪事，点「本局年表」查看主导公司和变革影响。局内年表只到当年，主菜单的「产业档案」可查完整年表。</p>
       <p>
         产业议会保留至少两项常规议案。行业风险达到 60 时优先讨论救市。2022 年起，算力差距、在售未认证旗舰或近 4 轮的事故也能触发议案。局内变革来自各公司的研发、发布、实际使用、标准和专项攻关。达到门槛的领先方向会改变下一时代，从第 4 次变革起可以提前突破。第 5 次起最多可提前三年，每提前一年就多需 22% 的进度。前 6 次变革若延迟一年仍无人突破，由公共科研联盟接力。AGI
         时代则要等全行业合计通过三项试验。

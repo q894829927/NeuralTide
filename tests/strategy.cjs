@@ -13,6 +13,7 @@ const { feedback } = require('../src/game/products.ts')
 const { preview } = require('../src/game/plan.ts')
 const { reserveBid } = require('../src/game/recruitment.ts')
 const { firstTurnOf, yearOf } = require('../src/game/history.ts')
+const { yearEntry } = require('../src/game/future.ts')
 const key = 'neural-tide:v1:save-0'
 
 function middle() {
@@ -112,6 +113,25 @@ async function run() {
     assert.equal(yearOf(start), 2020)
     assert.equal(start.companies[0].models.length, 1)
     assert.equal(start.companies[0].techs.length, 10)
+    await btn('菜单').click()
+    await btn('产业档案').click()
+    assert.equal(await l('dialog .feature-title strong').innerText(), '2020')
+    assert.equal(await btn('下一年').isDisabled(), true)
+    await p.keyboard.press('Escape')
+    await nav('industry')
+    const ages = l('.ages button')
+    assert.deepEqual(await ages.locator('span').allInnerTexts(), ['2012', '2015', '2018'])
+    for (const year of [2012, 2015, 2018]) {
+      await ages.filter({ hasText: String(year) }).click()
+      const entry = l('dialog .library-main')
+      assert.equal(await entry.locator('.feature-title strong').innerText(), String(year))
+      assert.equal(await entry.locator('p').first().innerText(), yearEntry(year)[1])
+      assert.equal(await l('dialog .library-menu strong').last().innerText(), '2020')
+      await p.keyboard.press('Escape')
+    }
+    await btn('本年纪事').click()
+    assert.match(await l('dialog').innerText(), /2020[\s\S]*GPT-3/)
+    await p.keyboard.press('Escape')
     for (const [faction, rate] of [[0, 70], [10, 75]]) {
       const company = { name: FACTIONS[faction].name, faction, bot: false }
       await save(newMatch({ ...STANDARD, seed: 'trial-price', seats: 4 }, [company]))
@@ -125,6 +145,19 @@ async function run() {
       { ...STANDARD, seed: 'company-controls', seats: 2 },
       [faction, rival].map((f, id) => ({faction:f,name:FACTIONS[f].name,bot:!!id}))
     )
+    // 这局到参考年 2015 仍未突破，首次变革在 2016 年才发生。
+    let history = companyGame(0)
+    while (yearOf(history) < 2015) history = resolve(history, [[], []])
+    await save(history)
+    await nav('industry')
+    assert.deepEqual(await ages.locator('span').allInnerTexts(), ['2012'])
+    while (yearOf(history) < 2016) history = resolve(history, [[], []])
+    await save(history)
+    await nav('industry')
+    assert.deepEqual(await ages.locator('span').allInnerTexts(), ['2012', '2016'])
+    await ages.last().click()
+    assert.match(await l('dialog .library-main').innerText(), /2016[\s\S]*AlphaGo/)
+    await p.keyboard.press('Escape')
     function product(faction, sector, license, fromRival = false) {
       const base = companyGame(faction)
       const id = Number(fromRival)

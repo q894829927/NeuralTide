@@ -84,44 +84,32 @@ import { canHear, counterPlay, frozen, REVIEW_RULE, TIE_RULE } from '../game/rev
 
 export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
 function Fronts() {
-  const { g, me, open, go, plan } = useGame(),
+  const { g, me, open, go, plan, archive } = useGame(),
     i = era(g)
+  const stages = [
+    ERAS[0],
+    ...g.industry.waves.map(({ id, turn }) => ({
+      year: yearOf({ config: g.config, turn }),
+      name: FRONTS[id].era,
+      text: FRONTS[id].tail,
+    })),
+  ]
   const { target, normal, normalTarget, earliest, latest, base, offset } = frontGoal(g)
   return (
     <>
       <div className="ages">
-        {ERAS.map((e, j) => {
-          const w = g.industry.waves[j - 1]
-          return (
-            <button
-              key={e.year}
-              className={i === j ? 'on' : j < i ? 'past' : ''}
-              onClick={() =>
-                j <= i
-                  ? go('industry', 'chronicle')
-                  : j === AGI_STAGE
-                    ? go('industry', 'trials')
-                    : open('history')
-              }
-              title={e.text}
-            >
-              <span>
-                {j === 0 ? '2012' : w ? yearOf({ config: g.config, turn: w.turn }) : '约 ' + e.year}
-              </span>
-              <b>
-                {j === 0
-                  ? e.name
-                  : w
-                    ? FRONTS[w.id].era
-                    : j === AGI_STAGE
-                      ? 'AGI 时代'
-                      : j >= 5
-                        ? e.name
-                        : '第 ' + j + ' 次变革'}
-              </b>
-            </button>
-          )
-        })}
+        {stages.map(({ year, name, text }, j) => (
+          <button
+            key={j}
+            className={i === j ? 'on' : 'past'}
+            aria-current={i === j ? 'step' : undefined}
+            onClick={() => archive(undefined, year)}
+            title={text}
+          >
+            <span>{year}</span>
+            <b>{name}</b>
+          </button>
+        ))}
       </div>
       {i < AGI_STAGE ? (
         <>

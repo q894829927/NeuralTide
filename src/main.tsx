@@ -26,7 +26,7 @@ import { newMatch } from './game/engine'
 import { preview } from './game/plan'
 import type { Match, Action, Player, Config } from './game/types'
 import { SCENARIOS } from './game/catalog'
-import { turnLabel, LAST_REAL } from './game/history'
+import { turnLabel, LAST_REAL, yearOf } from './game/history'
 import { play, volume } from './sound'
 import { useNetwork } from './network'
 import { Setup, OnlineMenu, Lobby } from './ui/setup'
@@ -435,6 +435,7 @@ function App() {
           <Archive
             initial={profile}
             year={archiveYear}
+            currentYear={isPlaying && game ? yearOf(game) : undefined}
             close={close}
             records={seasons}
             again={
