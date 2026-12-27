@@ -92,10 +92,15 @@ export type Design = {
   price: number
   base?: string
 }
-export type Pricing = 'manual' | 'median' | 'premium' | 'margin' | 'undercut'
+export type Pricing = 'manual' | 'median' | 'premium' | 'margin' | 'undercut' | 'studio'
 export type Center = 'lab' | 'grid' | 'review' | 'hub'
 export type Model = Design & {
   pricing?: Pricing
+  lockedUntil?: number
+  refreshed?: number
+  provider?: number
+  sourceId?: string
+  compact?: boolean
   dual?: boolean
   incident?: boolean
   id: string
@@ -113,7 +118,7 @@ export type Model = Design & {
 }
 // 只保留最近一次成交的需求和价格参数，不保留上一局面或其他公司的计划。
 export type MarketReplay = {
-  appeal: { base: number; reference: number; sensitivity: number; age: number }
+  appeal: { base: number; reference: number; sensitivity: number; age: number; rivalry?: boolean; studio?: boolean }
   field: { owner: number; rating: number; local: number; retained: number }[]
   seats: number
   demand: number
@@ -124,6 +129,7 @@ export type MarketReplay = {
 }
 export type Sale = {
   replay?: MarketReplay
+  authorFee?: number
   id: string
   owner: number
   sector: number
@@ -242,6 +248,8 @@ export type Company = Player & {
   proofs: { test: number; model: string; turn: number; value: number }[]
   program?:Program
   communityForks?:number
+  deployment?: number
+  fundingBoost?: boolean
   hosted: number
   cards?: InstalledCard[]
   stock?: CardOffer
@@ -293,8 +301,11 @@ export type Bid = { kind: 'bid'; which: 'talent' | 'compute'; target: number; am
 export type Recruitment = { talent: number; owner: number; bidder: number; amount: number; turn: number }
 export type Action =
   | { kind: 'origin'; index: number }
-  | { kind: 'research'; tech: string }
+  | { kind: 'research'; tech: string; publish?: boolean }
   | { kind: 'launch'; design: Design }
+  | { kind: 'listModel'; source: string; price: number }
+  | { kind: 'refresh'; sector: number }
+  | { kind: 'reserveCluster' }
   | { kind: 'audit'; sector: number }
   | { kind: 'retire'; sector: number }
   | { kind: 'city'; index: number; tier: number }
@@ -318,7 +329,7 @@ export type Action =
   | { kind: 'promote'; sector: number }
   | { kind: 'policy'; value: Policy }
   | { kind: 'expand' | 'lab' | 'study' | 'consult' | 'meetup' | 'lease' }
-  | { kind: 'tender'; id: number; discount: number }
+  | { kind: 'tender'; id: number; discount: number; outsource?: boolean }
   | { kind: 'propose'; to: number; deal: PactKind; bonus?: number }
   | { kind: 'accept'; from: number }
   | { kind: 'vote'; value: string }
@@ -375,6 +386,8 @@ export type Ledger = {
   turn: number
   estimate?: { profit: number; shares: Record<number, number> }
   records?: string[]
+  advantages?: string[]
+  authorIncome?: number
   revenue: number
   service: number
   salary: number
@@ -413,6 +426,9 @@ export type Match = {
   available: string[]
   insights: string[]
   founders: Record<string, number[]>
+  publications?: Record<string, 'private' | 'public' | 'cited'>
+  flagships?: { id: string; stage: number; turn: number; sector: number; quality: number }[]
+  expansion?: { stage: number; turn: number; sector: number }
   pacts: Pact[]
   offers: Pact[]
   relations?: Relationship[]

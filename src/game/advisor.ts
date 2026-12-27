@@ -11,6 +11,7 @@ import {
   METHODS,
   toolOk,
 } from './economy'
+import { signatureData } from './traits'
 import { feedback, riskFor } from './products'
 import { customers, weightedAccuracy } from './demand'
 import { maxBy, range, sum, clamp, round } from './math'
@@ -79,7 +80,8 @@ export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[]
     }
     let best = -Infinity,
       chosen: Design | undefined
-    const licenses: License[] = n === 2 ? ['open'] : n === 1 ? [sector.buyer.license] : ['api', 'private', 'open']
+    const licenses: License[] =
+      n === 2 ? ['open'] : n === 1 ? [sector.buyer.license] : ['api', 'private', 'open']
     const pricePoints = (n === 0 ? [0.86, 1, 1.15, 1.35] : n === 1 ? [1, 1.2] : [0.7, 0.85, 1]).map((p) =>
       clamp(Math.round(sector.price * p), 3, 28)
     )
@@ -87,27 +89,28 @@ export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[]
     for (const size of sizes)
       for (const a of ARCH.filter((x) => toolOk(x, c)))
         for (const method of METHODS.filter((x) => toolOk(x, c))) {
-          const candidate = { ...d, size, data, arch: a.id, method: method.id }
-          const m = buildModel(g, c, candidate, used, fx)
-          if (m.cost > budget) continue
-          const fit = weightedAccuracy(g, i, m.stat)
           for (const license of licenses)
-            for (const price of pricePoints) {
-              m.license = license
-              m.price = price
-              const appeal = modelAppeal(g, c, m, fx),
-                share = appeal / (rival + appeal)
-              const profit = (priceRate(m, fx) - serviceRate(m, fx)) * g.env.demand[i] * share * rate
-              const value =
-                n === 0
-                  ? profit * 1.25 - m.cost * 0.66 + fit * 0.23
-                  : n === 1
-                    ? m.quality * 0.78 + fit * 0.22 - m.cost * 0.024 + profit * 0.025
-                    : share * 65 + fit * 0.28 + Math.min(0, profit) * 1.1 - m.cost * 0.17 + profit * 0.1
-              const score = value - riskFor(g, c, m) * 0.07
-              if (score > best) {
-                best = score
-                chosen = { ...candidate, price, license }
+            for (const allocation of signatureData(c, data)) {
+              const candidate = { ...d, size, data: allocation, arch: a.id, method: method.id, license }
+              const m = buildModel(g, c, candidate, used, fx)
+              if (m.cost > budget) continue
+              const fit = weightedAccuracy(g, i, m.stat)
+              for (const price of pricePoints) {
+                m.price = price
+                const appeal = modelAppeal(g, c, m, fx),
+                  share = appeal / (rival + appeal)
+                const profit = (priceRate(m, fx) - serviceRate(m, fx)) * g.env.demand[i] * share * rate
+                const value =
+                  n === 0
+                    ? profit * 1.25 - m.cost * 0.66 + fit * 0.23
+                    : n === 1
+                      ? m.quality * 0.78 + fit * 0.22 - m.cost * 0.024 + profit * 0.025
+                      : share * 65 + fit * 0.28 + Math.min(0, profit) * 1.1 - m.cost * 0.17 + profit * 0.1
+                const score = value - riskFor(g, c, m) * 0.07
+                if (score > best) {
+                  best = score
+                  chosen = { ...candidate, price, license }
+                }
               }
             }
         }

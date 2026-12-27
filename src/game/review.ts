@@ -48,8 +48,8 @@ export function review(
 ) {
   const rivals = g.companies.filter((x) => x.id !== c.id)
   if (path === 'tech') {
-    const high = Math.max(0, ...c.models.map((m) => ratedQuality(m)))
-    const best = Math.max(high, ...rivals.flatMap((x) => x.models.map((m) => ratedQuality(m))))
+    const high = Math.max(0, ...c.models.filter(m=>m.provider===undefined).map((m) => ratedQuality(m)))
+    const best = Math.max(high, ...rivals.flatMap((x) => x.models.filter(m=>m.provider===undefined).map((m) => ratedQuality(m))))
     const gap = round(best - high)
     return {
       met: high > 0 && gap <= 3,

@@ -42,7 +42,8 @@ import {
   Trend,
 } from './common'
 import { Programs, Projects } from './Programs'
-import { availableProgram, SERVICES, openRewards } from '../game/programs'
+import { challengeFor, deliveryIncome, dualLoss, inStudio, platformLoad, smallPartner, workflowLoad } from '../game/traits'
+import { availableProgram, programTitle, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, vendors } from '../game/gpu'
@@ -128,8 +129,10 @@ function CloudExchange() {
             <h3>挂牌出售闲置算力</h3>
             <em className="pill">本轮有效</em>
           </div>
-          {me.faction === 6 && me.models.some((m) => m.license === 'private') && (
-            <small className="mint">阿里巴巴 · 挂牌 {FREE_HOST_LIMIT} 点以内免行动</small>
+          {me.faction === 6 && (me.openCount > 0 || me.models.some((m) => m.license === 'private')) && (
+            <small className="mint">阿里巴巴 · 挂牌 {FREE_HOST_LIMIT} 点以内免行动
+              {me.deployment ? '。本轮专属订单 ' + me.deployment + ' 点，报价不超过市价 75% 优先成交。' : '。同行衍生或社区采用可带来下轮专属订单。'}
+            </small>
           )}
           {current ? (
             <div className="note stack">
@@ -298,6 +301,8 @@ export function Resources() {
                 <span>已用及挂牌 {plan.used}</span>
               </div>
               <p>
+                {!!platformLoad(me) && <b className="mint">含模型托管预留 {platformLoad(me)} 点。 </b>}
+                {!!workflowLoad(me) && <b className="mint">含专业工作流预留 {workflowLoad(me)} 点。 </b>}
                 服务占用算力取决于上轮调用量和单次成本。剩余算力可用于训练，超额自动补租。当前外部租价{' '}
                 <b className="amber">{g.env.spot}M / 点</b>。集群维护 {me.cluster * 2}M / 轮。{' '}
                 <button className="link" onClick={() => go('resources', 'cloud')}>
@@ -326,6 +331,9 @@ export function Resources() {
                 <Act a={{ kind: 'expand' }} primary>
                   扩建 {fx.expand}M
                 </Act>
+                {me.faction === 12 && me.cluster < 5 && (
+                  <Act a={{kind:'reserveCluster'}} small>预订扩建 {fx.reservePrice}M · 下轮交付</Act>
+                )}
                 {me.cluster > 0 && (
                   <Act a={{ kind: 'sellCluster' }} small>
                     回售一组 +{Math.round((19 + (me.cluster - 1) * 8) * 0.52)}M
@@ -547,13 +555,14 @@ function PricingPolicy({ m }: { m: Model }) {
   const manual = orders.some((a) => a.kind === 'price' && a.sector === m.sector)
   const keep = round(retainedShare(g, me, m) * 100)
   const dual = m.dual ?? false
+  const studio = me.faction === 24 && m.sector === 2 && m.license === 'api'
   return (
     <div className="price-settings">
       <Field
         label="自动定价"
         value={policy}
         disabled={locked}
-        options={(Object.keys(PRICING) as Pricing[]).map((k) => [
+        options={(Object.keys(PRICING) as Pricing[]).filter(k => k !== 'studio' || studio).map((k) => [
           k,
           PRICING[k] + (k === 'manual' ? '' : ' · ¥' + quoteFor(g, me, m, fx, k)),
           k !== policy && !revert(k) && !!can({ kind: 'pricing', policy: k, sector: m.sector }),
@@ -561,12 +570,16 @@ function PricingPolicy({ m }: { m: Model }) {
         set={(k) => (revert(k) ? undo(pending) : submit({ kind: 'pricing', policy: k, sector: m.sector }))}
       />
       <div className="policy-note">
-        <Tooltip title="自动定价规则" label={keep > 0 ? '续约保留 ' + keep + '%' : '托管规则'}>
+        <Tooltip title="自动定价规则" label={keep > 0 ? '续约保留 ' + keep + '%' : '定价规则'}>
           参考上轮报价与成本，最高 ¥28。自动定价会避让友好伙伴，跌破对方报价时每轮最多降 ¥1。
           手动报价只覆盖当轮。
         </Tooltip>
       </div>
-      {m.size > 0 &&
+      {studio && <small className={inStudio(g,m) ? 'mint' : ''}>
+        {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '先确定报价，再选专业制作锁价 2 轮'}，高于参考价的价格惩罚减半。锁价期间不能换代、下架或免费体验。
+      </small>}
+      {m.provider !== undefined && <small>托管自 {g.companies[m.provider].name} · 原作者分成 20%，收入已扣除分成。</small>}
+      {m.size > 0 && m.provider === undefined &&
         (knows(me, '3.2') ? (
           <div className="inset stack tight routing-choice">
             <div className="spread">
@@ -574,7 +587,7 @@ function PricingPolicy({ m }: { m: Model }) {
               <span>通用评测 {ratedQuality(m)}</span>
             </div>
             <Tooltip title="蒸馏双档" label="成本 −30%">
-              由小模型接手简单任务，服务成本 −30%，通用评测与客户匹配各 −3 分。
+              由小模型接手简单任务，服务成本 −30%，通用评测与客户匹配各 −{m.compact || (m.size === 1 && smallPartner(me)) ? 1 : 3} 分。
             </Tooltip>
             {switchRoute >= 0 ? (
               <button className="minor" disabled={locked} onClick={() => undo(switchRoute)}>
@@ -603,6 +616,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
     original.sales.some((s) => s.id === m.id) &&
     !orders.some((a) => a.kind === 'price' && a.sector === m.sector)
   const [tested, tried] = useState(false)
+  const competition = challengeFor(g,m.sector)
   const baseline = fx.sales.find((s) => s.id === m.id)!
   const changePrice = (v: number) => {
     set(v)
@@ -684,13 +698,20 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           {tested ? '沿用原价 ¥' + m.price : '拖动滑块试算后，可沿用原价'}
         </button>
       )}
+      {competition && m.license === 'api' && <small className="amber">
+        开放旗舰冲击剩余 {competition.turn + 3 - g.turn} 轮。通用评测不超过 {competition.quality} 分且高于参考价 ¥{SECTORS[m.sector].price} 时吸引力评分 −0.15。
+      </small>}
+      {g.expansion?.sector===m.sector && g.expansion.turn+1===g.turn && <small className="mint">公开体验带动本轮领域需求 +15%</small>}
       <PricingPolicy m={m} />
       <div className="product-actions">
         <Act a={{ kind: 'promote', sector: m.sector }}>
-          {promotionPartner(me, m.sector) !== undefined ? '创意与办公同步推广 3 轮' : '推广 3 轮'}　7M
+          {promotionPartner(me, m.sector) !== undefined ? (me.faction === 0 ? '联动' + SECTORS[promotionPartner(me,m.sector)!].short + '推广 3 轮' : '创意与办公同步推广 3 轮') : '推广 3 轮'}　7M
         </Act>
-        {m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
-        <Certificate m={m} />
+        {me.faction === 22 && m.license === 'private' && m.released < g.turn &&
+          (m.refreshed !== undefined ? <small className="mint">知识库已更新</small> :
+          <Act a={{kind:'refresh',sector:m.sector}}>更新知识库 4M</Act>)}
+        {m.provider === undefined && m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
+        {m.provider === undefined && <Certificate m={m} />}
       </div>
     </section>
   )
@@ -718,7 +739,7 @@ function ProductRow({ c, m, s }: { c: Company; m: Model; s?: Sale }) {
       </span>
       <span>
         <small>匹配 / 评测</small>
-        {round(weightedAccuracy(g, m.sector, m.stat) - (m.dual ? 3 : 0))} / {ratedQuality(m)}
+        {round(weightedAccuracy(g, m.sector, m.stat) - dualLoss(m))} / {ratedQuality(m)}
         {m.dual ? ' 双档' : ''}
       </span>
       <span className="mint">
@@ -893,7 +914,7 @@ export function Market() {
                     <div className="flow">
                       {availableProgram(me, m.sector) && (
                         <Jump to="market" tab="programs" index={m.sector}>
-                          {me.program?.sector === m.sector ? SERVICES[me.program.service].title : '专项计划'}
+                          {me.program?.sector === m.sector ? programTitle(me,me.program.service) : '专项计划'}
                         </Jump>
                       )}
                       <button className="link" onClick={() => go('market', 'sales', m.sector)}>
@@ -922,6 +943,8 @@ export function Market() {
 function Contract({ t }: { t: Tender }) {
   const { g, me, go } = useGame()
   const [off, setOff] = useState(0)
+  const [outsourced, delegate] = useState(false)
+  const outsource = me.faction === 26 && outsourced
   const result = tenderScore(g, me, t, off)
   const others = g.companies.filter(
     (c) => c.id !== me.id && c.models.some((m) => m.sector === t.sector && ratedQuality(m) >= t.threshold)
@@ -971,8 +994,14 @@ function Contract({ t }: { t: Tender }) {
               </button>
             ))}
           </div>
-          <Act primary a={{ kind: 'tender', id: t.id, discount: off }}>
-            投标 {result.reward}M
+          {me.faction === 26 && (
+            <label className="inline">
+              <input type="checkbox" checked={outsource} onChange={e => delegate(e.target.checked)}/>
+              委托交付 · 中标支付 25%，下轮可继续投标
+            </label>
+          )}
+          <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}) }}>
+            投标 {deliveryIncome(result.reward,outsource)}M
           </Act>
         </>
       ) : (

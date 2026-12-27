@@ -147,6 +147,7 @@ export function trialInfo(g: Match, c: Company, test: number, m?: Model) {
         ? '本公司已通过'
         : !m
           ? '请选择在售模型'
+          : m.provider !== undefined ? '托管模型不可参加 AGI 试验'
           : value < required
             ? '试验分还差 ' + round(required - value)
             : c.cash < TRIAL_COST
@@ -155,15 +156,16 @@ export function trialInfo(g: Match, c: Company, test: number, m?: Model) {
   return { value, required, reason }
 }
 // 同一领域即使下架或换代，首次认证也只计一次。
-export const auditPoints = (c: Company, sector: number) => c.sectorsAudited.includes(sector) ? 3 : 4
+export const auditPoints = (c: Company, sector: number) => (c.sectorsAudited.includes(sector) ? 3 : 4) + Number(c.faction === 4 && c.pivot === 0)
 export function auditInfo(g: Match, c: Company, m?: Model) {
   const required = auditLine(g)
   const previous = m && c.retired.findLast((x) => x.sector === m.sector)
-  const renewal = !!(previous?.certified && c.faction === 4)
+  const renewal = c.faction === 4 && (!!previous?.certified || (c.pivot === 0 && !!m && c.sectorsAudited.includes(m.sector)))
   const privateAudit = c.faction === 20 && m?.license === 'private'
   const cost = (8 + (m?.size || 0) * 2) * (renewal || privateAudit ? 0.5 : 1)
   const reason = !m
     ? '请选择在售模型'
+    : m.provider !== undefined ? '托管模型不能申请自研认证'
     : m.certified
       ? '版本已认证'
       : m.stat[4] < required

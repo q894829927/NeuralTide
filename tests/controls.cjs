@@ -77,6 +77,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
           .click()
         if (await l('.branch-switch').isVisible()) await l('.branch-switch button').nth(t.branch).click()
         await c('.tech-grid [data-tech="' + t.id + '"]')
+        if (a.publish) await l('.tech-actions input[type=checkbox]').check()
         await c('.tech-actions .primary')
         break
       }
@@ -149,6 +150,20 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await btn(/挂牌出售 .* 点算力/)
         break
       }
+      case 'listModel':
+        await nav(2, 1)
+        await c('[data-version="' + a.source + '"]')
+        await btn(/托管上架/)
+        break
+      case 'refresh':
+        await nav(4)
+        await l('.sector-rail button').nth(a.sector).click()
+        await btn(/更新知识库/)
+        break
+      case 'reserveCluster':
+        await nav(3)
+        await btn(/预订扩建/)
+        break
       case 'publishArchive': {
         await nav(2, 2)
         const entry = me.retired.find((m) => m.id === a.model)
@@ -250,6 +265,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await nav(5)
         const el = l('.contract').nth(a.id)
         await btn(a.discount + '%', el)
+        if (a.outsource) await el.locator('input[type=checkbox]').check()
         await el.locator('.act').click()
         break
       }

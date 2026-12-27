@@ -35,9 +35,9 @@ function play(g: Match) {
     kind: 'research',
     tech: g.available.find((k) => slotId(k) === slot)!,
   })
-  function host() {
+  function host(rate: 60 | 75 | 90 = 60) {
     const p = preview(g, 0, orders)
-    tryActions({ kind: 'host', units: idleCompute(p.me, p.used, effects(g, p.me).supply), rate: 60 })
+    tryActions({ kind: 'host', units: idleCompute(p.me, p.used, effects(g, p.me).supply), rate })
   }
   const follow = (...kinds: Action['kind'][]) => tryActions(...ai.filter((a) => kinds.includes(a.kind)))
   switch (id) {
@@ -50,8 +50,13 @@ function play(g: Match) {
     }
     case 2: {
       follow('choice', 'accept', 'vote')
-      // 接受亚马逊的邀请后，以签约金争取 IBM 的空余合作名额。
-      if (t === 1) tryActions({ kind: 'propose', to: 4, deal: 'channel', bonus: 12 })
+      // 同行会争抢合作名额，先答复来信，再向仍有余位的公司发出邀请。
+      for (const o of g.offers) if (o.to === 0) tryActions({kind:'accept',from:o.from})
+      if (t < 5 && g.episode!.progress[0] < 2)
+        for (const to of [4,1,3,2]) {
+          tryActions({ kind: 'propose', to, deal: 'channel', bonus: 12 })
+          if (orders.some(o => o.kind === 'propose')) break
+        }
       if (t < 2) tryActions(launch(4 - t, 3, 'private'))
       const current = preview(g, 0, orders).me
       const offers = g.env.tenders
@@ -114,12 +119,12 @@ function play(g: Match) {
           { kind: 'retire', sector: 1 },
           { kind: 'price', sector: 0, value: 13 },
           { kind: 'price', sector: 4, value: 13 },
-          { kind: 'expand' },
-          { kind: 'audit', sector: 4 }
+          { kind: 'expand' }
         )
-        host()
+        // 外部采购预算充足，也能按 75% 成交专属订单。
+        host(75)
       }
-      if (t === 2) tryActions(launch(3, 0, 'private'))
+      if (t === 2) tryActions({kind:'audit',sector:4}, launch(3, 0, 'private'))
       if (t === 3) tryActions(launch(1, 1, 'api'))
       break
     case 7:
@@ -139,7 +144,10 @@ function play(g: Match) {
       }
       if (t === 1 || t === 4) tryActions(promote(4))
       if (t === 2) tryActions({ kind: 'audit', sector: 4 }, promote(4))
-      if (t > 1) host()
+      if (t > 1) {
+        if (g.episode!.progress[1] >= 32) tryActions({ kind: 'price', sector: 4, value: 14 })
+        host()
+      }
       break
   }
   if (id === 0 || id === 5) tryActions(...ai)

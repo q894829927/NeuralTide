@@ -22,6 +22,7 @@ function MoneyReport() {
     ['标准授权与股息', r.royalty - r.dividends],
     ['算力供货净收入', r.hosting],
   ]
+  if (r.authorIncome) operating.push(['托管分成收入', r.authorIncome])
   const oneOff: [string, number][] = [
     ['行动净额', -r.spend],
     ['签约金预留与收回', r.transfers ?? 0],
@@ -263,6 +264,12 @@ export function RoundReport({ close }: { close: () => void }) {
               </div>
             )}
             {!current && finances}
+            {!!r.advantages?.length && (
+              <div className="inset stack tight">
+                <b className="mint">公司优势</b>
+                {r.advantages.map(text => <span key={text}>{text}</span>)}
+              </div>
+            )}
             {condensed && (
               <div className="inset next-news">
                 <span className="pill amber">新一轮</span>

@@ -6,7 +6,7 @@ import type { Match, Plan, Company } from './types'
 export const CLOUD_RATES = [60, 75, 90] as const
 export const CLOUD_LIMIT = 16
 export const CLOUD_TARGET = 36
-export const FREE_HOST_LIMIT = 5
+export const FREE_HOST_LIMIT = 6
 // 使用上一轮实际服务的请求量为在线客户预留容量，不随本轮操作的先后顺序变化。
 export function inferenceReserve(c: Company) {
   return Math.min(13, Math.floor((7 + c.cluster * 4) * 0.56), Math.round(sum(c.sales.map((x) => x.load))))
@@ -66,6 +66,7 @@ export function clearCloud(g: Match, plans: Plan[]) {
   ).sort((a, b) => a.rate - b.rate)
   const external = g.env.infrastructure
   let remaining = external.units
+  let reserved = 0
   const demand = sum(buyers.map((x) => x.units)) + external.units,
     offered = sum(sellers.map((x) => x.units))
   let filled = 0,
@@ -76,7 +77,11 @@ export function clearCloud(g: Match, plans: Plan[]) {
     const c = g.companies[seller.id],
       r = g.reports[c.id]
     const { price, net, saving } = cloudRate(g, seller.rate)
-    let units = 0
+    const direct = c.faction === 6 && seller.rate <= 75 ? Math.min(c.deployment ?? 0, seller.units) : 0
+    let units = direct
+    reserved += direct
+    filled += direct
+    if (direct) (r.advantages ??= []).push('云上部署 · 专属订单成交 ' + direct + ' 点，收入 ' + round(direct * net) + 'M')
     // 各家轮流拿一单位，避免一种价格的低价供给被单个大买家包揽。
     while (units < seller.units && buyers.length) {
       idx %= buyers.length
@@ -89,7 +94,7 @@ export function clearCloud(g: Match, plans: Plan[]) {
       if (!b.units) buyers.splice(idx, 1)
       else idx++
     }
-    peer += units
+    peer += units - direct
     const toPublic = seller.rate <= external.ceiling ? Math.min(seller.units - units, remaining) : 0
     remaining -= toPublic
     units += toPublic
@@ -124,8 +129,8 @@ export function clearCloud(g: Match, plans: Plan[]) {
     r.lines.push({ kind: 'good', text: '向同行购买闲置算力，训练补租差价返还 ' + r.discount + 'M。' })
   }
   g.industry.grid.push({
-    demand,
-    external: external.units,
+    demand: demand + reserved,
+    external: external.units + reserved,
     offered,
     filled,
     peer,

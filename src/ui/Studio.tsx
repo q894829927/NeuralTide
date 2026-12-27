@@ -36,6 +36,7 @@ import {
   SectorName,
   Brand,
 } from './common'
+import { firstDerivative, longText, platformFee, specialist } from '../game/traits'
 import { recipes, recommendedSector } from '../game/advisor'
 import { suggestNames, suggestedName } from '../game/modelNames'
 import { STATS, SECTORS, COLORS, LICENSE } from '../game/catalog'
@@ -509,6 +510,14 @@ export function Studio() {
                   ))}
                 </div>
               </div>
+              {me.faction === 16 && <small className={longText(me,d) ? 'mint' : ''}>
+                {longText(me,d) ? '长文处理已启用' : '文本达到 6 份可启用长文处理'} · 语言 +6，搜索和办公吸引力提高，服务成本 +10%
+              </small>}
+              {me.faction === 29 && <small className={specialist(me,d) ? 'mint' : ''}>
+                {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'} · 推理 +5，认证后更受客户欢迎
+              </small>}
+              {me.faction === 18 && d.sector === 2 && <small>开源创意模型训练成本 −20%，每次创意社区采用品牌 +4</small>}
+              {me.faction === 22 && d.license === 'private' && <small>私有部署使用检索增强免 2 点额外算力，发布后可更新一次知识库</small>}
               <div className="studio-base">
                 <Field
                   label="基于已有模型"
@@ -540,6 +549,7 @@ export function Studio() {
                   ]}
                   set={(v) => change({ base: v || undefined })}
                 />
+                {d.base && firstDerivative(g,me,d.base) && <small className="mint">首次衍生 Meta 开放旗舰，少用 2 点算力</small>}
                 <Tooltip title="衍生训练">
                   衍生训练弥补部分能力差距，会损失少量独立创新空间。外部权重会为原作者带来生态贡献。
                 </Tooltip>
@@ -695,7 +705,7 @@ function ModelArchive({
   const descendants = focused ? all.filter((m) => m.base === focused.id) : []
   const actor = focused && g.companies[focused.owner],
     own = focused?.owner === me.id
-  const shown = focused && (own || focused.license === 'open')
+  const shown = focused && (own || focused.license === 'open') && focused.provider === undefined
   const version = (m: Model) =>
     m.retired !== undefined ? '已下架' : m.released === g.turn && !g.finish ? '计划中' : '在售'
   function derive(m: Model, recipe = false) {
@@ -779,6 +789,7 @@ function ModelArchive({
               matches.map((m) => (
                 <button
                   key={m.id}
+                  data-version={m.id}
                   className={'model-version' + (m === focused ? ' on' : '')}
                   aria-pressed={m === focused}
                   onClick={() => select(m.id)}
@@ -859,6 +870,18 @@ function ModelArchive({
                   <small>产品贡献扣除了服务与版本维护费用，尚未扣训练费。</small>
                 </div>
               </div>
+              {focused.provider !== undefined && <small>原作者　{g.companies[focused.provider].name} · 模型托管收入分成 20%</small>}
+              {me.faction === 21 && !own && accessible.has(focused.id) && !locked && (
+                <div className="inset stack tight">
+                  <b>托管同行模型</b>
+                  <small>免训练，按商业 API 上架，预留 {focused.size + 2} 点算力，最多同时托管 2 个领域。原作者分成 20%，正常支付服务成本。无法认证或计入自研成果。</small>
+                  {me.models.some(m => m.sector === focused.sector) && <small className="amber">上架将替换同领域的在售产品</small>}
+                  <Act a={{kind:'listModel',source:focused.id,price:SECTORS[focused.sector].price+2}}>
+                    托管上架 {platformFee(me)}M · 报价 ¥{SECTORS[focused.sector].price + 2}
+                  </Act>
+                  <small>上架后可在市场调整报价。</small>
+                </div>
+              )}
               {!locked && (
                 <div className="flow">
                   {accessible.has(focused.id) && (
@@ -866,12 +889,12 @@ function ModelArchive({
                       基于此模型衍生 <GitFork size={16} />
                     </button>
                   )}
-                  {own && focused.released < g.turn && (
+                  {own && focused.provider === undefined && focused.released < g.turn && (
                     <button className="subtle copy-recipe" onClick={() => derive(focused, true)}>
                       沿用配置 <Dna size={16} />
                     </button>
                   )}
-                  {own && focused.retired !== undefined && focused.license !== 'open' && (
+                  {own && focused.provider === undefined && focused.retired !== undefined && focused.license !== 'open' && (
                     <Act a={{ kind: 'publishArchive', model: focused.id }}>
                       <Archive size={15} />
                       开放旧版
@@ -884,7 +907,7 @@ function ModelArchive({
                   )}
                 </div>
               )}
-              {own && focused.retired !== undefined && focused.license !== 'open' && (
+              {own && focused.provider === undefined && focused.retired !== undefined && focused.license !== 'open' && (
                 <small>旧版权重开放后无法收回，同行下轮可复用。在售版本的许可不变。</small>
               )}
             </section>

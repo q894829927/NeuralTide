@@ -43,8 +43,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '进入 2 个领域',
     ready: (c) => c.models.length >= 2,
     choices: [
-      { name: '开发者平台', benefit: '科研 +2，训练成本 −8%', effect: { lab: 2, train: 0.08 } },
-      { name: '大众应用', benefit: '市场吸引力 +15%', effect: { sales: 0.15 } },
+      { name: '开发者平台', benefit: '推广一个 API 可联动另一领域 API，刷新行业评测纪录后下次融资额 +20%，每轮科研 +1', effect: { lab: 1 } },
+      { name: '大众应用', benefit: '公开体验实收升至 80%，市场吸引力 +6%', effect: { sales: 0.06 } },
     ],
   },
   {
@@ -58,8 +58,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '掌握 4 项技术',
     ready: (c) => c.techs.length >= 4,
     choices: [
-      { name: '基础科学', benefit: '每轮科研 +3', effect: { lab: 3 } },
-      { name: '应用转化', benefit: '推理 +6，可信 +5', effect: { stat: [0, 0, 6, 0, 5] } },
+      { name: '基础科学', benefit: '论文首次被引用时再得 1 技术分，每轮科研 +1', effect: { lab: 1 } },
+      { name: '应用转化', benefit: '采用自己首研解锁的架构或方法时训练成本 −15%，推理 +3', effect: { stat: [0, 0, 3, 0, 0] } },
     ],
   },
   {
@@ -74,8 +74,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '开放 2 款模型的权重',
     ready: (c) => c.openCount >= 2,
     choices: [
-      { name: '社区标准', benefit: '开源吸引力 +23%', effect: { open: 0.23 } },
-      { name: '托管服务', benefit: '服务成本 −18%，每轮固定收入 +2M', effect: { serve: 0.18, grant: 2 } },
+      { name: '开放生态', benefit: '每次同行衍生再获 1 科研和 0.5 生态分，开源吸引力 +10%', effect: { open: 0.1 } },
+      { name: '社交应用', benefit: '搜索与创意共享一半品牌影响，服务成本 −8%', effect: { serve: 0.08 } },
     ],
   },
   {
@@ -105,8 +105,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '获得 1 份采购合同',
     ready: (c) => c.tenders > 0,
     choices: [
-      { name: '评测规范', benefit: '可信 +8，投标评分 +4', effect: { stat: [0, 0, 0, 0, 8], tender: 4 } },
-      { name: '企业集成', benefit: '私有部署收入 +15%', effect: { license: 0.15 } },
+      { name: '评测规范', benefit: '同领域复审均半价，每次认证额外得 1 治理分，可信 +3', effect: { stat: [0, 0, 0, 0, 3] } },
+      { name: '开发者工具', benefit: '科研编程专业工作流只多预留 1 点算力，服务成本 −10%', effect: { serve: 0.1 } },
     ],
   },
   {
@@ -136,8 +136,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '进入 3 个领域',
     ready: (c) => c.models.length >= 3,
     choices: [
-      { name: '云上应用', benefit: '常驻算力 +3，市场吸引力 +9%', effect: { extraGpu: 3, sales: 0.09 } },
-      { name: '行业定制', benefit: '私有部署收入 +10%，投标评分 +4', effect: { license: 0.1, tender: 4 } },
+      { name: '云上应用', benefit: '专属部署订单上限增至 8 点，常驻算力 +2', effect: { extraGpu: 2 } },
+      { name: '行业定制', benefit: '基于自有开放模型训练私有部署产品时训练成本 −20%，投标评分 +3', effect: { tender: 3 } },
     ],
   },
   {
@@ -430,8 +430,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '累计卖出 6 点算力，或扩建 2 次集群',
     ready: (c) => c.hosted >= 6 || c.cluster >= 2,
     choices: [
-      { name: '芯片自研', benefit: '常驻算力 +3，训练成本 −9%', effect: { extraGpu: 3, train: 0.09 } },
-      { name: '多模型平台', benefit: '市场吸引力 +9%，每轮固定收入 +2M', effect: { sales: 0.09, grant: 2 } },
+      { name: '芯片自研', benefit: '自建集群每升 1 级服务成本 −3%，扩建成本 −12%', effect: { build: 0.12 } },
+      { name: '多模型平台', benefit: '托管部署费降至 3M，已有其他领域托管时免行动，每轮限免 1 次，市场吸引力 +5%', effect: { sales: 0.05 } },
     ],
   },
   {

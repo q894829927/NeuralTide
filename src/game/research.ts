@@ -822,6 +822,7 @@ export function researchRecords(g: Match, c: Company) {
     strong = new Set<number>()
   for (const models of [c.models, c.retired])
     for (const m of models) {
+      if (m.provider !== undefined) continue
       records.vision = Math.max(records.vision, m.stat[0])
       records.language = Math.max(records.language, m.stat[1])
       records.logic = Math.max(records.logic, m.stat[2])
@@ -876,19 +877,21 @@ export function techInfo(g: Match, c: Company, t: Tech, discount = 0, records?: 
       ) / 100
     : 0
   const wave = g.industry.waves.some((w) => FRONTS[w.id].branches.includes(t.branch))
+  const publication = g.publications?.[t.id]
+  const follow = !followers || publication === 'private' ? 0 : publication ? 0.18 : 0.09
   const cut = Math.min(
     0.68,
     discount +
       (inspired ? 0.28 : 0) +
       (hot ? 0.15 : 0) +
-      (followers ? 0.09 : 0) +
+      follow +
       (partner !== undefined ? 0.15 : 0) +
       diffusion +
       (wave ? 0.06 : 0)
   )
   const rate = pace[g.config.speed]
   const cost = Math.ceil(
-    t.cost * (1 - cut) * (cross ? 1.12 : 1) * (t.level < 2 ? rate.starting : rate.advanced) - 1e-8
+    t.cost * (1 - cut) * (cross && c.faction !== 11 ? 1.12 : 1) * (t.level < 2 ? rate.starting : rate.advanced) - 1e-8
   )
   const reason = learned
     ? '已掌握'
@@ -904,6 +907,7 @@ export function techInfo(g: Match, c: Company, t: Tech, discount = 0, records?: 
     inspired,
     hot,
     followers,
+    follow,
     partner,
     prior,
     cost,

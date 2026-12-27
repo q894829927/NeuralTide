@@ -410,7 +410,7 @@ export function formatNetwork(g: Match, c: Company, lic: License) {
 export function financeOffer(g: Match, c: Company) {
   const market = phaseInfo(g),
     value = Math.round(31 + c.rep * 0.42 + c.best * 0.25 + c.models.length * 4 + c.financing * 6)
-  const cash = Math.round(value * market.raise * fundingClimate(g).raise)
+  const cash = Math.round(value * market.raise * fundingClimate(g).raise * (c.fundingBoost ? 1.2 : 1))
   const reason =
     c.financing >= 3
       ? '已完成 3 轮融资'

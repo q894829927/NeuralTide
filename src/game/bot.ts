@@ -1,6 +1,7 @@
 import { feedback, centerReady, CENTER_PRICE, riskFor, ratedQuality } from './products'
 import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
+import { availableHosts, inStudio, signatureData } from './traits'
 import { recommendProgram } from './programs'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, PactKind, Plan, Policy, Route, Style } from './types'
@@ -104,7 +105,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
     bar = barAt(yearOf(g))
   const aggressive = g.config.difficulty === 'hard'
   const market = g.companies.flatMap((o) => (o.id !== c.id ? o.models : []))
-  const opportunities = range(5).filter((i) => !c.models.some((m) => m.sector === i && m.released === g.turn))
+  const opportunities = range(5).filter((i) => !c.models.some((m) => m.sector === i && (m.released === g.turn || inStudio(g,m))))
   const sector = maxBy(opportunities, (i) => {
     const own = c.models.find((m) => m.sector === i)
     const count = market.filter((m) => m.sector === i).length
@@ -119,7 +120,9 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
       (i === fact.sector ? 0.63 : 0) +
       b.stat[overlap] * 0.023 +
       (g.env.tenders.some((t) => t.sector === i) ? 0.3 : 0) +
-      (i === 3 && c.faction === 4 ? 0.34 : 0) +
+      (c.faction === 4 && (i === 3 || i === 4) ? 0.65 : 0) +
+      (c.faction === 16 && (i === 1 || i === 3) ? 0.65 : 0) +
+      ((c.faction === 18 || c.faction === 24) && i === 2 ? 1.5 : 0) +
       random() * (aggressive ? 0.2 : 0.66)
     )
   })
@@ -132,9 +135,14 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   if (c.faction === 7 && c.openCount > 0 && !c.models.some((x) => x.license !== 'open') && sector === 3)
     license = 'api'
   if (c.style === 'adapt' && !open && random() < 0.17) license = 'open'
+  if ((c.faction === 4 && sector >= 3) || (c.faction === 24 && sector === 2)) license = 'api'
+  if (c.faction === 10 && [1,2].includes(sector) && route !== 'eco') license = 'api'
+  if (c.faction === 22 || (c.faction === 20 && openBases(g,c).some(m => m.license === 'open'))) license = 'private'
+  if ((sector === 2 && c.faction === 18) || ([6, 28].includes(c.faction) && !c.openCount) ||
+      (c.faction === 2 && c.cash >= 50 && !g.flagships?.some(f => f.stage === g.industry.waves.length))) license = 'open'
   // 开源模型服务单价较低，社区也更容易采用小模型。留足运营费用再上旗舰。
   const flagshipBudget = license === 'open' && route === 'eco' ? 100 : 62
-  const scale =
+  const scale = ((c.faction === 28 && !c.openCount) || (c.faction === 19 && !c.count)) ? 0 :
     c.cash >= flagshipBudget && (b.supply - p.used >= 14 || (era(g) >= 5 && c.cash >= 105))
       ? 3
       : c.cash >= 36 && b.supply - p.used >= 9
@@ -154,8 +162,11 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
       d.data[3] += data
     }
   }
+  if (c.faction === 22 && knows(c,'4.4')) d.method = 'rag'
+  if (c.faction === 29 || (c.faction === 16 && [1,3].includes(sector))) d.data = signatureData(c, d.data).at(-1)!
   const bases = openBases(g, c)
-  const base = maxBy(bases, (x) => sum(x.stat.map((v, i) => v * SECTORS[sector].weights[i])))
+  const base = maxBy(bases, (x) => sum(x.stat.map((v, i) => v * SECTORS[sector].weights[i])) + Number(c.faction === 20 && x.license === 'open') * 8)
+  if (c.faction === 5 && base && d.size <= 1 && knows(c,'3.2')) d.method = 'lite'
   const baseModel = buildModel(g, c, d, p.used, b)
   if (base) {
     const derived = buildModel(g, c, { ...d, base: base.id }, p.used, b)
@@ -371,7 +382,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       )
     if (era(g) >= AGI_STAGE - 1 && !used('trial') && (!extra || c.cash >= reserve + TRIAL_COST)) {
       for (const [test, t] of TRIALS.entries()) {
-        const model = maxBy(c.models, (m) => t.value(m))
+        const model = maxBy(c.models, (m) => m.provider !== undefined ? -1 : t.value(m))
         if (model && !trialInfo(g, c, test, model).reason) {
           const missing = !g.companies.some((o) => o.proofs.some((x) => x.test === test))
           option(
@@ -399,8 +410,20 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       )
       if (archive) option({ kind: 'publishArchive', model: archive.id }, 6)
     }
+    if (c.faction === 21 && !used('listModel') && c.cash > 12) {
+      const hosted = c.models.filter(m => m.provider !== undefined)
+      const src = maxBy(availableHosts(g,c).filter(m => (hosted.length < 2 || hosted.some(x => x.sector === m.sector)) && !c.models.some(x => x.sector === m.sector &&
+        (x.quality >= m.quality - 2 || x.released === g.turn))), m => m.quality - m.unit * 1.5)
+      if (src && src.quality >= barAt(years) - 12)
+        option({kind:'listModel', source:src.id, price:SECTORS[src.sector].price + 2}, sales ? 12 : 9)
+    }
+    if (c.faction === 22 && c.cash >= 18 && !used('refresh')) {
+      const old = c.models.find(m => m.license === 'private' && m.refreshed === undefined && yearsSince(g,m.released) >= 2)
+      if (old) option({kind:'refresh',sector:old.sector}, old.certified ? 11 : 8)
+    }
     if (!used('host') && !p.overflow && !used('lease')) {
       const available = Math.min(extra ? FREE_HOST_LIMIT : Infinity, idleCompute(c, p.used, b.supply))
+      if (c.deployment && available > 0) option({kind:'host',units:Math.min(c.deployment,available),rate:75}, 12)
       const recent = g.industry.grid.slice(-3)
       const contract = g.env.infrastructure
       const demand =
@@ -519,11 +542,15 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     if (c.pivot < 0 && DOSSIERS[c.faction].ready(c)) {
       const index = maxBy([0, 1], (i) => {
         const e = DOSSIERS[c.faction].choices[i].effect
+        const preferred = c.faction === 0 ? Number(c.program?.service === 'free' || (sales && c.models.some(m => m.sector === 1 || m.sector === 2))) :
+          c.faction === 1 ? Number(!eco && (!tech || c.firsts < 2)) : c.faction === 2 ? Number(!eco) :
+          c.faction === 4 ? Number(!guard) : c.faction === 6 ? Number(guard) :
+          c.faction === 21 ? Number(availableHosts(g,c).length > 0) : -1
         const production = (e.train || 0) * 8 + (e.serve || 0) * 6 + (e.extraGpu || 0) * 0.23
         const expertise = (e.stat?.[sectorBranch[FACTIONS[c.faction].sector]] || 0) * 0.09
         return (
           random() * 0.85 +
-          production +
+          production + Number(i === preferred) * 1.25 +
           expertise +
           (tech
             ? (e.lab || 0) * 0.6 + (e.research || 0) * 15
@@ -560,11 +587,13 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     const records = researchRecords(g, c)
     const wantBranch = guard && b.stat[4] < 38 ? 4 : sectorBranch[FACTIONS[c.faction].sector]
     const gaps = new Set<string>()
+    const shortcuts = new Set<string>()
     const techs = g.available
       .filter((k) => !c.techs.includes(k))
       .map((id) => TECH[id])
       .filter((t) => {
         const info = techInfo(g, c, t, b.research, records)
+        if (info.cross) shortcuts.add(t.id)
         if (
           info.prior &&
           info.qualified &&
@@ -583,6 +612,8 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         branch = t.branch
       const w =
         t.level * 0.49 +
+        (c.faction === 11 && shortcuts.has(t.id) ? 2.4 : 0) +
+        ([5,28].includes(c.faction) && branch === 3 && t.level <= 2 ? 2.1 : 0) +
         (gaps.has(slotId(t.id)) ? 1.2 : 0) +
         (first ? 1 : 0) +
         (branch === wantBranch ? 1.1 : 0) +
@@ -590,7 +621,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         (c.techs.length === 0 ? 4 : 0)
       const master = !c.techs.some((id) => TECH[id].level >= 7) && t.level >= 5
       option(
-        { kind: 'research', tech: t.id },
+        { kind: 'research', tech: t.id, ...(c.faction === 1 && !g.founders[t.id] && (eco || c.pivot === 0 || (!almost && t.level < 6)) ? {publish:true} : {}) },
         (tech ? 8.8 : catchingUp ? 9 : sales ? 8.1 : 7.65) +
           w +
           (master && tech ? 2 : 0) -
@@ -611,6 +642,9 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     if (left >= 3 || (ship && left >= 2))
       for (const h of hardwarePlans(g, p, route, b.supply, reserve))
         option(h.action, ship && h.action.kind === 'supply' ? 18 : h.weight)
+    if (c.faction === 12 && !used('reserveCluster') && left >= 3 && c.cluster < 4 &&
+        b.reservePrice < b.expand && c.cash >= b.reservePrice + 8)
+      option({kind:'reserveCluster'}, 12)
     if (
       !used('expand') &&
       !used('buyCard') &&
@@ -620,7 +654,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     )
       option(
         { kind: 'expand' },
-        (c.cluster === 0 ? 9.6 : 6.8) + (factory(c) && !c.cluster ? 0.5 : 0) - (g.env.hardware > 1.25 ? 2 : 0)
+        (c.cluster === 0 ? 9.6 : 6.8) + (c.faction === 14 && !c.cluster ? 2.5 : 0) + (factory(c) && !c.cluster ? 0.5 : 0) - (g.env.hardware > 1.25 ? 2 : 0)
       )
     if ((!used('launch') || g.config.speed === 1) && c.cash >= 5) {
       const design = selectLaunch(g, p, route, random)
@@ -644,7 +678,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         const info = tenderScore(g, c, t, discount)
         if (!info.reason)
           option(
-            { kind: 'tender', id: t.id, discount },
+            { kind: 'tender', id: t.id, discount, ...(c.faction === 26 && left > 1 && !need ? {outsource:true} : {}) },
             (need ? 18 : catchingUp ? 10.1 : sales ? 11 : 7.9) + (info.m!.license === t.bonus ? 1 : 0)
           )
       }
@@ -777,16 +811,18 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
           x.models.some((y) => y.sector === m.sector)
       )
       const floor = friendlyFloor(g, id, m.sector)
-      const value = clamp(Math.max(floor, min + 1, price - (war ? 2 : 0)), 3, 28)
+      const studio = p.me.faction === 24 && m.sector === 2 && m.license === 'api' && !inStudio(g,m) && left >= 2
+      const value = clamp(Math.max(floor, min + 1, price - (war ? 2 : 0), studio ? SECTORS[2].price + 4 : 0), 3, 28)
       if (value !== m.price) submit({ kind: 'price', sector: m.sector, value })
+      if (studio) submit({kind:'pricing',sector:2,policy:'studio'})
     }
   }
   if (!easy && !tech && knows(p.me, '3.2'))
     for (const m of p.me.models) {
-      if (m.dual || m.size === 0 || m.released === g.turn || m.unit < 3.5 || m.quality < barAt(years) + 6)
+      if (m.dual || m.size === 0 || m.released === g.turn || (!m.compact && m.unit < 3.5) || m.quality < barAt(years) + (m.compact ? 1 : 6))
         continue
       const recent = p.me.sales.find((s) => s.id === m.id)
-      if (recent && recent.service > 4 && recent.service > recent.revenue * 0.32)
+      if (m.compact || recent && recent.service > 4 && recent.service > recent.revenue * 0.32)
         submit({ kind: 'routing', sector: m.sector, dual: true })
     }
   const ops = recommendProgram(g, p.me, route)

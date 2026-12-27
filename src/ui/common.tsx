@@ -85,7 +85,7 @@ const marks = [
 ]
 export function Brand({ f, size = 38 }: { f: number; size?: number }) {
   return (
-    <span className="brand" style={{ ...mark(FACTIONS[f].color), width: size, height: size }}>
+    <span className="brand" title={FACTIONS[f].name + ' · ' + FACTIONS[f].bonus} style={{ ...mark(FACTIONS[f].color), width: size, height: size }}>
       <svg width="72%" viewBox="0 0 32 32" aria-hidden="true">
         <path fill="currentColor" fillRule="evenodd" d={marks[f]} />
       </svg>
@@ -94,7 +94,7 @@ export function Brand({ f, size = 38 }: { f: number; size?: number }) {
 }
 export function CompanyLabel({ c, me, size = 30 }: { c: Company; me?: number; size?: number }) {
   return (
-    <span className="inline company-label">
+    <span className="inline company-label" title={FACTIONS[c.faction].bonus}>
       <Brand f={c.faction} size={size} />
       <b>{c.name}</b>
       {me === c.id && <em className="pill mint">我</em>}

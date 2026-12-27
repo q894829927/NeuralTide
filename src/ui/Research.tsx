@@ -290,12 +290,27 @@ function StudyComparison({
         按当前折扣和逐步累积的技术数估算，每步消耗 1 行动。
         {routes.length > 1 && (
           <>
-            带 <Layers size={13} /> 的步骤加收 12% 科研。交叉路线优先少走几步。
+            带 <Layers size={13} /> 的步骤{me.faction === 11 ? '免收额外科研' : '加收 12% 科研'}。交叉路线优先少走几步。
           </>
         )}
       </p>
     </Modal>
   )
+}
+
+function ResearchOrder({ tech, cost }: { tech: string; cost?: number }) {
+  const { me, g } = useGame()
+  const [publish, setPublish] = useState(false)
+  const first = me.faction === 1 && !Object.hasOwn(g.founders,tech)
+  return <>
+    {first && <label className="inline" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 4 科研、1 声誉，每轮限 2 次。">
+      <input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} />
+      {publish ? '首研即发表 · 首次引用 +4 科研、+1 声誉' : '首研即发表 · 未勾选则保密'}
+    </label>}
+    <Act primary a={{kind:'research', tech, ...(first && publish ? { publish: true } : {})}}>
+      研究技术{cost !== undefined && ' · ' + cost + ' 科研'}
+    </Act>
+  </>
 }
 
 export function Research() {
@@ -420,7 +435,7 @@ export function Research() {
               ) : (
                 <>
                   <small>可用 {me.science} 科研</small>
-                  <Act primary a={{ kind: 'research', tech: t.id }}>研究技术 · {cur.cost} 科研</Act>
+                  <ResearchOrder key={me.id + '-' + t.id} tech={t.id} cost={cur.cost} />
                 </>
               )}
             </div>
@@ -440,7 +455,7 @@ export function Research() {
     cur.inspired && '启发 −28%',
     cur.hot && '热点 −15%',
     cur.wave && '产业变革 −6%',
-    cur.followers && '同行普及 −' + Math.round(9 + cur.diffusion * 100) + '%',
+    cur.followers && '同行普及 −' + Math.round((cur.follow + cur.diffusion) * 100) + '%',
     cur.partner !== undefined && g.companies[cur.partner].name + ' 友好共享 −15%',
     fx.research > 0 && '团队加成 −' + Math.round(fx.research * 100) + '%',
   ].filter(Boolean)
@@ -448,11 +463,11 @@ export function Research() {
     <Tooltip title="科研消耗明细" label={'科研折扣 −' + Math.round(cur.cut * 100) + '%'}>
       <span className="spread">基础消耗<b>{t.cost} 科研</b></span>
       {discounts.map((item) => <span key={String(item)} className="discount-item">{item}</span>)}
-      <span className="spread">交叉研究<b className={cur.cross ? 'amber' : ''}>{cur.cross ? '+12%' : '未加收'}</b></span>
+      <span className="spread">交叉研究<b className={cur.cross ? 'amber' : ''}>{cur.cross ? (me.faction === 11 ? '智谱免收' : '+12%') : '未加收'}</b></span>
       <span>基础消耗 ×（1 − 折扣）× 交叉系数 × 对局节奏系数，向上取整。折扣至多 68%。</span>
       <span className="spread"><b>本轮需要</b><b className="mint">{cur.cost} 科研</b></span>
       <Tooltip title="启发与交叉研究" label="如何触发">
-        {BOOST[t.boost][0]}可触发启发，减少 28% 消耗。常规前置不齐时，满足整组交叉前置可跳过部分技术，额外消耗 12% 科研。研究指标仍需达标。
+        {BOOST[t.boost][0]}可触发启发，减少 28% 消耗。常规前置不齐时，满足整组交叉前置可跳过部分技术，{me.faction === 11 ? '智谱 AI 免除附加费用' : '额外消耗 12% 科研'}。研究指标仍需达标。
       </Tooltip>
     </Tooltip>
   )
@@ -638,6 +653,7 @@ export function Research() {
                   {BRANCHES[t.branch]} {LEVELS[t.level]}
                 </em>
                 {t.option && <em className="pill amber">本局备选技术</em>}
+                {g.publications?.[t.id] && <em className="pill">{g.publications[t.id] === 'private' ? '保密' : g.publications[t.id] === 'cited' ? '已引用' : '已发表'}</em>}
                 {!owner && !cur.learned && <em className="pill amber">可争首研</em>}
                 {cur.cross && !cur.learned && <em className="pill amber">交叉研究</em>}
                 <button className="link research-more" onClick={() => inspect(true)}>
@@ -725,9 +741,7 @@ export function Research() {
                     </strong>
                     <span className="research-discounts" key={t.id}>{breakdown}</span>
                   </div>
-                  <Act primary a={{ kind: 'research', tech: t.id }}>
-                    研究技术
-                  </Act>
+                  <ResearchOrder key={me.id + '-' + t.id} tech={t.id} />
                   {cur.prior && t.level >= 2 ? (
                     <button className="link compare-paths" onClick={() => compare(true)}>
                       查看研究路线
@@ -769,7 +783,7 @@ export function Research() {
               <FlaskConical size={13} /> 可研究
             </span>
             <span>
-              <Layers size={13} /> 交叉研究 +12%
+              <Layers size={13} /> 交叉研究 {me.faction === 11 ? '免加收' : '+12%'}
             </span>
           </div>
           {pathsOpen && !cur.learned && (
@@ -890,7 +904,7 @@ export function Research() {
                   </div>
                   <p>
                     启发 · {BOOST[t.boost][0]}，科研消耗减少 28%。
-                    {cur.cross && '当前采用交叉研究，费用已加收 12%。'}
+                    {cur.cross && (me.faction === 11 ? '智谱 AI · 已免除交叉研究的额外消耗。' : '当前采用交叉研究，费用已加收 12%。')}
                   </p>
                   {!!discounts.length && (
                     <small>

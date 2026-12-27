@@ -119,7 +119,9 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
   }
   if(!own){
    trades.push({vendor,buyer,turn:g.turn,price,quantity:qty,use:lot.use,generation:lot.generation,...(customer?{customer}:{})})
-   if(vendor>=0)g.log.push({turn:g.turn,title:'显卡交易',text:sellerName(g,vendor)+' → '+target+' · '+name+' × '+qty+'，每批 '+price+'M。',who:vendor})
+   const delivery = vendor >= 0 && factory(g.companies[vendor]) && buyer >= 0 && lot.to === buyer &&
+     lot.generation >= 5 && lot.generation === currentGen(old)
+   if(vendor>=0)g.log.push({turn:g.turn,title:delivery ? '超级算力集群交付' : '显卡交易',text:sellerName(g,vendor)+' → '+target+' · '+name+' × '+qty+'，每批 '+price+'M。',who:vendor})
   }
  }
  for(const [vendor,lot] of inventory){

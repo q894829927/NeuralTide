@@ -1024,7 +1024,7 @@ test('字节的免费体验、MiniMax 的跨产品研究和快手的创作用户
   for (const c of [byte, open]) {
     const m = addModel(g, c, 2)
     c.program = { sector: 2, service: 'free', start: g.turn }
-    assert.equal(invoiceRate(c, m, effects(g, c)), c === byte ? 0.75 : 0.55)
+    assert.equal(invoiceRate(c, m, effects(g, c)), c === byte ? 0.75 : 0.7)
     assert.equal(invoiceRate(c, addModel(g, c, 1), effects(g, c)), 1)
   }
   const before = effects(g, mini).lab
@@ -1047,14 +1047,18 @@ test('字节的免费体验、MiniMax 的跨产品研究和快手的创作用户
   }
 })
 
-test('小额挂牌免行动需要私有产品，超额挂牌正常计费', () => {
+test('阿里巴巴有开放权重或私有部署时挂牌 6 点以内免行动，超额挂牌正常计费', () => {
   const g = match([6, 1])
   const a = g.companies[0]
   const host: Action = { kind: 'host', rate: 75, units: 5 }
   assert.equal(preview(g, 0, [host]).ap, 2)
   addModel(g, a, 3, 'private')
   assert.equal(preview(g, 0, [host]).ap, 3)
-  assert.equal(preview(g, 0, [{ ...host, units: 6 }]).ap, 2)
+  assert.equal(preview(g, 0, [{ ...host, units: 6 }]).ap, 3)
+  assert.equal(preview(g, 0, [{ ...host, units: 7 }]).ap, 2)
+  a.models = []
+  a.openCount = 1
+  assert.equal(preview(g, 0, [host]).ap, 3)
 })
 
 test('认证奖励按领域计首发，随后看新版本与实际用户', () => {

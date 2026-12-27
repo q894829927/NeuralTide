@@ -1,3 +1,4 @@
+import { inStudio } from './traits'
 import type { Action, Company, CommunityJob, CommunityWin, Match, Model, Plan, Program, Route, Service } from './types'
 import {FACTIONS,SECTORS} from './catalog'
 import { yearOf, yearsSince } from './history'
@@ -15,26 +16,34 @@ export function availableProgram(c:Company,sector:number):Service|undefined{
  if(m?.license==='api')return sector===1||sector===2?'free':'priority'
  if(m?.license==='open')return 'support'
 }
+export const programTitle = (c: Company, service: Service) =>
+  service === 'free' && c.faction === 0 ? '公开体验' : SERVICES[service].title
+export function programOptions(c: Company, sector: number): Service[] {
+  const mode = availableProgram(c, sector)
+  return mode === 'priority' && c.faction === 0 ? ['priority', 'free'] : mode ? [mode] : []
+}
 export function programReason(c:Company,sector:number,service:Service|'off'){
  if(!Number.isInteger(sector)||!SECTORS[sector])return '请选择领域'
  if(service==='off')return c.program?.sector===sector?'':'本领域还没有专项计划'
  if(!serviceKeys.includes(service))return '请选择有效方案'
  if(service===c.program?.service&&sector===c.program.sector)return '正在执行'
- if(availableProgram(c,sector)!==service)return service==='support'?'需要在售的开源模型':'请选择对应的商业 API'
+ if(service==='free' && c.models.some(m=>m.sector===sector && m.pricing==='studio'))return '专业制作锁价期间不能开启免费体验'
+ if(!programOptions(c,sector).includes(service))return service==='support'?'需要在售的开源模型':'请选择对应的商业 API'
  return ''
 }
 export function reconcile(c:Company){
- if(c.program&&availableProgram(c,c.program.sector)!==c.program.service)delete c.program
+ if(c.program&&!programOptions(c,c.program.sector).includes(c.program.service))delete c.program
 }
 export function programFee(c:Company){return c.program?SERVICES[c.program.service].cost:0}
 export function applies(o:Program|undefined,m:Model){
  if(!o||m.sector!==o.sector||m.license!==(o.service==='support'?'open':'api'))return undefined
  return o.service
 }
-export const trialRate = (faction: number) => faction === 10 ? 0.75 : 0.55
-export function programRate(o: Program | undefined, m: Model, faction: number) {
+export const trialRate = (faction: number, pivot = -1) => faction === 0 ? (pivot === 1 ? 0.8 : 0.7) : faction === 10 ? 0.75 : 0.55
+export function programRate(o: Program | undefined, m: Model, faction: number, pivot = -1) {
   const active = applies(o, m)
-  return active === 'free' ? trialRate(faction) : active === 'priority' ? 1.15 : 1
+  return active === 'free' ? trialRate(faction, pivot) : active === 'priority'
+    ? (faction === 4 && m.certified && (m.sector === 3 || m.sector === 4) ? 1.25 : 1.15) : 1
 }
 export function programAppeal(g:Match,c:Company,m:Model){
  const a=applies(c.program,m)
@@ -90,6 +99,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   const {model,value}=best
   const c=g.companies[model.owner]
   current.push({...job,turn:g.turn,model:model.id,owner:c.id,value})
+  if (c.faction === 18 && model.sector === 2) c.brand[2] = Math.min(40, c.brand[2] + 4)
   c.communityForks=(c.communityForks||0)+1
   const { community, research } = openRewards(c)
   c.eco = round(c.eco + community)
@@ -109,24 +119,25 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
  if(current.length)g.community=[...(old.community||[]),...current].slice(-40)
 }
 export function recommendProgram(g:Match,c:Company,route:Route):Action|undefined{
- if(yearOf(g)<2016)return
+ if(yearOf(g)<2016 && ![0,4,10].includes(c.faction))return
  const active=c.program
  if(c.cash<18)return active?{kind:'program',service:'off',sector:active.sector}:undefined
  if (active && yearsSince(g, active.start) < 1) return
  const pickOne = rng(g.config.seed + '/product/' + (yearOf(g) - 2012) + '/' + c.id)
  const opportunities=communityJobs(g)
  const offers=c.models.flatMap(m=>{
-   const mode=availableProgram(c,m.sector)
+   if (inStudio(g, m)) return []
+   const mode=c.faction===0 && m.license==='api' && c.cash>=45 && g.expansion?.stage!==g.industry.waves.length ? 'free' : availableProgram(c,m.sector)
    if(!mode)return []
    const home=FACTIONS[c.faction].sector===m.sector
    const recent=c.sales.find(s=>s.sector===m.sector)
    const profit=recent?recent.revenue-recent.service:0
    const weight=mode==='priority'?profit*0.12+Number(!!m.certified)*0.8+(route==='market'||route==='civic'?1.1:0):
-         mode==='free'?(m.unit*1.9<m.price&&profit>=0&&c.cash>=52?1.2+(route==='market'?0.7:0):-4):
+         mode==='free'?(m.unit*1.9<m.price&&profit>=0&&c.cash>=([0,10].includes(c.faction)?26:52)?1.2+(route==='market'?0.7:0):-4):
          route==='eco'&&opportunities.some(x=>x.sector===m.sector)?1.8:0
-   return [{mode,sector:m.sector,weight:weight+Number(home)*0.6+pickOne()*0.8+Number(active?.sector===m.sector)*0.6}]
+   return [{mode,sector:m.sector,weight:weight+Number(mode==='priority'&&c.faction===4&&m.certified)+Number(home)*0.6+pickOne()*0.8+Number(active?.sector===m.sector)*0.6}]
  })
  const chosen=maxBy(offers,x=>x.weight)
  if(!chosen||chosen.weight<1.65)return active?{kind:'program',sector:active.sector,service:'off'}:undefined
- if(active?.sector!==chosen.sector)return {kind:'program',sector:chosen.sector,service:chosen.mode}
+ if(active?.sector!==chosen.sector || active.service!==chosen.mode)return {kind:'program',sector:chosen.sector,service:chosen.mode}
 }

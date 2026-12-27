@@ -397,6 +397,7 @@ export function Treasury() {
     ['标准授权净额', fx.royalty],
     ['投资人分红', -fx.dividends],
   ]
+  if (fx.authorIncome) charges.push(['托管分成收入', fx.authorIncome])
   if (g.finish) charges.push(['算力供货净收入', g.reports[me.id].hosting])
   const financing = plan.rows.findIndex((r) => r.action.kind === 'finance')
   const consulting = plan.rows.findIndex((r) => r.action.kind === 'consult')
@@ -793,6 +794,12 @@ function Competitor() {
               原型档案 <BookOpen size={15} />
             </button>
           </div>
+        </div>
+        <div className="inset stack tight">
+          <div><b className="mint">公司优势　</b>{ft.bonus}</div>
+          {c.pivot >= 0 && <small>{piv}　{DOSSIERS[c.faction].choices[c.pivot].benefit}</small>}
+          {c.fundingBoost && <small className="mint">下一次融资额 +20%</small>}
+          {!!c.deployment && <small className="mint">本轮可承接 {c.deployment} 点专属部署订单</small>}
         </div>
         <div className="flow">
           <em className="pill">资金 {money(c.cash)}</em>

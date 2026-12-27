@@ -1,3 +1,4 @@
+import { dualLoss, facingMeta, firstDerivative, inStudio, longText, platformLoad, smallPartner, specialist, workflowLoad } from './traits'
 import { frozen, civicWait, canHear } from './review'
 import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from './products'
 import { programFee, programAppeal } from './programs'
@@ -10,7 +11,7 @@ import { FRONTS, standardFor, formatNetwork, phaseInfo, era, members } from './i
 import { customers, weightedAccuracy, audienceFit } from './demand'
 import { DOSSIERS } from './dossiers'
 import { FACTIONS, TALENTS, SECTORS, POLICIES, PACTS, SCENARIOS, RULES, ROUTE_KEYS } from './catalog'
-import { TECH, knows, PAPERS } from './research'
+import { TECH, knows, PAPERS, slotId } from './research'
 import { yearOf, yearsSince, AGI_STAGE, END_YEAR } from './history'
 import { NEWS, barAt } from './world'
 import { sum, round, clamp, range, maxBy } from './math'
@@ -70,7 +71,7 @@ export function effects(g: Match, c: Company) {
   const add = (key: Exclude<keyof Effect, 'stat'>) => sum(bonuses.map((e) => e[key] || 0))
   const infrastructure =
     7 + c.cluster * 4 + installed(c) + add('extraGpu') + sum(c.leased.map((x) => x.units))
-  const reserved = Math.min(infrastructure - 2, g.env.inference[c.id])
+  const reserved = Math.min(infrastructure - 2, g.env.inference[c.id] + workflowLoad(c) + platformLoad(c))
   const supply = infrastructure - reserved
   const upkeep =
     5 + c.cluster * 2 + c.labLevel * 2 + cardUpkeep(c) + programFee(c) + (c.center ? centerUpkeep(c) : 0)
@@ -78,13 +79,15 @@ export function effects(g: Match, c: Company) {
   const grant = round(8 + phaseInfo(g).grant + add('grant')),
     lab = 6 + 2 * c.labLevel + add('lab')
   const train = clamp(1 - add('train'), 0.44, 1.8),
-    serve = clamp(1 - add('serve') - cardBonus(c), 0.35, 2)
+    serve = clamp(1 - add('serve') - cardBonus(c) - (c.faction === 21 && c.pivot === 0 ? c.cluster * 0.03 : 0), 0.35, 2)
   const build = Math.max(0.4, 1 - add('build'))
   return {
     stat,
     local,
     program: c.program,
     faction: c.faction,
+    pivot: c.pivot,
+    reservePrice: Math.round((19 + c.cluster * 8) * build),
     supply,
     reserved,
     upkeep,
@@ -272,7 +275,7 @@ export function openBases(g: Match, c: Company) {
     ...c.models,
     ...c.retired,
     ...g.companies.filter((x) => x.id !== c.id).flatMap((x) => x.opened),
-  ].filter((m) => m.released < g.turn)
+  ].filter((m) => m.released < g.turn && m.provider === undefined)
 }
 export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effects(g, c)): Model {
   const a = ARCH.find((x) => x.id === d.arch)!,
@@ -280,12 +283,21 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
   const base = d.base ? openBases(g, c).find((m) => m.id === d.base) : undefined
   const search = !!base && c.faction === 23 && base.owner !== c.id
   const distill = !!base && c.faction === 5 && d.method === 'lite' && d.size <= 1
-  const compute = Math.max(1, NEED[d.size] + a.load + method.load - (base ? 3 : 0) - (search ? 1 : 0))
+  const rag = c.faction === 22 && d.license === 'private' && d.method === 'rag'
+  const load = a.load + (rag ? 0 : method.load)
+  const derivative = base && firstDerivative(g, c, base.id)
+  const compute = Math.max(1, NEED[d.size] + load - (base ? 3 : 0) - (search ? 1 : 0) - (derivative ? 2 : 0))
+  const ownOpen = base?.owner === c.id && base.license === 'open'
+  const transfer = c.faction === 1 && c.pivot === 1 && [a.tech, method.tech].some(k =>
+    k && c.techs.some(id => slotId(id) === k && g.founders[id]?.includes(c.id)))
+  const saving = c.faction === 18 && d.license === 'open' && d.sector === 2 ? 0.8 :
+    c.faction === 6 && c.pivot === 1 && ownOpen && d.license === 'private' ? 0.8 :
+    c.faction === 20 && base?.license === 'open' && d.license === 'private' ? 0.85 : transfer ? 0.85 : 1
   const extra = Math.max(0, compute - Math.max(0, fx.supply - used))
   const cost =
     Math.max(
       3,
-      Math.ceil((SIZE_COST[d.size] + (a.load + method.load) * 1.35) * fx.train * (base ? 0.76 : 1))
+      Math.ceil((SIZE_COST[d.size] + load * 1.35) * fx.train * saving * (base ? 0.76 : 1))
     ) + Math.ceil(extra * g.env.spot)
   const size = [1, 7, 13, 19][d.size]
   const stats = [16 + size, 16 + size, 15 + size, 37 - 5 * d.size, 19 + d.size * 2]
@@ -298,13 +310,15 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     // 衍生权重可以弥合一部分能力差距，代价是难以超越原作的技术上限。
     if (base) value += Math.max(0, base.stat[i] - value) * 0.44 - (i === 3 || distill ? 0 : 2)
     if (search && d.method !== 'rag' && (i === 1 || i === 4)) value += 4
+    if (longText(c, d) && i === 1) value += 6
+    if (specialist(c, d) && i === 2) value += 5
     return clamp(Math.round(value), 1, 120)
   }) as Five
   const quality = round(sum(stat.map((v, i) => SECTORS[d.sector].weights[i] * v)) / 100)
   const unit = round(
     [1.25, 2.15, 3.9, 6.5][d.size] *
       (a.power || 1) *
-      (method.power || 1) *
+      (method.power || 1) * (longText(c, d) ? 1.1 : 1) *
       clamp(1 - (stat[3] - 30) * 0.009, 0.46, 1.25)
   )
   return {
@@ -317,6 +331,7 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     license: d.license,
     price: d.price,
     ...(base ? { base: base.id } : {}),
+    ...(d.size === 1 && smallPartner(c) ? { compact: true } : {}),
     id: c.id + '-' + (c.count + 1),
     owner: c.id,
     released: g.turn,
@@ -367,10 +382,11 @@ export function template(
 }
 function appealTerms(g: Match, c: Company, m: Model, b: Bonuses) {
   const sector = customers(g)[m.sector]
-  const age = yearsSince(g, m.released)
-  const perf = (weightedAccuracy(g, m.sector, m.stat) - (m.dual ? 3 : 0) - barAt(yearOf(g))) * 0.066
+  const age = yearsSince(g, m.refreshed ?? m.released)
+  const perf = (weightedAccuracy(g, m.sector, m.stat) - dualLoss(m) - barAt(yearOf(g))) * 0.066
   const promo = c.campaigns[m.sector] > g.turn ? 0.48 : 0
-  const brand = Math.min(0.34, c.brand[m.sector] * 0.012)
+  const shared = c.faction === 2 && c.pivot === 1 && [1, 2].includes(m.sector) ? c.brand[3 - m.sector] / 2 : 0
+  const brand = Math.min(0.34, (c.brand[m.sector] + shared) * 0.012)
   const support = (c.rep - 20) * 0.006 + b.trade
   const distribution =
     m.license === 'open'
@@ -380,10 +396,12 @@ function appealTerms(g: Match, c: Company, m: Model, b: Bonuses) {
           ? 0.22
           : -0.52
         : 0
-  const obsolete = g.industry.waves.filter((w) => w.turn > m.released).length
+  const obsolete = Math.max(0, g.industry.waves.filter((w) => w.turn > m.released).length - Number(m.refreshed !== undefined && g.industry.waves.some(w => w.turn > m.released && w.turn <= m.refreshed!)))
   const certificate = m.certified ? (sector.buyer.priority === 4 ? 0.32 : 0.14) : 0
   const base =
     perf +
+    (longText(c, m) && (m.sector === 1 || m.sector === 3) ? 0.15 : 0) +
+    (specialist(c, m) && m.certified ? 0.18 : 0) +
     programAppeal(g, c, m) +
     certificate +
     audienceFit(g, c, m.sector, m.license) +
@@ -393,10 +411,13 @@ function appealTerms(g: Match, c: Company, m: Model, b: Bonuses) {
     support +
     brand +
     distribution
-  return { base, reference: sector.price, sensitivity: sector.sensitivity, age }
+  return { base, reference: sector.price, sensitivity: sector.sensitivity, age,
+    ...(facingMeta(g,m) ? { rivalry:true } : {}), ...(inStudio(g,m) ? { studio:true } : {}) }
 }
-function ratingAt({ base, reference, sensitivity, age }: MarketReplay['appeal'], price: number) {
-  return base - (price / reference - 1) * sensitivity * 0.98 - 0.08 * age
+function ratingAt({ base, reference, sensitivity, age, rivalry, studio }: MarketReplay['appeal'], price: number) {
+  const premium = price > reference
+  return base - (price / reference - 1) * sensitivity * 0.98 * (studio && premium ? 0.5 : 1)
+    - 0.08 * age - (rivalry && premium ? 0.15 : 0)
 }
 function appealWeight(rating: number, local: number) {
   // 热销产品进入饱和区后，吸引力按线性增加。降价或改进仍能抢到客户。
@@ -478,6 +499,7 @@ export function clearMarkets(g: Match, companies = g.companies, old?: Match) {
         sector: i,
         load,
         ...sale,
+        ...(m.provider !== undefined ? { authorFee: round(sale.units * m.price * terms.invoice * 0.25 * terms.rate) } : {}),
         rating: round(weights[j]),
         ...(old && !c.bot && {
           replay: { ...terms, field, seats: companies.length, appeal },
@@ -489,19 +511,22 @@ export function clearMarkets(g: Match, companies = g.companies, old?: Match) {
 }
 export function forecast(g: Match, c: Company) {
   const b = effects(g, c),
-    sales = clearMarkets(
+    salesByCompany = clearMarkets(
       g,
       g.companies.map((x) => (x.id === c.id ? c : x))
-    )[c.id]
+    )
+  const sales = salesByCompany[c.id]
+  const authorIncome = round(sum(g.companies.flatMap(x => salesByCompany[x.id].map(s =>
+    x.models.some(m => m.id === s.id && m.provider === c.id) ? s.authorFee ?? 0 : 0))))
   const revenue = round(sum(sales.map((s) => s.revenue))),
     service = round(sum(sales.map((s) => s.service)))
   const standard = standardFor(g, c)
   const royalty =
     standard?.family === 'api' ? (standard.founder === c.id ? members(g, standard).length - 1 : -1) : 0
-  const gross = round(revenue - service - b.salary - b.upkeep + b.grant + royalty)
+  const gross = round(revenue + authorIncome - service - b.salary - b.upkeep + b.grant + royalty)
   const dividends = round((Math.max(0, gross) * c.equity) / 100)
   const profit = round(gross - dividends)
-  return { sales, revenue, service, profit, dividends, royalty, ...b }
+  return { sales, revenue, authorIncome, service, profit, dividends, royalty, ...b }
 }
 export const shareOf = (c: Company) => c.history.at(-1)?.share || 0
 // 小局可独占更多首研和合同，大局更易找到伙伴和衍生用户。门槛在开局确定，整局固定。

@@ -1,3 +1,4 @@
+import { dualLoss, professional } from './traits'
 import type { Center, Company, Match, Model, Plan, Pricing } from './types'
 import { clamp, round, sum, rng } from './math'
 import { SECTORS } from './catalog'
@@ -6,6 +7,8 @@ import { programRate } from './programs'
 import { friendlyFloor } from './relations'
 
 export function promotionPartner(c: Company, sector: number) {
+  if (c.faction === 0 && c.pivot === 0 && c.models.some(m => m.sector === sector && m.license === 'api'))
+    return c.models.find(m => m.sector !== sector && m.license === 'api')?.sector
   if (c.faction !== 9 || (sector !== 2 && sector !== 3)) return
   const partner = sector === 2 ? 3 : 2
   return c.models.some((m) => m.sector === partner) ? partner : undefined
@@ -13,6 +16,7 @@ export function promotionPartner(c: Company, sector: number) {
 
 export const PRICING: Record<Pricing, string> = {
   manual: '手动报价',
+  studio: '专业制作 · 锁定 2 轮',
   median: '跟随中位价',
   premium: '溢价 15%',
   margin: '保留 20% 毛利',
@@ -42,14 +46,14 @@ export function centerReason(g: Match, c: Company, option: Center) {
 // 上轮的在售与下架记录各保留一份用户历史。开放权重是副本，不计第二次。
 export function feedback(g: Match, c: Company) {
   const last = g.companies[c.id]
-  const reach = round(sum(last.models.map((m) => m.reach)) + sum(last.retired.map((m) => m.reach)))
+  const reach = round(sum(last.models.filter(m => m.provider === undefined).map((m) => m.reach)) + sum(last.retired.filter(m => m.provider === undefined).map((m) => m.reach)))
   const first = 80 * g.config.speed,
     second = 320 * g.config.speed
   const feedback = Number(reach >= first) + Number(reach >= second)
   const shared = Number(g.pacts.some((p) => p.deal === 'research' && (p.from === c.id || p.to === c.id)))
   const lab = Number(c.center === 'lab')
   const search = Number(c.faction === 8 && last.sales.some((s) => s.sector === 1 && s.units > 0))
-  const spent = sum(c.models.filter((m) => m.released === g.turn).map((m) => Math.max(0, sum(m.data) - 8)))
+  const spent = sum(c.models.filter((m) => m.released === g.turn && m.provider === undefined).map((m) => Math.max(0, sum(m.data) - 8)))
   const available = Math.max(0, Math.min(3, feedback + shared + lab + search) - spent)
   return { reach, first, second, feedback, shared, lab, search, spent, available }
 }
@@ -57,7 +61,7 @@ export function auditLine(g: Match) {
   return Math.round(27 + (yearOf(g) - 2012) * 1.45)
 }
 export function riskFor(g: Match, c: Company, m: Model) {
-  if (m.size < 2 || m.certified || (c.faction === 4 && m.license === 'private')) return 0
+  if (m.provider !== undefined || m.size < 2 || m.certified || (c.faction === 4 && m.license === 'private')) return 0
   const gap = auditLine(g) - m.stat[4]
   if (gap <= 0) return 0
   const bubble = g.industry.phase === 'bubble' ? 5 : 0
@@ -83,15 +87,15 @@ export function settleRisk(g: Match) {
 type Rates = { serve: number; license: number }
 export const unitRate = (m: Model, b: Rates) =>
   m.unit * b.serve * (m.license === 'private' ? 0.5 : 1) * (m.dual ? 0.7 : 1)
-export function invoiceRate(c: Pick<Company, 'program' | 'faction'>, m: Model, b: Rates) {
+export function invoiceRate(c: Pick<Company, 'program' | 'faction'> & { pivot?: number }, m: Model, b: Rates) {
   const apple = c.faction === 19 && (m.size === 0 || m.arch === 'edge') && m.license === 'api'
   return (
-    programRate(c.program, m, c.faction) *
+    programRate(c.program, m, c.faction, c.pivot) * (m.provider !== undefined ? 0.8 : 1) *
     (m.license === 'open' ? 0.62 : m.license === 'private' ? 1.12 + b.license : apple ? 1.08 : 1)
   )
 }
 export function quoteFor(g: Match, c: Company, m: Model, b: Rates, policy: Pricing) {
-  if (policy === 'manual') return m.price
+  if (policy === 'manual' || policy === 'studio') return m.price
   const prices = g.companies
     .filter((o) => o.id !== c.id)
     .flatMap((o) => o.models.filter((x) => x.sector === m.sector).map((x) => x.price))
@@ -124,7 +128,7 @@ export function applyPricing(g: Match, p: Plan, b: Rates) {
     m.price = next
   }
 }
-export const ratedQuality = (m: Model) => round(m.quality - (m.dual ? 3 : 0))
+export const ratedQuality = (m: Model) => round(m.quality - dualLoss(m))
 export function retainedShare(g: Match, c: Company, m: Model) {
   const old = g.companies[c.id]
   const prior = old.sales.find((s) => s.sector === m.sector)
@@ -142,6 +146,7 @@ export function retainedShare(g: Match, c: Company, m: Model) {
       (loyal ? 0.16 : 0) +
       (standard ? 0.07 : 0) +
       (subscription ? 0.12 : 0) +
+      (professional(c, m) ? 0.15 : 0) +
       (c.faction === 27 && m.sector === 2 ? 0.24 : 0))
   )
 }

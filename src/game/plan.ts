@@ -1,7 +1,8 @@
+import { availableHosts, deliveryIncome, inStudio, platformFee, platformLoad, repeatAudit, smallPartner } from './traits'
 import { promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
 import {openSeats,recruitReason} from './recruitment'
 import { frozen } from './review'
-import {SERVICES,programReason,reconcile} from './programs'
+import {programTitle,programReason,reconcile} from './programs'
 import { ORIGINS, originStep } from './origins'
 import { cardReason, canSell, cardTerms, cardUses, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, GPUS } from './gpu'
 import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
@@ -48,6 +49,11 @@ export function actionCost(a: Action, g?: Match, c?: Company) {
       c.models.some((m) => m.sector === a.sector && m.released === g.turn && m.license === 'api')
     )
       return 0
+    if (a.kind === 'listModel' && c.faction === 21 && c.pivot === 1) {
+      const src = availableHosts(g,c).find(m => m.id === a.source)
+      if (src && c.models.some(m => m.provider !== undefined && m.sector !== src.sector)) return 0
+    }
+    if (a.kind === 'audit' && c.faction === 20 && c.models.some(m => m.sector === a.sector && repeatAudit(g, c, m))) return 0
     if (a.kind === 'trial' && c.faction === 1 && c.proofs.length === 0) return 0
     if (
       a.kind === 'release' &&
@@ -55,7 +61,7 @@ export function actionCost(a: Action, g?: Match, c?: Company) {
       c.models.some((m) => m.sector === a.sector && m.released <= g.turn - 2)
     )
       return 0
-    if (a.kind === 'host' && c.faction === 6 && a.units <= FREE_HOST_LIMIT && c.models.some((m) => m.license === 'private')) return 0
+    if (a.kind === 'host' && c.faction === 6 && a.units <= FREE_HOST_LIMIT && (c.openCount > 0 || c.models.some((m) => m.license === 'private'))) return 0
     if (a.kind === 'publishArchive' && c.faction === 15) return 0
     if (a.kind === 'center' && c.faction === 25 && c.models.some((m) => m.sector === 0)) return 0
   }
@@ -156,13 +162,60 @@ function apply(g: Match, p: Plan, a: Action) {
       const tech = TECH[a.tech],
         q = techInfo(g, c, tech, b.research)
       if (q.reason) return q.reason
-      label = '研究 ' + tech.name
+      if (a.publish !== undefined && (c.faction !== 1 || typeof a.publish !== 'boolean' || g.founders[a.tech]))
+        return '只有谷歌 DeepMind 可为尚未首研的技术安排发表'
+      label = '研究 ' + tech.name + (a.publish ? ' · 独立首研即发表' : '')
       c.science -= q.cost
       c.techs.push(tech.id)
       break
     }
+    case 'reserveCluster': {
+      if (c.faction !== 12) return '仅华为可预订扩建'
+      if (has('expand') || has('sellCluster') || c.cluster >= 5) return '本轮无法预订扩建'
+      if (g.turn + 1 >= lengthOf(g)) return '最后一轮来不及交付'
+      cost = b.reservePrice
+      label = '预订集群 ' + (c.cluster + 2) + ' 级 · 下轮交付'
+      break
+    }
+    case 'refresh': {
+      const m = c.models.find(m => m.sector === a.sector)
+      if (c.faction !== 22 || !m || m.license !== 'private') return '仅 Cohere 的私有部署可更新知识库'
+      if (m.refreshed !== undefined || m.released >= g.turn) return '仅可更新未维护的往期版本'
+      cost = 4
+      m.refreshed = g.turn
+      label = '更新知识库 · ' + m.name
+      break
+    }
+    case 'listModel': {
+      const src = availableHosts(g, c).find(m => m.id === a.source)
+      if (c.faction !== 21 || !src || !legalInt(a.price, 3, 28)) return '请选择可托管的同行开放模型和有效报价'
+      if (done.some(o => ('sector' in o && o.sector === src.sector) ||
+          (o.kind === 'tender' && g.env.tenders[o.id].sector === src.sector) ||
+          (o.kind === 'city' && g.cities[o.index].sector === src.sector))) return '本轮已安排该领域行动'
+      const previous = c.models.find(m => m.sector === src.sector)
+      const other = c.models.filter(m => m.provider !== undefined && m.sector !== src.sector)
+      if (other.length >= 2) return '最多同时托管两个领域，先下架其他托管版本'
+      if (previous?.sourceId === src.id || previous?.released === g.turn) return '该领域已有相同模型或本轮已发布'
+      if (previous) c.retired.push({ ...previous, retired: g.turn })
+      cost = platformFee(c)
+      const hosted: Model = {
+        name: src.name, arch: src.arch, method: src.method, data: [...src.data], size: src.size, sector: src.sector,
+        id: c.id + '-cloud-' + g.turn + '-' + src.sector, stat: [...src.stat], quality: src.quality, unit: src.unit,
+        cost, compute: 0, license: 'api', provider: src.owner, sourceId: src.id, owner: c.id, price: a.price,
+        released: g.turn, reach: 0, margin: 0,
+      }
+      c.models = c.models.filter(m => m.sector !== src.sector).concat(hosted)
+      reconcile(c)
+      const available = b.supply + b.reserved - g.env.inference[c.id] - platformLoad(c)
+      if (available < Math.max(2, p.used - p.overflow)) return '托管预留算力不足，请调整训练或挂牌计划'
+      label = '托管 ' + src.name + ' · 原作者分成 20%'
+      break
+    }
     case 'launch': {
       const d = a.design
+      if (c.models.some(m => m.sector === d?.sector && inStudio(g,m))) return '专业制作锁价期间不能换代'
+      if (c.models.some(m => m.sector === d?.sector && m.provider !== undefined && m.released === g.turn))
+        return '该领域已安排托管'
       const err = designError(g, c, d)
       if (err) return err
       if (done.some((o) => o.kind === 'retire' && o.sector === d.sector))
@@ -179,6 +232,7 @@ function apply(g: Match, p: Plan, a: Action) {
               o.kind === 'release' ||
               o.kind === 'pricing' ||
               o.kind === 'routing' ||
+              o.kind === 'refresh' ||
               o.kind === 'promote') &&
             o.sector === d.sector
         )
@@ -210,6 +264,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'retire': {
       const m = c.models.find((m) => m.sector === a.sector)
       if (!m) return '产品不在销售中'
+      if (inStudio(g,m) || (m.provider !== undefined && m.released === g.turn)) return '请先撤销托管或等待锁价结束'
       if (done.some((o) => o.kind === 'city' && g.cities[o.index].sector === a.sector))
         return '该模型已经申请设立分部'
       if (
@@ -231,6 +286,7 @@ function apply(g: Match, p: Plan, a: Action) {
       const index = c.retired.findIndex((m) => m.id === a.model)
       if (index < 0) return '请先选择已下架的自研版本'
       const model = c.retired[index]
+      if (model.provider !== undefined) return '不能开放托管版本'
       if (model.retired === g.turn) return '下架后的下一轮起可开放'
       if (model.license === 'open') return '该模型已开放权重'
       const released: Model = { ...model, license: 'open' }
@@ -297,12 +353,19 @@ function apply(g: Match, p: Plan, a: Action) {
       if(!m)return '请先发布对应模型'
       if(done.some(o=>o.kind===a.kind&&'sector' in o&&o.sector===a.sector))return '该领域已安排此行动'
       if(a.kind==='pricing'){
+        if(inStudio(g,m))return '专业制作锁价中'
+        if(a.policy==='studio'){
+          if(c.faction!==24 || m.sector!==2 || m.license!=='api')return '仅 Runway 创意内容 API 可选专业制作'
+          if(c.program?.sector===2 && c.program.service==='free')return '请先停止免费体验'
+          m.lockedUntil=g.turn+2
+        }
         if(!validKey(a.policy,PRICING))return '无效的报价策略'
         if((m.pricing??'manual')===a.policy)return '报价策略未改变'
         m.pricing=a.policy
         label=m.name+' · '+PRICING[a.policy]
       }else{
         if(typeof a.dual!=='boolean'||!!m.dual===a.dual)return '请选择新的服务方式'
+        if(m.provider !== undefined)return '托管模型不能更改服务架构'
         if(!knows(c,'3.2'))return '先研究知识蒸馏'
         if(m.size===0)return '微型模型已是最低档'
         if(done.some(o=>o.kind==='tender'&&g.env.tenders[o.id].sector===a.sector))return '本轮已投标'
@@ -318,6 +381,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!m) return '请先发布对应模型'
       if (done.some((o) => o.kind === a.kind && 'sector' in o && o.sector === a.sector))
         return '该领域已安排此行动'
+      if (a.kind !== 'promote' && inStudio(g,m)) return '专业制作锁价中'
       if (a.kind === 'price') {
         if (!legalInt(a.value, 3, 28)) return '价格应在 3 至 28 之间'
         if (a.value === m.price && (!m.pricing || m.pricing === 'manual')) return '报价未改变'
@@ -325,6 +389,8 @@ function apply(g: Match, p: Plan, a: Action) {
         m.price = a.value
         label = m.name + ' 调价至 ¥' + m.price
       } else if (a.kind === 'release') {
+        if (m.provider !== undefined) return '不能开放托管版本'
+        if (done.some(o=>o.kind==='refresh' && o.sector===a.sector)) return '本轮已更新知识库'
         if (m.license === 'open') return '已开源'
         if (m.released === g.turn) return '请在发布时选择开源'
         if (done.some((o) => o.kind === 'tender' && g.env.tenders[o.id].sector === a.sector)) return '本轮已投标'
@@ -355,6 +421,7 @@ function apply(g: Match, p: Plan, a: Action) {
       label = '方针 · ' + POLICIES[a.value].name
       break
     case 'expand':
+      if (has('reserveCluster')) return '已预订下轮扩建'
       if (has('sellCluster')) return '已出售集群'
       if (c.cluster >= 5) return '集群已满级'
       cost = b.expand
@@ -375,7 +442,7 @@ function apply(g: Match, p: Plan, a: Action) {
         delete c.program
       }else{
         c.program={sector:a.sector,service:a.service,start:g.turn}
-        label=SERVICES[a.service].title+' · '+SECTORS[a.sector].short
+        label=programTitle(c,a.service)+' · '+SECTORS[a.sector].short
       }
       break
     }
@@ -501,7 +568,8 @@ function apply(g: Match, p: Plan, a: Action) {
       const o = g.env.tenders[a.id],
         q = tenderScore(g, c, o, a.discount)
       if (q.reason) return q.reason
-      label = '投标 ' + o.client + ' · ' + q.reward + 'M'
+      if (a.outsource !== undefined && (c.faction !== 26 || typeof a.outsource !== 'boolean')) return '委托交付选项无效'
+      label = '投标 ' + o.client + ' · ' + deliveryIncome(q.reward, a.outsource) + 'M' + (a.outsource ? ' · 委托交付' : '')
       break
     }
     case 'propose': {
@@ -552,6 +620,7 @@ function apply(g: Match, p: Plan, a: Action) {
       const offer = financeOffer(g, c)
       if (offer.reason) return offer.reason
       c.equity += offer.share
+      if (c.fundingBoost) delete c.fundingBoost
       c.financing++
       c.nextRaise = g.turn + 4
       label = ['', 'A', 'B', 'C'][c.financing] + ' 轮融资 · 出让 ' + offer.share + '%'
@@ -560,7 +629,7 @@ function apply(g: Match, p: Plan, a: Action) {
     }
     case 'sellCluster':
       if (has('host')) return '本轮自有算力已挂牌'
-      if (c.cluster < 1 || has('expand')) return '没有可出售的集群'
+      if (c.cluster < 1 || has('expand') || has('reserveCluster')) return '没有可出售的集群'
       c.cluster--
       cost = -Math.round((19 + c.cluster * 8) * 0.52)
       label = '出售一组集群'
@@ -599,7 +668,9 @@ function apply(g: Match, p: Plan, a: Action) {
     }
     case 'pivot': {
       const d = DOSSIERS[c.faction]
-      if (c.pivot !== -1 || !legalInt(a.index, 0, 1) || !d.ready(c)) return '还未满足转型条件或已经转型'
+      if (c.pivot !== -1) return '本局已转型，不能改选'
+      if (!legalInt(a.index, 0, 1)) return '请选择一项公司专长'
+      if (!d.ready(c)) return '尚未达标。转型要求　' + d.trigger
       label = '战略转型 · ' + d.choices[a.index].name
       c.pivot = a.index
       break
@@ -616,6 +687,10 @@ function apply(g: Match, p: Plan, a: Action) {
     }
     default:
       return '未知行动'
+  }
+  if (c.faction === 4 && (a.kind === 'program' || a.kind === 'audit')) {
+    const supply = effects(g,c).supply
+    if (supply < b.supply && p.used - p.overflow > supply) return '专业工作流需要额外算力，请先调整训练或挂牌计划'
   }
   if (cost > c.cash) return '还差 ' + Math.ceil(cost - c.cash) + 'M'
   c.cash = round(c.cash - cost)
@@ -669,6 +744,7 @@ export function preview(g: Match, id: number, actions: Action[]): Plan {
       break
     }
   }
+  if (smallPartner(me)) for (const m of me.models) if (m.size === 1) m.compact = true
   if (!p.error && me.models.some((m) => m.pricing && m.pricing !== 'manual'))
     applyPricing(g, p, effects(g, me))
   return p

@@ -132,14 +132,19 @@ async function play() {
                 { kind: 'price', sector: 0, value: 13 },
                 { kind: 'price', sector: 4, value: 13 },
                 { kind: 'expand' },
-                { kind: 'audit', sector: 4 },
-                { kind: 'host', units: 15, rate: 60 },
+                { kind: 'host', units: 15, rate: 75 },
               ]
         for (const order of actions) {
           const { game, orders } = await snap()
           const expected = await act(order, game, orders)
           assert.deepEqual((await snap()).orders, expected, JSON.stringify(order))
         }
+      }
+      if (j === 2) {
+        const { act } = require('./controls.cjs')(p, 0, shot)
+        const { game, orders } = await snap()
+        const expected = await act({kind:'audit',sector:4},game,orders)
+        assert.deepEqual((await snap()).orders,expected)
       }
       if (j >= 2 && j <= 3) {
         await el('.dock nav button').nth(2).click()

@@ -103,6 +103,7 @@ const LANDMARKS: [Page, string, string, Icon, number, number][] = [
 ]
 const workplaces: Partial<Record<Action['kind'], string>> = {
   research: 'research', lab: 'research', study: 'research', paper: 'research', sponsor: 'research',
+  listModel: 'model', reserveCluster: 'compute', refresh: 'market',
   launch: 'model', publishArchive: 'model', trial: 'model',
   supply: 'compute', quote: 'compute', withdraw: 'compute', buyCard: 'compute', expand: 'compute',
   host: 'compute', lease: 'compute', sellCluster: 'compute', center: 'compute',
@@ -1121,6 +1122,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
       dividends,
       royalty,
       grant,
+      authorIncome: g.reports[id].authorIncome ?? 0,
       sales: plan.me.sales,
     }
   }, [plan, g, id])

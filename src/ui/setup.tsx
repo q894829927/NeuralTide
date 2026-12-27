@@ -268,6 +268,7 @@ export function Setup({
                   </button>
                 </div>
                 <p>{f.about}</p>
+                <small><b className="amber">经营难点　</b>{desc.risk}</small>
                 <div className="ability">
                   <Star size={15} fill="currentColor" />
                   {f.bonus}

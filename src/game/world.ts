@@ -249,6 +249,7 @@ export function createRound(g: Match): Round {
         (i === focus ? 1.2 : 1) *
         (event.sector === i ? event.factor! : 1) *
         scenarioBoost *
+        (g.expansion?.sector === i && g.expansion.turn + 1 === t ? 1.15 : 1) *
         (1 + priceChange)
     )
   })
