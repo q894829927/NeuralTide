@@ -114,7 +114,7 @@
 @media (max-width: 620px) {
   .inbox-choices,
   .talent-moves .cols.two,
-  .centers .cols.three {
+  .centers .cols.four {
     grid-template-columns: minmax(0, 1fr);
   }
   .inbox-choices .act {
@@ -144,6 +144,10 @@
 }
 .path-tasks > div svg {
   margin-top: 2px;
+}
+.victory-page .path-undo {
+  min-height: 41px;
+  color: var(--mark);
 }
 .victory-page .goal-foot {
   font-size: 13px;
@@ -175,10 +179,27 @@
     min-height: 25px;
   }
   .victory-page .path-tasks {
-    min-height: 8.65em;
+    min-height: 7.65em;
   }
   .victory-page .review-status {
     gap: 2px;
+  }
+}
+@media (min-width: 1201px) and (max-height: 760px) {
+  .victory-page .path-card {
+    gap: 5px;
+  }
+  .victory-page .path-tasks {
+    padding-top: 4px;
+    line-height: 1.4;
+    min-height: 7.65em;
+    gap: 4px;
+  }
+  .victory-page .path-card .review-status {
+    padding-top: 4px;
+  }
+  .victory-page .path-card .review-status p {
+    line-height: 1.45;
   }
 }
 @media (max-width: 1200px) {

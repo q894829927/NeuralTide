@@ -28,10 +28,21 @@ const btn = (p, name) =>
     .getByRole('button', { name, exact: typeof name === 'string' })
     .first()
     .click()
+let desktop
 const shot = async (p, s) => {
   if (!process.env.NT_SHOTS) return
   await p.evaluate(() => document.fonts.ready)
-  await p.screenshot({ path: path.join(process.env.NT_SHOTS, 'eight' + s + '.png'), timeout: 30000 })
+  const file = path.join(process.env.NT_SHOTS, 'eight' + s + '.png')
+  if (desktop && p === desktop.page) {
+    // 后台运行的桌面窗口可能不再主动重绘。直接读取该窗口当前的画面。
+    const png = await desktop.window.evaluate(async (w) =>
+      (await w.webContents.capturePage()).toPNG().toString('base64')
+    )
+    assert.ok(png.length > 100, '桌面窗口尚未完成绘制')
+    fs.writeFileSync(file, Buffer.from(png, 'base64'))
+  } else {
+    await p.screenshot({ path: file, timeout: 30000 })
+  }
 }
 // 让八个浏览器席位独立操作。读取上一回合已写入的公开局势来制定行动，
 // 鼠标与键盘完成全部提交，然后将真实存档与独立结算结果逐字段核对。
@@ -39,6 +50,7 @@ async function fullGame(pages, file, initial) {
   require('tsx/cjs')
   const controls = require('./controls.cjs')
   const { botOrders } = require('../src/game/bot.ts')
+  const { preview } = require('../src/game/plan.ts')
   const { resolve } = require('../src/game/engine.ts')
   const ui = pages.map((p, id) => controls(p, id))
   const paths = ['tech', 'market', 'civic', 'market', 'eco', 'civic', 'tech', 'eco']
@@ -95,6 +107,21 @@ async function fullGame(pages, file, initial) {
         }
       }
       assert.deepEqual(actual.game, expected)
+    }
+    for (const [id, plan] of plans.entries()) {
+      if (!plan.some((a) => a.kind === 'project' && a.hearing)) continue
+      const company = actual.game.companies[id]
+      console.log('公开听证', company.name, '本轮谴责', company.lastPenalty === g.turn, '治理工程', company.project.civic)
+      const ordinary = plan.map((a) =>
+        a.kind === 'project' && a.hearing ? { kind: 'project', path: a.path } : a
+      )
+      if (!preview(g, id, ordinary).error) {
+        const without = resolve(g, plans.map((list, j) => (j === id ? ordinary : list)))
+        const winners = without.finish?.shared.map((j) => without.companies[j].name)
+        console.log(
+          '改为普通验收', company.name, '治理工程', without.companies[id].project.civic, '当轮赢家', winners ?? '继续'
+        )
+      }
     }
     console.log('八席回合', g.turn + 1, '已核对', count, '条指令', kinds.size, '类行动')
     g = actual.game
@@ -266,6 +293,7 @@ async function run() {
         env: { ...process.env, NT_TEST_PROFILE: data },
       })
       h = watch(await app.firstWindow())
+      if (process.env.NT_SHOTS) desktop = { page: h, window: await app.browserWindow(h) }
     } else {
       server = await serve({ root, data, port: 0, lan })
       h = await user(0)
@@ -276,7 +304,7 @@ async function run() {
     await h.locator('.setup-right select').first().selectOption('8')
     if (golden || process.env.NT_FULL) await h.getByLabel(/游戏节奏/).selectOption(golden ? '4' : '1')
     await h.getByLabel(/联机计时/).selectOption('120')
-    await h.locator('.setup-body .mono').last().fill('EIGHT')
+    await h.locator('.setup-body .mono').last().fill(process.env.NT_MATCH_SEED || 'EIGHT')
     await btn(h, '建立房间')
     await h.locator('.lobby').waitFor()
     const expected = (await h.locator('.wrap-anywhere').innerText()).trim()

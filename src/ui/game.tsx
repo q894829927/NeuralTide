@@ -95,7 +95,8 @@ export function Act({
   className?: string
 }) {
   const { can, submit, g, me } = useGame(),
-    error = can(a)
+    error = can(a),
+    ap = actionCost(a, g, me)
   return (
     <button
       className={(primary ? 'primary' : small ? 'minor' : 'subtle') + ' act ' + className}
@@ -113,9 +114,9 @@ export function Act({
           {children}
           {cost && (
             <span className="ap-cost">
-              {actionCost(a, g, me) ? (
+              {ap ? (
                 <>
-                  <Zap size={13} fill="currentColor" />1
+                  <Zap size={13} fill="currentColor" />{ap}
                 </>
               ) : (
                 '免行动'

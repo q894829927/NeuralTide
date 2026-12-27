@@ -1,6 +1,7 @@
 import { openRewards } from '../game/programs'
 import { OPENING_ECO } from '../game/origins'
 import { CARD_TARGET } from '../game/gpu'
+import { CLOUD_TARGET } from '../game/cloud'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Flag } from 'lucide-react'
 import { useGame, type Page } from './game'
@@ -19,7 +20,7 @@ import {
 } from '../game/economy'
 import { trialInfo, TRIALS } from '../game/future'
 import { lengthOf, yearOf } from '../game/history'
-import { reviewText, review } from '../game/review'
+import { reviewText, review, productBalance, canHear, HEARING_RULE, sanctioned } from '../game/review'
 import { maxBy, round } from '../game/math'
 import type { Route } from '../game/types'
 
@@ -30,19 +31,39 @@ const sources: Record<Route, string> = {
     '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。每批显卡卖给同行 +4.5，卖给外部客户 +3.3。',
   eco: '开源用户规模每轮贡献分数。公开权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
   civic:
-    '独立认证可得 4 分，认证产品的实际客户每轮继续贡献。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、可信技术与通用试验也有贡献。',
+    '每个赛道首次认证 +4，后续版本 +3。认证用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、可信技术与通用试验也有贡献。',
 }
-export function ReviewStatus({ path }: { path: Route }) {
-  const { g, me } = useGame()
+export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
+  const { g, me, fx, orders } = useGame()
   const state = review(g, me, path)
+  const hearing = path === 'civic' && orders.some((a) => a.kind === 'project' && a.hearing)
+  const offer = path === 'civic' && !g.finish && canHear(g, me)
   const previous = !g.finish && (path === 'market' || path === 'eco')
+  const rule =
+    compact && path === 'market'
+      ? '用户' + (g.config.seats === 2 ? '第一' : '前二') + '、产品有结余，或售卡满 10 批且本轮售卡、营业不亏'
+      : reviewText(g, path)
   return (
     <div className="review-status">
       <b>二期验收</b>
-      <p>{reviewText(g, path)}。</p>
-      <small className={state.met ? 'mint' : 'amber'}>
-        {previous ? '上轮' : '当前'} · {state.detail}
+      <p>{rule}。</p>
+      <small className={state.met || hearing ? 'mint' : 'amber'}>
+        {hearing
+          ? '已安排听证 · 声誉 ' + me.rep + ' / 45'
+          : (previous ? '上轮' : '当前') + ' · ' + state.detail}
       </small>
+      {path === 'civic' && !compact && <small>{HEARING_RULE}</small>}
+      {offer && compact && (
+        <small className="amber">
+          {sanctioned(g, me) ? '上轮受谴责' : '有降价争议'}，听证可解除验收限制。
+        </small>
+      )}
+      {path === 'market' && !g.finish && (
+        <small className={productBalance(fx) > 0 ? 'mint' : ''}>
+          预计产品结余 {signed(productBalance(fx))}M
+          {!compact && ' · 已出租 ' + me.hosted + ' / ' + CLOUD_TARGET + ' 点'}
+        </small>
+      )}
     </div>
   )
 }

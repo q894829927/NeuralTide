@@ -87,7 +87,7 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 3,
     about: '借成熟云平台快速变现，依靠分销拓宽市场。',
-    bonus: '吸引力 +10%，每轮补贴 +2M。经营私有部署时挂牌算力免行动。',
+    bonus: '吸引力 +10%，每轮补贴 +2M。有私有部署产品在售时，挂牌不超过 5 点算力免行动。',
     perk: { sales: 0.1, grant: 2 },
   },
   {
@@ -98,8 +98,8 @@ export const FACTIONS: Faction[] = [
     style: 'share',
     sector: 1,
     about: '小团队快速交付，擅长吸收业界成果。',
-    bonus: '效率 +4，科研 −9%，开源吸引力 +12%，声誉 +4。标准模型可进微型社区项目。',
-    perk: { stat: [0, 0, 0, 4, 0], research: 0.09, open: 0.12, trust: 4 },
+    bonus: '效率 +4，科研 −6%，开源吸引力 +9%，声誉 +4。标准模型可进微型社区项目。',
+    perk: { stat: [0, 0, 0, 4, 0], research: 0.06, open: 0.09, trust: 4 },
   },
 
   {
@@ -110,8 +110,8 @@ export const FACTIONS: Faction[] = [
     style: 'adapt',
     sector: 1,
     about: '搜索流量与知识积累为问答模型提供起点，随后可向外开放权重。',
-    bonus: '语言 +6，可信 +4，每轮科研 +1。搜索助手上轮有用户，本轮多 1 份训练数据。',
-    perk: { stat: [0, 6, 0, 0, 4], lab: 1 },
+    bonus: '语言 +6，可信 +4，每轮科研 +2。搜索助手上轮有用户，本轮多 1 份训练数据。',
+    perk: { stat: [0, 6, 0, 0, 4], lab: 2 },
   },
   {
     name: '腾讯',
@@ -121,8 +121,8 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 3,
     about: '以云端接口进入企业流程，再把多模态技术引入内容工具。',
-    bonus: '全市场吸引力 +9%，视觉 +5，投标 +3。创意内容与企业办公同时在售时可一同推广。',
-    perk: { stat: [5, 0, 0, 0, 0], sales: 0.09, tender: 3 },
+    bonus: '全市场吸引力 +12%，视觉 +5，投标 +5。创意内容与企业办公同时在售时可一同推广。',
+    perk: { stat: [5, 0, 0, 0, 0], sales: 0.12, tender: 5 },
   },
   {
     name: '字节跳动',
@@ -132,7 +132,7 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 2,
     about: '从图像文字到连续镜头，高频内容分发需要平衡质量与成本。',
-    bonus: '视觉 +7，语言 +3，服务成本降低 12%。',
+    bonus: '视觉 +7，语言 +3，服务成本降低 12%。免费体验通过广告回收成本，实收原价的 75%。',
     perk: { stat: [7, 3, 0, 0, 0], serve: 0.12 },
   },
   {
@@ -176,8 +176,8 @@ export const FACTIONS: Faction[] = [
     style: 'invent',
     sector: 4,
     about: '集中算力冲击旗舰模型，竞拍和融资是扩张的重要抓手。',
-    bonus: '算力 +3，推理 +5，效率 +2，竞拍评分 +4，初始资金 +14M。',
-    perk: { stat: [0, 0, 5, 2, 0], extraGpu: 3, bid: 4, cash: 14 },
+    bonus: '算力 +3，推理 +5，效率 +2，竞拍 +4，初始资金 +14M。每轮科研 +1，集群二级起每轮 +2，研究便宜 8%，四级起便宜 12%。',
+    perk: { stat: [0, 0, 5, 2, 0], extraGpu: 3, bid: 4, cash: 14, lab: 1 },
   },
   {
     name: 'Hugging Face',
@@ -187,8 +187,8 @@ export const FACTIONS: Faction[] = [
     style: 'share',
     sector: 1,
     about: '模型仓库和演示空间聚集用户，让同行愿意复用同一套工具。',
-    bonus: '开源吸引力 +14%，科研 +1，声誉 +4。公开旧版免行动，衍生额外奖励科研和生态。',
-    perk: { open: 0.14, lab: 1, trust: 4 },
+    bonus: '开源吸引力 +10%，声誉 +2。公开旧版免行动。每次社区采用额外获 1 科研，同行衍生额外获 1 科研和 0.1 生态。',
+    perk: { open: 0.1, trust: 2 },
   },
   {
     name: '月之暗面',
@@ -209,7 +209,7 @@ export const FACTIONS: Faction[] = [
     style: 'adapt',
     sector: 2,
     about: '长上下文与语音生成并进，可从创意类产品转向通用服务。',
-    bonus: '语言 +5，推理 +3，效率 +4，训练便宜 12%。',
+    bonus: '语言 +5，推理 +3，效率 +4，训练便宜 12%。在售的创意内容每轮加 1 科研，搜索和办公有一款在售再加 1。',
     perk: { stat: [0, 5, 3, 4, 0], train: 0.12 },
   },
   {
@@ -299,8 +299,8 @@ export const FACTIONS: Faction[] = [
     sector: 0,
     about: '视觉研究和算力基础设施互相支撑，可面向工业客户或转向多模态。',
     bonus:
-      '视觉 +9，语言 +2，效率 +5，算力 +2，扩建便宜 16%，训练便宜 8%。有工业视觉产品在售时，建设和改建专项中心免行动。',
-    perk: { stat: [9, 2, 0, 5, 0], extraGpu: 2, build: 0.16, train: 0.08 },
+      '视觉 +9，语言 +2，效率 +5，算力 +2，扩建便宜 16%，训练和服务便宜 8%。有工业视觉产品在售时，建设和改建专项中心免行动，每轮免维护费。',
+    perk: { stat: [9, 2, 0, 5, 0], extraGpu: 2, build: 0.16, train: 0.08, serve: 0.08 },
   },
   {
     name: '科大讯飞',
@@ -310,8 +310,8 @@ export const FACTIONS: Faction[] = [
     style: 'guard',
     sector: 1,
     about: '从语音与语言应用切入教育、办公和公共采购，认证有助于扩大覆盖。',
-    bonus: '语言 +5，可信 +4，投标 +3，初始声誉 +3。',
-    perk: { stat: [0, 5, 0, 0, 4], tender: 3, trust: 3 },
+    bonus: '语言 +5，可信 +4，投标 +2，初始声誉 +1。',
+    perk: { stat: [0, 5, 0, 0, 4], tender: 2, trust: 1 },
   },
   {
     name: '快手',
@@ -321,8 +321,8 @@ export const FACTIONS: Faction[] = [
     style: 'sell',
     sector: 2,
     about: '视频社区提供真实创作需求，能否低成本处理大量生成请求决定利润。',
-    bonus: '视觉 +6，全市场吸引力 +8%，服务成本降低 9%。',
-    perk: { stat: [6, 0, 0, 0, 0], sales: 0.08, serve: 0.09 },
+    bonus: '视觉 +6，全市场吸引力 +8%，服务成本降低 14%。创意内容额外留住上轮 24% 的用户。',
+    perk: { stat: [6, 0, 0, 0, 0], sales: 0.08, serve: 0.14 },
   },
   {
     name: '小米',

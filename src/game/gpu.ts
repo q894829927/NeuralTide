@@ -209,7 +209,7 @@ export function dealerPlan(g:Match,c:Company):Action|undefined{
 }
 export function hardwarePlans(g:Match,p:Plan,route:string,supply:number,reserve:number):Priority[] {
  const c=p.me, left=lengthOf(g)-g.turn,resources=c.cash-reserve
- if(left<3)return []
+ if(left<3 && !(left===2 && c.project.market===1 && (c.sold??0)>=CARD_TARGET))return []
  const items:Priority[]=[]
  const random=rng(g.config.seed+'/hardware-decide/'+g.turn+'/'+c.id)
  const potential=(x:Card)=>cardPower(x)+cardSaving(x)*(c.models.length>=3?0.22:0.12)

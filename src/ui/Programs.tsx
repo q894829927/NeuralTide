@@ -8,6 +8,7 @@ import {
   SERVICES,
   serviceKeys,
   openRewards,
+  trialRate,
 } from '../game/programs'
 import type { Company, Model, Service, CommunityJob } from '../game/types'
 import { turnLabel, yearsSince } from '../game/history'
@@ -31,7 +32,7 @@ function Option({m,service}:{m:Model;service:Service}){
  return <div className={'program-option'+(current?' active':'')} data-program={wanted+'-'+m.sector} style={mark(COLORS[m.sector])}>
    <div className="stack tight">
     <div className="flow"><SectorName i={m.sector} short/><b>{m.name}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
-    <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*0.55):service==='priority'?'保供价 ¥'+n1(m.price*1.15):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
+    <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*trialRate(me.faction)):service==='priority'?'保供价 ¥'+n1(m.price*1.15):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
    </div>
    {!g.finish&&<>
     <div className="program-impact">
@@ -56,7 +57,7 @@ export function Programs(){
      const fits=me.models.filter(m=>availableProgram(me,m.sector)===service)
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{terms.title}</h3><small>{terms.cost}M / 轮</small></div>
-       <p>{terms.description}</p>
+       <p>{service === 'free' ? terms.description.replace('55%', (trialRate(me.faction)*100)+'%') : terms.description}</p>
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
      </section>
@@ -83,7 +84,7 @@ function Job({job}:{job:CommunityJob}){
  const meet=plan.rows.some(x=>x.action.kind==='meetup')
  const proposals=g.companies.flatMap(c=>{
     const pick=proposal(g,c.id===me.id?me:c,job,c.id===me.id&&meet)
-    return pick?[{...pick,c}]:[]
+    return pick?[{...pick,c:c.id===me.id?me:c}]:[]
  }).sort((a,b)=>b.value-a.value)
  const own=proposals.find(x=>x.c.id===me.id)
  const ready=availableProgram(me,job.sector)==='support'
@@ -95,7 +96,7 @@ function Job({job}:{job:CommunityJob}){
    {top?<div className="inset stack tight">
     {proposals.filter((x,i)=>i<2||x===own).map(x=><div className="project-score" key={x.c.id} style={mark(FACTIONS[x.c.faction].color)}>
      <Brand f={x.c.faction} size={24}/><div><b>{x.model.name} {x===own&&' · 我'}</b>
-     <small>{x.c.name}　{SCALE[x.model.size]}{x.supported&&' · 已维护'}{x===own&&meet&&' · 开发者日'}</small></div>
+     <small>{x.c.name}　{SCALE[x.model.size]}{x.supported&&' · 已维护'}{x.c.center==='hub'&&' · 开发者中心'}{x===own&&meet&&' · 开发者日'}</small></div>
      <span className="color">{x.value} 分</span>
     </div>)}
    </div>:<p>暂无满足设备要求的开放版本。</p>}
@@ -121,7 +122,7 @@ export function Projects(){
     </section>
     {jobs.map(job=><Job key={job.sector} job={job}/>)}
     {!jobs.length&&!g.finish&&<section className="panel"><p>首批项目下轮公布。发布开源模型即可参与。</p><Jump to="model" tab="editor">发布模型</Jump></section>}
-    <small>各公司每项自动选用得分最高的版本。开源维护可放宽一档设备上限。每年扣 2.4 分，最多扣 20 分。结算时计入各家的当轮活动。</small>
+    <small>各公司每项自动选用得分最高的版本。开源维护和开发者中心各放宽一档设备上限。每年扣 2.4 分，最多扣 20 分。结算时计入各家的当轮活动。</small>
    </div>
    <div className="stack">
     <section className="panel stack tight">

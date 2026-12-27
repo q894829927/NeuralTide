@@ -149,6 +149,12 @@ async function run() {
     assert.equal((await get()).orders.at(-1).value, 28)
     assert.match(await l('.price-settings').innerText(), /下轮恢复/)
     await nav('resources')
+    assert.equal(await l('[data-center]').count(), 4)
+    await l('[data-center="hub"] .act').click()
+    assert.equal((await get()).orders.at(-1).option, 'hub')
+    await shot('centers')
+    await save(g)
+    await nav('resources')
     await l('[data-center="lab"] .act').click()
     assert.equal((await get()).orders.at(-1).option, 'lab')
     await l('.page-head .tabs button').nth(1).click()
@@ -195,6 +201,9 @@ async function run() {
     assert.match(await l('dialog').innerText(), /八成/)
     assert.match(await l('dialog').innerText(), /本轮已安排一期/)
     await p.keyboard.press('Escape')
+    await civic.getByRole('button', { name: '撤回一期建设' }).click()
+    assert.equal((await get()).orders.length, 0)
+    await civic.locator('.act').click()
     for (const [width, height] of [
       [1536, 864],
       [1280, 692],
@@ -218,10 +227,51 @@ async function run() {
       ]) {
         await nav(name)
         await fit(selector, name + ' ' + width)
+        if (name === 'victory' && width >= 1280) {
+          const bottom = await l('.path-card .review-status').evaluateAll((els) =>
+            Math.max(...els.map((el) => el.getBoundingClientRect().bottom))
+          )
+          const bar = await l('[data-page="victory"]').first().boundingBox()
+          assert.ok(bottom <= bar.y + 1, '四条路线的验收条件应同时可见')
+        }
         if (width === 390 || width === 1280) await shot(name + '-' + width)
       }
     }
     await p.setViewportSize({ width: 1280, height: 692 })
+    const hearing = structuredClone(g)
+    hearing.companies[0].project.civic = 1
+    hearing.relations.push({
+      a: 0,
+      b: 1,
+      status: 'neutral',
+      until: 0,
+      grievance: { by: 0, turn: g.turn - 1, reason: '搜索降价抢客', covered: true },
+    })
+    await save(hearing)
+    await nav('victory')
+    const listen = civic.locator('.project-hearing')
+    assert.equal(await listen.locator('.ap-cost').innerText(), '2')
+    assert.equal(await civic.locator('.project-plain .ap-cost').innerText(), '1')
+    await shot('hearing')
+    await l('.inbox-bell').click()
+    assert.match(await box.innerText(), /搜索降价抢客 · 可听证/)
+    await box.getByRole('button', { name: '查看验收', exact: true }).click()
+    await listen.click()
+    assert.deepEqual((await get()).orders.at(-1), { kind: 'project', path: 'civic', hearing: true })
+    assert.match(await civic.innerText(), /已安排听证/)
+    await civic.getByRole('button', { name: '撤回验收申请' }).click()
+    assert.equal((await get()).orders.length, 0)
+    await civic.locator('.project-plain').click()
+    assert.equal((await get()).orders.at(-1).hearing, undefined)
+    const appealed = structuredClone(hearing)
+    appealed.companies[0].lastAppealable = appealed.companies[0].lastPenalty = g.turn - 1
+    await save(appealed)
+    await l('.inbox-bell').click()
+    await box.getByRole('button', { name: '前往胜局' }).click()
+    assert.ok(await civic.locator('.project-plain').isDisabled())
+    assert.ok(await listen.isEnabled())
+    await listen.click()
+    assert.equal((await get()).orders.at(-1).hearing, true)
     const priceWar = structuredClone(g)
     const teammate = priceWar.companies[1]
     const sector = priceWar.companies[0].models[0].sector

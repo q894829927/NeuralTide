@@ -1,15 +1,15 @@
 import { feedback, centerReady, CENTER_PRICE, riskFor, ratedQuality } from './products'
-import { review, brokenPromise, sanctioned } from './review'
+import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
 import { recommendProgram } from './programs'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, PactKind, Plan, Policy, Route, Style } from './types'
-import { dealerPlan, hardwarePlans, factory } from './gpu'
-import { diplomaticOrder, estranged, attitude, hostileOrder, friendly } from './relations'
+import { dealerPlan, hardwarePlans, factory, CARD_TARGET } from './gpu'
+import { diplomaticOrder, estranged, attitude, hostileOrder, friendly, friendlyFloor } from './relations'
 import { originOrder } from './origins'
 import { ADJACENT, linked, offices, cityLimit, cityOffer, investmentCost } from './cities'
-import { idleCompute, cloudRate } from './cloud'
-import { AP, MAX_ORDERS, preview, queue, tenderScore, activePacts } from './plan'
+import { idleCompute, cloudRate, FREE_HOST_LIMIT, CLOUD_TARGET } from './cloud'
+import { AP, MAX_ORDERS, METRIC, actionCost, preview, queue, tenderScore, activePacts } from './plan'
 import { ROUTE_KEYS, FACTIONS, SECTORS, TALENTS } from './catalog'
 import { TECH, techInfo, researchRecords, knows, slotId, PAPERS, paperInfo } from './research'
 import {
@@ -29,7 +29,7 @@ import {
   priceRate,
   serviceRate,
 } from './economy'
-import { TRIALS, trialInfo, auditInfo } from './future'
+import { TRIALS, TRIAL_COST, trialInfo, auditInfo } from './future'
 import { yearOf, yearsSince, lengthOf, AGI_STAGE } from './history'
 import { DECISIONS, barAt } from './world'
 import { customers } from './demand'
@@ -132,8 +132,10 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   if (c.faction === 7 && c.openCount > 0 && !c.models.some((x) => x.license !== 'open') && sector === 3)
     license = 'api'
   if (c.style === 'adapt' && !open && random() < 0.17) license = 'open'
+  // 开源模型服务单价较低，社区也更容易采用小模型。留足运营费用再上旗舰。
+  const flagshipBudget = license === 'open' && route === 'eco' ? 100 : 62
   const scale =
-    c.cash >= 62 && (b.supply - p.used >= 14 || (era(g) >= 5 && c.cash >= 105))
+    c.cash >= flagshipBudget && (b.supply - p.used >= 14 || (era(g) >= 5 && c.cash >= 105))
       ? 3
       : c.cash >= 36 && b.supply - p.used >= 9
         ? 2
@@ -310,6 +312,10 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
   let orders: Action[] = [],
     p = preview(g, id, [])
   function submit(a: Action) {
+    if (a.kind === 'launch') {
+      const floor = friendlyFloor(g, id, a.design.sector)
+      if (a.design.price < floor) a = { ...a, design: { ...a.design, price: floor } }
+    }
     const next = queue(orders, a),
       test = preview(g, id, next)
     if (test.error) return false
@@ -329,28 +335,134 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
   for (const a of administrative(g, start, route, random)) submit(a)
   const n = easy && random() < 0.72 ? 2 : 3
   const used = (k: Action['kind']) => orders.some((a) => a.kind === k)
-  for (let step = 0; step < MAX_ORDERS && p.ap > AP - n; step++) {
+  const target = goals(g)
+  for (let step = 0; step < MAX_ORDERS; step++) {
+    const extra = p.ap <= AP - n
     const choices: Candidate[] = []
     const c = p.me,
       b = effects(g, c)
-    const option = (a: Action, weight: number, noise = 1) =>
-      choices.push({ a, weight: weight + random() * (hard ? 0.85 : easy ? 3.4 : 1.83) * noise })
-    const target = goals(g)
-    for (const path of ROUTE_KEYS) {
-      if (c.project[path] > start.project[path] || (fixed && fixed !== path)) continue
-      if (projectReason(g, c, path)) continue
-      if (c.project[path] === 1) {
-        if (path === 'civic' && (c.rep < 40 || sanctioned(g, c) || brokenPromise(g, c))) continue
-        if (path === 'tech' && !review(g, c, path).met && p.ap > 1 && !used('launch')) continue
-      }
-      option({ kind: 'project', path }, 100 + c.project[path] * 15)
+    const option = (a: Action, weight: number, noise = 1) => {
+      const free = actionCost(a, g, c) === 0
+      if (extra && !free) return
+      const bonus = free && a.kind !== 'host' ? 2 : 0
+      choices.push({ a, weight: weight + bonus + random() * (hard ? 0.85 : easy ? 3.4 : 1.83) * noise })
     }
+    const choose = () => choices.sort((a, b) => b.weight - a.weight).some((x) => submit(x.a))
     const almost = projectWindow(g, route, c) && c[route] >= target[route] * 0.91
     const reserve = almost
       ? c.project[route] === 2
         ? 4
         : projectFee(g, c, route) + projectCost[route] * (1 - c.project[route])
       : 6
+    // 行动用尽后仍可执行公司特长。费用、在售条件与工程预算照常检查。
+    if (
+      !used('center') &&
+      !c.center &&
+      left >= 4 &&
+      centerReady(g, c) &&
+      c.cash > CENTER_PRICE + reserve + 22
+    )
+      option(
+        {
+          kind: 'center',
+          option: eco && c.opened.length >= 2 ? 'hub' : tech || eco ? 'lab' : guard ? 'review' : 'grid',
+        },
+        c.cash > 110 ? 11.4 : 8.5
+      )
+    if (era(g) >= AGI_STAGE - 1 && !used('trial') && (!extra || c.cash >= reserve + TRIAL_COST)) {
+      for (const [test, t] of TRIALS.entries()) {
+        const model = maxBy(c.models, (m) => t.value(m))
+        if (model && !trialInfo(g, c, test, model).reason) {
+          const missing = !g.companies.some((o) => o.proofs.some((x) => x.test === test))
+          option(
+            { kind: 'trial', test, sector: model.sector },
+            missing ? 17 : tech && c.proofs.length < 2 ? 15 : tech || guard ? 9.4 : 5
+          )
+        }
+      }
+    }
+    if (!used('release') && (eco || (extra && c.faction === 2))) {
+      for (const m of c.models) {
+        const last = c.sales.find((s) => s.id === m.id)
+        const retiring = last && last.revenue <= last.service && !m.certified
+        if ((eco || retiring) && m.license !== 'open' && m.released < g.turn)
+          option(
+            { kind: 'release', sector: m.sector },
+            8.3 + (!c.opened.some((d) => d.sector === m.sector) ? 1.8 : 0)
+          )
+      }
+    }
+    if (c.faction === 15 && !used('publishArchive')) {
+      const archive = maxBy(
+        c.retired.filter((m) => m.license !== 'open' && m.retired! < g.turn),
+        (m) => m.quality + (c.opened.some((x) => x.sector === m.sector) ? 0 : 6)
+      )
+      if (archive) option({ kind: 'publishArchive', model: archive.id }, 6)
+    }
+    if (!used('host') && !p.overflow && !used('lease')) {
+      const available = Math.min(extra ? FREE_HOST_LIMIT : Infinity, idleCompute(c, p.used, b.supply))
+      const recent = g.industry.grid.slice(-3)
+      const contract = g.env.infrastructure
+      const demand =
+        contract.units + (recent.length ? sum(recent.map((x) => x.demand - x.external)) / recent.length : 0)
+      const supply = recent.length ? sum(recent.map((x) => x.offered)) / recent.length : 0
+      const platform = [3, 6, 9, 12, 13, 21, 25].includes(c.faction)
+      const sellCloud =
+        c.project.market === 2 && (c.hosted >= CLOUD_TARGET || ((c.sold ?? 0) >= CARD_TARGET && !!c.stock))
+      if ((available >= 5 || ((extra || sellCloud) && available > 0)) && demand > 1) {
+        const cap = contract.units ? contract.ceiling : 90
+        const pressure = supply > demand * 0.8
+        const rate =
+          sellCloud || cap === 60 || (pressure && (cap === 75 || c.faction === 21))
+            ? 60
+            : cap === 75 || pressure
+              ? 75
+              : 90
+        const est = Math.min(available, demand / (1 + supply / 16)) * cloudRate(g, rate).net
+        if (sellCloud || est > 7 || (platform && c.cash < 36) || extra)
+          option(
+            { kind: 'host', units: available, rate },
+            (sellCloud ? 15 : Math.min(10.5, 2.3 + est * 0.36)) +
+              (sales ? 0.7 : 0) +
+              (platform ? (c.faction === 21 ? 2.0 : c.cash < 110 ? 0.9 : 0) : 0)
+          )
+      }
+    }
+    if ((!used('promote') || extra) && c.cash >= Math.max(12, reserve + METRIC.promo))
+      for (const m of c.models) {
+        if (c.campaigns[m.sector] > g.turn) continue
+        option(
+          { kind: 'promote', sector: m.sector },
+          (catchingUp ? 6.1 : sales ? 7.9 : 4.8) + g.env.demand[m.sector] / 50
+        )
+      }
+    if (extra) {
+      if (!choose()) break
+      continue
+    }
+    for (const path of ROUTE_KEYS) {
+      if (c.project[path] > start.project[path] || (fixed && fixed !== path)) continue
+      const hearing = path === 'civic' && p.ap >= 2 && canHear(g, c)
+      if (projectReason(g, c, path, hearing)) continue
+      if (c.project[path] === 1) {
+        if (path === 'civic' && c.rep < 40) continue
+        if (
+          path === 'market' &&
+          (c.sold ?? 0) >= CARD_TARGET &&
+          !c.stock &&
+          left > 1 &&
+          c.hosted < CLOUD_TARGET &&
+          !review(g, start, path).met &&
+          productBalance(forecast(g, c)) < -3
+        )
+          continue
+        if (path === 'tech' && !review(g, c, path).met && p.ap > 1 && !used('launch')) continue
+      }
+      option(
+        hearing ? { kind: 'project', path, hearing } : { kind: 'project', path },
+        100 + c.project[path] * 15
+      )
+    }
     const sprint = tech && c.project.tech === 1 && !review(g, c, 'tech').met
     const contest = g.companies.some((x) => x.id !== id && x.project.tech === 1)
     if ((sprint || contest) && !used('launch') && c.cash > 20) {
@@ -366,17 +478,6 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       if (best) option({ kind: 'launch', design: best.d }, sprint ? 40 : 13)
     }
     if (
-      !used('center') &&
-      !c.center &&
-      left >= 4 &&
-      centerReady(g, c) &&
-      c.cash > CENTER_PRICE + reserve + 22
-    )
-      option(
-        { kind: 'center', option: tech || eco ? 'lab' : guard ? 'review' : 'grid' },
-        c.cash > 110 ? 11.4 : 8.5
-      )
-    if (
       !used('recruit') &&
       left >= 4 &&
       c.team.length < 3 &&
@@ -385,7 +486,11 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     ) {
       const candidates = g.companies
         .filter((x) => x.id !== id && !friendly(g, c.id, x.id))
-        .flatMap((o) => o.team.filter((t) => t.end <= g.turn + 2))
+        .flatMap((o) =>
+          o.team.filter(
+            (t) => !t.renewed && t.end <= g.turn + 2 && !g.recruiting?.some((o) => o.talent === t.talent)
+          )
+        )
       const best = maxBy(
         candidates,
         (t) =>
@@ -431,18 +536,6 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       })!
       option({ kind: 'pivot', index }, 12)
     }
-    if (era(g) >= AGI_STAGE - 1 && !used('trial')) {
-      for (const [test, t] of TRIALS.entries()) {
-        const model = maxBy(c.models, (m) => t.value(m))
-        if (model && !trialInfo(g, c, test, model).reason) {
-          const missing = !g.companies.some((o) => o.proofs.some((x) => x.test === test))
-          option(
-            { kind: 'trial', test, sector: model.sector },
-            missing ? 17 : tech && c.proofs.length < 2 ? 15 : tech || guard ? 9.4 : 5
-          )
-        }
-      }
-    }
     if (c.proofs.length && !used('paper') && c.cash >= 16 + reserve) {
       for (const [topic] of PAPERS.entries())
         if (!paperInfo(g, c, topic).reason) {
@@ -462,15 +555,6 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
               (customers(g)[m.sector].buyer.priority === 4 ? 0.75 : 0)
           )
         }
-      }
-    }
-    if (!used('release') && eco) {
-      for (const m of c.models) {
-        if (m.license !== 'open' && m.released < g.turn)
-          option(
-            { kind: 'release', sector: m.sector },
-            8.3 + (!c.opened.some((d) => d.sector === m.sector) ? 1.8 : 0)
-          )
       }
     }
     const records = researchRecords(g, c)
@@ -523,7 +607,10 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       option({ kind: 'study' }, tech ? 9 : 5.5)
     if (!used('lab') && left >= 6 && c.labLevel < (tech ? 4 : eco ? 1 : 2) && c.cash >= b.upgrade + 8)
       option({ kind: 'lab' }, (tech ? 10.3 : catchingUp ? 10 : 7.2) - c.labLevel + (!c.count ? -4 : 0))
-    if (left >= 3) for (const h of hardwarePlans(g, p, route, b.supply, reserve)) option(h.action, h.weight)
+    const ship = c.project.market === 1 && (c.sold ?? 0) >= CARD_TARGET
+    if (left >= 3 || (ship && left >= 2))
+      for (const h of hardwarePlans(g, p, route, b.supply, reserve))
+        option(h.action, ship && h.action.kind === 'supply' ? 18 : h.weight)
     if (
       !used('expand') &&
       !used('buyCard') &&
@@ -595,37 +682,6 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         }
       }
     }
-    if (!used('host') && !p.overflow && !used('lease')) {
-      const available = idleCompute(c, p.used, b.supply)
-      const recent = g.industry.grid.slice(-3)
-      const contract = g.env.infrastructure
-      const demand =
-        contract.units + (recent.length ? sum(recent.map((x) => x.demand - x.external)) / recent.length : 0)
-      const supply = recent.length ? sum(recent.map((x) => x.offered)) / recent.length : 0
-      const platform = [3, 6, 9, 12, 13, 21, 25].includes(c.faction)
-      if (available >= 5 && demand > 1) {
-        const cap = contract.units ? contract.ceiling : 90
-        const pressure = supply > demand * 0.8
-        const rate =
-          cap === 60 || (pressure && (cap === 75 || c.faction === 21)) ? 60 : cap === 75 || pressure ? 75 : 90
-        const est = Math.min(available, demand / (1 + supply / 16)) * cloudRate(g, rate).net
-        if (est > 7 || (platform && c.cash < 36))
-          option(
-            { kind: 'host', units: available, rate },
-            Math.min(10.5, 2.3 + est * 0.36) +
-              (sales ? 0.7 : 0) +
-              (platform ? (c.faction === 21 ? 2.0 : c.cash < 110 ? 0.9 : 0) : 0)
-          )
-      }
-    }
-    if (!used('promote') && c.cash >= 12)
-      for (const m of c.models) {
-        if (c.campaigns[m.sector] > g.turn) continue
-        option(
-          { kind: 'promote', sector: m.sector },
-          (catchingUp ? 6.1 : sales ? 7.9 : 4.8) + g.env.demand[m.sector] / 50
-        )
-      }
     if (!used('meetup') && c.nextMeet <= g.turn && c.openCount && c.cash >= 9)
       option({ kind: 'meetup' }, eco ? 9.2 : 3.2)
     if (
@@ -689,8 +745,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     }
     if (!used('policy') && c.cash < 23 && c.policy !== 'normal')
       option({ kind: 'policy', value: 'normal' }, 5.8)
-    choices.sort((a, b) => b.weight - a.weight)
-    if (!choices.some((x) => submit(x.a))) break
+    if (!choose()) break
   }
   if (!easy || random() < 0.65) {
     const c = p.me,
@@ -721,11 +776,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
           x.project.market === 1 &&
           x.models.some((y) => y.sector === m.sector)
       )
-      const floor = g.companies.some(
-        (x) => x.id !== id && friendly(g, id, x.id) && x.models.some((y) => y.sector === m.sector)
-      )
-        ? m.price - 1
-        : 3
+      const floor = friendlyFloor(g, id, m.sector)
       const value = clamp(Math.max(floor, min + 1, price - (war ? 2 : 0)), 3, 28)
       if (value !== m.price) submit({ kind: 'price', sector: m.sector, value })
     }
@@ -740,6 +791,32 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     }
   const ops = recommendProgram(g, p.me, route)
   if (ops) submit(ops)
+  if (!easy && p.me.project.eco === 2 && !review(g, start, 'eco').met) {
+    // 暂无衍生可用时争夺开源用户。保留服务成本与友好底价。
+    const b = effects(g, p.me)
+    for (const m of p.me.models) {
+      if (m.license !== 'open') continue
+      const floor = Math.ceil((serviceRate(m, b) * m.price) / priceRate(m, b))
+      const value = Math.max(friendlyFloor(g, id, m.sector), floor, Math.round(SECTORS[m.sector].price * 0.7))
+      if (value < m.price) submit({ kind: 'price', sector: m.sector, value })
+    }
+  }
+  if (!easy && p.me.project.market === 2 && !review(g, start, 'market').met) {
+    // 已进入二期且上轮未达标时，按公开报价试算各条产品线的盈亏。
+    for (const m of p.me.models) {
+      const former = forecast(g, p.me)
+      if (productBalance(former) >= 3) break
+      const base = SECTORS[m.sector].price
+      const prices = [m.price, base, Math.round(base * 1.4), Math.round(base * 1.8)]
+      const options = prices.filter((v) => v <= 28 && v >= friendlyFloor(g, id, m.sector))
+      const value = maxBy(options, (v) => {
+        if (v === m.price) return productBalance(former)
+        const models = p.me.models.map((x) => (x.id === m.id ? { ...x, price: v } : x))
+        return productBalance(forecast(g, { ...p.me, models }))
+      })
+      if (value && value !== m.price) submit({ kind: 'price', sector: m.sector, value })
+    }
+  }
   return orders
 }
 export const playTurn = (g: Match, human: Record<number, Action[]> = {}) =>

@@ -5,7 +5,9 @@ import { FACTIONS, ROUTE_KEYS, SCENARIOS } from '../src/game/catalog'
 import type { Action, Config, Match, Scenario, Route } from '../src/game/types'
 import { ADJACENT, connected } from '../src/game/cities'
 import { yearOf, turnLabel, AGI_STAGE } from '../src/game/history'
-import { preview } from '../src/game/plan'
+import { AP, preview } from '../src/game/plan'
+import { feedback, auditLine } from '../src/game/products'
+import { sanctioned } from '../src/game/review'
 import { round, rng, shuffled, sum } from '../src/game/math'
 
 const n = Number(process.argv[2] || 30),
@@ -32,6 +34,22 @@ let cities = 0,
   changes = 0,
   changed = 0
 const stamps = new Set<string>()
+const reviewsByPath = Object.fromEntries(
+  ROUTE_KEYS.map((path) => [path, { early: 0, attempts: 0, failed: 0, reversible: 0, decisive: 0 }])
+)
+const recruitment = { bids: 0, pending: 0, answered: 0, stayed: 0, moved: 0, repeated: 0 }
+const hearings = { requested: 0, cleared: 0, failed: 0 }
+const products = { drops: 0, zero: 0, incidents: 0, aboveLine: 0 }
+const congress = { meetings: 0, dynamicSeats: [0, 0, 0, 0] }
+const perks: Record<string, { turns: number; afterAP: number }> = {}
+const signature: Partial<Record<number, Action['kind']>> = {
+  0: 'promote',
+  1: 'trial',
+  2: 'release',
+  6: 'host',
+  15: 'publishArchive',
+  25: 'center',
+}
 const projects = {
   first: {} as Record<number, number>,
   early: 0,
@@ -70,7 +88,8 @@ function replayReview(before: Match, after: Match, plans: Action[][], id: number
           applicant: before.companies[id].name,
           path,
           rival: before.companies[rival].name,
-          removed: action.kind,
+          removed: action,
+          profit: [after.reports[id].profit, alternative.reports[id].profit],
           index: index + 1,
           actual: after.reports[id].lines.find((l) => l.text.includes('验收未通过'))?.text,
           replay: alternative.reports[id].lines.find((l) => l.text.includes('通过验收'))?.text,
@@ -80,8 +99,14 @@ function replayReview(before: Match, after: Match, plans: Action[][], id: number
       )
     }
   }
-  if (passed) reversible++
-  if (won) decisive++
+  if (passed) {
+    reversible++
+    reviewsByPath[path].reversible++
+  }
+  if (won) {
+    decisive++
+    reviewsByPath[path].decisive++
+  }
 }
 
 let firmsIn2028 = 0,
@@ -132,10 +157,56 @@ for (let i = first; i < n + first; i++) {
       }
     }
     const previous = g
+    if (year >= 2022 && g.env.ballot.length) {
+      congress.meetings++
+      const count = g.env.ballot.filter((k) => ['review', 'balance', 'buffer'].includes(k)).length
+      congress.dynamicSeats[count]++
+    }
+    for (const o of g.recruiting ?? []) {
+      recruitment.answered++
+      if (plans[o.owner].some((a) => a.kind === 'retain' && a.talent === o.talent)) {
+        recruitment.stayed++
+        if (previous.companies[o.owner].team.some((t) => t.talent === o.talent && t.renewed))
+          recruitment.repeated++
+      } else recruitment.moved++
+    }
     g = resolve(g, plans)
+    recruitment.pending += g.recruiting?.length ?? 0
     plans.forEach((orders, id) => {
+      const company = previous.companies[id]
+      const current = g.companies[id]
+      if (current.retired.length > company.retired.length) {
+        const level = feedback(g, current).feedback
+        if (level < feedback(previous, company).feedback) {
+          products.drops++
+          if (level === 0) products.zero++
+        }
+      }
+      for (const m of current.models) {
+        if (!m.incident || m.released !== previous.turn) continue
+        products.incidents++
+        if (m.stat[4] >= auditLine(previous)) products.aboveLine++
+      }
+      const perk = signature[company.faction]
+      if (perk && orders.some((a) => a.kind === perk)) {
+        const usage = (perks[FACTIONS[company.faction].name] ??= { turns: 0, afterAP: 0 })
+        let spent = 0,
+          activated = false,
+          late = false
+        for (const row of preview(previous, id, orders).rows) {
+          if (row.action.kind === perk && !row.ap) {
+            activated = true
+            if (spent === AP) late = true
+          }
+          spent += row.ap
+        }
+        if (activated) usage.turns++
+        if (late) usage.afterAP++
+      }
       for (const a of orders) {
+        if (a.kind === 'recruit') recruitment.bids++
         if (a.kind !== 'project') continue
+        const path = reviewsByPath[a.path]
         if (launchTurn < 0) {
           launchTurn = previous.turn
           projects.first[year] = (projects.first[year] ?? 0) + 1
@@ -144,12 +215,22 @@ for (let i = first; i < n + first; i++) {
           old = previous.companies[id]
         if (old.project[a.path] === 1) {
           projects.reviews++
+          path.attempts++
+          if (a.hearing) {
+            hearings.requested++
+            if (c.project.civic === 1) hearings.failed++
+            else if (sanctioned(previous, c)) hearings.cleared++
+          }
           if (c.project[a.path] === 1) {
             projects.blocked++
+            path.failed++
             if (explain) replayReview(previous, g, plans, id, a.path)
           }
           if (c.rescued > old.rescued && c.project[a.path] === 2) projects.emergencyWins++
-        } else if (!regularWindow(previous, a.path)) projects.early++
+        } else if (!regularWindow(previous, a.path)) {
+          projects.early++
+          path.early++
+        }
       }
     })
     for (const site of g.cities)
@@ -245,6 +326,19 @@ console.log(
     golden,
     origins,
     projects,
+    reviewsByPath: explain
+      ? reviewsByPath
+      : Object.fromEntries(
+          ROUTE_KEYS.map((k) => {
+            const { early, attempts, failed } = reviewsByPath[k]
+            return [k, { early, attempts, failed }]
+          })
+        ),
+    hearings,
+    products,
+    recruitment,
+    congress,
+    perks,
     ...(explain ? { reversible, decisive } : {}),
     firmsIn2028,
     tenth,

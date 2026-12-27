@@ -93,7 +93,7 @@ export type Design = {
   base?: string
 }
 export type Pricing = 'manual' | 'median' | 'premium' | 'margin' | 'undercut'
-export type Center = 'lab' | 'grid' | 'review'
+export type Center = 'lab' | 'grid' | 'review' | 'hub'
 export type Model = Design & {
   pricing?: Pricing
   dual?: boolean
@@ -196,7 +196,7 @@ export type Relationship = {
   status: 'neutral' | 'friend' | 'conflict'
   pending?: { from: number; kind: 'friend' | 'peace'; turn: number }
   requestTurn?: number
-  grievance?: { by: number; turn: number; reason: string }
+  grievance?: { by: number; turn: number; reason: string; covered?: boolean }
   condemned?: { by: number; turn: number; reason: string }
 }
 export type Company = Player & {
@@ -207,7 +207,7 @@ export type Company = Player & {
   cluster: number
   labLevel: number
   rep: number
-  team: { talent: number; end: number }[]
+  team: { talent: number; end: number; renewed?: boolean }[]
   leased: { units: number; end: number }[]
   techs: string[]
   firsts: number
@@ -237,6 +237,7 @@ export type Company = Player & {
   cardRevenue?: number
   lastCensure?: number
   lastPenalty?: number
+  lastAppealable?: number
   profits: number
   revenue: number
   tenders: number
@@ -310,7 +311,7 @@ export type Action =
   | { kind: 'accept'; from: number }
   | { kind: 'vote'; value: string }
   | { kind: 'choice'; index: number }
-  | { kind: 'project'; path: Route }
+  | { kind: 'project'; path: Route; hearing?: boolean }
   | { kind: 'pivot'; index: number }
   | { kind: 'finance' | 'sellCluster' }
   | { kind: 'sponsor'; index: number }

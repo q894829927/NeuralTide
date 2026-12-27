@@ -196,6 +196,28 @@ export function isCongress(g: Match) {
   const next = yearOf({ ...g, turn: g.turn + 1 })
   return g.turn + 1 < lengthOf(g) && eraAt(next) !== eraAt(yearOf(g))
 }
+function congressBallot(g: Match) {
+  const draw = rng(g.config.seed + '/congress/' + g.turn)
+  const ordinary = Object.keys(RULES).filter(
+    (k) => k !== g.rule && k !== 'balance' && k !== 'review' && k !== 'buffer'
+  )
+  const ballot = shuffled(ordinary, draw).slice(0, 3)
+  // 风险过高时优先救市。其余局势议案共享一席，已有政策不重复上会。
+  if (g.industry.risk >= 60 && g.rule !== 'buffer') {
+    ballot[0] = 'buffer'
+  } else if (yearOf(g) >= 2022) {
+    const mixed = g.companies.some((c) => c.cluster >= 3) && g.companies.some((c) => c.cluster < 3)
+    const incident = g.companies.some((c) =>
+      [...c.models, ...c.retired].some((m) => m.incident && g.turn - m.released <= 4)
+    )
+    const flagship = g.companies.some((c) => c.models.some((m) => m.size === 3 && !m.certified))
+    const balance = mixed && g.rule !== 'balance'
+    const review = (incident || flagship) && g.rule !== 'review'
+    if (review && (incident || !balance || draw() < 0.5)) ballot[0] = 'review'
+    else if (balance) ballot[0] = 'balance'
+  }
+  return ballot
+}
 export function createRound(g: Match): Round {
   const {
       turn: t,
@@ -264,24 +286,9 @@ export function createRound(g: Match): Round {
         reward: Math.round(15 + random() * 8 + (year - 2012) * 0.6),
       }
     })
-  const ballot = isCongress(g)
-    ? shuffled(
-        Object.keys(RULES).filter((k) => k !== g.rule && k !== 'balance' && k !== 'review'),
-        random
-      ).slice(0, 3)
-    : []
+  const ballot = isCongress(g) ? congressBallot(g) : []
   const trigger = speed === 1 ? 2 : speed === 2 ? 3 : 4
   const historic = t === firstTurnOf(g, year) ? DECISIONS.findIndex((o) => o.year === year) : -1
-  if (ballot.length && g.industry.risk >= 60 && g.rule !== 'buffer' && !ballot.includes('buffer'))
-    ballot[2] = 'buffer'
-  if (ballot.length && year >= 2022) {
-    const large = g.companies.filter((c) => c.cluster >= 3).length
-    const pressure = g.companies.some(
-      (c) => c.models.some((m) => m.size === 3 && !m.certified) || c.incidents
-    )
-    if (large && large < seats && g.rule !== 'balance') ballot[0] = 'balance'
-    if (pressure && g.rule !== 'review') ballot[1] = 'review'
-  }
   const decision =
     historic >= 0
       ? historic

@@ -2,16 +2,34 @@ import type { Company, Match, Route } from './types'
 import { ratedQuality } from './products'
 import { round, sum } from './math'
 import { CARD_TARGET } from './gpu'
+import { censureCases } from './relations'
+import { CLOUD_TARGET } from './cloud'
 
 export const REVIEW: Record<Route, string> = {
   tech: '在售模型最高评测与榜首相差不超过 3 分',
-  market: '营业利润为正或用户数排前二。售卡满 10 批也可凭本轮售卡通过',
-  eco: '开源用户数第一，或本轮有同行或社区衍生且近 3 轮未受有效谴责',
-  civic: '声誉至少 45，近 3 轮无违约、无有效谴责',
+  market:
+    '用户数排前二，或产品收入扣除服务、薪资与运营费后有结余。累计出租 36 点算力可计入本轮出租收入。售卡满 10 批且本轮售卡、营业不亏也可通过',
+  eco: '开源用户第一，或近 2 轮有同行或社区衍生且未受有效谴责',
+  civic: '声誉至少 45，近 3 轮无违约，近 2 轮无有效谴责',
 }
 export const frozen = (g: Match, c: Company) => (c.freezeUntil ?? 0) > g.turn
-export const sanctioned = (g: Match, c: Company) => g.turn - (c.lastPenalty ?? -10) < 3
-export const brokenPromise = (g: Match, c: Company) => g.turn - (c.lastBreach ?? -10) < 3
+export const sanctioned = (g: Match, c: Company) => g.turn - (c.lastPenalty ?? -10) < 2
+const appealable = (c: Company) => c.lastPenalty !== undefined && c.lastAppealable === c.lastPenalty
+export const HEARING_RULE =
+  '降价时产品已获认证且收入覆盖服务成本，可多用 1 点行动公开听证。听证只解除这次降价谴责对治理验收的限制。'
+export function canHear(g: Match, c: Company) {
+  if (c.project.civic !== 1 || g.turn - (c.lastBreach ?? -10) < 3) return false
+  if (sanctioned(g, c)) return appealable(c)
+  return censureCases(g, c).some((claim) => claim.covered)
+}
+export const civicWait = (g: Match, c: Company, hearing = false) =>
+  Math.max(
+    0,
+    hearing && appealable(c) ? 0 : (c.lastPenalty ?? -10) + 2 - g.turn,
+    (c.lastBreach ?? -10) + 3 - g.turn
+  )
+export const productBalance = (r: { revenue: number; service: number; salary: number; upkeep: number }) =>
+  round(r.revenue - r.service - r.salary - r.upkeep)
 const volume = (c: Company, open = false) =>
   round(
     sum(
@@ -26,7 +44,7 @@ export function review(
   g: Match,
   c: Company,
   path: Route,
-  settled?: { profit: number; forks: number; sold: number }
+  settled?: { profit: number; forks: number; sold: number; hearing?: boolean }
 ) {
   const rivals = g.companies.filter((x) => x.id !== c.id)
   if (path === 'tech') {
@@ -39,53 +57,66 @@ export function review(
     }
   }
   if (path === 'market') {
-    const units = volume(settled ? c : g.companies[c.id]),
-      rank = 1 + rivals.filter((x) => volume(x) > units).length
-    const profit = settled?.profit ?? g.reports[c.id]?.profit ?? 0
+    const units = volume(settled ? c : g.companies[c.id])
+    const rank = 1 + rivals.filter((x) => volume(x) > units).length
+    const report = g.reports[c.id]
+    const profit = settled?.profit ?? report?.profit ?? 0
+    const margin = report ? productBalance(report) : 0
+    const hosting = c.hosted >= CLOUD_TARGET ? (report?.hosting ?? 0) : 0
     const supplier = (c.sold ?? 0) >= CARD_TARGET
     const sold =
       settled?.sold ??
       (g.trades || []).filter((t) => t.vendor === c.id && t.turn === (g.finish ? g.turn : g.turn - 1)).length
     return {
-      met: profit > 0 || (units > 0 && rank <= Math.min(2, g.config.seats - 1)) || (supplier && sold > 0),
+      met:
+        (units > 0 && (rank <= Math.min(2, g.config.seats - 1) || round(margin + hosting) > 0)) ||
+        (supplier && sold > 0 && profit >= 0),
       detail:
-        '利润 ' +
-        profit +
-        'M · ' +
         (units > 0 ? '用户第 ' + rank : '暂无用户') +
-        (supplier ? ' · ' + (sold ? '已售卡' : '未售卡') : ''),
+        ' · 产品结余 ' +
+        margin +
+        'M' +
+        (hosting > 0 ? ' · 出租算力 +' + hosting + 'M' : '') +
+        (supplier ? ' · ' + (sold ? '已售卡' : '未售卡') + ' · 营业利润 ' + profit + 'M' : ''),
     }
   }
   if (path === 'eco') {
     const users = volume(settled ? c : g.companies[c.id], true)
     const rank = 1 + rivals.filter((x) => volume(x, true) > users).length
-    const lastTurn = g.finish ? g.turn : g.turn - 1
-    const forks =
-      settled?.forks ??
-      (g.community || []).filter((w) => w.owner === c.id && w.turn === lastTurn).length +
-        sum(
-          rivals.map(
-            (r) =>
-              r.models.filter(
-                (m) => m.released === lastTurn && m.base && c.opened.some((b) => b.id === m.base)
-              ).length
-          )
+    // 验收时计本轮和上一轮。规划时只展示能带入本轮的上轮成果。
+    const history = (turn: number) =>
+      (g.community ?? []).filter((w) => w.owner === c.id && w.turn === turn).length +
+      sum(
+        rivals.map(
+          (r) =>
+            [...r.models, ...r.retired].filter(
+              (m) => m.released === turn && m.base && c.opened.some((b) => b.id === m.base)
+            ).length
         )
+      )
+    const forks = history(g.turn - 1) + (settled?.forks ?? (g.finish ? history(g.turn) : 0))
+    const leader = users > 0 && rank === 1
     return {
-      met: (users > 0 && rank === 1) || (forks > 0 && !sanctioned(g, c)),
+      met: leader || (!sanctioned(g, c) && forks > 0),
       detail:
         (users ? '开源用户第 ' + rank : '暂无开源用户') +
-        ' · 衍生 ' +
+        ' · ' +
+        (settled || g.finish ? '近两轮' : '') +
+        '衍生 ' +
         forks +
         ' 次' +
         (sanctioned(g, c) ? ' · 受谴责' : ''),
     }
   }
-  const breach = brokenPromise(g, c),
-    penalty = sanctioned(g, c)
+  const heard = settled?.hearing || (!!g.finish && c.project.civic === 2 && appealable(c))
+  const wait = civicWait(g, c, heard)
   return {
-    met: c.rep >= 45 && !breach && !penalty,
-    detail: '声誉 ' + c.rep + ' / 45 · ' + (breach ? '近期违约' : penalty ? '受有效谴责' : '信用正常'),
+    met: c.rep >= 45 && !wait,
+    detail:
+      '声誉 ' +
+      c.rep +
+      ' / 45 · ' +
+      (wait ? '还需等 ' + wait + ' 轮' : heard && sanctioned(g, c) ? '听证通过' : '信用正常'),
   }
 }
 export const reviewText = (g: Match, k: Route) =>
@@ -94,5 +125,5 @@ export const counterPlay: Record<Route, string> = {
   tech: '发布新模型，把评测领先优势拉到超过 3 分。',
   market: '争抢对方的主力客户，压低对方利润与用户排名。',
   eco: '争夺开源用户和开发者项目，留意本轮的设备上限。',
-  civic: '核对违约和降价抢客记录。有依据的谴责会影响验收。',
+  civic: '有据谴责可推迟验收。降价产品已认证且收入覆盖服务成本时，对方可申请听证。',
 }

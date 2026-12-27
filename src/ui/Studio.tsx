@@ -413,7 +413,7 @@ export function Studio() {
                   <b>数据配比</b>
                   {!pool.lab && !pool.shared && !pool.search && !pool.spent && (
                     <small className="feedback-hint">
-                      在售累计 {pool.reach}万
+                      历代累计 {pool.reach}万
                       {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + '万' : ''} ·
                       额外 +{pool.feedback}
                     </small>
@@ -430,7 +430,7 @@ export function Studio() {
                 </div>
                 {!!(pool.lab || pool.shared || pool.search || pool.spent) && (
                   <small className="feedback-hint">
-                    基础 8 份 · 可加 {pool.available} 份{' · '}在售累计 {pool.reach}万
+                    基础 8 份 · 可加 {pool.available} 份{' · '}历代累计 {pool.reach}万
                     {pool.feedback < 2 ? ' / ' + (pool.feedback ? pool.second : pool.first) + '万' : ''}
                     {pool.feedback > 0 ? '（+' + pool.feedback + '）' : ''}
                     {pool.search ? ' · 搜索反馈 +1' : ''}
@@ -553,8 +553,8 @@ export function Studio() {
                   </div>
                   {risk > 0 && (
                     <small>
-                      {model.stat[4] < line ? '增配审校数据，提高可信。' : ''}
-                      {g.industry.phase === 'bubble' ? '泡沫期风险增加。' : ''}同轮认证可免事故。事故会扣 5
+                      增配审校数据，可信达标后免事故。
+                      {g.industry.phase === 'bubble' ? '泡沫期风险增加 5 个百分点。' : ''}同轮认证可免事故。事故会扣 5
                       声誉和各赛道 6 品牌。
                     </small>
                   )}

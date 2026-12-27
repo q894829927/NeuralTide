@@ -81,7 +81,7 @@ import type { License } from '../game/types'
 import { sum, safeName, maxBy } from '../game/math'
 import { DOSSIERS } from '../game/dossiers'
 import { ReviewStatus } from './Goals'
-import { counterPlay, frozen } from '../game/review'
+import { canHear, counterPlay, frozen } from '../game/review'
 
 export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
 function Fronts() {
@@ -871,7 +871,7 @@ function Competitor() {
   )
 }
 function VictoryPaths() {
-  const { g, me, go, inspect, focusPath } = useGame(),
+  const { g, me, go, inspect, focusPath, orders, undo } = useGame(),
     t = goals(g),
     rivals = projectRivals(g, me.id)
   return (
@@ -891,7 +891,8 @@ function VictoryPaths() {
             I = pathIcons[k],
             achieved = finishedStage(me, k),
             opened = projectWindow(g, k, me),
-            stage = me.project[k]
+            stage = me.project[k],
+            pending = orders.findIndex((a) => a.kind === 'project' && a.path === k)
           const lead = maxBy(g.companies, (c) => c[k])!
           return (
             <section key={k} className="panel path-card stack" style={mark(r.color)}>
@@ -928,10 +929,19 @@ function VictoryPaths() {
                         fastTarget(g, k) +
                         ' 分'}
                 </div>
+                {k === 'civic' && !g.finish && pending < 0 && canHear(g, me) && (
+                  <Act small reason={false} className="project-hearing" a={{ kind: 'project', path: k, hearing: true }}>
+                    听证并验收　{projectFee(g, me, k)}M
+                  </Act>
+                )}
               </div>
-              {stage < 2 && !g.finish ? (
-                <Act primary a={{ kind: 'project', path: k }}>
-                  {stage ? '申请验收' : regularWindow(g, k) ? '开建一期' : '提前立项'}　{projectFee(g, me, k)}
+              {pending >= 0 && !g.finish ? (
+                <button className="subtle path-undo" onClick={() => undo(pending)}>
+                  {stage === 1 ? '撤回一期建设' : '撤回验收申请'}
+                </button>
+              ) : stage < 2 && !g.finish ? (
+                <Act primary className="project-plain" a={{ kind: 'project', path: k }}>
+                  {stage ? (k === 'civic' && canHear(g, me) ? '普通验收' : '申请验收') : regularWindow(g, k) ? '开建一期' : '提前立项'}　{projectFee(g, me, k)}
                   M
                 </Act>
               ) : (
@@ -950,7 +960,7 @@ function VictoryPaths() {
                   </button>
                 )}
               </div>
-              <ReviewStatus path={k} />
+              <ReviewStatus path={k} compact />
               {rivals.some((x) => x.k === k && x.started) && (
                 <small className="amber">{counterPlay[k]}</small>
               )}

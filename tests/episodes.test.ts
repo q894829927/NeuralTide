@@ -65,7 +65,11 @@ function play(g: Match) {
     case 3:
       if (t === 0) tryActions(launch(1, 2, 'api', { price: 4 }), promote(1))
       if (t === 1) tryActions(launch(2, 0, 'api'))
-      if (t === 2) tryActions(launch(4, 0, 'api'))
+      if (t === 1 && c.cash < 45) tryActions({ kind: 'finance' })
+      if (t === 2 || (t > 2 && g.episode!.progress[1] < 3)) {
+        tryActions({ kind: 'consult' })
+        tryActions(launch(4, 0, 'api', { method: 'basic' }))
+      }
       if (t < 4) tryActions({ kind: 'consult' })
       if (t === 3) tryActions(promote(1))
       if (t < 3)
@@ -76,10 +80,10 @@ function play(g: Match) {
       // 先用小模型积累认证，保留后两轮的行动发布高可信旗舰。
       if (!t) tryActions({ kind: 'finance' }, study('1.0'), study('1.1'))
       if (t === 1 || t === 2) {
-        tryActions(study(t === 1 ? '1.2' : '4.4'), { kind: 'study' })
+        tryActions(study(t === 1 ? '1.2' : '4.4'), t === 1 ? { kind: 'study' } : { kind: 'audit', sector: 0 })
         tryActions(launch(t - 1, 0, 'private'))
       }
-      if (t === 3) tryActions(study('4.5'), { kind: 'audit', sector: 0 }, { kind: 'study' })
+      if (t === 3) tryActions(study('4.5'), { kind: 'audit', sector: 1 }, { kind: 'study' })
       if (t === 4 || t === 5) {
         if (!c.techs.some((id) => slotId(id) === '4.5')) tryActions(study('4.5'))
         tryActions(launch(t - 2, 3, 'private', { arch: 'trust', method: 'align', data: [0, 0, 0, 8] }), {
@@ -126,14 +130,15 @@ function play(g: Match) {
         host()
       }
       if (t === 1) {
-        tryActions({ kind: 'consult' }, { kind: 'policy', value: 'service' })
-        tryActions(launch(4, 2, 'open', { price: 4, arch: 'reason', method: 'lite', base: base(4) }), {
+        tryActions({ kind: 'policy', value: 'service' })
+        tryActions(launch(4, 2, 'open', { price: 3, arch: 'reason', method: 'lite', base: base(4) }), {
           kind: 'program',
           sector: 4,
           service: 'support',
         })
       }
-      if (t === 2 || t === 5) tryActions(promote(4))
+      if (t === 1 || t === 4) tryActions(promote(4))
+      if (t === 2) tryActions({ kind: 'audit', sector: 4 }, promote(4))
       if (t > 1) host()
       break
   }

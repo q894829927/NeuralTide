@@ -67,7 +67,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         break
       case 'project':
         await nav(7)
-        await l('.path-card .act').nth(ROUTE_KEYS.indexOf(a.path)).click()
+        await l('.path-card').nth(ROUTE_KEYS.indexOf(a.path)).locator(a.hearing ? '.project-hearing' : '.project-plain').click()
         break
       case 'research': {
         await nav(1)

@@ -5,7 +5,7 @@ import {SERVICES,programReason,reconcile} from './programs'
 import { ORIGINS, originStep } from './origins'
 import { cardReason, canSell, cardTerms, cardUses, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, GPUS } from './gpu'
 import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
-import { CLOUD_RATES, idleCompute } from './cloud'
+import { CLOUD_RATES, FREE_HOST_LIMIT, idleCompute } from './cloud'
 import { AGI_STAGE, lengthOf } from './history'
 import { CITIES, cityOffer } from './cities'
 import { TRIALS, trialInfo, TRIAL_COST, auditInfo } from './future'
@@ -38,6 +38,7 @@ const FREE = new Set([
   'choice',
 ])
 export function actionCost(a: Action, g?: Match, c?: Company) {
+  if (a.kind === 'project' && a.hearing) return 2
   if (FREE.has(a.kind) || (g && transitionalFree(g, a))) return 0
   if (a.kind === 'statement' && (a.move !== 'denounce' || (g && c && dispute(g, c.id, a.to)))) return 0
   if (c && g) {
@@ -54,7 +55,7 @@ export function actionCost(a: Action, g?: Match, c?: Company) {
       c.models.some((m) => m.sector === a.sector && m.released <= g.turn - 2)
     )
       return 0
-    if (a.kind === 'host' && c.faction === 6 && c.models.some((m) => m.license === 'private')) return 0
+    if (a.kind === 'host' && c.faction === 6 && a.units <= FREE_HOST_LIMIT && c.models.some((m) => m.license === 'private')) return 0
     if (a.kind === 'publishArchive' && c.faction === 15) return 0
     if (a.kind === 'center' && c.faction === 25 && c.models.some((m) => m.sector === 0)) return 0
   }
@@ -123,7 +124,7 @@ function apply(g: Match, p: Plan, a: Action) {
   const done = p.rows.map((r) => r.action)
   const has = (key: Action['kind']) => done.some((o) => o.kind === key)
   if (p.rows.length >= MAX_ORDERS) return '计划已满'
-  if (p.ap < ap) return '行动点已用完'
+  if (p.ap < ap) return p.ap ? '还需 ' + (ap - p.ap) + ' 点行动' : '行动点已用完'
   if (frozen(g, c) && ['bid', 'tender', 'recruit', 'city', 'project'].includes(a.kind))
     return '紧急融资后暂停一轮'
   if (g.turn + 1 >= lengthOf(g)) {
@@ -250,7 +251,7 @@ function apply(g: Match, p: Plan, a: Action) {
       m.certified = true
       c.audits++
       if (!c.sectorsAudited.includes(m.sector)) c.sectorsAudited.push(m.sector)
-      c.civic += 4
+      c.civic += info.points
       c.rep = clamp(c.rep + 1, 0, 100)
       break
     }
@@ -607,10 +608,11 @@ function apply(g: Match, p: Plan, a: Action) {
     }
     case 'project': {
       if (!ROUTE_KEYS.includes(a.path)) return '未找到这一工程'
-      const reason = projectReason(g, c, a.path)
+      if (a.hearing !== undefined && typeof a.hearing !== 'boolean') return '听证选项无效'
+      const reason = projectReason(g, c, a.path, a.hearing)
       if (reason) return reason
       cost = projectFee(g, c, a.path)
-      label = (c.project[a.path] ? '二期验收 · ' : '开建 ') + ROUTES[a.path].project
+      label = (a.hearing ? '公开听证并验收 · ' : c.project[a.path] ? '二期验收 · ' : '开建 ') + ROUTES[a.path].project
       c.project[a.path]++
       break
     }

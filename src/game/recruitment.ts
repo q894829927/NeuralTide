@@ -16,6 +16,7 @@ export function recruitReason(g: Match, c: Company, talent: number, amount: numb
     slot = seller?.team.find((x) => x.talent === talent)
   if (!seller || seller.id === c.id || !slot || slot.end <= g.turn || slot.end > g.turn + 2)
     return '只可竞聘合约最后两轮的同行专家'
+  if (slot.renewed) return '这位专家已续约一次，合约到期后回到公开人才池'
   if (g.recruiting?.some((o) => o.talent === talent || o.bidder === c.id)) return '正在等待续约答复'
   if (openSeats(g, c) < 1) return '团队已满'
   if (!Number.isInteger(amount) || amount < reserveBid(talent) || amount > 60) return '报价超出范围'
@@ -24,6 +25,8 @@ export function recruitReason(g: Match, c: Company, talent: number, amount: numb
 export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: number) {
   const announce = (i: number, text: string) => g.reports[i].lines.push({ text, kind: 'info' })
   const refund = (i: number, n: number) => {
+    g.companies[i].science += 2
+    g.reports[i].science += 2
     g.companies[i].cash = round(g.companies[i].cash + n)
     g.reports[i].transfers = round((g.reports[i].transfers ?? 0) + n)
   }
@@ -39,7 +42,7 @@ export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: num
       r.spend = round(r.spend + o.amount)
     }
     team.team = team.team.filter((x) => x.talent !== o.talent)
-    next.team.push({ talent: o.talent, end: g.turn + 1 + term })
+    next.team.push({ talent: o.talent, end: g.turn + 1 + term, renewed: stay })
     const msg =
       TALENTS[o.talent].name +
       (stay ? ' 接受原公司同价续约，' : ' 转投 ') +
@@ -48,7 +51,7 @@ export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: num
       term +
       ' 轮。'
     announce(o.owner, msg)
-    announce(o.bidder, msg + (stay ? '退回 ' + o.amount + 'M。' : ''))
+    announce(o.bidder, msg + (stay ? '退回 ' + o.amount + 'M，科研 +2。' : ''))
     g.log.push({ turn: g.turn, who: next.id, title: stay ? '专家续约' : '专家跳槽', text: msg })
   }
   const offers = plans.flatMap((p) =>
@@ -77,7 +80,7 @@ export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: num
     for (const b of bids)
       if (b !== win) {
         refund(b.bidder, b.amount)
-        announce(b.bidder, n + ' 收到更高优先级的报价，退回 ' + b.amount + 'M。')
+        announce(b.bidder, n + ' 选择了其他报价，退回 ' + b.amount + 'M，科研 +2。')
       }
     pending.push(win)
     const current = g.companies[win.owner]

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { botOrders } from '../src/game/bot'
 import { newMatch, resolve } from '../src/game/engine'
 import { DOSSIERS } from '../src/game/dossiers'
 import { FACTIONS, STANDARD } from '../src/game/catalog'
@@ -32,7 +33,7 @@ import {
   AGI_STAGE,
 } from '../src/game/history'
 import { communityJobs, fitProject } from '../src/game/programs'
-import { frozen, review, sanctioned } from '../src/game/review'
+import { canHear, frozen, review, sanctioned } from '../src/game/review'
 import { dispute, friendly, priceWarning } from '../src/game/relations'
 import { round, sum } from '../src/game/math'
 import { buyersMarket, generation, canSell } from '../src/game/gpu'
@@ -45,6 +46,7 @@ import {
   retainedShare,
   riskFor,
   unitRate,
+  invoiceRate,
 } from '../src/game/products'
 import { openSeats, reserveBid } from '../src/game/recruitment'
 import type { Action, Company, License, Match, Model, Route } from '../src/game/types'
@@ -206,9 +208,31 @@ test('商业工程在验收时重查在售产品和客户，双人局须第一�
   a.sales = [sale(a.models[0], 44)]
   const state = { profit: 0, forks: 0, sold: 0 }
   assert.equal(review(g, a, 'market', state).met, false)
+  assert.equal(review(g, a, 'market', { ...state, profit: 0.1 }).met, false)
+  const report = (g.reports[0] = {
+    ...w.reports[0],
+    revenue: 20,
+    service: 7,
+    salary: 5,
+    upkeep: 8,
+    grant: 8,
+    hosting: 20,
+  })
+  assert.equal(review(g, a, 'market', { ...state, profit: 28 }).met, false)
+  a.hosted = 35
+  assert.ok(!review(g, a, 'market', { ...state, profit: 28 }).met)
+  a.hosted = 36
+  assert.ok(review(g, a, 'market', { ...state, profit: 28 }).met)
+  report.hosting = 0
+  assert.ok(!review(g, a, 'market', { ...state, profit: 8 }).met)
+  report.revenue += 0.1
   assert.equal(review(g, a, 'market', { ...state, profit: 0.1 }).met, true)
+  report.revenue = 0
   a.sold = 10
+  assert.equal(review(g, a, 'market', { ...state, sold: 1, profit: -0.1 }).met, false)
   assert.equal(review(g, a, 'market', { ...state, sold: 1 }).met, true)
+  a.sales[0].units = 55
+  assert.equal(review(g, a, 'market', { ...state, profit: -4 }).met, true)
 })
 
 test('社区采用产生科研、生态和里程碑，每四次折算一个工程成就', () => {
@@ -224,7 +248,7 @@ test('社区采用产生科研、生态和里程碑，每四次折算一个工�
     const winner = next.companies[0]
     assert.equal(winner.communityForks, 12)
     assert.equal(prerequisites(winner, 'eco')[2].current, 3)
-    assert.equal(winner.eco - a.eco, f === 15 ? 0.6 : 0.5)
+    assert.equal(winner.eco - a.eco, 0.5)
     assert.equal(winner.science - a.science, effects(g, a).lab + (f === 15 ? 2 : 1))
     assert.ok(winner.medals.includes('开发者之选'))
     assert.equal(review(next, winner, 'eco').met, true)
@@ -285,10 +309,95 @@ test('有据谴责免行动，并能在同一轮阻止治理验收，扣分不�
   const base = tenderScore(w, { ...c, lastPenalty: undefined }, offer, 0).value
   for (const dt of [1, 2, 3, 4])
     assert.equal(tenderScore({ ...w, turn: g.turn + dt }, c, offer, 0).value, round(base - (dt <= 3 ? 6 : 0)))
-  assert.equal(sanctioned({ ...w, turn: g.turn + 3 }, c), false)
+  const clear = { ...w, turn: g.turn + 2 }
+  assert.equal(sanctioned(clear, c), false)
+  assert.ok(review(clear, c, 'civic').met)
+  assert.ok(!review(clear, { ...c, lastBreach: g.turn }, 'civic').met)
+  assert.ok(review({ ...clear, turn: g.turn + 3 }, { ...c, lastBreach: g.turn }, 'civic').met)
 })
 
-test('友好期降价须确实抢走份额才违约，自动报价和手调均会触发', () => {
+test('降价时已认证且能覆盖成本，可在谴责当轮或下一轮多花一点行动听证', () => {
+  const g = match([0, 1], 2031)
+  const model = addModel(g, g.companies[0])
+  model.price = 26
+  model.certified = true
+  const competitor = addModel(g, g.companies[1])
+  competitor.price = 12
+  for (const product of [model, competitor]) {
+    product.stat = [86, 86, 86, 86, 86]
+    product.quality = 86
+  }
+  const prior = play(g)
+  const low: Action = { kind: 'price', sector: 1, value: 11 }
+  const opened = play(prior, [low])
+  const owner = opened.companies[0]
+  prepare(opened, owner, 'civic')
+  const hearing: Action = { kind: 'project', path: 'civic', hearing: true }
+  const normal = build('civic')
+  assert.match(dispute(opened, 1, 0), /降价抢客/)
+  assert.ok(canHear(opened, owner))
+  const p = preview(opened, 0, [hearing])
+  assert.equal(p.error || '', '')
+  assert.equal(p.ap, 1)
+  assert.equal(p.me.cash, owner.cash - projectCost.civic)
+  assert.equal(actionCost(hearing, opened, owner), 2)
+  assert.ok(preview(opened, 0, [{ kind: 'consult' }, { kind: 'finance' }, hearing]).error)
+  assert.ok(botOrders(opened, 0, 'civic').some((o) => o.kind === 'project' && o.hearing))
+  assert.match(preview(opened, 0, [{ ...hearing, path: 'eco' }]).error!, /听证/)
+  assert.match(preview(opened, 0, [{ ...hearing, hearing: 1 } as unknown as Action]).error!, /听证/)
+  const blocked = play(opened, [normal], [denounce])
+  assert.equal(blocked.companies[0].project.civic, 1)
+  assert.match(preview(blocked, 0, [normal]).error!, /等 1 轮/)
+  assert.equal(play(blocked, [hearing]).finish?.winner, 0)
+  const cleared = play(opened, [hearing], [denounce])
+  const winner = cleared.companies[0]
+  assert.equal(cleared.finish?.winner, 0)
+  assert.equal(winner.rep, blocked.companies[0].rep)
+  assert.equal(winner.lastPenalty, opened.turn)
+  assert.ok(sanctioned(cleared, winner))
+  assert.ok(review(cleared, winner, 'civic').met)
+  assert.ok(cleared.reports[0].lines.some((l) => l.text.includes('听证通过')))
+  assert.equal(canHear(opened, { ...owner, lastBreach: opened.turn - 2 }), false)
+  prior.companies[0].models[0].certified = false
+  const noAudit = play(prior, [low])
+  prepare(noAudit, noAudit.companies[0], 'civic')
+  assert.match(dispute(noAudit, 1, 0), /降价抢客/)
+  assert.match(preview(noAudit, 0, [hearing]).error!, /没有符合/)
+})
+
+test('低于成本、撕毁协议与多家公司同时举证时，听证不能消除其他处罚', () => {
+  const g = match([0, 1, 2], 2033)
+  const c = g.companies[0]
+  prepare(g, c, 'civic')
+  const hearing: Action = { kind: 'project', path: 'civic', hearing: true }
+  g.relations = [
+    {
+      a: 0,
+      b: 1,
+      status: 'neutral',
+      until: 0,
+      grievance: { by: 0, turn: g.turn - 1, reason: '搜索降价抢客', covered: false },
+    },
+    { a: 0, b: 2, status: 'neutral', until: 0, grievance: { by: 0, turn: g.turn - 2, reason: '撕毁协议' } },
+  ]
+  assert.match(preview(g, 0, [hearing]).error!, /没有符合/)
+  g.relations[0].grievance!.covered = true
+  for (const [a, b] of [
+    [1, 2],
+    [2, 1],
+  ]) {
+    g.relations[0].b = a
+    g.relations[1].b = b
+    const next = play(g, [hearing], [denounce], [denounce])
+    assert.equal(next.companies[0].project.civic, 1)
+    assert.equal(canHear(next, next.companies[0]), false)
+    assert.equal(next.companies[0].rep, c.rep - 2)
+  }
+  c.project.civic = 0
+  assert.match(preview(g, 0, [hearing]).error!, /没有符合/)
+})
+
+test('托管避让友好公司，手调覆盖当轮，降价确实抢走份额才违约', () => {
   const g = match([0, 1], 2022)
   const [a, b] = g.companies
   const m = addModel(g, a),
@@ -302,11 +411,14 @@ test('友好期降价须确实抢走份额才违约，自动报价和手调均�
   assert.equal(priceWarning(last, 0, 1, 9), '')
   assert.match(priceWarning(last, 0, 1, 8), /Google DeepMind/)
   assert.ok(friendly(play(last, [{ kind: 'price', sector: 1, value: 25 }]), 0, 1))
-  for (const move of [
-    { kind: 'pricing', policy: 'undercut', sector: 1 },
-    { kind: 'price', sector: 1, value: 8 },
-  ] as Action[]) {
-    const next = play(last, [move])
+  const auto: Action = { kind: 'pricing', policy: 'undercut', sector: 1 }
+  const manual: Action = { kind: 'price', sector: 1, value: 8 }
+  const safe = play(last, [auto])
+  assert.equal(safe.companies[0].models[0].price, 9)
+  assert.ok(friendly(safe, 0, 1))
+  assert.equal(safe.companies[0].lastBreach, undefined)
+  for (const orders of [[manual], [auto, manual]]) {
+    const next = play(last, orders)
     assert.match(dispute(next, 1, 0), /降价抢客/)
     assert.equal(friendly(next, 0, 1), false)
     assert.equal(next.companies[0].rep, promised.rep - 4)
@@ -521,7 +633,11 @@ test('事故由种子决定，认证可在同轮消除风险，低可信旗舰�
   a.techs = g.available.filter((id) => id.startsWith('4.'))
   const model = buildModel(g, a, safe)
   assert.ok(model.stat[4] >= auditLine(g))
-  assert.equal(riskFor(g, a, model), 3)
+  assert.equal(riskFor(g, a, model), 0)
+  model.stat[4] = auditLine(g)
+  assert.equal(riskFor(g, a, model), 0)
+  model.stat[4] -= 1
+  assert.ok(riskFor(g, a, model) > 0)
   const w = play(g, [
     { kind: 'launch', design: safe },
     { kind: 'audit', sector: 0 },
@@ -538,7 +654,8 @@ test('动态议案对局势作出反应，算力税按期初集群征收且资�
   a.cluster = b.cluster = 3
   addModel(g, b, 1, 'api', 3)
   g.env = createRound(g)
-  assert.ok(g.env.ballot.includes('balance') && g.env.ballot.includes('review'))
+  assert.ok(g.env.ballot.includes('balance') || g.env.ballot.includes('review'))
+  assert.equal(g.env.ballot.filter((k) => ['review', 'balance', 'buffer'].includes(k)).length, 1)
   const grants = g.companies.map((c) => effects(g, c).grant)
   g.rule = 'balance'
   const net = g.companies.map((c) => round(effects(g, c).grant - grants[c.id]))
@@ -598,6 +715,15 @@ test('高价竞聘冻结岗位，原公司可同价留任，放弃后人才只�
   assert.equal(kept.reports[2].transfers, bid + 3)
   assert.equal(kept.companies[0].team[0].end, kept.turn + 5)
   assert.equal(kept.companies[2].team.length, 0)
+  assert.ok(kept.companies[0].team[0].renewed)
+  assert.equal(pending.companies[1].science, play(g).companies[1].science + 2)
+  assert.equal(kept.companies[2].science, play(pending).companies[2].science + 2)
+  assert.equal(openSeats(kept, kept.companies[2]), 3)
+  let renewed = kept
+  for (let i = 0; i < 3; i++) renewed = play(renewed)
+  assert.match(preview(renewed, 1, [offer]).error!, /公开人才池/)
+  renewed = play(play(renewed))
+  assert.ok(!renewed.companies[0].team.length)
   let joined = play(pending)
   assert.equal(joined.companies[0].team.length, 0)
   assert.equal(joined.companies[2].team[0].end, joined.turn + 5)
@@ -647,6 +773,7 @@ test('首屏八家公司各自改变发布、试验、开源、显卡、认证�
   assert.ok(canSell(nvidia) && !canSell(open))
   const privateModel = addModel(g, anthropic, 0, 'private', 3)
   g.industry.phase = 'bubble'
+  privateModel.stat[4] = auditLine(g) - 1
   assert.equal(riskFor(g, anthropic, privateModel), 0)
   assert.ok(riskFor(g, open, privateModel) > 0)
   anthropic.retired.push({ ...privateModel, certified: true })
@@ -724,7 +851,11 @@ test('百度用搜索反馈训练，腾讯联动推广，商汤可借工业视�
   assert.equal(preview(g, 2, [center]).ap, 2)
   addModel(g, sense, 0)
   assert.equal(preview(g, 2, [center]).ap, 3)
-  assert.equal(preview(g, 2, [center]).me.cash, sense.cash - 34)
+  const withCenter = preview(g, 2, [center]).me
+  assert.equal(withCenter.cash, sense.cash - 34)
+  assert.equal(effects(g, withCenter).upkeep, effects(g, sense).upkeep)
+  const noVision = preview(g, 2, [center, { kind: 'retire', sector: 0 }]).me
+  assert.equal(effects(g, noVision).upkeep, effects(g, sense).upkeep + 4)
 })
 
 test('联机拒绝虚构的中心、负签约金和畸形路由，不改动原局', () => {
@@ -742,5 +873,215 @@ test('联机拒绝虚构的中心、负签约金和畸形路由，不改动原�
     assert.ok(preview(g, 0, [action]).error)
     assert.throws(() => play(g, [action]))
     assert.equal(JSON.stringify(g), before)
+  }
+})
+
+test('换代和下架保留历代用户，开放旧版不重复累计', () => {
+  const g = match([15, 1], 2020)
+  const a = g.companies[0]
+  a.cash = 500
+  const old = addModel(g, a, 1, 'api')
+  old.reach = 320
+  const generation = play(g, [{ kind: 'launch', design: template(g, a, 1, 0, 0, 'api') }])
+  const c = generation.companies[0]
+  const total = round(320 + c.models[0].reach)
+  assert.equal(feedback(generation, c).reach, total)
+  assert.equal(feedback(generation, c).feedback, 2)
+  const off = play(generation, [
+    { kind: 'retire', sector: 1 },
+    { kind: 'publishArchive', model: old.id },
+  ])
+  assert.equal(off.companies[0].opened.length, 1)
+  assert.equal(feedback(off, off.companies[0]).reach, total)
+  assert.equal(feedback(off, off.companies[0]).available, 2)
+  assert.equal(feedback(g, a).reach, 320)
+})
+
+test('换代后的同行衍生仍计入两轮验收窗口，过期或受谴责后失效', () => {
+  const g = match([0, 1, 2], 2024)
+  const [a, b] = g.companies
+  const base = addModel(g, a, 1, 'open')
+  const child = addModel(g, b, 1)
+  child.base = base.id
+  const settled = { forks: 0, profit: 0, sold: 0 }
+  assert.ok(review(g, a, 'eco', settled).met)
+  b.models = []
+  b.retired = [{ ...child, retired: g.turn }]
+  assert.ok(review(g, a, 'eco', settled).met)
+  assert.ok(!review(g, { ...a, lastPenalty: g.turn - 1 }, 'eco', settled).met)
+  assert.ok(!review({ ...g, turn: g.turn + 1 }, a, 'eco', settled).met)
+  assert.ok(review({ ...g, turn: g.turn + 1 }, a, 'eco', { ...settled, forks: 1 }).met)
+})
+
+test('三项压力同时出现仍有两项常规议案，旧事故四轮后退出议程', () => {
+  const g = match([0, 1, 2], 2022)
+  const a = g.companies[0]
+  const m = addModel(g, a, 1, 'api', 3)
+  m.incident = true
+  a.incidents = 1
+  a.cluster = 3
+  g.industry.risk = 60
+  const ballot = createRound(g).ballot
+  assert.deepEqual(ballot, createRound(g).ballot)
+  assert.ok(ballot.includes('buffer'))
+  assert.equal(new Set(ballot).size, 3)
+  assert.ok(!ballot.includes('balance') && !ballot.includes('review'))
+  g.rule = 'buffer'
+  assert.ok(createRound(g).ballot.includes('review'))
+  g.industry.risk = 0
+  a.cluster = 0
+  m.incident = false
+  assert.ok(createRound(g).ballot.includes('review'))
+  a.models = []
+  a.retired = [{ ...m, incident: true, released: g.turn - 4, retired: g.turn - 1 }]
+  assert.ok(createRound(g).ballot.includes('review'))
+  a.retired[0].released--
+  assert.ok(!createRound(g).ballot.includes('review'))
+  g.rule = 'open'
+  for (let i = 0; i < 40; i++) {
+    g.config.seed = '议会-' + i
+    const keys = createRound(g).ballot
+    assert.equal(keys.length, 3)
+    assert.equal(new Set(keys).size, 3)
+    assert.ok(!keys.some((k) => ['open', 'balance', 'review', 'buffer'].includes(k)))
+  }
+})
+
+test('四种托管都避开最贵的友好伙伴，原价偏低时每轮仍可降一元', () => {
+  const g = match([0, 1, 2, 3], 2020)
+  const [a, b, c, d] = g.companies
+  const m = addModel(g, a)
+  m.price = 18
+  addModel(g, b).price = 13
+  const top = addModel(g, c)
+  top.price = 17
+  addModel(g, d).price = 3
+  g.relations = [1, 2].map((b) => ({ a: 0, b, status: 'friend', until: g.turn + 2 }))
+  for (const policy of ['undercut', 'margin', 'median', 'premium'] as const) {
+    const action: Action = { kind: 'pricing', policy, sector: 1 }
+    assert.equal(preview(g, 0, [action]).me.models[0].price, 17)
+  }
+  top.price = 24
+  m.price = 9
+  const fx = effects(g, a)
+  assert.equal(quoteFor(g, a, m, fx, 'undercut'), 8)
+  assert.equal(quoteFor(g, a, m, fx, 'manual'), 9)
+  assert.ok(quoteFor({ ...g, turn: g.turn + 2 }, a, m, fx, 'undercut') < 8)
+})
+
+test('电脑会在行动用尽后安排新 API 推广，也能免费公开已下架的模型', () => {
+  const g = match([0, 15, 1, 2])
+  const [open, hub] = g.companies
+  const old = addModel(g, hub)
+  old.released = -2
+  hub.retired = [{ ...old, retired: -1 }]
+  hub.models = []
+  hub.cash = open.cash = 160
+  let promoted = false
+  for (let i = 0; i < 50; i++) {
+    g.config.seed = 'promote-' + i
+    g.env = createRound(g)
+    const list = botOrders(g, 0, 'tech')
+    const plan = preview(g, 0, list)
+    assert.ok(!plan.error)
+    const j = plan.rows.findIndex((r) => r.action.kind === 'promote' && r.ap === 0)
+    if (j >= 0 && sum(plan.rows.slice(0, j).map((r) => r.ap)) === 3) {
+      promoted = true
+      break
+    }
+  }
+  assert.ok(promoted)
+  const plan = preview(g, 1, botOrders(g, 1, 'eco'))
+  assert.ok(!plan.error)
+  assert.equal(plan.rows.filter((r) => r.action.kind === 'publishArchive' && r.ap === 0).length, 1)
+  assert.equal(hub.retired[0].license, 'api')
+})
+
+test('开发者中心提高开源吸引力，与开源维护各放宽一档设备限制', () => {
+  const g = match([0, 1], 2026)
+  waves(g, 5)
+  const a = g.companies[0]
+  a.cash = 96
+  const model = addModel(g, a, 1, 'open', 2)
+  const job = { name: '语音项目', sector: 1, limit: 0, weight: 0.15 }
+  const center: Action = { kind: 'center', option: 'hub' }
+  const program: Action = { kind: 'program', sector: 1, service: 'support' }
+  const p = preview(g, 0, [center])
+  assert.equal(p.error, undefined)
+  assert.ok(Math.abs(effects(g, p.me).open - effects(g, a).open - 0.12) < 1e-8)
+  assert.equal(fitProject(g, p.me, model, job, false), undefined)
+  assert.ok(fitProject(g, p.me, model, { ...job, limit: 1 }, false))
+  const together = preview(g, 0, [center, program])
+  assert.ok(!together.error)
+  assert.ok(fitProject(g, together.me, model, job, false))
+  assert.equal(fitProject(g, a, model, job, false), undefined)
+  assert.equal(feedback(g, together.me).lab, 0)
+})
+
+test('字节的免费体验、MiniMax 的跨产品研究和快手的创作用户留存各有触发条件', () => {
+  const g = match([10, 17, 27, 0], 2022)
+  const [byte, mini, video, open] = g.companies
+  for (const c of [byte, open]) {
+    const m = addModel(g, c, 2)
+    c.program = { sector: 2, service: 'free', start: g.turn }
+    assert.equal(invoiceRate(c, m, effects(g, c)), c === byte ? 0.75 : 0.55)
+    assert.equal(invoiceRate(c, addModel(g, c, 1), effects(g, c)), 1)
+  }
+  const before = effects(g, mini).lab
+  addModel(g, mini, 2)
+  const lab = effects(g, mini).lab
+  assert.equal(lab, before + 1)
+  addModel(g, mini, 3)
+  assert.equal(effects(g, mini).lab, lab + 1)
+  addModel(g, mini, 1)
+  assert.equal(effects(g, mini).lab, lab + 1)
+  const off = preview(g, mini.id, [{ kind: 'retire', sector: 2 }])
+  assert.equal(effects(g, off.me).lab, lab)
+  addModel(g, video, 2)
+  addModel(g, video, 1)
+  const next = play(g)
+  const owner = next.companies[2]
+  for (const m of owner.models) {
+    const fraction = owner.sales.find((s) => s.id === m.id)!.share / 100
+    assert.ok(Math.abs(retainedShare(next, owner, m) - fraction * (m.sector === 2 ? 0.32 : 0.08)) < 1e-6)
+  }
+})
+
+test('小额挂牌免行动需要私有产品，超额挂牌正常计费', () => {
+  const g = match([6, 1])
+  const a = g.companies[0]
+  const host: Action = { kind: 'host', rate: 75, units: 5 }
+  assert.equal(preview(g, 0, [host]).ap, 2)
+  addModel(g, a, 3, 'private')
+  assert.equal(preview(g, 0, [host]).ap, 3)
+  assert.equal(preview(g, 0, [{ ...host, units: 6 }]).ap, 2)
+})
+
+test('认证奖励按赛道计首发，随后看新版本与实际用户', () => {
+  for (const [history, points] of [
+    [[], 4],
+    [[0], 4],
+    [[1], 3],
+  ] as const) {
+    const g = match()
+    const c = g.companies[0]
+    const m = addModel(g, c, 1)
+    m.stat[4] = auditLine(g)
+    c.sectorsAudited = [...history]
+    c.audits = history.length
+    const action: Action = { kind: 'audit', sector: 1 }
+    const p = preview(g, c.id, [action])
+    assert.equal(p.error, undefined)
+    assert.equal(auditInfo(g, c, m).points, points)
+    assert.equal(p.me.civic - c.civic, points)
+    assert.deepEqual(p.me.sectorsAudited, [...new Set([...history, 1])])
+    const next = play(g, [action])
+    const company = next.companies[0]
+    const users = sum(company.sales.map((s) => s.units))
+    assert.ok(users > 0)
+    const coverage = users / (sum(g.env.demand) / g.config.seats)
+    assert.equal(round(company.civic - c.civic), round(points + Math.min(4.1, Math.sqrt(coverage) * 3.8)))
+    assert.ok(next.reports[0].lines.some((l) => l.text.includes('获可信认证，治理 +' + points)))
+    assert.equal(m.certified ?? false, false)
   }
 })

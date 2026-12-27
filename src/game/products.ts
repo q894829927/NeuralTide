@@ -3,6 +3,7 @@ import { clamp, round, sum, rng } from './math'
 import { SECTORS } from './catalog'
 import { yearOf } from './history'
 import { programRate } from './programs'
+import { friendlyFloor } from './relations'
 
 export function promotionPartner(c: Company, sector: number) {
   if (c.faction !== 9 || (sector !== 2 && sector !== 3)) return
@@ -19,11 +20,14 @@ export const PRICING: Record<Pricing, string> = {
 }
 export const CENTERS: Record<Center, { name: string; note: string }> = {
   lab: { name: '自主实验室', note: '每轮科研 +4，额外获得 1 份训练数据。' },
+  hub: { name: '开发者中心', note: '开源吸引力 +12%，社区项目的设备上限放宽一档。' },
   grid: { name: '算力中心', note: '常驻算力 +10，服务成本降低 10%。' },
   review: { name: '评测中心', note: '事故率减半，新模型可信 +6，投标 +3。' },
 }
 export const CENTER_PRICE = 34,
   CENTER_UPKEEP = 4
+export const centerUpkeep = (c: Company) =>
+  c.faction === 25 && c.models.some((m) => m.sector === 0) ? 0 : CENTER_UPKEEP
 export const centerReady = (g: Match, c: Company) =>
   g.industry.waves.length >= 5 || c.techs.some((id) => Number(id.split('.')[1]) >= 7)
 export function centerReason(g: Match, c: Company, option: Center) {
@@ -35,10 +39,10 @@ export function centerReason(g: Match, c: Company, option: Center) {
   return ''
 }
 
-// 数据从上轮快照取得，换代不重复授予。多款新模型共用本轮的额外数据。
+// 上轮的在售与下架记录各保留一份用户历史。公开权重是副本，不计第二次。
 export function feedback(g: Match, c: Company) {
   const last = g.companies[c.id]
-  const reach = round(sum(last.models.map((m) => m.reach)))
+  const reach = round(sum(last.models.map((m) => m.reach)) + sum(last.retired.map((m) => m.reach)))
   const first = 80 * g.config.speed,
     second = 320 * g.config.speed
   const feedback = Number(reach >= first) + Number(reach >= second)
@@ -54,9 +58,10 @@ export function auditLine(g: Match) {
 }
 export function riskFor(g: Match, c: Company, m: Model) {
   if (m.size < 2 || m.certified || (c.faction === 4 && m.license === 'private')) return 0
-  const gap = Math.max(0, auditLine(g) - m.stat[4])
+  const gap = auditLine(g) - m.stat[4]
+  if (gap <= 0) return 0
   const bubble = g.industry.phase === 'bubble' ? 5 : 0
-  const raw = (gap ? Math.min(22, 3 + gap * (m.size === 3 ? 1.5 : 1)) : 0) + bubble
+  const raw = Math.min(22, 3 + gap * (m.size === 3 ? 1.5 : 1)) + bubble
   return Math.ceil(raw * (c.center === 'review' ? 0.5 : 1))
 }
 export function settleRisk(g: Match) {
@@ -81,7 +86,7 @@ export const unitRate = (m: Model, b: Rates) =>
 export function invoiceRate(c: Pick<Company, 'program' | 'faction'>, m: Model, b: Rates) {
   const apple = c.faction === 19 && (m.size === 0 || m.arch === 'edge') && m.license === 'api'
   return (
-    programRate(c.program, m) *
+    programRate(c.program, m, c.faction) *
     (m.license === 'open' ? 0.62 : m.license === 'private' ? 1.12 + b.license : apple ? 1.08 : 1)
   )
 }
@@ -103,7 +108,7 @@ export function quoteFor(g: Match, c: Company, m: Model, b: Rates, policy: Prici
         : policy === 'undercut'
           ? (prices[0] ?? mid) - 1
           : mid
-  return clamp(Math.max(Math.ceil(cost), Math.round(value)), 3, 28)
+  return clamp(Math.max(Math.ceil(cost), Math.round(value)), friendlyFloor(g, c.id, m.sector), 28)
 }
 export function applyPricing(g: Match, p: Plan, b: Rates) {
   const c = p.me
@@ -131,5 +136,12 @@ export function retainedShare(g: Match, c: Company, m: Model) {
   const priorLicense = old.models.concat(old.retired.slice(-5)).find((x) => x.id === prior.id)?.license
   const loyal = priorLicense === m.license && m.license === 'private'
   const subscription = c.faction === 13 && (m.sector === 3 || m.sector === 4)
-  return (prior.share / 100) * (0.08 + (loyal ? 0.16 : 0) + (standard ? 0.07 : 0) + (subscription ? 0.12 : 0))
+  return (
+    (prior.share / 100) *
+    (0.08 +
+      (loyal ? 0.16 : 0) +
+      (standard ? 0.07 : 0) +
+      (subscription ? 0.12 : 0) +
+      (c.faction === 27 && m.sector === 2 ? 0.24 : 0))
+  )
 }

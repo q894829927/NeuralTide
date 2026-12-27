@@ -1,5 +1,5 @@
-import { frozen } from './review'
-import { CENTER_UPKEEP, auditLine, unitRate, invoiceRate, retainedShare } from './products'
+import { frozen, civicWait, canHear } from './review'
+import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from './products'
 import { programFee, programAppeal } from './programs'
 import { suggestedName } from './modelNames'
 import type { Effect, Five, Match, Company, Sale, Model, Route, Design, Quad, License } from './types'
@@ -23,6 +23,13 @@ export function effects(g: Match, c: Company) {
     ...c.team.map((t) => TALENTS[t.talent].perk),
     ...g.pacts.filter((p) => p.from === c.id || p.to === c.id).map((p) => PACTS[p.deal].perk),
   ]
+  if (c.faction === 14 && c.cluster > 0) bonuses.push({ lab: 1, research: c.cluster >= 3 ? 0.12 : 0.08 })
+  if (c.faction === 17) {
+    const creative = c.models.some((m) => m.sector === 2)
+    const text = c.models.some((m) => m.sector === 1 || m.sector === 3)
+    bonuses.push({ lab: Number(creative) + Number(text) })
+  }
+  if (c.center === 'hub') bonuses.push({ open: 0.12 })
   if (c.center === 'lab') bonuses.push({ lab: 4 })
   if (c.center === 'grid') bonuses.push({ extraGpu: 10, serve: 0.1 })
   if (c.center === 'review') bonuses.push({ stat: [0, 0, 0, 0, 6], tender: 3 })
@@ -66,7 +73,7 @@ export function effects(g: Match, c: Company) {
   const reserved = Math.min(infrastructure - 2, g.env.inference[c.id])
   const supply = infrastructure - reserved
   const upkeep =
-    5 + c.cluster * 2 + c.labLevel * 2 + cardUpkeep(c) + programFee(c) + (c.center ? CENTER_UPKEEP : 0)
+    5 + c.cluster * 2 + c.labLevel * 2 + cardUpkeep(c) + programFee(c) + (c.center ? centerUpkeep(c) : 0)
   const salary = sum(c.team.map((t) => TALENTS[t.talent].salary))
   const grant = round(8 + phaseInfo(g).grant + add('grant')),
     lab = 6 + 2 * c.labLevel + add('lab')
@@ -462,31 +469,31 @@ export function forecast(g: Match, c: Company) {
 export const shareOf = (c: Company) => c.history.at(-1)?.share || 0
 // 小局可独占更多首研和合同，大局更易找到伙伴和衍生用户。门槛在开局确定，整局固定。
 // 各行依次为快速、标准、长局、黄金时代。各行从左到右对应 2 至 8 席。
-// 三席已能同时签满两份合作，标准局的治理门槛与四席相同。
+// 三席已能同时签满两份合作，快速与标准局的治理门槛与四席相同。
 const TARGETS: Record<Route, number[][]> = {
   tech: [
     [315, 289, 262, 249, 236, 232, 227],
-    [509, 486, 463, 443, 423, 411, 398],
+    [509, 486, 465, 445, 423, 411, 402],
     [544, 526, 508, 492, 476, 463, 449],
-    [334, 312, 289, 278, 266, 263, 260],
+    [340, 315, 295, 285, 278, 271, 265],
   ],
   market: [
     [134, 131, 127, 128, 129, 129, 129],
     [283, 281, 278, 280, 282, 281, 280],
     [468, 466, 464, 467, 470, 471, 471],
-    [140, 135, 130, 131, 132, 132, 132],
+    [141, 135, 132, 132, 131, 132, 135],
   ],
   eco: [
-    [206, 211, 216, 217, 217, 219, 221],
-    [355, 364, 372, 372, 372, 376, 379],
-    [499, 506, 512, 511, 510, 511, 512],
-    [188, 189, 190, 190, 190, 189, 188],
+    [210, 215, 220, 221, 221, 223, 225],
+    [360, 372, 375, 376, 377, 382, 383],
+    [504, 511, 517, 516, 515, 516, 517],
+    [187, 190, 189, 193, 194, 195, 196],
   ],
   civic: [
-    [159, 162, 164, 163, 162, 164, 165],
-    [257, 282, 282, 281, 280, 280, 279],
-    [355, 377, 398, 395, 392, 390, 388],
-    [157, 161, 165, 164, 162, 161, 160],
+    [155, 160, 160, 159, 158, 160, 161],
+    [251, 278, 278, 277, 276, 275, 274],
+    [355, 390, 398, 395, 392, 390, 388],
+    [155, 159, 161, 159, 159, 158, 158],
   ],
 }
 export function goals(g: Match): Record<Route, number> {
@@ -565,7 +572,7 @@ export const regularWindow = (g: Match, path: Route) =>
   era(g) >= AGI_STAGE || (path !== 'tech' && yearOf(g) >= END_YEAR - 2)
 export function fastTarget(g: Match, path: Route) {
   const premium =
-    { tech: 6, market: 14, eco: 8, civic: 9 }[path] +
+    { tech: 6, market: 14, eco: 6, civic: 9 }[path] +
     (g.config.speed === 1 ? 3 : g.config.speed === 3 ? -2 : 0)
   return Math.ceil((goals(g)[path] * (100 + premium)) / 100)
 }
@@ -582,9 +589,12 @@ export const projectRatio = (g: Match, c: Company) => {
   const k = ROUTE_KEYS.find((path) => c.project[path] === 2)
   return k ? Math.round((1000 * c[k]) / goals(g)[k]) / 10 : 0
 }
-export function projectReason(g: Match, c: Company, path: Route) {
+export function projectReason(g: Match, c: Company, path: Route, hearing = false) {
+  if (hearing && (path !== 'civic' || !canHear(g, c))) return '没有符合听证条件的降价争议'
   if (c.project[path] >= 2) return '已落成'
   if (frozen(g, c)) return '紧急融资后暂停建设一轮'
+  if (path === 'civic' && c.project.civic && civicWait(g, c, hearing))
+    return '治理验收还需等 ' + civicWait(g, c, hearing) + ' 轮'
   if (!projectWindow(g, path, c))
     return yearOf(g) >= 2028
       ? '提前开工需 ' + fastTarget(g, path) + ' 分'

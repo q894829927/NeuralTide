@@ -1,4 +1,4 @@
-import { CLOUD_RATES, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
+import { CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
 import { AdvancedCenters, TalentMoves } from './Facilities'
 import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from '../game/products'
 import { knows } from '../game/research'
@@ -125,6 +125,9 @@ function CloudExchange() {
             <h3>挂牌闲置算力</h3>
             <em className="pill">本轮有效</em>
           </div>
+          {me.faction === 6 && me.models.some((m) => m.license === 'private') && (
+            <small className="mint">阿里巴巴 · 挂牌 {FREE_HOST_LIMIT} 点以内免行动</small>
+          )}
           {current ? (
             <div className="note stack">
               <h4>
@@ -394,7 +397,7 @@ export function Resources() {
                   <span key={x.talent} className="inline">
                     <Face id={x.talent} size={32} />
                     <b>{TALENTS[x.talent].name}</b>
-                    <small>余 {x.end - g.turn} 轮</small>
+                    <small>余 {x.end - g.turn} 轮{x.renewed && ' · 已续约'}</small>
                   </span>
                 ))}
                 <span className="pill">竞拍加成 +{fx.bid}</span>
@@ -440,7 +443,7 @@ export function Resources() {
                   <b>{TALENTS[x.talent].name}</b>
                   <p>{TALENTS[x.talent].text}</p>
                   <span>{TALENTS[x.talent].salary}M / 轮</span>
-                  <small>余 {x.end - g.turn} 轮</small>
+                  <small>余 {x.end - g.turn} 轮{x.renewed && ' · 已续约'}</small>
                 </div>
               ))}
             </Section>
@@ -557,8 +560,8 @@ function PricingPolicy({ m }: { m: Model }) {
         {manual && policy !== 'manual'
           ? '本轮按手动价结算，下轮恢复托管。'
           : policy === 'manual'
-            ? '托管可跟随上轮同行价，手动报价可覆盖当轮。'
-            : '托管参考上轮公开报价，尽量覆盖按量成本，最高 ¥28。'}
+            ? '托管会避让友好伙伴，手动报价可覆盖当轮。'
+            : '参考上轮报价与成本，最高 ¥28。跌破友好伙伴报价时，托管每轮最多降 ¥1。'}
         {keep > 0 ? ' 续约保留 ' + keep + '% 赛道份额。' : ''}
       </small>
       {m.size > 0 &&

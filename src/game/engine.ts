@@ -6,10 +6,10 @@ import {settleRelations, estranged, hostileOrder} from './relations'
 import { FACTIONS, SEAT_COUNTS, TALENTS, SECTORS, PACTS, RULES, ROUTES, ROUTE_KEYS, SCENARIOS } from './catalog'
 import { freshIndustry, advanceIndustry, copyIndustry, standardFor, members } from './industry'
 import { ORIGINS, startOrigins, resolveOrigin } from './origins'
-import { clearCloud } from './cloud'
+import { clearCloud, CLOUD_TARGET } from './cloud'
 import { advanceEpisode } from './episodes'
 import { CITIES, CITY_YEARS, cityLayout, cityOffer, BRANCHES as OFFICE_TYPES } from './cities'
-import { TRIALS } from './future'
+import { TRIALS, auditPoints } from './future'
 import { DOSSIERS } from './dossiers'
 import { yearOf, eraAt, lengthOf, ERAS, firstTurnOf, yearsAfter } from './history'
 import { createRound, barAt } from './world'
@@ -296,7 +296,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       }
       if (a.kind === 'audit') {
         const m = c.models.find((m) => m.sector === a.sector)!
-        note(g, c, m.name + ' 获可信认证，治理 +4，声誉 +1', 'good')
+        note(g, c, m.name + ' 获可信认证，治理 +' + auditPoints(was, a.sector) + '，声誉 +1', 'good')
         record(g, '可信认证', c.name + ' · ' + m.name + ' 通过独立审查', c.id)
       }
       if (a.kind === 'trial') {
@@ -546,10 +546,10 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       c.sales.filter((s) => c.models.some((m) => m.id === s.id && m.certified)).map((s) => s.units)
     )
     const coverage = reviewed / (sum(g.env.demand) / g.companies.length)
-    c.civic += Math.min(3.7, Math.sqrt(coverage) * 3.4) + activePacts(g, c.id).length * 0.38
+    c.civic += Math.min(4.1, Math.sqrt(coverage) * 3.8) + activePacts(g, c.id).length * 0.38
     if (c.cash >= 200) addMedal(g, c, '现金为王')
     if (c.roundsLed >= 5) addMedal(g, c, '行业领跑者')
-    if (c.hosted >= 36) addMedal(g, c, '云服务商')
+    if (c.hosted >= CLOUD_TARGET) addMedal(g, c, '云服务商')
     if ((c.sold||0)>=10) addMedal(g,c,'显卡供应商')
     if (plans[c.id].ap === 3 && c.models.length === 0)
       note(g, c, '仍未进入市场。前往模型工坊发布第一款产品。', 'warn')
@@ -672,6 +672,7 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
         name = ROUTES[k].project
       if (c.project[k] === 2) {
         const check = review(g, c, k, {
+          hearing: row.action.hearing,
           profit: r.profit,
           forks: c.forks - was.forks + (c.communityForks ?? 0) - (was.communityForks ?? 0),
           sold: (c.sold ?? 0) - (was.sold ?? 0),

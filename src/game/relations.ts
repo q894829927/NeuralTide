@@ -30,6 +30,16 @@ export const hasPromise=(g:Match,a:number,b:number)=>friendly(g,a,b)||!!pactBetw
 export const censureWait=(g:Match,c:Company)=>Math.max(0,(c.lastCensure??-10)+CONFLICT_TURNS-g.turn)
 export const protectedRep=(g:Match,c:Company)=>g.turn-(c.lastPenalty??-10)<CONFLICT_TURNS
 
+// 当前有证据且能在本轮触发处罚的公司。
+export function censureCases(g: Match, c: Company) {
+  if (protectedRep(g, c)) return []
+  return g.companies.flatMap((o) => {
+    if (o.id === c.id || censureWait(g, o) || estranged(g, o.id, c.id)) return []
+    const reason = dispute(g, o.id, c.id)
+    return reason ? [{ company: o, reason, covered: !!relation(g, o.id, c.id)?.grievance?.covered }] : []
+  })
+}
+
 export function statementReason(g:Match,c:Company,a:Statement) {
  const {to,move}=a
  if(!Number.isInteger(to)||!g.companies[to]||to===c.id||typeof move!=='string'||!Object.hasOwn(MOVES,move))return '无效的外交提议'
@@ -55,6 +65,19 @@ export function statementReason(g:Match,c:Company,a:Statement) {
 
 export function hostileOrder(a:Action,other:number){
  return a.kind==='statement'&&a.to===other&&(a.move==='sever'||a.move==='denounce')
+}
+
+// 保持上一轮友好伙伴的报价，或把单轮降幅控制在 1 元以内。两者满足其一即可。
+export function friendlyFloor(g: Match, id: number, sector: number) {
+  const last = g.companies[id].models.find((m) => m.sector === sector)
+  if (!last) return 3
+  let floor = 3
+  for (const other of g.companies) {
+    if (other.id === id || !friendly(g, id, other.id)) continue
+    const partner = other.models.find((m) => m.sector === sector)
+    if (partner) floor = Math.max(floor, Math.min(last.price - 1, partner.price))
+  }
+  return floor
 }
 
 function undercutRivals(g: Match, id: number, sector: number, value: number) {
@@ -140,7 +163,8 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
         false
       )
     }
-    r.grievance = { by: id, turn: t, reason }
+    const covered = !!model.certified && after.revenue >= after.service
+    if (r.grievance?.turn !== t || !covered) r.grievance = { by: id, turn: t, reason, covered }
    }
   }
  }
@@ -160,9 +184,12 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
   c.lastCensure=t
   let result=''
   if(reason){
+   const covered = relation(old, i, j)?.grievance?.covered
+   if (other.lastPenalty === t && !covered) delete other.lastAppealable
    if(!protectedRep(g,other)){
     other.rep-=2
     other.lastPenalty=t
+    if (covered) other.lastAppealable = t
     result = other.name + ' 声誉 −2，接下来 3 轮投标评分 −6。'
    }else result='近期已受谴责，声誉不再扣减。'
   }else{

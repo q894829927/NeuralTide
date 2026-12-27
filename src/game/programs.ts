@@ -31,9 +31,10 @@ export function applies(o:Program|undefined,m:Model){
  if(!o||m.sector!==o.sector||m.license!==(o.service==='support'?'open':'api'))return undefined
  return o.service
 }
-export function programRate(o:Program|undefined,m:Model){
- const active=applies(o,m)
- return active==='free'?0.55:active==='priority'?1.15:1
+export const trialRate = (faction: number) => faction === 10 ? 0.75 : 0.55
+export function programRate(o: Program | undefined, m: Model, faction: number) {
+  const active = applies(o, m)
+  return active === 'free' ? trialRate(faction) : active === 'priority' ? 1.15 : 1
 }
 export function programAppeal(g:Match,c:Company,m:Model){
  const a=applies(c.program,m)
@@ -61,7 +62,7 @@ export function communityJobs(g:Match):CommunityJob[]{
 export function fitProject(g:Match,c:Company,m:Model,job:CommunityJob,meet:boolean){
  if(m.sector!==job.sector)return
  const supported=c.program?.service==='support'&&c.program.sector===job.sector
- if (m.size > job.limit + Number(supported) + Number(c.faction === 7 && m.size === 1)) return
+ if (m.size > job.limit + Number(supported) + Number(c.center === 'hub') + Number(c.faction === 7 && m.size === 1)) return
  const age = yearsSince(g, m.released)
  const usefulness=weightedAccuracy(g,job.sector,m.stat)*(1-job.weight)+m.stat[3]*job.weight
  const value=round(usefulness-Math.min(20,age*2.4)+Number(supported)*6+Number(meet)*3)
@@ -73,7 +74,7 @@ export function proposal(g:Match,c:Company,job:CommunityJob,meet=false){
 }
 export const openRewards = (c: Company) =>
   c.faction === 15
-    ? { peer: 0.8, community: 0.6, research: 2, peerResearch: 1 }
+    ? { peer: 0.8, community: 0.5, research: 2, peerResearch: 1 }
     : { peer: 0.7, community: 0.5, research: 1, peerResearch: 0 }
 
 export function settleCommunity(g:Match,old:Match,plans:Plan[]){

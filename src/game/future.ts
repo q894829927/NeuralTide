@@ -154,6 +154,8 @@ export function trialInfo(g: Match, c: Company, test: number, m?: Model) {
               : ''
   return { value, required, reason }
 }
+// 同一赛道即使下架或换代，首次认证也只计一次。
+export const auditPoints = (c: Company, sector: number) => c.sectorsAudited.includes(sector) ? 3 : 4
 export function auditInfo(g: Match, c: Company, m?: Model) {
   const required = auditLine(g)
   const previous = m && c.retired.findLast((x) => x.sector === m.sector)
@@ -169,5 +171,5 @@ export function auditInfo(g: Match, c: Company, m?: Model) {
         : c.cash < cost
           ? '资金不足 ' + cost + 'M'
           : ''
-  return { required, cost, reason, renewal, privateAudit }
+  return { required, cost, reason, renewal, privateAudit, points: m ? auditPoints(c, m.sector) : 0 }
 }

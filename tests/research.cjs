@@ -296,12 +296,12 @@ async function run() {
     const action = async (name) => {
       await page.getByRole('button', { name }).first().click()
     }
-    const learn = async (slot, cost) => {
+    const learn = async (slot, cost, balance) => {
       await c('[data-page="research"]')
       await switchPart(slot === '0.5' ? 1 : 0)
       await tech(slot)
       const budget = await l('.tech-actions').innerText()
-      assert.ok(budget.includes('/ ' + cost + ' 科研'), slot + ' ' + budget)
+      assert.ok(budget.includes(balance + ' / ' + cost + ' 科研'), slot + ' ' + budget)
       if (slot === '0.5') {
         assert.equal(await l('.metric-needs .met').count(), 2)
         assert.equal(await l('.tech-actions .primary').isEnabled(), true)
@@ -324,7 +324,7 @@ async function run() {
       assert.equal((await data()).game.turn, n)
     }
     await c('.watch-toggle')
-    await learn('1.0', 7)
+    await learn('1.0', 6, 8)
     await c('.watch-link')
     await l('.tech-node.chosen[data-tech="0.5"]').waitFor()
     await c('.research-more')
@@ -346,17 +346,17 @@ async function run() {
     await facility(true)
     await nextTurn(2)
     await facility()
-    await learn('0.2.1', 14)
+    await learn('0.2.1', 14, 20)
     await facility(true)
     await nextTurn(3)
     await facility()
-    await learn('0.3', 10)
+    await learn('0.3', 10, 26)
     await c('.metric-0')
     await action(/承接技术咨询/)
     await nextTurn(4)
     await facility()
-    await learn('0.4', 20)
-    await learn('0.5', 14)
+    await learn('0.4', 20, 42)
+    await learn('0.5', 14, 22)
     await nextTurn(5)
     const learned = (await data()).game.companies[0].techs
     assert.ok(learned.includes('0.5'))

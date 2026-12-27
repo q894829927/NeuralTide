@@ -11,7 +11,7 @@ import type { Model } from '../game/types'
 
 export function Certificate({ m }: { m: Model }) {
   const { g, me } = useGame()
-  const { required, cost, renewal, privateAudit } = auditInfo(g, me, m)
+  const { required, cost, renewal, privateAudit, points } = auditInfo(g, me, m)
   return (
     <div className="stack tight certification">
       <div className="spread">
@@ -31,7 +31,9 @@ export function Certificate({ m }: { m: Model }) {
         )}
       </div>
       {!m.certified && <Act a={{ kind: 'audit', sector: m.sector }}>申请独立审查　{cost}M</Act>}
-      <small>认证免事故，投标 +3、治理 +4。认证用户每轮贡献治理分。</small>
+      <small>
+        {!m.certified && '治理 +' + points + '。'}认证免事故，投标 +3。认证用户每轮贡献治理分。
+      </small>
     </div>
   )
 }

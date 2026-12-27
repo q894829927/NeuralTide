@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Building2, Cpu, ShieldCheck, FlaskConical } from 'lucide-react'
+import { Building2, Cpu, ShieldCheck, FlaskConical, Users } from 'lucide-react'
 import { Act, useGame } from './game'
-import { CENTERS, CENTER_PRICE, CENTER_UPKEEP, centerReady } from '../game/products'
+import { CENTERS, CENTER_PRICE, centerUpkeep, centerReady } from '../game/products'
 import { openSeats, reserveBid } from '../game/recruitment'
 import { TALENTS } from '../game/catalog'
 import { Face, Numeric } from './common'
 import { lengthOf } from '../game/history'
 import type { Center } from '../game/types'
 
-const icons = { grid: Cpu, review: ShieldCheck, lab: FlaskConical }
+const icons = { grid: Cpu, review: ShieldCheck, lab: FlaskConical, hub: Users }
 export function AdvancedCenters() {
   const { g, me } = useGame()
   const ready = centerReady(g, me)
@@ -21,8 +21,12 @@ export function AdvancedCenters() {
         </h3>
         <span className="pill">{me.center ? CENTERS[me.center].name : '可建设一座'}</span>
       </div>
-      <p>第五次变革或掌握八阶技术后开放。维护每轮 {CENTER_UPKEEP}M，运行满 3 轮可改建。</p>
-      <div className="cols three">
+      <p>
+        第五次变革或掌握八阶技术后开放。
+        {centerUpkeep(me) ? '每轮维护 ' + centerUpkeep(me) + 'M' : '工业视觉在售，免维护费'}，运行满 3
+        轮可改建。
+      </p>
+      <div className="cols four">
         {(Object.keys(CENTERS) as Center[]).map((option) => {
           const Icon = icons[option],
             item = CENTERS[option]
@@ -85,7 +89,7 @@ export function TalentMoves() {
     .filter((o) => o.id !== me.id)
     .flatMap((o) =>
       o.team
-        .filter((e) => e.end - g.turn <= 2 && !pending.some((x) => x.talent === e.talent))
+        .filter((e) => !e.renewed && e.end - g.turn <= 2 && !pending.some((x) => x.talent === e.talent))
         .map((e) => ({ ...e, owner: o.name }))
     )
   const requests = pending.filter((o) => o.owner === me.id || o.bidder === me.id)
@@ -115,8 +119,8 @@ export function TalentMoves() {
       {candidates.length > 0 && g.turn + 2 < lengthOf(g) && (
         <>
           <p>
-            合约最后两轮可提前报价，与普通竞聘共用名额。最高报价入选，原公司下轮可同价续约。签约后再下一轮到岗，服务
-            5 轮，未签约退回全款。
+            合约最后两轮可提前报价，与公开竞聘共用名额。最高报价入选，原公司下轮可同价留人一次。新合约从答复后下一轮起生效，服务
+            5 轮。续约到期后回到公开人才池。落选退回全款，科研 +2。
           </p>
           <div className="cols two">
             {candidates.map((t) => (

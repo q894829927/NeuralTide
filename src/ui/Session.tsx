@@ -59,7 +59,7 @@ import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
 import { InboxButton, InboxPanel } from './Inbox'
-import { counterPlay, reviewText } from '../game/review'
+import { canHear, counterPlay, reviewText, sanctioned } from '../game/review'
 import { preview, queue, AP } from '../game/plan'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
@@ -381,13 +381,13 @@ function tips({ g, me, fx, orders, plan, go, open }: GameUI): Advice[] {
       () => go('victory'),
       true
     )
-  const pendingProject = ROUTE_KEYS.find((k) => !projectReason(g, me, k))
+  const pendingProject = ROUTE_KEYS.find((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me)))
   if (pendingProject && !has('project'))
     add(
-      '可建造' + ROUTES[pendingProject].project,
-      (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') +
-        reviewText(g, pendingProject) +
-        '。',
+      (me.project[pendingProject] ? '可验收' : '可建造') + ROUTES[pendingProject].project,
+      pendingProject === 'civic' && canHear(g, me)
+        ? (sanctioned(g, me) ? '上轮受到谴责。' : '对手有降价抢客记录。') + '花 2 点行动可同时听证和验收。'
+        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + reviewText(g, pendingProject) + '。',
       () => go('victory'),
       true
     )
@@ -807,7 +807,7 @@ function Navigation({ mobile }: { mobile: () => void }) {
           >
             <I size={21} />
             <span>{label}</span>
-            {key === 'victory' && ROUTE_KEYS.some((k) => !projectReason(g, me, k)) && (
+            {key === 'victory' && ROUTE_KEYS.some((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me))) && (
               <i className="unread" />
             )}
           </button>

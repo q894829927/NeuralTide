@@ -5,6 +5,8 @@ import type { Match, Plan, Company } from './types'
 // 卖方只能出让本轮自有的闲置额度。买方按市场租价足额预留，撮合成功后退回差价。
 export const CLOUD_RATES = [60, 75, 90] as const
 export const CLOUD_LIMIT = 16
+export const CLOUD_TARGET = 36
+export const FREE_HOST_LIMIT = 5
 // 使用上一轮实际服务的请求量为在线客户预留容量，不随本轮操作的先后顺序变化。
 export function inferenceReserve(c: Company) {
   return Math.min(13, Math.floor((7 + c.cluster * 4) * 0.56), Math.round(sum(c.sales.map((x) => x.load))))

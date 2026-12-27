@@ -4,7 +4,7 @@ import { newMatch, resolve } from '../src/game/engine'
 import { botOrders } from '../src/game/bot'
 import { FACTIONS, ROUTE_KEYS, SCENARIOS, SEAT_COUNTS } from '../src/game/catalog'
 import type { Config, Route, Scenario } from '../src/game/types'
-import { score } from '../src/game/economy'
+import { finishedStage, goals, score } from '../src/game/economy'
 import { TECH } from '../src/game/research'
 import { yearOf } from '../src/game/history'
 const n = Number(process.argv[2] || 5),
@@ -35,6 +35,13 @@ const byScenario = scenarios.map(() => blank()),
 const ninth = blank(),
   tenth = blank()
 const firstTenth: number[][] = routes.map(() => [])
+// 跟踪首席公司在指定路线上的实际进度。终局成绩可以区分差在前置、总分还是二期。
+const stages = Object.fromEntries(
+  ROUTE_KEYS.map((path) => [
+    path,
+    { prerequisites: 0, threshold: 0, started: 0, completed: 0, repeatAudits: 0 },
+  ])
+)
 function median(values: number[]) {
   if (!values.length) return null
   const sorted = values.slice().sort((a, b) => a - b)
@@ -65,6 +72,15 @@ for (const { name, i: f } of companies)
       }
       if (highest >= 9) ninth[j]++
       if (highest === 10) tenth[j]++
+      if (route) {
+        const c = g.companies[0]
+        const row = stages[route]
+        if (finishedStage(c, route)) row.prerequisites++
+        if (c[route] >= goals(g)[route]) row.threshold++
+        if (c.project[route] >= 1) row.started++
+        if (c.project[route] === 2) row.completed++
+        row.repeatAudits += c.audits - c.sectorsAudited.length
+      }
       const won = g.finish.shared.includes(0),
         credit = won ? 1 / g.finish.shared.length : 0
       if (won) {
@@ -109,6 +125,7 @@ console.log(
     companiesWithDifferentLeaders: tops.filter((x) => x.size > 1).length,
     companiesWithDistinctLeaders: distinct.filter((x) => x.size > 1).length,
     wins: columns(outcomes),
+    stages,
     reachedIX: columns(ninth),
     reachedX: columns(tenth),
     medianYearX: Object.fromEntries(routes.map((r, j) => [r || 'dynamic', median(firstTenth[j])])),

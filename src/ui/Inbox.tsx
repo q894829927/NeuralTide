@@ -16,8 +16,16 @@ import { Modal, Field } from './common'
 import { ROUTES, PACTS, RULES, TALENTS } from '../game/catalog'
 import { DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
-import { dispute, incoming, estranged, censureWait, priceWarning } from '../game/relations'
-import { counterPlay, reviewText, frozen } from '../game/review'
+import {
+  dispute,
+  incoming,
+  estranged,
+  censureWait,
+  priceWarning,
+  censureCases,
+  relation,
+} from '../game/relations'
+import { counterPlay, reviewText, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
 import { projectRivals } from '../game/economy'
 import { cardName, cardSummary, vendors, SLOTS } from '../game/gpu'
 import { turnLabel } from '../game/history'
@@ -63,6 +71,47 @@ function tasks({ g, me, orders, go, open }: GameUI) {
       <p>本轮暂停竞拍、提前竞聘、投标、分部申请与工程建设，下轮恢复。</p>,
       true
     )
+  const hearing = canHear(g, me) && !frozen(g, me)
+  if (hearing && sanctioned(g, me))
+    add(
+      'hearing',
+      '治理验收 · 可申请听证',
+      AlertTriangle,
+      <>
+        <p>{HEARING_RULE}</p>
+        <button className="link" onClick={() => go('victory')}>
+          前往胜局
+        </button>
+      </>,
+      true
+    )
+  if (me.project.civic || me.project.eco) {
+    const rivals = censureCases(g, me)
+    if (rivals.length)
+      add(
+        'censure',
+        '验收风险 · 对手可发起谴责',
+        AlertTriangle,
+        <>
+          {rivals.map(({ company, reason, covered }) => (
+            <p key={company.id}>
+              {company.name} · {reason}
+              {covered && me.project.civic > 0 && ' · 可听证'}
+            </p>
+          ))}
+          <p>
+            谴责生效的当轮和下轮，{me.project.civic > 0 && '治理工程验收受限。'}
+            {me.project.eco > 0 && '生态工程须取得开源用户第一。'}
+            {hearing && HEARING_RULE}
+            {orders.some((a) => a.kind === 'project' && a.hearing) && '已安排听证。'}
+          </p>
+          <button className="link" onClick={() => go('victory')}>
+            查看验收
+          </button>
+        </>,
+        true
+      )
+  }
   for (const { c, k, started } of projectRivals(g, me.id))
     if (started)
       add(
@@ -71,7 +120,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         Flag,
         <>
           <p>
-            {reviewText(g, k)}即可通过验收。{counterPlay[k]}
+            {reviewText(g, k)}。{counterPlay[k]}
           </p>
           <button className="link" onClick={() => go('victory', 'intel', c.id)}>
             查看对手 <ArrowRight size={15} />
@@ -86,7 +135,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         TALENTS[o.talent].name + ' 收到 ' + g.companies[o.bidder].name + ' 的报价',
         Users,
         <>
-          <p>未续约时下轮加入对方公司。{TALENTS[o.talent].text}</p>
+          <p>可同价留任一次，续约到期后回到公开人才池。放弃则下轮加入对方公司。{TALENTS[o.talent].text}</p>
           <Act a={{ kind: 'retain', talent: o.talent }}>同价留任 5 轮　{o.amount}M</Act>
         </>,
         true
@@ -174,7 +223,10 @@ function tasks({ g, me, orders, go, open }: GameUI) {
       c.name + ' · ' + reason,
       AlertTriangle,
       <>
-        <p>可据此谴责，双方暂停往来 4 轮。</p>
+        <p>
+          可据此谴责，双方暂停往来 4 轮。
+          {relation(g, me.id, c.id)?.grievance?.covered && '对方可为这次降价申请听证。'}
+        </p>
         <button className="link" onClick={() => go('business', 'diplomacy', c.id)}>
           查看外交影响 <ArrowRight size={15} />
         </button>
