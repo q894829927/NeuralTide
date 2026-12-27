@@ -110,6 +110,14 @@ async function run() {
     assert.equal(yearOf(start), 2020)
     assert.equal(start.companies[0].models.length, 1)
     assert.equal(start.companies[0].techs.length, 10)
+    for (const [faction, rate] of [[0, 55], [10, 75]]) {
+      const company = { name: FACTIONS[faction].name, faction, bot: false }
+      await save(newMatch({ ...STANDARD, seed: 'trial-price', seats: 4 }, [company]))
+      await nav('market')
+      await btn('专项计划').click()
+      const description = await l('.program-page section p').first().innerText()
+      assert.ok(description.includes('原价的 ' + rate + '%'), description)
+    }
     const g = middle()
     await save(g)
     await l('.campus').waitFor()
@@ -296,7 +304,7 @@ async function run() {
     await l('.campus').waitFor()
     assert.deepEqual((await get()).orders, [{ kind: 'consult' }])
     assert.deepEqual(errors, [])
-    console.log('黄金开局、待办、托管和手动调价、蒸馏、竞聘、共享数据、提前立项、旧计划恢复与 7 种视口通过')
+    console.log('黄金开局、免费体验比例、待办、托管和手动调价、蒸馏、竞聘、共享数据、提前立项、旧计划恢复与 7 种视口通过')
   } finally {
     await browser.close()
   }
