@@ -14,7 +14,8 @@ import { CITIES, CITY_YEARS, cityLayout, cityOffer, BRANCHES as OFFICE_TYPES } f
 import { TRIALS, auditPoints } from './future'
 import { DOSSIERS } from './dossiers'
 import { yearOf, eraAt, lengthOf, ERAS, firstTurnOf, yearsAfter } from './history'
-import { createRound, barAt } from './world'
+import { createRound, barAt, decisionFor } from './world'
+import { majorInvestment } from './board'
 import { paths, TECH, PAPERS } from './research'
 import { preview, tenderScore, TENURE, LEASE, activePacts } from './plan'
 import { settleRecruitment } from './recruitment'
@@ -354,6 +355,10 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
     const newProducts = c.models.filter((m) => m.released === g.turn && m.provider === undefined)
     for (const { action: a, ap, advantage: perk } of plans[c.id].rows) {
       if (perk) advantage(g, c, perk)
+      if (a.kind === 'choice') {
+        const option = decisionFor(old, c.id)!.options[a.index]
+        if (majorInvestment(option)) note(g, c, `董事会 · ${option.name}，${option.detail}。`)
+      }
       if (a.kind === 'listModel') {
         const m = c.models.find(m => m.sourceId === a.source)!
         record(g, '模型托管', `${c.name} 上架了 ${cs[m.provider!].name} 的「${m.name}」`, c.id)

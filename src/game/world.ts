@@ -1,9 +1,11 @@
 import type { Match, News, Decision, Round, Tender, License } from './types'
 import { phaseInfo, sectorMultiplier } from './industry'
 import { CASES } from './dossiers'
-import { yearEntry, FUTURE } from './future'
+import { yearEntry, ORIGINAL_FUTURE, REVISED_FUTURE, FOUNDRY } from './future'
+import { GROWTH, MATURE } from './board'
+import { ascendFactory, canSell, factory, metCardTarget } from './gpu'
 import { rng, pick, shuffled, range, clamp, round, sum } from './math'
-import { yearOf, eraAt, lengthOf, firstTurnOf } from './history'
+import { yearOf, eraAt, lengthOf, firstTurnOf, LAST_REAL } from './history'
 import { gridPressure, inferenceReserve, publicDemand } from './cloud'
 import { SECTORS, TALENTS, RULES } from './catalog'
 export const NEWS: News[] = [
@@ -157,7 +159,18 @@ export const DECISIONS: Decision[] = [
   },
 ]
 const SIDE_COUNT = DECISIONS.length
-DECISIONS.push(...CASES, ...FUTURE)
+// 旧档 0–28 的来信及三个选项保持原义。新议题只追加，生成新回合时优先同年新版。
+DECISIONS.push(...CASES, ...ORIGINAL_FUTURE, ...REVISED_FUTURE, ...GROWTH, ...MATURE)
+
+// 使用期初公司，不能因本轮先排了转型或出售集群而改变已经选中的方案。
+export function decisionFor(g: Match, id: number): Decision | undefined {
+  const event = DECISIONS[g.env.decision]
+  if (event?.options[0].capacityInvestment !== 'dataCenter') return event
+  const c = g.companies[id]
+  if (factory(c) || ascendFactory(g, c) || (metCardTarget(c) && canSell(c, g)))
+    return { ...event, options: [FOUNDRY, ...event.options.slice(1)] }
+  return event
+}
 const CLIENTS = [
   [
     ['白鹭精工', '瑕疵检测'],
@@ -196,6 +209,32 @@ export function isCongress(g: Match) {
   const next = yearOf({ ...g, turn: g.turn + 1 })
   return g.turn + 1 < lengthOf(g) && eraAt(next) !== eraAt(yearOf(g))
 }
+function annualDecision(g: Match) {
+  const year = yearOf(g)
+  return g.turn === firstTurnOf(g, year) ? DECISIONS.findLastIndex((d) => d.year === year) : -1
+}
+function boardAgenda(g: Match) {
+  const { seed, speed } = g.config
+  const annual = annualDecision(g)
+  if (annual >= 0) return annual
+  const trigger = speed === 1 ? 2 : speed === 2 ? 3 : 4
+  if (g.turn % trigger !== 1 || isCongress(g)) return -1
+  const year = yearOf(g)
+  if (year < 2018)
+    return shuffled(range(SIDE_COUNT), rng(seed + '/decision'))[Math.floor(g.turn / trigger)]
+
+  // 只数本阶段真正发过的临时来信，跳过年度会议和议会占用的轮次。无需保存抽取历史。
+  const mature = year > LAST_REAL
+  const start = firstTurnOf(g, mature ? LAST_REAL + 1 : 2018)
+  let index = 0
+  for (let turn = 1; turn < g.turn; turn += trigger) {
+    if (turn < start) continue
+    const past = { ...g, turn }
+    if (annualDecision(past) < 0 && !isCongress(past)) index++
+  }
+  const deck = shuffled(mature ? MATURE : GROWTH, rng(seed + (mature ? '/mature' : '/growth')))
+  return DECISIONS.indexOf(deck[index])
+}
 function congressBallot(g: Match) {
   const draw = rng(g.config.seed + '/congress/' + g.turn)
   const ordinary = Object.keys(RULES).filter(
@@ -221,7 +260,7 @@ function congressBallot(g: Match) {
 export function createRound(g: Match): Round {
   const {
       turn: t,
-      config: { seed, seats, scenario, speed },
+      config: { seed, seats, scenario },
     } = g,
     year = yearOf(g)
   const random = rng(seed + '/round/' + t)
@@ -288,14 +327,6 @@ export function createRound(g: Match): Round {
       }
     })
   const ballot = isCongress(g) ? congressBallot(g) : []
-  const trigger = speed === 1 ? 2 : speed === 2 ? 3 : 4
-  const historic = t === firstTurnOf(g, year) ? DECISIONS.findIndex((o) => o.year === year) : -1
-  const decision =
-    historic >= 0
-      ? historic
-      : t % trigger === 1 && !ballot.length
-        ? shuffled(range(SIDE_COUNT), rng(seed + '/decision'))[Math.floor(t / trigger) % SIDE_COUNT]
-        : -1
   return {
     infrastructure: publicDemand(g),
     inference: g.companies.map(inferenceReserve),
@@ -308,6 +339,6 @@ export function createRound(g: Match): Round {
     talent,
     tenders,
     ballot,
-    decision,
+    decision: boardAgenda(g),
   }
 }

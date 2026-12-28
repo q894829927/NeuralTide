@@ -4,7 +4,7 @@ import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from '.
 import { programFee, programAppeal } from './programs'
 import { suggestedName } from './modelNames'
 import type { Effect, Five, Match, Company, Sale, Model, Route, Victory, Design, Quad, License, MarketReplay } from './types'
-import { installed, cardUpkeep, cardBonus, factory, metCardTarget, hasIndustry, INDUSTRY_SAVING } from './gpu'
+import { installed, cardUpkeep, cardBonus, dataPower, DATA_SAVING, factory, metCardTarget, hasIndustry, INDUSTRY_SAVING } from './gpu'
 import { tradition } from './origins'
 import { linked, branchAppeal, BRANCHES as OFFICES } from './cities'
 import { FRONTS, standardFor, formatNetwork, phaseInfo, era, members } from './industry'
@@ -70,7 +70,7 @@ export function effects(g: Match, c: Company) {
   const stat = range(5).map((i) => sum(bonuses.map((e) => e.stat?.[i] || 0))) as Five
   const add = (key: Exclude<keyof Effect, 'stat'>) => sum(bonuses.map((e) => e[key] || 0))
   const infrastructure =
-    7 + c.cluster * 4 + installed(c) + add('extraGpu') + sum(c.leased.map((x) => x.units))
+    7 + c.cluster * 4 + installed(c) + dataPower(c) + add('extraGpu') + sum(c.leased.map((x) => x.units))
   const reserved = Math.min(infrastructure - 2, g.env.inference[c.id] + workflowLoad(c) + platformLoad(c))
   const supply = infrastructure - reserved
   const upkeep =
@@ -95,7 +95,7 @@ export function effects(g: Match, c: Company) {
     grant,
     lab,
     train,
-    serve,
+    serve: c.capacityInvestment === 'dataCenter' ? serve * (1 - DATA_SAVING / 100) : serve,
     industrySaving: hasIndustry(c.cards || []) ? INDUSTRY_SAVING / 100 : 0,
     trade: add('sales'),
     open: add('open'),
@@ -438,6 +438,15 @@ export function operatingFee(g: Match, m: Model) {
   return round(
     (0.36 + m.size * 0.78) * (1 + 0.024 * (yearOf(g) - 2012)) * (m.license === 'private' ? 0.68 : 1)
   )
+}
+// 共建机房只省按调用量计费的部分。用期初保留的上轮实绩说明投资规模。
+export function dataCenterSaving(g: Match, c: Company) {
+  const last = { ...g, turn: g.turn - 1 }
+  const usage = sum(c.models.map((m) => {
+    const sale = c.sales.find((s) => s.id === m.id)
+    return sale ? sale.service - operatingFee(last, m) : 0
+  }))
+  return round(usage * DATA_SAVING / 100)
 }
 export function priceRate(m: Model, b: Bonuses) {
   return m.price * invoiceRate(b, m, b)

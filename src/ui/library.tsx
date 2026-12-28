@@ -20,7 +20,7 @@ import type { Legacy } from '../game/legacy'
 import { REVIEW, REVIEW_RULE, TIE_RULE, HEARING_RULE } from '../game/review'
 import { FRONTS } from '../game/industry'
 import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS, SCENARIOS, medalName } from '../game/catalog'
-import { FUTURE, yearEntry } from '../game/future'
+import { FOUNDRY, FUTURE, yearEntry } from '../game/future'
 import { ArchiveArt } from './Origins'
 import { NetworkGuide } from './Cities'
 import { ORIGINS, TRADITIONS } from '../game/origins'
@@ -228,7 +228,7 @@ function Timeline({ entry }: { entry: number }) {
           <h4>{board.title === title ? '董事会决策' : board.title}</h4>
           {board.fact && <p>{board.fact}</p>}
           {board.text !== summary && <p>{board.text}</p>}
-          <p>{board.options.map((o) => o.name).join('　/　')}</p>
+          <p>{board.options.map((o) => o.capacityInvestment ? o.name + '或' + FOUNDRY.name : o.name).join('　/　')}</p>
           {board.source && board.source !== url && <Link href={board.source}>事件来源</Link>}
         </div>
       )}
@@ -346,6 +346,8 @@ const help: [typeof BookOpen, string, ReactNode][] = [
         <li>还剩 1 点行动，可以竞聘专家、扩建集群，或参与符合条件的采购项目投标。确认后点「结束回合」。</li>
       </ol>
       <p>点击顶栏「本轮待办」处理决策、议案、邀约和续约。提交前可撤销计划中的行动。</p>
+      <p>董事会决策免行动。2018 年起临时来信转向业务扩张，2027 年起会遇到供应紧张、收购和跨境监管。大额方案会显示投资后可用资金，也可选择不花钱的方案。</p>
+      <p>2027 年，英伟达、转型供应昇腾的华为和仍能供货且已售满 10 批的经销商可参股晶圆厂，其他公司可共建数据中心。投资当轮起生效，持续到本局结束。</p>
       <h3>复盘一次发布</h3>
       <p>在「回合简报」中切换领域，对比预估份额和实际成交结果。预估份额和营业利润时，系统沿用对手上轮的产品和报价。算力出租净收入在结算时计入营业利润。</p>
       <p>领域份额按单个市场的需求计算，包含场外产品。全公司用户份额只比较参赛公司的合计客户量。经营明细会区分营业利润和其他收支。</p>

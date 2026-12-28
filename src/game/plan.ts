@@ -17,7 +17,7 @@ import { TECH, techInfo, PAPERS, paperInfo, knows } from './research'
 import { clamp, round, safeName, sum } from './math'
 import { effects, buildModel, openBases, METHODS, ARCH, toolOk, projectReason, projectFee, projectName } from './economy'
 import { SECTORS, ROUTE_KEYS, RULES, POLICIES, PACTS, TALENTS, LICENSE } from './catalog'
-import { DECISIONS } from './world'
+import { decisionFor } from './world'
 import type { Match, Company, Plan, Action, Design, Tender, Model } from './types'
 
 export const AP = 3
@@ -639,15 +639,18 @@ function apply(g: Match, p: Plan, a: Action) {
       label = '表决 · ' + RULES[a.value].name
       break
     case 'choice': {
-      if (g.env.decision < 0 || !legalInt(a.index, 0, 2)) return '本轮没有这项事件'
-      const opt = DECISIONS[g.env.decision].options[a.index]
+      const event = decisionFor(g, c.id)
+      if (!event || !legalInt(a.index, 0, 2)) return '本轮没有这项事件'
+      const opt = event.options[a.index]
       if (c.science + (opt.science || 0) < 0) return '科研不足'
       cost = -(opt.cash || 0)
+      if (cost > c.cash) return '还差 ' + round(cost - c.cash) + 'M'
+      if (opt.capacityInvestment) c.capacityInvestment = opt.capacityInvestment
       c.science += opt.science || 0
       c.rep = clamp(c.rep + (opt.rep || 0), 0, 100)
       c.eco += opt.eco || 0
       c.civic += opt.civic || 0
-      if (opt.gpu) c.leased.push({ units: opt.gpu, end: g.turn + 3 })
+      if (opt.gpu) c.leased.push({ units: opt.gpu, end: g.turn + LEASE })
       if (opt.brand) c.brand = c.brand.map((n) => n + opt.brand!)
       label = '决策 · ' + opt.name
       break

@@ -2,10 +2,11 @@ import type { Company, Decision, Match, Model } from './types'
 import { TERMS } from '../text/terms'
 import { AGI_STAGE, HISTORY, LAST_REAL } from './history'
 import { auditLine } from './products'
+import { DATA_POWER, DATA_SAVING, FOUNDRY_SAVING } from './gpu'
 import { round, rng } from './math'
 
 // 逐年开会，议题同时影响领域热度。
-export const FUTURE: Decision[] = [
+export const ORIGINAL_FUTURE: Decision[] = [
   {
     year: 2027,
     title: '长任务的算力成本',
@@ -97,6 +98,53 @@ export const FUTURE: Decision[] = [
     ],
   },
 ]
+// 已保存的决策只记议题编号和选项序号。改版议题在 world 中另占新编号。
+const investmentCost = 120
+export const FOUNDRY = {
+  name: '参股晶圆厂',
+  detail: `资金 −${investmentCost}M，本轮起备货每批便宜 ${FOUNDRY_SAVING}M，最低 5M`,
+  cash: -investmentCost,
+  capacityInvestment: 'foundry' as const,
+}
+export const REVISED_FUTURE: Decision[] = [
+  {
+    year: 2027,
+    title: '算力供应告急',
+    text: '云厂商抢订芯片，算力供应吃紧。要一次出资锁定长期产能吗？',
+    options: [
+      {
+        name: '共建数据中心',
+        detail: `资金 −${investmentCost}M，常驻算力 +${DATA_POWER}，单位服务成本再降 ${DATA_SAVING}%`,
+        cash: -investmentCost,
+        capacityInvestment: 'dataCenter',
+      },
+      { name: '预购闲时算力', detail: '资金 −12M，3 轮算力 +12', cash: -12, gpu: 12 },
+      { name: '开源调度器', detail: '科研 +9，生态 +3', science: 9, eco: 3 },
+    ],
+  },
+  {
+    year: 2030,
+    title: '独立评测公司寻求收购',
+    text: '一家评测公司准备出售团队和跨任务题库。收购能让研发提速，但客户更希望由独立机构主考。',
+    options: [
+      { name: '全资收购', detail: '资金 −150M，科研 +48，声誉 −4', cash: -150, science: 48, rep: -4 },
+      { name: '联合建设公共题库', detail: '资金 −12M，生态 +7，声誉 +2', cash: -12, eco: 7, rep: 2 },
+      { name: '委托独立评测', detail: '治理 +5，科研 +5', civic: 5, science: 5 },
+    ],
+  },
+  {
+    year: 2032,
+    title: '跨境服务接受联合审查',
+    text: '多地监管机构要求企业客户的数据留在当地，并允许用户申请人工复核。合作方希望尽快明确由谁运营。',
+    options: [
+      { name: '自建区域服务网', detail: '资金 −100M，治理 +9，全领域品牌 +12', cash: -100, civic: 9, brand: 12 },
+      { name: '开放审计工具', detail: '治理 +5，生态 +3', civic: 5, eco: 3 },
+      { name: '授权当地运营', detail: '资金 +22M，全领域品牌 +3', cash: 22, brand: 3 },
+    ],
+  },
+]
+export const FUTURE = ORIGINAL_FUTURE.map((d) => REVISED_FUTURE.find((x) => x.year === d.year) ?? d)
+
 export function yearEntry(year: number): readonly [string, string, string, number] {
   if (year <= LAST_REAL) return HISTORY[year - 2012]
   const i = year - LAST_REAL - 1,

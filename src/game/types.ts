@@ -229,6 +229,7 @@ export type Company = Player & {
   science: number
   cluster: number
   labLevel: number
+  capacityInvestment?: 'foundry' | 'dataCenter'
   rep: number
   team: { talent: number; end: number; renewed?: boolean }[]
   leased: { units: number; end: number }[]
@@ -373,6 +374,7 @@ export type Decision = {
     civic?: number
     gpu?: number
     brand?: number
+    capacityInvestment?: Company['capacityInvestment']
   }[]
 }
 export type Round = {

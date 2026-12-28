@@ -3,6 +3,7 @@ import {
   Inbox,
   ArrowRight,
   Check,
+  ChevronRight,
   Flag,
   Users,
   Handshake,
@@ -12,9 +13,11 @@ import {
   Cpu,
 } from 'lucide-react'
 import { type GameUI, Act, useGame, Jump } from './game'
-import { Modal, Field } from './common'
+import { Modal, Field, money } from './common'
 import { PACTS, RULES, TALENTS } from '../game/catalog'
-import { DECISIONS } from '../game/world'
+import { decisionFor } from '../game/world'
+import { majorInvestment } from '../game/board'
+import { preview, queue } from '../game/plan'
 import { DOSSIERS } from '../game/dossiers'
 import {
   dispute,
@@ -26,10 +29,39 @@ import {
   relation,
 } from '../game/relations'
 import { counterPlay, reviewText, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
-import { projectName, projectRivals } from '../game/economy'
-import { cardChange, cardName, cardSummary, vendors, SLOTS } from '../game/gpu'
+import { dataCenterSaving, projectName, projectRivals } from '../game/economy'
+import { cardChange, cardName, cardSummary, vendors, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
 import { turnLabel } from '../game/history'
-import type { Company } from '../game/types'
+import type { Company, Decision } from '../game/types'
+
+export function BoardChoices({ event, compact = false }: { event: Decision; compact?: boolean }) {
+  const { g, original, orders, can, submit } = useGame()
+  return event.options.map((o, index) => {
+    const a = { kind: 'choice' as const, index }
+    const chosen = orders.some((x) => x.kind === 'choice' && x.index === index)
+    const reason = can(a)
+    // 改选会替换原决策，且产能可能改变同轮备货或补租费用。按整份计划重算。
+    const remaining = !reason && majorInvestment(o) ? preview(g, original.id, queue(orders, a)).me.cash : undefined
+    return (
+      <button key={index} data-silent aria-pressed={chosen} disabled={!!reason || chosen}
+        className={'board-choice ' + (compact ? 'subtle act' : 'tile-btn' + (chosen ? ' picked' : ''))}
+        onClick={() => submit(a)}>
+        {!compact && <span className="mono mint">0{index + 1}</span>}
+        <span className="board-option">
+          <b>{o.name}</b>
+          <small>{o.detail}</small>
+          {o.capacityInvestment === 'foundry' &&
+            <small>至少备货 {Math.ceil(-o.cash! / FOUNDRY_SAVING)} 批才回本，库存成本不变</small>}
+          {o.capacityInvestment === 'dataCenter' &&
+            <small>按上轮用量每轮约省 {money(dataCenterSaving(g, original))}，维护费不变</small>}
+          {reason ? <small className="danger">{reason}</small> : remaining !== undefined &&
+            <small className="amber">投资后可用 {money(remaining)}</small>}
+        </span>
+        {!compact && (chosen ? <Check size={18} /> : <ChevronRight size={17} />)}
+      </button>
+    )
+  })
+}
 
 function Reserved({ seller }: { seller: Company }) {
   const { me } = useGame()
@@ -144,7 +176,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         true
       )
     }
-  const decision = DECISIONS[g.env.decision]
+  const decision = decisionFor(g, me.id)
   if (decision && !has('choice'))
     add(
       'decision',
@@ -152,13 +184,8 @@ function tasks({ g, me, orders, go, open }: GameUI) {
       FileText,
       <>
         <p>{decision.text}</p>
-        <div className="inbox-choices">
-          {decision.options.map((x, i) => (
-            <Act key={i} a={{ kind: 'choice', index: i }} cost={false}>
-              <b>{x.name}</b>
-              <small>{x.detail}</small>
-            </Act>
-          ))}
+        <div className="inbox-choices" data-investment={majorInvestment(decision.options[0]) || undefined}>
+          <BoardChoices event={decision} compact />
         </div>
       </>
     )
@@ -326,7 +353,7 @@ export function InboxPanel({ close, scope }: { close: () => void; scope: 'inbox'
       footer={
         <>
           <small aria-live="polite">
-            {list.length ? '待处理 ' + list.length + ' 项' : '本轮已处理完毕'}　·　剩余 {ctx.plan.ap} 点行动
+            {list.length ? '待处理 ' + list.length + ' 项' : '本轮已处理完毕'} · 剩余 {ctx.plan.ap} 点行动
           </small>
           <button className="primary push" onClick={close}>
             返回计划

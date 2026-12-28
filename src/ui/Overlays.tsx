@@ -16,6 +16,7 @@ import {
   Award,
 } from 'lucide-react'
 import { Heritage } from './Origins'
+import { BoardChoices } from './Inbox'
 import { Act, Jump, useGame, type Overlay } from './game'
 import { RankTable, Chronicle, Treasury } from './Strategy'
 import { MatchRoom } from './setup'
@@ -24,7 +25,7 @@ import { RoundReport } from './RoundReport'
 import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES, medalName } from '../game/catalog'
 import { yearEntry } from '../game/future'
 import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
-import { NEWS, DECISIONS } from '../game/world'
+import { NEWS, decisionFor } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
 import { ending, epilogue, gridRecord, winningProject } from '../game/legacy'
 import { review, TIE_RULE } from '../game/review'
@@ -36,7 +37,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
     { g, me, plan, fx, go, open, orders, archive, net, menu, guide, store, options, locked } = ctx
   const [tab, setTab] = useState('summary')
   const year = yearOf(g),
-    d = DECISIONS[g.env.decision],
+    d = decisionFor(g, me.id),
     voted = orders.find((a) => a.kind === 'vote')
   const yearRow = yearEntry(year)
 
@@ -329,7 +330,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
           close={close}
           wide="medium"
         >
-          <div className="stack">
+          <div className="stack board-meeting">
             {d.fact && (
               <div className="note">
                 <h4>行业动态</h4>
@@ -342,27 +343,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <Face id={0} size={46} />
               <p>{d.text}</p>
             </div>
-            {d.options.map((o, i) => {
-              const a = { kind: 'choice' as const, index: i },
-                chosen = orders.some((x) => x.kind === 'choice' && x.index === i)
-              const reason = ctx.can(a)
-              return (
-                <button
-                  key={i}
-                  data-silent
-                  className={'tile-btn ' + (chosen ? 'picked' : '')}
-                  onClick={() => ctx.submit(a)}
-                  disabled={!!reason || chosen}
-                >
-                  <span className="mono mint">0{i + 1}</span>
-                  <span>
-                    <b>{o.name}</b>
-                    <small>{reason || o.detail}</small>
-                  </span>
-                  {chosen ? <Check size={18} /> : <ChevronRight size={17} />}
-                </button>
-              )
-            })}
+            <BoardChoices event={d} />
             <small>三选一，不占行动点，结束回合前可撤回。</small>
           </div>
         </Modal>

@@ -47,7 +47,7 @@ import { challengeFor, deliveryIncome, dualLoss, inStudio, industryModel, PANGU_
 import { availableProgram, programTitle, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
-import { installed, cardUpkeep, cardInquiries, vendors } from '../game/gpu'
+import { installed, cardUpkeep, cardInquiries, vendors, dataPower, DATA_SAVING } from '../game/gpu'
 import { estranged, friendly, incoming, priceWarning } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
 import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts } from '../game/plan'
@@ -284,6 +284,9 @@ export function Resources() {
               </div>
               <div className="flow fine">
                 <span>自建 {7 + 4 * me.cluster}</span>
+                {me.capacityInvestment === 'dataCenter' && (
+                  <span className="mint">共建数据中心 +{dataPower(me)} · 单位服务成本 −{DATA_SAVING}%</span>
+                )}
                 <span>租约 {sum(me.leased.map((x) => x.units))}</span>
                 {!!me.cards?.length && (
                   <span>
@@ -296,6 +299,7 @@ export function Resources() {
                     fx.reserved -
                     7 -
                     4 * me.cluster -
+                    dataPower(me) -
                     installed(me) -
                     sum(me.leased.map((x) => x.units))}
                 </span>

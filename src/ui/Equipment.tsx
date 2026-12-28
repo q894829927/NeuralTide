@@ -9,7 +9,7 @@ import {industryModel} from '../game/traits'
 import {projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
- APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,researchGeneration,
+ APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
  installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
  ASCEND,ASCEND_YEAR,ASCEND_FOCUS,LINK_POWER,INDUSTRY_SAVING,ascendFactory,canDesignAtlas,canSupplyAtlas,preferredBrand,dealer,linkPower,hasIndustry,
  sellerName,cardTerms,factory,canSell,supplyTarget,budgetFor,buyersMarket,bounds,recycle,scoreCards,cardInquiries
@@ -202,6 +202,7 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  </div>}
  <Product item={item} pricing={old??terms}
    description={old?'当前 '+supplyTarget(g,old.to)+' · '+old.price+'M / 批':chip(item).year+' 年 · 下轮到货'}/>
+ {me.capacityInvestment==='foundry'&&<small className="mint">{old?'参股晶圆厂 · 下次备货享受优惠，库存成本不变':`参股晶圆厂 · 每批最多省 ${FOUNDRY_SAVING}M，已计入备货成本`}</small>}
  {!!inquiries.length&&<div className="peer-inquiries">
  <div className="spread"><b>同行询价 · {inquiries.length}</b><small>各需 1 批，下轮决定是否购买</small></div>
  <div className="inquiry-list">
@@ -221,6 +222,7 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  <div className="spread"><b className="inline"><Truck size={16}/> 下轮外部采购 · {forecast.client}</b><b>{budget}M / 批</b></div>
  <small>{APPLICATIONS[forecast.use]}卡优先 · 采购 {forecast.quantity} 批 · {to>=0?'定向供货不参加外部采购':price>budget?'报价超出预算，仅可向同行供货':'优先采购低于预算幅度更大的显卡'}</small>
  </div>
+ <small>每批商业分 · 同行 +{scoreCards(1,true)} 点　外部 +{scoreCards(1,false)} 点　自用或回收不计分</small>
  </section>
  <section className="panel stack">
  {first?<div className="gpu-design" role="group" aria-label="昇腾代际研发">
@@ -269,7 +271,6 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  {use!==selected.use?'对方询问的是'+APPLICATIONS[selected.use]+'卡。':price>selected.budget?'超过对方的询价预算。':''}
  {quantity>1&&'定向供货会预留全部库存，对方每轮最多买 1 批。'}
  </small>}
- <small>每批商业分 · 同行 +{scoreCards(1,true)} 点　外部 +{scoreCards(1,false)} 点　自用或回收不计分</small>
  <div className="stack tight supply-confirm" ref={confirm}>
  {old?<div className="stack tight">
  <Act className="quote-card" primary a={{kind:'quote',to,price}}>更新报价</Act>

@@ -5,7 +5,7 @@ import { availableHosts, inStudio, signatureData } from './traits'
 import { recommendProgram } from './programs'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, PactKind, Plan, Policy, Route, Style } from './types'
-import { dealerPlan, hardwarePlans, factory, metCardTarget } from './gpu'
+import { dealerPlan, hardwarePlans, factory, metCardTarget, FOUNDRY_SAVING, DATA_POWER } from './gpu'
 import { diplomaticOrder, estranged, attitude, hostileOrder, friendly, friendlyFloor } from './relations'
 import { originOrder } from './origins'
 import { ADJACENT, linked, offices, cityLimit, cityOffer, investmentCost } from './cities'
@@ -18,6 +18,7 @@ import {
   forecast,
   buildModel,
   effects,
+  dataCenterSaving,
   openBases,
   projectReason,
   goals,
@@ -32,7 +33,8 @@ import {
 } from './economy'
 import { TRIALS, TRIAL_COST, trialInfo, auditInfo } from './future'
 import { yearOf, yearsSince, lengthOf, AGI_STAGE } from './history'
-import { DECISIONS, barAt } from './world'
+import { decisionFor, barAt } from './world'
+import { majorInvestment } from './board'
 import { customers } from './demand'
 import { DOSSIERS } from './dossiers'
 import {
@@ -208,13 +210,37 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
             : 'service'
     if (c.policy !== policy) list.push({ kind: 'policy', value: policy })
   }
-  if (g.env.decision >= 0) {
-    const event = DECISIONS[g.env.decision]
+  const event = decisionFor(g, c.id)
+  if (event) {
     const index = maxBy([0, 1, 2], (i) => {
       const o = event.options[i]
-      if (c.science + (o.science || 0) < 0 || c.cash + (o.cash || 0) < 0) return -1e4
+      const cash = o.cash ?? 0
+      if (c.science + (o.science || 0) < 0 || c.cash + cash < 0) return -1e4
+      let cashWeight = c.cash < 28 ? 1 : 0.22
+      let savings = 0
+      if (majorInvestment(o)) {
+        // 大额出资先留出工程与日常周转金。长期投资只按已有业务估算，不能预知订单。
+        const building = ROUTE_KEYS.find((k) => c.project[k] === 1)
+        const reserve = building
+          ? projectCost[building]
+          : c[route] >= goals(g)[route] * 0.91
+            ? projectFee(g, c, route) + projectCost[route]
+            : 0
+        if (c.cash + cash < reserve + 20) return -1e4
+        const left = lengthOf(g) - g.turn
+        if (o.capacityInvestment === 'foundry')
+          savings = ((c.sold ?? 0) / g.turn) * left * FOUNDRY_SAVING
+        if (o.capacityInvestment === 'dataCenter') {
+          savings = dataCenterSaving(g, c) * left
+          // 缺算力时，把可替代的集群扩建和每轮维护费也计入。
+          const b = effects(g, c)
+          if (c.leased.length || c.models.some((m) => m.compute > b.supply))
+            savings += (DATA_POWER / 4) * (b.expand + left * 2)
+        }
+        if (!o.capacityInvestment) cashWeight = 0.08
+      }
       return (
-        (o.cash || 0) * (c.cash < 28 ? 1 : 0.22) +
+        (cash + savings) * cashWeight +
         (o.science || 0) * (invent ? 0.68 : 0.26) +
         (o.eco || 0) * (share ? 2.4 : 0.35) +
         (o.civic || 0) * (guard ? 2.4 : 0.25) +

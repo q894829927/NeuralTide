@@ -20,6 +20,7 @@ export const GPUS:{name:string;year:number;power:number;price:number;source?:str
 export const APPLICATIONS:Record<CardUse,string>={training:'训练',service:'推理'}
 export const SLOTS=2, CARD_TARGET=10
 export const GPU_RESEARCH=8, GPU_PREMIUM=4
+export const FOUNDRY_SAVING=10, DATA_POWER=8, DATA_SAVING=25
 export const GPU_GAIN={training:1,service:4}
 export const ASCEND_YEAR=2019, LINK_POWER=2, INDUSTRY_SAVING=20
 export const ASCEND_FOCUS={link:'集群互联',industry:'行业适配'}
@@ -40,7 +41,8 @@ export const linkPower=(cards:Card[])=>cards.length===SLOTS&&cards.every(x=>x.br
 export const hasIndustry=(cards:Card[])=>cards.some(x=>x.design==='industry')
 const totalPower=(cards:Card[])=>sum(cards.map(cardPower))+linkPower(cards)
 export const installed=(c:Company)=>totalPower(c.cards||[])
-export const owned=(c:Company)=>7+c.cluster*4+installed(c)+(FACTIONS[c.faction].perk.extraGpu||0)
+export const dataPower=(c:Company)=>c.capacityInvestment==='dataCenter'?DATA_POWER:0
+export const owned=(c:Company)=>7+c.cluster*4+installed(c)+dataPower(c)+(FACTIONS[c.faction].perk.extraGpu||0)
 export const cardUpkeep=(c:Company)=>c.cards?.length||0
 export const cardBonus=(c:Company)=>sum((c.cards||[]).map(cardSaving))/100
 export const factory=(c:Company)=>c.faction===3
@@ -74,7 +76,8 @@ export function cardTerms(g:Match,c:Company,use:CardUse,develop=false,build:Card
  const focus=direct?(c.gpuDesign?.generation===k?c.gpuDesign.focus:build.design):undefined
  const reference=Math.round((GPUS[k].price+(use==='service'?1:0))*clamp(g.env.hardware,0.75,1.45))
  const base=FACTIONS[c.faction].perk
- const cost=Math.max(5,Math.round(reference*(factory(c)?0.56:direct?0.62:(base.build||base.extraGpu)?0.69:0.77)))
+ const saving=c.capacityInvestment==='foundry'?FOUNDRY_SAVING:0
+ const cost=Math.max(5,Math.round(reference*(factory(c)?0.56:direct?0.62:(base.build||base.extraGpu)?0.69:0.77))-saving)
  return {generation:k,use,reference:reference+(enhanced?GPU_PREMIUM:0),cost,limit:factory(c)?3:2,
   ...(atlas?{brand:'ascend' as const}:{}),
   ...(focus==='link'||focus==='industry'?{design:focus}:{}),

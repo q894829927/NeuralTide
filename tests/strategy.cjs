@@ -596,6 +596,70 @@ async function run() {
     await l('dialog .library-menu button').nth(1).click()
     assert.equal(await archive.locator('h3').first().innerText(), '英伟达 · 商业胜利')
 
+    // 同一场董事会按期初业务给出一个长期方案。改选、撤销和读档都沿用原计划。
+    const board = (faction, year = 2027) => {
+      let game = newMatch({ ...STANDARD, seed: 'board-11', speed: 1, golden: true, seats: 2 },
+        [faction, 1].map((f, i) => ({ faction: f, name: FACTIONS[f].name, bot: i !== 0 })))
+      while (yearOf(game) < year) game = resolve(game, [[], []])
+      game.companies[0].cash = 1000
+      return game
+    }
+    const chips = board(3)
+    await save(chips)
+    await btn('董事会决策').click()
+    const foundry = l('dialog').getByRole('button', { name: /参股晶圆厂/ })
+    assert.match(await foundry.innerText(), /12 批[\s\S]*投资后可用 880M/)
+    await fit('dialog', '晶圆厂投资')
+    await shot('board-foundry')
+    await foundry.click()
+    assert.deepEqual((await get()).orders, [{ kind: 'choice', index: 0 }])
+    await l('.world-strip .news').click()
+    await btn(/本轮董事会决策/).click()
+    assert.equal(await foundry.getAttribute('aria-pressed'), 'true')
+    await btn(/预购闲时算力/).click()
+    assert.deepEqual((await get()).orders, [{ kind: 'choice', index: 1 }])
+    await p.keyboard.press('Control+z')
+    const investment = (await get()).orders
+    assert.deepEqual(investment, [{ kind: 'choice', index: 0 }])
+    await save(chips, investment)
+    await nav('resources')
+    await btn('显卡市场').click()
+    await btn(/显卡供应/).click()
+    assert.match(await l('.supply-columns').innerText(), /已计入备货成本/)
+    assert.ok((await btn(/确认备货/).innerText()).includes((cardTerms(chips, chips.companies[0], 'training').cost - 10) + 'M'))
+    await shot('board-supply')
+    const cloud = board(0)
+    await p.setViewportSize({ width: 1440, height: 900 })
+    await save(cloud)
+    await btn('董事会决策').click()
+    assert.match(await btn(/共建数据中心/).innerText(), /上轮用量[\s\S]*投资后可用 880M/)
+    await shot('board-cloud')
+    await p.keyboard.press('Escape')
+    await p.setViewportSize({ width: 390, height: 844 })
+    await l('.inbox-bell').click()
+    await fit('.inbox-panel', '待办中的数据中心')
+    await shot('board-mobile')
+    await box.getByRole('button', { name: /共建数据中心/ }).click()
+    assert.deepEqual((await get()).orders, investment)
+    await p.keyboard.press('Escape')
+    await nav('resources')
+    assert.match(await l('body').innerText(), /共建数据中心 \+8.*单位服务成本 −25%/)
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await save(resolve(cloud, [investment, []]))
+    await l('.last-report').click()
+    assert.match(await l('dialog').innerText(), /董事会 · 共建数据中心/)
+    const acquisition = board(0, 2030)
+    acquisition.companies[0].cash = 35
+    await p.setViewportSize({ width: 320, height: 568 })
+    await save(acquisition)
+    await btn('董事会决策').click()
+    assert.equal(await btn(/全资收购/).isDisabled(), true)
+    assert.match(await btn(/全资收购/).innerText(), /科研 \+48[\s\S]*还差 115M/)
+    await fit('dialog', '资金不足的收购方案')
+    await shot('board-short')
+    await btn(/委托独立评测/).click()
+    assert.deepEqual((await get()).orders, [{ kind: 'choice', index: 2 }])
+
     // 点击询价只能填写草稿。手动报价、改为公开、确认与撤销均沿用原有控件。
     const hardware = newMatch({ ...STANDARD, seed: 'SUPPLY' },
       [3, 0, 4, 1].map((faction, i) => ({ faction, name: FACTIONS[faction].name, bot: i !== 0 })))
@@ -791,7 +855,7 @@ async function run() {
     await btn('经营明细').click()
     await l('.cash-breakdown').waitFor()
     assert.deepEqual(errors, [])
-    console.log('黄金开局、免费体验比例、待办、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、显卡代际研发、商业胜利双路径、全球算力网络、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
+    console.log('黄金开局、免费体验比例、待办、董事会投资与改选、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、显卡代际研发、商业胜利双路径、全球算力网络、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
   } finally {
     await browser.close()
   }
