@@ -1,10 +1,10 @@
 import { feedback, centerReady, promotionPartner, CENTER_PRICE, riskFor, ratedQuality } from './products'
 import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
-import { availableHosts, inStudio, signatureData } from './traits'
+import { availableHosts, facingMeta, inStudio, signatureData } from './traits'
 import { recommendProgram } from './programs'
 import { suggestedName } from './modelNames'
-import type { Action, Company, Design, License, Match, PactKind, Plan, Policy, Route, Style } from './types'
+import type { Action, Company, Design, License, Match, Model, PactKind, Plan, Policy, Route, Style } from './types'
 import { dealerPlan, hardwarePlans, factory, metCardTarget, FOUNDRY_SAVING, DATA_POWER } from './gpu'
 import { diplomaticOrder, estranged, attitude, hostileOrder, friendly, friendlyFloor } from './relations'
 import { originOrder } from './origins'
@@ -17,6 +17,7 @@ import {
   template,
   forecast,
   buildModel,
+  flagshipPrice,
   effects,
   dataCenterSaving,
   openBases,
@@ -99,6 +100,12 @@ export function focus(g: Match, c: Company) {
     const progress = closeness * (0.6 + phase * 0.5) + (task && finishedStage(c, k) ? 0.2 : 0)
     return opportunity + preference + progress + (c.project[k] ? 0.85 : 0) + (projectReason(g, c, k) ? 0 : 1)
   })!
+}
+// 保留低价抢客的意图，也不为提价主动撞上开放旗舰冲击。
+function offerPrice(g: Match, m: Model, price = m.price) {
+  const reference = SECTORS[m.sector].price
+  if (m.size !== 3 || price < reference || (price === reference && facingMeta(g, m))) return price
+  return Math.max(price, flagshipPrice(g, m) ?? price)
 }
 function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): Design | undefined {
   const c = p.me,
@@ -526,6 +533,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         const extra = feedback(g, c).available
         d.data[sectorBranch[sector] === 4 ? 3 : sectorBranch[sector]] += extra
         const m = buildModel(g, c, d, p.used, b)
+        d.price = offerPrice(g, m)
         return m.cost + reserve <= c.cash && m.quality >= top + (sprint ? -3 : 1) ? [{ m, d }] : []
       })
       const best = maxBy(candidates, (x) => x.m.quality)
@@ -697,6 +705,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       if (design) {
         const own = c.models.find((m) => m.sector === design.sector),
           m = buildModel(g, c, design, p.used, b)
+        design.price = offerPrice(g, m)
         const freshness = own ? (m.quality - own.quality) * 0.18 + yearsSince(g, own.released) * 0.67 : 0
         const urgency = !c.count
           ? 20
@@ -849,7 +858,8 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       )
       const floor = friendlyFloor(g, id, m.sector)
       const studio = p.me.faction === 24 && m.sector === 2 && m.license === 'api' && !inStudio(g,m) && left >= 2
-      const value = clamp(Math.max(floor, min + 1, price - (war ? 2 : 0), studio ? SECTORS[2].price + 4 : 0), 3, 28)
+      const quote = offerPrice(g, m, price - (war ? 2 : 0))
+      const value = clamp(Math.max(floor, min + 1, quote, studio ? SECTORS[2].price + 4 : 0), 3, 28)
       if (value !== m.price) submit({ kind: 'price', sector: m.sector, value })
       if (studio) submit({kind:'pricing',sector:2,policy:'studio'})
     }

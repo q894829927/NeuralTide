@@ -43,7 +43,7 @@ import {
   Trend,
 } from './common'
 import { Programs, Projects } from './Programs'
-import { challengeFor, deliveryIncome, dualLoss, inStudio, industryModel, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
+import { challengeFor, deliveryIncome, inStudio, industryModel, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
 import { availableProgram, programTitle, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
@@ -51,8 +51,8 @@ import { installed, cardUpkeep, cardInquiries, vendors, dataPower, DATA_SAVING }
 import { estranged, friendly, incoming, priceWarning } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
 import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts } from '../game/plan'
-import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE } from '../game/economy'
-import { customers, weightedAccuracy } from '../game/demand'
+import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE, customerMatch, flagshipPrice, flagshipOffer } from '../game/economy'
+import { customers } from '../game/demand'
 import { phaseInfo } from '../game/industry'
 import { range, round, sum } from '../game/math'
 import { turnLabel } from '../game/history'
@@ -657,7 +657,8 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         </div>
         <strong className="display">¥{val}</strong>
       </div>
-      <PriceRuler sector={m.sector} current={m.price} value={val} set={changePrice} />
+      <PriceRuler sector={m.sector} current={m.price} value={val} set={changePrice}
+        premiumUntil={g.finish ? baseline.replay?.appeal.premiumUntil : flagshipPrice(g, m)} />
       <div className="flow quote-guide">
         <span className="fine">参考 ¥{customers(g)[m.sector].price}</span>
         {rival && rival.m.price !== m.price && !g.finish && (
@@ -752,7 +753,7 @@ function ProductRow({ c, m, s }: { c: Company; m: Model; s?: Sale }) {
       </span>
       <span>
         <small>匹配 / 评测</small>
-        {round(weightedAccuracy(g, m.sector, m.stat) - dualLoss(m))} / {ratedQuality(m)}
+        {customerMatch(g, m)} / {ratedQuality(m)}
         {m.dual ? ' 双档' : ''}
       </span>
       <span className="mint">
@@ -769,6 +770,7 @@ export function Market() {
     view.tab === 'portfolio' || view.tab === 'programs' || view.tab === 'projects' ? view.tab : 'sales'
   const sector = view.index ?? me.models[0]?.sector ?? g.env.demand.indexOf(Math.max(...g.env.demand))
   const clients = customers(g)[sector]
+  const offer = flagshipOffer(clients)
   const m = me.models.find((o) => o.sector === sector)
   const competitors = g.companies
     .map((x) => (x.id === me.id ? me : x))
@@ -825,6 +827,7 @@ export function Market() {
                   <h3><SectorName i={sector} /></h3>
                   <Tooltip title={clients.buyer.name + ' · 客户偏好'} label={clients.buyer.name}>
                     {clients.info} {clients.buyer.info}
+                    {offer && <>旗舰的客户匹配达到行业基线，可加价至 ¥{offer}。</>}
                     <span className="flow">
                       {clients.weights.map((v, j) => <b key={j} style={{ color: COLORS[j] }}>{STATS[j]} {v}%</b>)}
                     </span>

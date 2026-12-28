@@ -44,12 +44,19 @@ import { suggestNames, suggestedName } from '../game/modelNames'
 import { STATS, SECTORS, COLORS, LICENSE } from '../game/catalog'
 import { round, sum, safeName } from '../game/math'
 import type { Design, Five, Quad, License, Model } from '../game/types'
-import { customers, weightedAccuracy } from '../game/demand'
+import { customers } from '../game/demand'
+import { FlagshipQuote } from './MarketTools'
 import { TECH, slotId } from '../game/research'
 import {
   ARCH,
   METHODS,
   SCALE,
+  CORE_LIMIT,
+  CORE_THRESHOLD,
+  flagshipOffer,
+  flagshipPrice,
+  marketBaseline,
+  customerMatch,
   DATA,
   openBases,
   buildModel,
@@ -60,7 +67,6 @@ import {
   serviceRate,
 } from '../game/economy'
 import { turnLabel, yearOf } from '../game/history'
-import { barAt } from '../game/world'
 import { priceWarning } from '../game/relations'
 import { auditLine, feedback, riskFor } from '../game/products'
 function Radar({ stat, weights, previous, target = false }: {
@@ -220,11 +226,7 @@ function RecipePicker({
   return (
     <Modal title="推荐方案" superTitle={client.name + '　/　' + client.buyer.name} close={close} wide="wide">
       <div className="stack">
-        <p>
-          {training
-            ? '试试「精简上线」，把钱留给下一轮。想冲击评测或吸引开发者，也可以选另外两种方案。'
-            : '选用方案后，可以继续调整配置和报价。'}
-        </p>
+        {training && <p>第一次可以试试「精简上线」，把钱留给下一轮。</p>}
         {options.length ? (
           <div className="cols three recipe-cards">
             {options.map(({ name, reason, d, m, fit, profit, share }) => (
@@ -321,7 +323,9 @@ export function Studio() {
   const model = buildModel(g, me, { ...d, name }, plan.used, fx)
   const a = { kind: 'launch' as const, design: { ...d, name } }
   const error = can(a),
-    match = weightedAccuracy(g, d.sector, model.stat)
+    match = customerMatch(g, model),
+    offer = flagshipOffer(buyer),
+    premium = flagshipPrice(g, model, match)
   const { sale: one, profit } = launchForecast(g, me, model)
   const diff = round(profit - fx.profit),
     pool = feedback(g, me),
@@ -438,14 +442,19 @@ export function Studio() {
               <ToolCards label="训练方法" tools={METHODS} value={d.method} select={(method) => change({ method })} />
               <div className="stack tight">
                 <div className="spread">
-                  <b>参数规模</b>
-                  <small>规模越大，服务成本通常越高</small>
+                  <Tooltip title="参数规模与能力上限" label={<b>参数规模</b>}>
+                    视觉、语言、推理超过 {CORE_THRESHOLD} 分后，规模越大，提升越多。效率和可靠性上限均为 120。
+                    {SCALE.map((x, i) => (
+                      <span key={i} className="spread"><span>{x} · {parameters(g, i)}</span>上限 {CORE_LIMIT[i]}</span>
+                    ))}
+                  </Tooltip>
+                  <small>{parameters(g, d.size)} · 视觉/语言/推理 ≤ {CORE_LIMIT[d.size]}</small>
                 </div>
                 <div className="segments sizes">
                   {SCALE.map((x, i) => (
-                    <button key={i} aria-pressed={d.size === i} className={d.size === i ? 'on' : ''} onClick={() => change({ size: i })}>
+                    <button key={i} title={x + ' ' + parameters(g, i)} aria-pressed={d.size === i} className={d.size === i ? 'on' : ''} onClick={() => change({ size: i })}>
                       <b>{x}</b>
-                      <small className="mono">{parameters(g, i)}</small>
+                      <small>{['低价走量', '日常运营', '高分投标', offer ? '高价销售' : '冲击纪录'][i]}</small>
                     </button>
                   ))}
                 </div>
@@ -522,6 +531,7 @@ export function Studio() {
                 <h3>发布预演</h3>
                 <Tooltip title={buyer.buyer.name + ' · 客户需求'} label={<><Target size={15} />{buyer.buyer.name}</>}>
                   {buyer.buyer.info}
+                  {offer && <>旗舰的客户匹配达到行业基线，可加价至 ¥{offer}。</>}
                   <br />{STATS.map((x, i) => x + ' ' + buyer.weights[i] + '%').join(' · ')}
                   <br />琥珀虚线按客户权重绘制，权重最高的一项延伸至外圈。模型能力满刻度为 120。
                 </Tooltip>
@@ -549,7 +559,7 @@ export function Studio() {
                   </div>
                   <div>
                     <small>行业基线</small>
-                    <strong className="muted">{barAt(yearOf(g)).toFixed(1)}</strong>
+                    <strong className="muted">{marketBaseline(g).toFixed(1)}</strong>
                   </div>
                 </div>
               </div>
@@ -596,7 +606,7 @@ export function Studio() {
                   value={d.price}
                   onChange={(e) => change({ price: +e.target.value })}
                 />
-                <small>参考 ¥{sector.price}</small>
+                {premium ? <FlagshipQuote reference={sector.price} limit={premium} /> : <small>参考 ¥{sector.price}</small>}
                 <Tooltip title={LICENSE[d.license].name + ' · 收入与成本'} label="许可">
                   {LICENSE[d.license].note}
                   <br />单价净额 ¥{n1(priceRate(model, fx))}，服务成本 ¥{n1(serviceRate(model, fx))}。

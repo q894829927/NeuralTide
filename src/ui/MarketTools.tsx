@@ -1,7 +1,8 @@
-import { FACTIONS } from '../game/catalog'
+import { FACTIONS, SECTORS } from '../game/catalog'
 import { clamp, range, round, sum } from '../game/math'
 import { priceWarning } from '../game/relations'
-import { Brand, mark, n1, useElementSize } from './common'
+import { term } from '../text/terms'
+import { Brand, mark, n1, Tooltip, useElementSize } from './common'
 import { useGame } from './game'
 
 type Share = { owner: number; share: number }
@@ -64,12 +65,22 @@ function layoutQuotes(prices: number[], width: number) {
   }))
 }
 
-export function PriceRuler({ sector, value, current, set, replay = false }: {
+export function FlagshipQuote({ reference, limit }: { reference: number; limit: number }) {
+  return (
+    <Tooltip title="旗舰报价" label={<span className="mint">{term('flagshipPrice')} ¥{limit}</span>}>
+      客户匹配达到行业基线，这批客户愿比参考价多付 ¥{limit - reference}。超过 ¥{limit} 后，按超出部分降低市场吸引力。
+    </Tooltip>
+  )
+}
+
+export function PriceRuler({ sector, value, current, set, replay = false, premiumUntil, reference = SECTORS[sector].price }: {
   sector: number
   value: number
   current: number
   set: (n: number) => void
   replay?: boolean
+  premiumUntil?: number
+  reference?: number
 }) {
   const { g, me } = useGame()
   const [ref, { width }] = useElementSize<HTMLDivElement>()
@@ -134,7 +145,9 @@ export function PriceRuler({ sector, value, current, set, replay = false }: {
           />
         </div>
         <div className="quote-ticks">
-          <span>¥3</span><span>{replay ? '成交' : '当前'} ¥{current}</span><span>¥28</span>
+          <span>¥3</span><span>{replay ? '成交' : '当前'} ¥{current}</span>
+          {premiumUntil && <FlagshipQuote reference={reference} limit={premiumUntil} />}
+          <span>¥28</span>
         </div>
       </div>
     </div>

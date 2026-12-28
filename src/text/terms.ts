@@ -38,6 +38,10 @@ export const TERMS = {
   netCash: { zh: '资金净变化', en: 'Net change in cash', unit: 'M', tip: '期末资金与期初资金的差额，计入经营和其他收支。' },
   autoPricing: { zh: '自动定价', en: 'Automatic pricing', tip: '系统按选定的定价策略调整产品报价。', forbidden: ['自动报价'] },
   pricingPolicy: { zh: '定价策略', en: 'Pricing policy', tip: '决定产品如何定价的规则。', forbidden: ['报价策略'] },
+  flagshipPrice: {
+    zh: '旗舰价', en: 'Flagship price', unit: '¥',
+    tip: '部分客户愿为达标旗舰接受的较高报价。超出部分才计入常规加价影响。',
+  },
 
   bidBonus: { zh: '竞拍加成', en: 'Bid bonus', unit: '分', tip: '竞拍算力或竞聘人才时，加在出价上的分数。', forbidden: ['竞拍评分'] },
   tenderScore: { zh: '投标评分', en: 'Tender score', unit: '分', tip: '招标大厅比较合格投标方案时使用的总分。' },

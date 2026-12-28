@@ -8,7 +8,7 @@ import { installed, cardUpkeep, cardBonus, dataPower, DATA_SAVING, factory, metC
 import { tradition } from './origins'
 import { linked, branchAppeal, BRANCHES as OFFICES } from './cities'
 import { FRONTS, standardFor, formatNetwork, phaseInfo, era, members } from './industry'
-import { customers, weightedAccuracy, audienceFit } from './demand'
+import { customers, weightedAccuracy, audienceFit, type Customer } from './demand'
 import { DOSSIERS } from './dossiers'
 import { FACTIONS, TALENTS, SECTORS, POLICIES, PACTS, SCENARIOS, RULES, ROUTES, ROUTE_KEYS } from './catalog'
 import { TECH, knows, PAPERS, slotId } from './research'
@@ -240,6 +240,8 @@ export const METHODS: Tool[] = [
   },
 ]
 export const SCALE = ['微型', '标准', '大型', '旗舰']
+export const CORE_LIMIT = [90, 100, 110, 120]
+export const CORE_THRESHOLD = 80
 export const DATA = ['图像', '文本', '逻辑', '审校']
 export const SIZE_COST = [6, 12, 23, 38]
 export const NEED = [3, 6, 11, 18]
@@ -314,7 +316,13 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     if (longText(c, d) && i === 1) value += 6
     if (specialist(c, d) && i === 2) value += 2
     if (c.faction === 22 && d.license === 'private' && i === 4) value += 4
-    return clamp(Math.round(value), 1, 120)
+    // 视觉、语言和推理只在高分段拉开差距。效率和可靠性仍能靠技术、审校追平。
+    const score = clamp(value, 1, 120)
+    if (i < 3 && score > CORE_THRESHOLD && d.size < 3) {
+      const gain = (CORE_LIMIT[d.size] - CORE_THRESHOLD) / (120 - CORE_THRESHOLD)
+      return Math.round(CORE_THRESHOLD + (score - CORE_THRESHOLD) * gain)
+    }
+    return Math.round(score)
   }) as Five
   const quality = round(sum(stat.map((v, i) => SECTORS[d.sector].weights[i] * v)) / 100)
   const unit = round(
@@ -382,10 +390,20 @@ export function template(
     }
   return best!
 }
+export const customerMatch = (g: Match, m: Model) => round(weightedAccuracy(g, m.sector, m.stat) - dualLoss(m))
+export const marketBaseline = (g: Match) => round(barAt(yearOf(g)))
+export const FLAGSHIP_RATE = 1.2
+export const flagshipOffer = (sector: Customer) =>
+  sector.buyer.sensitivity < 1 ? Math.round(sector.price * FLAGSHIP_RATE) : undefined
+export function flagshipPrice(g: Match, m: Model, fit = customerMatch(g, m)) {
+  if (m.size === 3 && fit >= marketBaseline(g)) return flagshipOffer(customers(g)[m.sector])
+}
 function appealTerms(g: Match, c: Company, m: Model, b: Bonuses) {
   const sector = customers(g)[m.sector]
   const age = yearsSince(g, m.refreshed ?? m.released)
-  const perf = (weightedAccuracy(g, m.sector, m.stat) - dualLoss(m) - barAt(yearOf(g))) * 0.066
+  const fit = customerMatch(g, m)
+  const perf = (fit - barAt(yearOf(g))) * 0.066
+  const premiumUntil = flagshipPrice(g, m, fit)
   const promo = c.campaigns[m.sector] > g.turn ? 0.48 : 0
   const shared = c.faction === 2 && c.pivot === 1 && [1, 2].includes(m.sector) ? c.brand[3 - m.sector] / 2 : 0
   const brand = Math.min(0.34, (c.brand[m.sector] + shared) * 0.012)
@@ -412,12 +430,18 @@ function appealTerms(g: Match, c: Company, m: Model, b: Bonuses) {
     support +
     brand +
     distribution
-  return { base, reference: sector.price, sensitivity: sector.sensitivity, age,
-    ...(facingMeta(g,m) ? { rivalry:true } : {}), ...(inStudio(g,m) ? { studio:true } : {}) }
+  return {
+    base, reference: sector.price, sensitivity: sector.sensitivity, age,
+    ...(premiumUntil && { premiumUntil }),
+    ...(facingMeta(g, m) && { rivalry: true }),
+    ...(inStudio(g, m) && { studio: true }),
+  }
 }
-function ratingAt({ base, reference, sensitivity, age, rivalry, studio }: MarketReplay['appeal'], price: number) {
+function ratingAt({ base, reference, sensitivity, age, rivalry, studio, premiumUntil }: MarketReplay['appeal'], price: number) {
   const premium = price > reference
-  return base - (price / reference - 1) * sensitivity * 0.98 * (studio && premium ? 0.5 : 1)
+  // 达标旗舰只计超出客户接受价的部分。开放旗舰冲击仍以领域参考价为准。
+  const delta = premium && premiumUntil ? Math.max(0, price - premiumUntil) / reference : price / reference - 1
+  return base - delta * sensitivity * 0.98 * (studio && premium ? 0.5 : 1)
     - 0.08 * age - (rivalry && premium ? 0.15 : 0)
 }
 function appealWeight(rating: number, local: number) {

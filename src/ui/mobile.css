@@ -1098,6 +1098,10 @@
   .tool-tile { min-height: 49px; padding-block: 5px }
   .tool-grid { margin-top: 3px }
   .studio-editor .sizes button { flex-direction: row; gap: 7px; min-height: 36px }
+  @media (max-width: 980px) {
+    .studio-editor .sizes button { flex-direction: column; gap: 0; padding: 2px 0 }
+    .studio-editor .sizes button small { font-size: 11px }
+  }
   .studio-body .launch-risk { height: 30px }
   .studio .watch-preview { font-size: 12px; padding-block: 4px }
   .studio-summary .launch { min-height: 37px }

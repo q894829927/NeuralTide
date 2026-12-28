@@ -140,6 +140,34 @@ async function run() {
       const description = await l('.program-page section p').first().innerText()
       assert.ok(description.includes('原价的 ' + rate + '%'), description)
     }
+    // 在同一客户下比较四档规模，发布后沿用市场调价和回放报价控件。
+    const sizes = newMatch({ ...STANDARD, seed: 'model-size-0', seats: 2 }, [{ faction: 0, name: 'OpenAI', bot: false }])
+    sizes.companies[0].cash = 450
+    await save(sizes)
+    await nav('model')
+    await l('.sector-rail button').nth(2).click()
+    for (let i = 0; i < 4; i++) {
+      await l('.sizes button').nth(i).click()
+      assert.equal(await l('.price-line [aria-label="旗舰报价"]').count(), Number(i === 3))
+    }
+    await l('.pick-recipe').click()
+    assert.match(await l('.recipe-cards').innerText(), /跨国集团接受旗舰报价 ¥10/)
+    await btn(/选用冲击评测/).click()
+    assert.equal(await l('input[aria-label="发布报价"]').inputValue(), '10')
+    await l('button.launch').click()
+    assert.match(await l('.price-ruler .quote-ticks').innerText(), /旗舰价 ¥10/)
+    await l('.end-turn').click()
+    await btn('确认结束').click()
+    await l('dialog .tabs').getByRole('button', { name: '领域复盘' }).click()
+    assert.match(await l('.trial .quote-ticks').innerText(), /旗舰价 ¥10/)
+    const replay = l('input[aria-label="回放报价"]')
+    const replayShare = l('.trial-impact > div').first().locator('b')
+    const atPremium = await replayShare.innerText()
+    await replay.press('ArrowLeft')
+    await replay.press('ArrowLeft')
+    assert.equal(await replay.inputValue(), '8')
+    assert.equal(await replayShare.innerText(), atPremium)
+    await shot('flagship-trial')
     // 从 1.3 格式的空白存档进入，避免依赖调试菜单或页面内直接调用引擎。
     const companyGame = (faction, rival = 13) => newMatch(
       { ...STANDARD, seed: 'company-controls', seats: 2 },

@@ -129,23 +129,19 @@ function play(g: Match) {
       break
     case 7:
       if (!t) {
-        tryActions({ kind: 'choice', index: 1 })
-        if (!c.techs.some((k) => slotId(k) === '2.6')) tryActions(study('2.6'))
-        if (g.offers.some((o) => o.to === 0 && o.from === 6)) tryActions({ kind: 'accept', from: 6 })
+        // 先用大型模型冲击推理 110 分，再把同一版本蒸馏为低价 API。
+        tryActions({ kind: 'choice', index: 1 }, launch(4, 2, 'api'))
         host()
       }
       if (t === 1) {
-        tryActions({ kind: 'policy', value: 'service' })
-        // 标准规模可用无损蒸馏，咨询收入留给下一轮的推广和认证。
+        const source = c.models.find((m) => m.sector === 4)!
         tryActions(
-          launch(4, 1, 'open', { price: 4, arch: 'reason', method: 'lite', base: base(4) }),
-          { kind: 'program', sector: 4, service: 'support' },
-          { kind: 'consult' }
+          launch(4, 1, 'api', { price: 4, method: 'lite', base: source.id }),
+          { kind: 'audit', sector: 4 }
         )
       }
-      if (t === 2) tryActions(promote(4), { kind: 'audit', sector: 4 })
       if (t > 1) {
-        if (g.episode!.progress[1] >= 32) tryActions({ kind: 'price', sector: 4, value: 14 })
+        if (t === 2 && g.episode!.progress[1] >= 32) tryActions({ kind: 'price', sector: 4, value: 13 })
         host()
       }
       break

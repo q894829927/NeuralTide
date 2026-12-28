@@ -2,6 +2,8 @@ import type { Company, Design, License, Match, Model, Quad } from './types'
 import { FACTIONS, SECTORS } from './catalog'
 import {
   buildModel,
+  FLAGSHIP_RATE,
+  flagshipPrice,
   effects,
   forecast,
   modelAppeal,
@@ -48,9 +50,9 @@ export type Recipe = {
   share: number
 }
 const approaches = [
-  { name: '精简上线', reason: '控制首发成本，预留运营资金。', budget: 0.25 },
-  { name: '冲击评测', reason: '优先通用评测，兼顾当前客户。', budget: 0.82 },
-  { name: '开源扩散', reason: '开放权重，用较低报价争取用户。', budget: 0.48 },
+  { name: '精简上线', reason: '压低训练成本，尽早回本', budget: 0.25 },
+  { name: '冲击评测', reason: '优先提高通用评测', budget: 0.82 },
+  { name: '开源扩散', reason: '开放权重，低价争取用户', budget: 0.48 },
 ]
 // 估算只读取已经公开的上轮竞品。采用离散报价，保留玩家自行微调的空间。
 export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[] {
@@ -82,7 +84,7 @@ export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[]
       chosen: Design | undefined
     const licenses: License[] =
       n === 2 ? ['open'] : n === 1 ? [sector.buyer.license] : ['api', 'private', 'open']
-    const pricePoints = (n === 0 ? [0.86, 1, 1.15, 1.35] : n === 1 ? [1, 1.2] : [0.7, 0.85, 1]).map((p) =>
+    const pricePoints = (n === 0 ? [0.86, 1, 1.15, 1.35] : n === 1 ? [1, FLAGSHIP_RATE] : [0.7, 0.85, 1]).map((p) =>
       clamp(Math.round(sector.price * p), 3, 28)
     )
     const sizes = n === 0 ? [0, 1] : n === 2 ? [0, 1, 2] : [0, 1, 2, 3]
@@ -116,10 +118,11 @@ export function recipes(g: Match, c: Company, d: Design, used: number): Recipe[]
         }
     if (!chosen) continue
     const m = buildModel(g, c, chosen, used, fx)
+    const premium = flagshipPrice(g, m)
     const forecasted = forecast(g, { ...c, models: [...c.models.filter((x) => x.sector !== i), m] })
     options.push({
       name: goal.name,
-      reason: goal.reason,
+      reason: premium ? sector.buyer.name + '接受旗舰报价 ¥' + premium : goal.reason,
       d: chosen,
       m,
       fit: weightedAccuracy(g, i, m.stat),

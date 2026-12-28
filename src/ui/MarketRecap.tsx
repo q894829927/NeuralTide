@@ -240,7 +240,8 @@ function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketRe
             还原 ¥{model.price}
           </button>
         </div>
-        <PriceRuler sector={sale.sector} value={price} set={set} current={model.price} replay />
+        <PriceRuler sector={sale.sector} value={price} set={set} current={model.price} replay
+          reference={frame.appeal.reference} premiumUntil={frame.appeal.premiumUntil} />
         <button className="minor compare-price" onClick={() => set(compare.price)}>
           {compare.label}　¥{compare.price}
         </button>

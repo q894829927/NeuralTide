@@ -120,7 +120,15 @@ export type Model = Design & {
 }
 // 只保留最近一次成交的需求和价格参数，不保留上一局面或其他公司的计划。
 export type MarketReplay = {
-  appeal: { base: number; reference: number; sensitivity: number; age: number; rivalry?: boolean; studio?: boolean }
+  appeal: {
+    base: number
+    reference: number
+    sensitivity: number
+    age: number
+    rivalry?: boolean
+    studio?: boolean
+    premiumUntil?: number
+  }
   field: { owner: number; rating: number; local: number; retained: number }[]
   seats: number
   demand: number
