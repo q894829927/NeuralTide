@@ -2357,7 +2357,6 @@ button.receipt:hover {
 .price-settings .routing-choice .spread { gap: 4px; flex-wrap: wrap }
 .price-editor > .primary { justify-content: space-between }
 .price-editor > .primary:disabled { background: #183441; border-color: #416373; box-shadow: var(--glint); color: #b1c2cd; opacity: 1 }
-.price-editor > .primary:disabled .ap-cost { color: var(--muted); border-color: var(--edge) }
 .product-actions {
   padding-top: 10px;
   border-top: 1px solid var(--line);

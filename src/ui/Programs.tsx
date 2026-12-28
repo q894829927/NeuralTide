@@ -44,7 +44,7 @@ function Option({m,service}:{m:Model;service:Service}){
       <div>{n1(sold)} → {n1(next)} 万　<b className={change<0?'danger':'mint'}>{signed(change)}M</b></div>
     </div>
     {current&&pending>=0?<button className="minor" onClick={()=>undo(pending)}>撤销</button>:
-    <Act a={{kind:'program',service:wanted,sector:m.sector}} small cost={false}>{current?'停止':me.program?'改选':'开启'}{!current&&' · '+terms.cost+'M'}</Act>}
+    <Act a={{kind:'program',service:wanted,sector:m.sector}} small>{current?'停止':me.program?'改选':'开启'}{!current&&' · '+terms.cost+'M'}</Act>}
    </>}
  </div>
 }
@@ -73,7 +73,7 @@ export function Programs(){
       {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service)}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区采用评分 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
       {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
       <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
-      <small>一次只能执行一项计划。变更不消耗行动点，当轮生效，费用计入维护费。产品换代时沿用原许可可延续计划，更换许可或下架则自动停止。</small>
+      <small>同一时间限一项，当轮生效，费用计入维护费。换代沿用原许可时计划延续，更换许可或下架后停止。</small>
     </section>
     <Section title="同行动向" extra={<small>{rivals.length} 家执行中</small>}>
       {rivals.length?rivals.map(c=><button className="program-rival" key={c.id} onClick={()=>go('market','sales',c.program!.sector)}>

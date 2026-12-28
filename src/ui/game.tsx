@@ -77,13 +77,20 @@ export type GameUI = SessionProps & {
 }
 export const GameContext = createContext<GameUI>(null!)
 export const useGame = () => useContext(GameContext)
+export function ActionCost({ ap }: { ap: number }) {
+  if (!ap) return null
+  return (
+    <span className="ap-cost" role="img" aria-label={ap + ' 点行动'}>
+      <Zap size={13} fill="currentColor" />{ap}
+    </span>
+  )
+}
 export function Act({
   a,
   children,
   primary = false,
   after,
   small = false,
-  cost = true,
   reason = true,
   className = '',
 }: {
@@ -92,7 +99,6 @@ export function Act({
   primary?: boolean
   after?: () => void
   small?: boolean
-  cost?: boolean
   reason?: boolean
   className?: string
 }) {
@@ -109,24 +115,8 @@ export function Act({
         if (submit(a)) after?.()
       }}
     >
-      {error && reason ? (
-        <span>{error}</span>
-      ) : (
-        <>
-          {children}
-          {cost && (
-            <span className="ap-cost">
-              {ap ? (
-                <>
-                  <Zap size={13} fill="currentColor" />{ap}
-                </>
-              ) : (
-                '免行动'
-              )}
-            </span>
-          )}
-        </>
-      )}
+      {error && reason ? <span>{error}</span> : children}
+      <ActionCost ap={ap} />
     </button>
   )
 }

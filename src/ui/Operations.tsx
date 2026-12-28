@@ -131,8 +131,8 @@ function CloudExchange() {
             <em className="pill">本轮有效</em>
           </div>
           {me.faction === 6 && (me.openCount > 0 || me.models.some((m) => m.license === 'private')) && (
-            <small className="mint">阿里巴巴 · 挂牌 {FREE_HOST_LIMIT} 点以内免行动
-              {me.deployment ? `。本轮专属订单 ${me.deployment} 点，报价不超过${term('spotPrice')}的 75% 可优先成交。` : '。同行衍生或社区采用可带来下轮专属订单。'}
+            <small className="mint">阿里巴巴 · 挂牌超过 {FREE_HOST_LIMIT} 点需 1 点行动。
+              {me.deployment ? `本轮专属订单 ${me.deployment} 点，报价不超过${term('spotPrice')}的 75% 可优先成交。` : '同行衍生或社区采用可带来下轮专属订单。'}
             </small>
           )}
           {current ? (
@@ -697,7 +697,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         disabled={!!invalid || val === m.price}
         onClick={() => submit({ kind: 'price', sector: m.sector, value: val })}
       >
-        确认调价至 ¥{val}<span className="ap-cost">免行动</span>
+        确认调价至 ¥{val}
       </button>
       {practicing && (
         <button
@@ -947,7 +947,7 @@ export function Market() {
           </section>
           <small>
             服务成本包括版本维护费。每轮服务量越大、模型越耗资源，下轮服务算力预留越高，最多占用 13
-            点。每轮可免费下架一款产品，下架后不再产生维护费与收入。已开放的权重依然保留。
+            点。每轮可下架一款产品，下架后不再产生维护费与收入。已开放的权重依然保留。
           </small>
         </>
       )}

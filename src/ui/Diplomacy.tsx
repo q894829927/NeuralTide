@@ -80,7 +80,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
   <p className="fine">{other.reasons.map(x=>x.label+' '+signed(x.amount)).join('　')||'暂无直接利益往来。'}</p>
  </div>:<p className="fine">由玩家决策。可以在对战房间里商量条件。</p>}
  {pact&&<div className="inset"><b>{PACTS[pact.deal].name} · 剩余 {pact.end-g.turn} 轮</b><p>{PACTS[pact.deal].desc}</p></div>}
- {ours&&lastOrder?<div className="note"><h4 className="mint inline"><CircleCheck size={16}/>{MOVES[lastOrder.move]}已加入计划</h4><p>每轮只能发表一项声明，本轮结束前可以撤销。</p></div>:<>
+ {ours&&lastOrder?<div className="note"><h4 className="mint inline"><CircleCheck size={16}/>{MOVES[lastOrder.move]}已加入计划</h4><p>每轮限一项声明。</p></div>:<>
  {lastOrder&&<small className="amber">另选声明将替换你对 {g.companies[lastOrder.to].name} 的外交计划。</small>}
  {request&&<div className="note stack tight">
  <h4>{c.name} 提议{request.kind==='friend'?'宣布友好':'和解'}</h4>
@@ -107,7 +107,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  </div>
  <div className="boundary stack tight">
  <h4 className="inline"><AlertTriangle size={15}/> 公开谴责</h4>
- <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方刚受到谴责，本轮免于重复扣分。':'免行动，对方声誉 −2，接下来 3 轮投标评分 −6，治理验收受阻。'):'没有违约或降价抢客记录。无依据谴责会让你声誉 −3，对方不扣分。'}</p>
+ <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方刚受到谴责，本轮免于重复扣分。':'对方声誉 −2，接下来 3 轮投标评分 −6，治理验收受阻。'):'没有违约或降价抢客记录。无依据谴责会让你声誉 −3，对方不扣分。'}</p>
  <small>暂停往来 4 轮。{promise?'此举还会撕毁现有协议，你将额外失去 4 点声誉。':''}本轮已下的显卡订单照常履行。</small>
  <div className="flow">
  {censureWait(g,me)?<small>还有 {censureWait(g,me)} 轮才能再次谴责。</small>:act('denounce','公开谴责')}

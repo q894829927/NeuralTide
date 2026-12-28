@@ -257,10 +257,10 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                   <b className={ready ? 'mint' : 'amber'}>{ready ? '已达标' : '未达标'}　</b>
                   {file.trigger}。
                 </p>
-                <small>转型消耗 1 点行动。回合结算后，本局不能改选。</small>
+                <small>回合结算后，本局不能改选。</small>
               </div>
             ) : (
-              <p>{pending ? '转型已加入本轮计划，结算前可以撤回。' : '本局已转型，不能改选。'}</p>
+              <p>{pending ? '转型已加入本轮计划。' : '本局已转型，不能改选。'}</p>
             )}
             <div className="cols two">
               {file.choices.map((x, i) => (
@@ -275,9 +275,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                 </div>
               ))}
             </div>
-            <div className="subhead">
-              经营方针　·　{g.industry.start === g.turn ? '新时代首轮可免费切换' : '切换消耗 1 点行动'}
-            </div>
+            <div className="subhead">经营方针</div>
             <div className="policy-list">
               {(Object.keys(POLICIES) as Policy[]).map((k) => (
                 <div key={k} className="spread">
@@ -326,7 +324,7 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
       return !d ? null : (
         <Modal
           title={d.title}
-          superTitle={d.year ? d.year + ' 年　/　董事会决策' : '董事会来信　/　免行动'}
+          superTitle={d.year ? d.year + ' 年　/　董事会决策' : '董事会来信'}
           close={close}
           wide="medium"
         >
@@ -344,7 +342,6 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
               <p>{d.text}</p>
             </div>
             <BoardChoices event={d} />
-            <small>三选一，不占行动点，结束回合前可撤回。</small>
           </div>
         </Modal>
       )

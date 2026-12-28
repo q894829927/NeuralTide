@@ -222,7 +222,7 @@ export function Origins(props: SessionProps) {
                 </button>
               ))}
               <small>
-                每轮三选一，各实验室同时公布选择。显示的分数已计入优先资助。只有你选的课题 +1 分，超过半数实验室选择的课题
+                显示的分数已计入优先资助。只有你选的课题 +1 分，超过半数实验室选择的课题
                 −1 分。6 轮后，积累最多的方向将为公司带来永久加成。
               </small>
               {s?.clock?.late.includes(id) && (

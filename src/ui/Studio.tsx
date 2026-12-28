@@ -17,7 +17,8 @@ import {
   Archive,
   GitFork,
 } from 'lucide-react'
-import { Act, Jump, useGame } from './game'
+import { Act, ActionCost, Jump, useGame } from './game'
+import { actionCost } from '../game/plan'
 import { BasePicker, launchForecast } from './BasePicker'
 import { ResearchPreview } from './Research'
 import {
@@ -617,7 +618,7 @@ export function Studio() {
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" disabled={!!error || !valid} onClick={launch}>
                 <span>{error || '训练并发布'}</span>
-                <b>{money(model.cost)}　·　1 点行动</b>
+                <b className="inline">{money(model.cost)}<ActionCost ap={actionCost(a, g, me)} /></b>
               </button>
             </div>
           </div>

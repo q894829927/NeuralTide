@@ -44,6 +44,7 @@ import {
 } from 'lucide-react'
 import {
   GameContext,
+  ActionCost,
   useGame,
   Jump,
   type GameUI,
@@ -429,10 +430,10 @@ function PlanRibbon() {
     <div className="plan-ribbon">
       {watchId && <ResearchWatch />}
       <div className="planned">
-        {plan.rows.slice(0, AP).map(({ label }, i) => (
+        {plan.rows.slice(0, AP).map(({ label, ap }, i) => (
           <span className="order" key={i}>
             <button title={'撤销' + label} aria-label={'撤销' + label} disabled={locked} onClick={() => undo(i)}>
-              <span>{label}</span><X size={13} />
+              <ActionCost ap={ap} /><span>{label}</span><X size={13} />
             </button>
           </span>
         ))}
@@ -516,7 +517,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       true
     )
   if (!onMap && g.env.decision >= 0 && !has('choice'))
-    add(DECISIONS[g.env.decision].title, '免行动 · 仅限本轮', () => open('choice'), true)
+    add(DECISIONS[g.env.decision].title, '董事会 · 仅限本轮', () => open('choice'), true)
   if (!onMap && g.env.ballot.length && !has('vote'))
     add('产业议会正在投票', '投票决定下一阶段的行业规则。', () => open('congress'), true)
   const invitation = incoming(g, me.id)
@@ -628,18 +629,18 @@ function Coach() {
     if (!plan.ap) {
       if (g.env.decision >= 0 && !ordered('choice'))
         return {
-          hint: '行动用完了。董事会决策免行动，结算前都能改。',
+          hint: '董事会来信 · ' + DECISIONS[g.env.decision].title,
           label: '看看选择',
           click: () => open('choice'),
         }
       if (g.env.ballot.length && !ordered('vote'))
         return {
-          hint: '表决不消耗行动。得票最多的议案将影响所有公司。',
+          hint: '得票最多的议案将影响所有公司。',
           label: '前往投票',
           click: () => open('congress'),
         }
       return {
-        hint: '行动点已用完。现在可以撤回计划中的行动，也可以结算。其他公司会同时出手。',
+        hint: '行动点已用完，准备结算。',
         label: net ? '提交本轮' : '结算本轮',
         click: end,
       }
@@ -687,7 +688,7 @@ function Coach() {
     }
     if (g.env.decision >= 0 && !ordered('choice'))
       return {
-        hint: '先处理一封董事会来信。选择只影响本公司，不消耗行动。',
+        hint: '董事会来信 · ' + DECISIONS[g.env.decision].title,
         label: '作出决策',
         click: () => open('choice'),
       }
@@ -701,7 +702,7 @@ function Coach() {
         }
       if (!ordered('price') && !ordered('promote') && !ordered('audit') && !ordered('launch')) {
         if (here('market') && view.tab !== 'portfolio')
-          return { hint: '拖动报价比较份额与利润。调价免行动，确定后再决定要不要推广或认证。' }
+          return { hint: '拖动报价，比较不同价格下的份额与利润。' }
         return {
           hint: '首轮已结算。查看「' + product.name + '」的客户与竞争者，试试调整价格。',
           label: '查看定价',
@@ -790,7 +791,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
         <div className="planned">
           {plan.rows.map(({ label, cash, science, ap }, i) => (
             <div className={'order ' + (!ap ? 'free' : '')} key={i + '-' + label}>
-              <span className="tick">{ap ? <Check size={14} /> : <Zap size={13} />}</span>
+              {ap ? <ActionCost ap={ap} /> : <Check className="tick" size={14} />}
               <b title={label}>{label}</b>
               {!!science && <span className="inline"><FlaskConical size={13} />{signed(science)}</span>}
               {!!cash && <span className={cash > 0 ? 'mint' : 'soft'}>{signed(cash)}M</span>}

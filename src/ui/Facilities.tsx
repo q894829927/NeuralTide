@@ -23,7 +23,7 @@ export function AdvancedCenters() {
       </div>
       <p>
         {me.faction === 25
-          ? '工业视觉在售且掌握 3 项技术即可提前建设，在售期间建设和改建免行动。'
+          ? '工业视觉在售且掌握 3 项技术即可提前建设。'
           : '第 5 次变革或掌握第 8 阶技术后开放。'}
         {centerUpkeep(me) ? '每轮维护费 ' + centerUpkeep(me) + 'M' : '工业视觉在售，免维护费'}，运行满 3
         轮可改建。

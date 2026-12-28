@@ -196,7 +196,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
       Landmark,
       <div className="inbox-choices">
         {g.env.ballot.map((k) => (
-          <Act key={k} a={{ kind: 'vote', value: k }} cost={false}>
+          <Act key={k} a={{ kind: 'vote', value: k }}>
             <b>{RULES[k].name}</b>
             <small>{RULES[k].desc}</small>
           </Act>
@@ -311,7 +311,7 @@ export function UrgentStack() {
     const detail = matches.map((item) => item.title).join('、')
     return (
       <button key={id} className={'urgent-bubble' + (id === 'hire' ? ' danger' : '')}
-        aria-label={name} aria-description={'免行动 · ' + detail} title={detail + ' · 免行动'}
+        aria-label={name} aria-description={detail} title={detail}
         onClick={() => ctx.open(target)}>
         <Icon size={21} />
         <span>{name}</span>
@@ -320,8 +320,8 @@ export function UrgentStack() {
     )
   })
   return buttons.length ? (
-    <div className="desk-alerts" role="group" aria-label="免行动急件">
-      <small>免行动</small>{buttons}
+    <div className="desk-alerts" role="group" aria-label="本轮急件">
+      {buttons}
     </div>
   ) : null
 }

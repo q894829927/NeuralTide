@@ -248,7 +248,7 @@ export function RoundReport({ close }: { close: () => void }) {
                 <div>
                   <h3>{FRONTS[wave.id].name}</h3>
                   <p>{FRONTS[wave.id].tail}</p>
-                  <small>{FRONTS[wave.id].impact} · 本轮可免费切换经营方针</small>
+                  <small>{FRONTS[wave.id].impact}</small>
                 </div>
               </div>
             )}
