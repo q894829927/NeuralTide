@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ArrowRight, ChevronRight, Flag, Hourglass, Star } from 'lucide-react'
 import { EPISODES, WINDOW, stars } from '../game/episodes'
 import { startEpisode } from '../game/scenarioStart'
@@ -86,6 +86,11 @@ function Story({ id }: { id: number }) {
     </div>
   )
 }
+const tiers = { intro: '入门', standard: '进阶', challenge: '挑战' }
+const difficulty = { intro: 0, standard: 1, challenge: 2 }
+// 存档和最佳星级都以原数组下标为准，仅排序显示用的索引。
+const byYear = EPISODES.map((e, index) => ({ ...e, index })).sort((a, b) => a.year - b.year)
+const byTier = [...byYear].sort((a, b) => difficulty[a.tier] - difficulty[b.tier])
 export function EpisodePicker({
   close,
   play,
@@ -99,6 +104,11 @@ export function EpisodePicker({
     [busy, start] = useState(false),
     [error, warn] = useState('')
   const [scores] = useState(() => load<Record<number, number>>('stars', {}))
+  const [chronological, sortByYear] = useState(false)
+  const active = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [chronological, id])
   const x = EPISODES[id],
     roster = x.roster
   const total = EPISODES.reduce((n, _, i) => n + (scores[i] || 0), 0)
@@ -142,25 +152,36 @@ export function EpisodePicker({
       }
     >
       <div className="library-grid episodes">
-        <nav className="library-menu">
-          {EPISODES.map(({ title, year, roster: [f] }, index) => (
-            <button
-              key={year}
-              className={index === id ? 'on' : ''}
-              aria-pressed={index === id}
-              disabled={busy}
-              onClick={() => select(index)}
-            >
-              <Brand f={f} size={29} />
-              <span>
-                <b>{title}</b>
-                <small>
-                  {year}　<Stars value={scores[index] || 0} size={12} />
-                </small>
-              </span>
-            </button>
-          ))}
-        </nav>
+        <div className="episode-index">
+          <div className="segments" role="group" aria-label="挑战排序">
+            <button className={!chronological ? 'on' : ''} aria-pressed={!chronological}
+              onClick={() => sortByYear(false)}>按难度推荐</button>
+            <button className={chronological ? 'on' : ''} aria-pressed={chronological}
+              onClick={() => sortByYear(true)}>按年代</button>
+          </div>
+          <nav className="library-menu" aria-label="历史挑战">
+            {(chronological ? byYear : byTier).map(({ title, year, roster: [f], tier, focus, index }) => (
+              <button
+                key={index}
+                ref={id === index ? active : null}
+                className={index === id ? 'on' : ''}
+                aria-pressed={index === id}
+                disabled={busy}
+                onClick={() => select(index)}
+              >
+                <Brand f={f} size={29} />
+                <span>
+                  <span className="episode-label">
+                    <b>{title}</b>
+                    <em data-tier={tier}>{tiers[tier]}</em>
+                    <Stars value={scores[index] || 0} size={12} />
+                  </span>
+                  <small>{year} · {focus}</small>
+                </span>
+              </button>
+            ))}
+          </nav>
+        </div>
         <article className="library-main scroller stack" key={id}>
           <Story id={id} />
           <div className="spread">

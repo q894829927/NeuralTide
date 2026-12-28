@@ -24,6 +24,7 @@ import { Modal, money, n1, Tabs, Brand, Face, Scene, Link } from './common'
 import { RoundReport } from './RoundReport'
 import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES, medalName } from '../game/catalog'
 import { yearEntry } from '../game/future'
+import { contribution } from '../game/brief'
 import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
 import { NEWS, decisionFor } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
@@ -31,8 +32,31 @@ import { ending, epilogue, gridRecord, winningProject } from '../game/legacy'
 import { review, TIE_RULE } from '../game/review'
 import { COMPUTE_GRID, isComputeGrid, score, scoreParts, ranking } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
-import type { Policy } from '../game/types'
-export function Overlays({ type, close, commit }: { type: Overlay; close: () => void; commit: () => void }) {
+import { inStudio } from '../game/traits'
+import type { Policy, Sale } from '../game/types'
+
+function LossReminder({ losses }: { losses: Sale[] }) {
+  const { g, me, go } = useGame()
+  const adjustable = losses.find(s => me.models.some(m => m.sector === s.sector && !inStudio(g, m)))
+  const sale = adjustable ?? losses[0]
+  return (
+    <button className="tile-btn" onClick={() => go('market', 'sales', sale.sector)}>
+      <span>
+        有 {losses.length} 款产品预计产品贡献为负
+        <small>
+          {SECTORS[sale.sector].name} <span className="nowrap">{money(contribution(sale))} / 轮</span>{'　'}
+          <span className="nowrap">{adjustable ? '调价不消耗行动' : '专业制作锁价中'}</span>
+        </small>
+      </span>
+      <b className="mint nowrap push">{adjustable ? '去调价' : '查看市场'}</b>
+      <ChevronRight />
+    </button>
+  )
+}
+
+export function Overlays({ type, close, commit, reminder }: {
+  type: Overlay; close: () => void; commit: () => void; reminder?: 'empty' | Sale[]
+}) {
   const ctx = useGame(),
     { g, me, plan, fx, go, open, orders, archive, net, menu, guide, store, options, locked } = ctx
   const [tab, setTab] = useState('summary')
@@ -164,6 +188,13 @@ export function Overlays({ type, close, commit }: { type: Overlay; close: () => 
                 <p>未使用的行动不会累积到下一轮。</p>
               </div>
             )}
+            {reminder === 'empty' ? (
+              <button className="tile-btn" onClick={() => go('model', 'editor')}>
+                <span>当前无在售产品<small>工资与设施维护费仍会持续扣除</small></span>
+                <b className="mint nowrap push">模型工坊</b>
+                <ChevronRight />
+              </button>
+            ) : reminder && <LossReminder losses={reminder} />}
             {d && !orders.some((o) => o.kind === 'choice') && (
               <button className="tile-btn" onClick={() => open('choice')}>
                 <FileText />

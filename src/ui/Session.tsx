@@ -253,13 +253,15 @@ function Map() {
           {visible && (
             <button
               className="map-history map-cities"
+              data-locked={cityLimit(g) === 0 || undefined}
+              title={cityLimit(g) ? undefined : CITIES_OPEN[0] + ' 年开放'}
               onClick={() => go('business', 'cities')}
               aria-label="城市网络"
             >
-              <Globe2 size={19} className="mint" />
+              <Globe2 size={19} className={cityLimit(g) ? 'mint' : undefined} />
               <div>
                 <small>
-                  {cityLimit(g) ? '分部 ' + offices(g, me.id).length + ' / ' + cityLimit(g) : '2016 年开放'}
+                  {cityLimit(g) ? '分部 ' + offices(g, me.id).length + ' / ' + cityLimit(g) : CITIES_OPEN[0] + ' 年开放'}
                 </small>
                 <b>城市网络</b>
               </div>
@@ -583,7 +585,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
     )
   if (!me.techs.length && !me.models.length)
     add('选定技术方向', '先研究一项基础技术，为首款产品做准备。', () => go('research'))
-  if (!me.models.length) add('发布首款模型', '选好领域，用「推荐方案」开始训练。', () => go('model'))
+  if (!me.models.length) add('发布首款模型', '选好领域和方案，看看预计能赚多少。', () => go('model'))
   const company = DOSSIERS[me.faction]
   if (me.pivot < 0 && company.ready(me))
     add('可进行战略转型', '花 1 点行动选择一项专长，结算后不能改选。', () => open('profile'))
@@ -1149,7 +1151,8 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     if (page === 'model' && tab === 'editor' && index !== undefined) setDraft(undefined)
     open('')
     showPlan(false)
-    setView({ page, tab, index })
+    const fromResearch = view.page === 'research' && page === 'model' && tab === 'editor'
+    setView({ page, tab: fromResearch ? 'custom' : tab, index })
   }
   const hardSet = (next: Action[]) => {
     setOrders(next)
@@ -1220,6 +1223,11 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     )
     props.update(next)
   }
+  const noProduct = g.turn >= 1 && !plan.me.models.length &&
+    !orders.some(o => o.kind === 'launch' || o.kind === 'listModel')
+  const losses = fx.sales.filter(s => s.revenue < s.service)
+    .sort((a, b) => contribution(a) - contribution(b))
+  const reminder = noProduct ? 'empty' : losses.length ? losses : undefined
   function end() {
     if (g.finish) return open('result')
     if (net?.status) return open('session')
@@ -1234,7 +1242,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     const unchosen =
       (g.env.decision >= 0 && !orders.some((a) => a.kind === 'choice')) ||
       (!!g.env.ballot.length && !orders.some((a) => a.kind === 'vote'))
-    if (!prefs.autoEnd && (plan.ap > 0 || unchosen || plan.me.cash + fx.profit < 0)) open('end')
+    if (!prefs.autoEnd && (plan.ap > 0 || unchosen || plan.me.cash + fx.profit < 0 || reminder)) open('end')
     else commit()
   }
   useEffect(() => {
@@ -1262,7 +1270,8 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
       if (
         e.key === ' ' &&
         !(e.target instanceof HTMLButtonElement) &&
-        !(e.target instanceof HTMLAnchorElement)
+        !(e.target instanceof HTMLAnchorElement) &&
+        !(e.target instanceof HTMLElement && e.target.closest('summary'))
       ) {
         e.preventDefault()
         end()
@@ -1333,7 +1342,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
         ) : overlay === 'tips' ? (
           <PlanMenu close={() => open('')} />
         ) : (
-          overlay && <Overlays type={overlay} close={() => open('')} commit={commit} />
+          overlay && <Overlays type={overlay} close={() => open('')} commit={commit} reminder={reminder} />
         )}
       </div>
     </GameContext.Provider>

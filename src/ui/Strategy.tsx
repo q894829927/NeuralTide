@@ -22,6 +22,8 @@ import {
 import { Act, Jump, useGame } from './game'
 import {
   Head,
+  Term,
+  Tooltip,
   Section,
   mark,
   Bar,
@@ -49,7 +51,7 @@ import {
   medalName,
 } from '../game/catalog'
 import { Comparison } from './Comparison'
-import { Trials } from './Frontier'
+import { Trials, FrontierGate, frontierUnlock } from './Frontier'
 import { Heritage } from './Origins'
 import { testsComplete } from '../game/future'
 import { yearEntry } from '../game/future'
@@ -119,17 +121,19 @@ function Fronts() {
         <>
           <div className="spread">
             <div>
-              <h3>{eraName(g)} · 下一次变革</h3>
+              <div className="flow">
+                <h3>{eraName(g)} · 下一次变革</h3>
+                <Tooltip title="计算规则" label="计算公式">
+                  各公司贡献取平均，再加公共研究进度，每轮 +1.25。参考年为 {base}，领先方向优先突破。
+                  {normal > earliest && <>常规目标为 {normalTarget} 点。以 {normal} 年为基准，每提前一年多需 22% 的进度。</>}
+                  <br />研究相关技术 +4，向受益市场发布模型 +4，匹配许可再 +2。客户使用与标准贡献可持续积累。
+                </Tooltip>
+              </div>
               <p className="fine">
                 {i === AGI_STAGE - 1
                   ? '全行业合计通过三项公开试验，且至少一个研究方向达标后，最早可在 ' + earliest + ' 年进入 AGI 时代。'
                   : '三个研究方向分别累计进度。变革最早于 ' + earliest + ' 年、最晚于 ' + latest + ' 年发生。'}
-                {normal > earliest && (
-                  <>
-                    {' '}
-                    常规目标为 {normalTarget} 点进度。以 {normal} 年为基准，每提前一年多需 22% 的进度。本轮目标为 {target} 点。
-                  </>
-                )}
+                本轮目标 {target} 点。专项攻关需 10M 和 6 点科研。
               </p>
             </div>
             {i === AGI_STAGE - 1 ? (
@@ -212,11 +216,6 @@ function Fronts() {
               )
             })}
           </div>
-          <div className="inset fine">
-            <b className="soft">怎样主导变革</b>　研究相关技术 +4，向受益市场发布模型 +4，匹配许可再
-            +2。客户使用与标准贡献可持续积累。专项攻关消耗 10M 和 6
-            点科研。各公司贡献取平均，再加公共研究进度，每轮 +1.25。参考年为 {base}，领先方向优先突破。
-          </div>
         </>
       ) : (
         <div className="panel stack">
@@ -258,7 +257,13 @@ function StandardBoard() {
   return (
     <div className="stack">
       <div className="spread">
-        <h3>{own ? '已接入 · ' + own.name : '行业标准竞赛'}</h3>
+        <div className="flow">
+          <h3>{own ? '已接入 · ' + own.name : '行业标准竞赛'}</h3>
+          <Tooltip title="计算规则" label="计算公式">
+            本轮影响力 = 上轮影响力 × 52% + 当前兼容订单占比 × 48%。其他许可订单按四分之一计算。
+            标准首次胜出时，发起者声誉 +3、对应路线分 +5、治理 +2。连任时依次改为 +1、+2、+1，同一标准带来的 6% 吸引力加成只计一次。
+          </Tooltip>
+        </div>
         <em className="pill">{eraName(g)}</em>
       </div>
       <p>
@@ -362,14 +367,7 @@ function StandardBoard() {
               </p>
             </div>
           )}
-          <Section title="规则与收益">
-            <p>
-              本轮影响力 = 上轮影响力 × 52% + 当前兼容订单占比 ×
-              48%。其他许可订单按四分之一计算。标准首次胜出时，发起者声誉 +3、对应路线分 +5、治理 +2。连任时依次改为
-              +1、+2、+1，同一标准带来的 6% 吸引力加成只计一次。
-            </p>
-            <Jump to="market">查看许可与市场</Jump>
-          </Section>
+          <Jump to="market">查看许可与市场</Jump>
         </div>
       </div>
     </div>
@@ -402,7 +400,7 @@ export function Treasury() {
         <div className="spread">
           <h3>{g.finish ? '末轮营业明细' : '本轮营业预估'}</h3>
           <b className={fx.profit < 0 ? 'danger' : 'mint'}>
-            {fx.profit < 0 ? '亏损' : '利润'} {signed(fx.profit)}M
+            <Term id="operatingProfit" /> {signed(fx.profit)}M
           </b>
         </div>
         <div className="spread ledger-total">
@@ -412,7 +410,7 @@ export function Treasury() {
         <div className="account-rows">
           {charges.map(([title, value]) => (
             <div className="spread receipt" key={title}>
-              <span>{title}</span>
+              <span>{title === term('upkeep') ? <Term id="upkeep" /> : title}</span>
               <strong className={value < 0 ? 'soft' : value > 0 ? 'mint' : 'muted'}>{signed(value)}M</strong>
             </div>
           ))}
@@ -659,6 +657,7 @@ export function Chronicle({ short = false }: { short?: boolean }) {
 }
 export function Industry() {
   const { view, go, g } = useGame(),
+    early = era(g) < AGI_STAGE - 1,
     tab = view.tab || 'race'
   return (
     <div className="page">
@@ -671,6 +670,7 @@ export function Industry() {
             ['capital', '资本周期'],
             ['chronicle', '本局年表'],
           ]}
+          locked={{ trials: early ? frontierUnlock : undefined }}
           value={tab}
           set={(k) => go('industry', k)}
         />
@@ -678,7 +678,7 @@ export function Industry() {
       {tab === 'race' ? (
         <Fronts />
       ) : tab === 'trials' ? (
-        <Trials />
+        early ? <FrontierGate /> : <Trials />
       ) : tab === 'standards' ? (
         <StandardBoard />
       ) : tab === 'capital' ? (
@@ -898,7 +898,7 @@ function VictoryPaths() {
               <div className="path-banner">
                 <I size={30} />
                 <div>
-                  <small>{r.name}胜利 · {phase}</small>
+                  <small>{k === 'civic' ? <Term id="civic" /> : r.name}胜利 · {phase}</small>
                   <h3>{projectName(me, k)}</h3>
                 </div>
               </div>

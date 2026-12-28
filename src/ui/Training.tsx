@@ -373,7 +373,7 @@ const followUp = {
   civic: '在交易市场为一款产品申请可靠性认证，提高投标评分。',
 }
 export function LessonResult({ close }: { close: () => void }) {
-  const { g, me, original, focusPath, teach, notify, inspect, fx } = useGame()
+  const { g, me, original, focusPath, teach, notify, inspect, fx, introChallenge } = useGame()
   const key = focusPath!
   const route = ROUTES[key]
   const { target, phase } = projectProgress(g, me, key)
@@ -399,9 +399,12 @@ export function LessonResult({ close }: { close: () => void }) {
             更换目标
             <ChevronRight size={15} />
           </button>
-          <button className="primary push" onClick={finish} data-focus>
+          <button className="subtle push" onClick={() => { finish(); introChallenge() }}>
+            挑战 6 轮入门局
+          </button>
+          <button className="primary" onClick={finish} data-focus>
             <Check size={16} />
-            完成指导
+            继续经营
           </button>
         </>
       }

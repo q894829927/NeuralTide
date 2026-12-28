@@ -80,6 +80,14 @@ async function play() {
     await esc()
     await btn('历史挑战')
     assert.equal(await el('.episodes nav button').count(), 8)
+    assert.match(await el('.episodes nav button').nth(1).innerText(), /对话窗口/)
+    await el('.episodes nav button').nth(1).click()
+    await btn('按年代')
+    assert.match(await el('.episodes nav button').nth(1).innerText(), /集群生意/)
+    assert.equal(await el('.episodes nav button').nth(3).getAttribute('aria-pressed'), 'true')
+    await btn('按难度推荐')
+    assert.equal(await el('.episodes nav button').nth(1).getAttribute('aria-pressed'), 'true')
+    await el('.episodes nav button').first().click()
     await shot('choose')
     if (!exe) {
       await p.setViewportSize({ width: 390, height: 844 })
@@ -148,6 +156,7 @@ async function play() {
       }
       if (j >= 2 && j <= 3) {
         await el('.dock nav button').nth(2).click()
+        if (await el('.quick-plans').count()) await btn('专家微调')
         await el('.sector-rail button')
           .nth(j === 2 ? 3 : 1)
           .click()

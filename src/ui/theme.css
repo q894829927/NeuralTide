@@ -492,6 +492,20 @@ button:is(.primary, .end-turn):active:not(:disabled) {
   border-color: currentColor;
   background: #153e43;
 }
+.rule-hint.term { vertical-align: baseline; font: inherit; color: inherit }
+.term .hint-trigger {
+  font: inherit;
+  color: inherit;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-decoration: underline dotted #7c9da9;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.term .hint-trigger:is(:hover, [aria-expanded='true']) { color: var(--mint) }
+.term .hint-panel { text-align: left; white-space: normal; font-weight: normal }
 .hint-panel {
   position: fixed;
   margin: 0;
@@ -857,6 +871,8 @@ option:disabled {
   border-color: #71ccb788;
   box-shadow: var(--glint);
 }
+.tabs button.quiet { color: #8ba5b0 }
+.tabs button svg { margin-right: 3px }
 .tabs button:not(.on):hover {
   color: var(--text);
   background: #ffffff0b;

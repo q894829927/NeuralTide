@@ -9,7 +9,7 @@ import { review } from '../game/review'
 import { era, eraName, FRONTS } from '../game/industry'
 import { round } from '../game/math'
 import { NEWS } from '../game/world'
-import { Modal, Tabs, SectorName, Scene, signed, money } from './common'
+import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
 
@@ -62,7 +62,7 @@ function MoneyReport() {
     <section className="report-money stack">
       <div className="cash-bridge">
         <div>
-          <small>营业利润</small>
+          <small><Term id="operatingProfit" /></small>
           <b>{signed(r.profit)}M</b>
         </div>
         <span>＋</span>
@@ -72,7 +72,7 @@ function MoneyReport() {
         </div>
         <span>＝</span>
         <div>
-          <small>资金净变化</small>
+          <small><Term id="netCash" /></small>
           <b>{signed(r.delta)}M</b>
         </div>
       </div>

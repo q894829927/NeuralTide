@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Check, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { Act, Jump, useGame } from './game'
-import { mark, Field, Bar, Scene, Link, Tooltip } from './common'
+import { mark, Field, Bar, Scene, Link, Tooltip, Empty } from './common'
 import { AGI_STAGE } from '../game/history'
 import { era, frontGoal, researchEffort } from '../game/industry'
 import { TRIALS, TRIAL_COST, testsComplete, trialInfo, auditInfo } from '../game/future'
@@ -97,6 +97,17 @@ function Test({ test }: { test: number }) {
         {leaders.length ? '已通过试验的公司　' + leaders.map((c) => c.name).join('、') : '尚无公司提交有效成绩'}
       </small>
     </section>
+  )
+}
+export const frontierUnlock = '第 ' + (AGI_STAGE - 1) + ' 次变革解锁'
+export function FrontierGate({ papers = false }: { papers?: boolean }) {
+  const { g } = useGame()
+  return (
+    <Empty title={frontierUnlock} detail={papers
+      ? '通过对应的 AGI 试验，掌握相关分支第 8 阶技术后，可选择内部应用或公开成果。'
+      : '用在售模型参加 AGI 试验。全行业共同通过 3 项试验，推进下一次变革。'}>
+      <Jump to="industry" tab="race">时代变革 {era(g)} / {AGI_STAGE - 1}</Jump>
+    </Empty>
   )
 }
 export function Trials() {

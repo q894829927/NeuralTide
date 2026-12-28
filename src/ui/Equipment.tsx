@@ -6,6 +6,7 @@ import {range,clamp} from '../game/math'
 import { turnLabel, yearOf } from '../game/history'
 import type {AscendDesign,CardBuild,CardUse,Card,CardOffer} from '../game/types'
 import {industryModel} from '../game/traits'
+import {TECH} from '../game/research'
 import {projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
@@ -117,6 +118,23 @@ function Shop(){
  </div>
 }
 type Inquiries=ReturnType<typeof cardInquiries>
+function DealerProgress() {
+ const {g,me}=useGame()
+ const acquired=me.techs.filter(id=>TECH[id].branch===3).length
+ const next=g.available.findIndex(id=>TECH[id].branch===3&&!me.techs.includes(id))
+ return <section className="panel stack dealer-progress">
+  <h3>显卡经销 · 满足一项即可</h3>
+  <div className="inset spread">
+   <b>计算系统技术 {acquired} / 2 项</b>
+   <Jump to="research" tab="tree" index={next}>研究技术</Jump>
+  </div>
+  <div className="inset spread">
+   <b>自建集群 {me.cluster+1} / 3 级</b>
+   <Jump to="resources" tab="compute">扩建集群</Jump>
+  </div>
+  {me.faction===12&&me.pivot!==1&&<small>华为{me.pivot===0?'已选择':'也可选择'}「昇腾芯片对外供货」，从 {ASCEND_YEAR} 年起可直接供应昇腾显卡。</small>}
+ </section>
+}
 function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  const {g,me,orders,plan,view,undo,locked:submitted}=useGame()
  const old=me.stock
@@ -149,7 +167,6 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  const forecast=buyersMarket(g,g.turn+1)
  const budget=budgetFor(forecast,item)
  const planned=orders.find(a=>a.kind==='supply'||a.kind==='quote'||a.kind==='withdraw')
- const locked=!canSell(me,g)&&!old
  const confirm=useRef<HTMLDivElement>(null)
  function choose(type:CardUse,invest=false){
   if(type===use&&invest===develop)return
@@ -252,10 +269,6 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  <small>增强版一次付 {GPU_RESEARCH}M · 同用途客户预算最多 +{GPU_PREMIUM}M / 批</small>
  </div>:<div className="spread"><h3>供货计划</h3>
  {selected&&<small className="mint" role="status">{APPLICATIONS[use]}卡 × {quantity} 批 · 待确认</small>}</div>}
- {locked?<div className="note stack"><b>尚未取得经销资格</b>
- <p>掌握 2 项「计算系统」技术或将自建集群升至 3 级后，即可经销显卡。{me.faction===12&&me.pivot===-1&&<>华为也可选择「昇腾芯片对外供货」，从 {ASCEND_YEAR} 年起直接供应昇腾显卡。</>}</p>
- <div className="flow"><Jump to="research" tab="tree">研究技术</Jump><Jump to="resources" tab="compute">扩建集群</Jump></div>
- </div>:<>
  <Field label="销售对象" value={to} set={deliver} options={[[-1,'公开出售 · 全行业'],...g.companies.filter(x=>x.id!==me.id).map(x=>[x.id,x.name+(estranged(g,me.id,x.id)?' · 争端中':friendly(g,me.id,x.id)?' · 友好':''),estranged(g,me.id,x.id)] as [number,string,boolean])]}/>
  {!old&&<div className="spread"><b>备货批数</b><Numeric label="备货批数" min={1} max={terms.limit} value={quantity} set={count}/></div>}
  <div className="stack tight">
@@ -282,7 +295,6 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  </Act></>}
  <small>{old?'本轮仍按原价成交。余货从下轮起按新报价和供货对象出售，回收只处理余货。':to>=0?'下轮仅供 '+g.companies[to].name+' 购买。未成交可转为公开出售。':'本轮支付成本，下轮上架。余货可调价、回收或在「显卡采购」中转为自用。'}</small>
  </div>
- </>}
  </section>
  </div>
 }
@@ -341,7 +353,8 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
  <span className="inline"><Package size={16}/> 已售 {me.sold||0} / {CARD_TARGET} 批</span>
  </div>
  </div>
- <div key={tab}>{tab==='shop'?<Shop/>:tab==='supply'?<Supply inquiries={inquiries}/>:<Stockbook/>}</div>
+ <div key={tab}>{tab==='shop'?<Shop/>:tab==='stock'?<Stockbook/>:
+  !canSell(me,g)&&!me.stock?<DealerProgress/>:<Supply inquiries={inquiries}/>}</div>
  <div className="flow fine">
  <span>累计销售额 {me.cardRevenue||0}M</span><span>累计售出 {CARD_TARGET} 批即可满足「{projectName(me,'market')}」的前置成就，立项仍需达到商业分要求。</span>
  <Jump to="victory">胜利路线</Jump>

@@ -10,7 +10,7 @@ const { createRound } = require('../src/game/world.ts')
 const { FACTIONS, STANDARD } = require('../src/game/catalog.ts')
 const { fastTarget, projectFee, template, buildModel, forecast } = require('../src/game/economy.ts')
 const { feedback } = require('../src/game/products.ts')
-const { preview } = require('../src/game/plan.ts')
+const { preview, tenderScore } = require('../src/game/plan.ts')
 const { reserveBid } = require('../src/game/recruitment.ts')
 const { firstTurnOf, yearOf } = require('../src/game/history.ts')
 const { yearEntry } = require('../src/game/future.ts')
@@ -136,15 +136,75 @@ async function run() {
       const company = { name: FACTIONS[faction].name, faction, bot: false }
       await save(newMatch({ ...STANDARD, seed: 'trial-price', seats: 4 }, [company]))
       await nav('market')
+      assert.equal(await l('.sector-history').count(), 0)
+      assert.equal(await l('.tabs .quiet').count(), 2)
       await btn('专项计划').click()
       const description = await l('.program-page section p').first().innerText()
       assert.ok(description.includes('原价的 ' + rate + '%'), description)
     }
+    // 未开放的页签仍可操作，进入后只给出条件和有效的跳转。
+    await nav('campus')
+    await btn('城市网络').click()
+    assert.match(await l('.empty').innerText(), /2016 年开放/)
+    await nav('resources')
+    await l('.centers summary').press('Space')
+    assert.equal(await l('.centers [data-center]:visible').count(), 4)
+    assert.equal(await l('dialog[open]').count(), 0)
+    await btn(/显卡市场/).click()
+    await btn(/显卡供应/).click()
+    assert.match(await l('.dealer-progress').innerText(), /自建集群 1 \/ 3/)
+    assert.equal(await l('.supply-columns').count(), 0)
+    await btn('研究技术').click()
+    assert.match(await l('.tech-node.chosen').getAttribute('data-tech'), /^3\./)
+    await btn('前沿研究').click()
+    assert.match(await l('.empty').innerText(), /第 6 次变革解锁/)
+    await l('.empty button').click()
+    await btn('AGI 试验').press('Enter')
+    assert.match(await l('.empty').innerText(), /第 6 次变革解锁/)
+
+    // 两次切换沿用草稿，盈亏结论来自实际报价，亏损提醒跳到同一领域。
+    const quick = newMatch({ ...STANDARD, seed: 'LOW', seats: 2 }, [{ faction: 0, name: 'OpenAI', bot: false }])
+    quick.companies[0].cash = 600
+    await save(quick)
+    await nav('model')
+    const quote = l('input[aria-label="发布报价"]')
+    await l('.sector-rail button').nth(1).click()
+    await btn('选用开源扩散').click()
+    await l('.licensing button').first().click()
+    await quote.press('Home')
+    await quote.press('ArrowRight')
+    assert.match(await l('.payback').innerText(), /收支持平/)
+    await l('.sector-rail button').first().click()
+    await btn('选用冲击评测').click()
+    await l('.licensing button').first().click()
+    await quote.press('Home')
+    await p.getByLabel('模型名称').fill('自定义型号')
+    await btn('专家微调').click()
+    await btn('快速配置').click()
+    assert.equal(await quote.inputValue(), '3')
+    assert.equal(await p.getByLabel('模型名称').inputValue(), '自定义型号')
+    assert.match(await l('.payback').innerText(), /建议调整/)
+    await btn('通用评测').click()
+    assert.match(await l('.term .hint-panel:visible').innerText(), /固定权重/)
+    await p.keyboard.press('Escape')
+    await l('button.launch').click()
+    await l('.end-turn').click()
+    await btn(/预计产品贡献为负/).click()
+    assert.equal(await l('.sector-rail .on b').innerText(), '工业视觉')
+    await save(resolve(quick, [[], []]))
+    await l('.end-turn').click()
+    await btn(/当前无在售产品/).click()
+    await l('.quick-plans').waitFor()
     // 在同一客户下比较四档规模，发布后沿用市场调价和回放报价控件。
     const sizes = newMatch({ ...STANDARD, seed: 'model-size-0', seats: 2 }, [{ faction: 0, name: 'OpenAI', bot: false }])
     sizes.companies[0].cash = 450
     await save(sizes)
     await nav('model')
+    assert.equal(await l('.quick-plan').count(), 3)
+    await l('.sector-rail button').nth(2).click()
+    await btn('选用冲击评测').click()
+    assert.equal(await l('input[aria-label="发布报价"]').inputValue(), '10')
+    await btn('专家微调').click()
     await l('.sector-rail button').nth(2).click()
     for (let i = 0; i < 4; i++) {
       await l('.sizes button').nth(i).click()
@@ -261,6 +321,22 @@ async function run() {
     await l('.price-settings select').selectOption('studio')
     assert.equal((await get()).orders.at(-1).policy,'studio')
     assert.ok(await btn(/确认调价/).isDisabled())
+    // 锁价产品亏损更大时，优先跳到仍可调整的产品。
+    const runway = companyGame(24)
+    runway.companies[0].cash = 500
+    const cheap = (g, sector, size) => ({
+      kind: 'launch', design: { ...template(g, g.companies[0], sector, size, 0, 'api'), price: 3 },
+    })
+    const lockedGame = resolve(runway, [[cheap(runway, 2, 3)], []])
+    const priceLock = { kind: 'pricing', sector: 2, policy: 'studio' }
+    await save(lockedGame, [priceLock])
+    await l('.end-turn').click()
+    await btn(/专业制作锁价中.*查看市场/).click()
+    assert.equal(await l('.sector-rail .on b').innerText(), '创意内容')
+    await save(lockedGame, [priceLock, cheap(lockedGame, 3, 1)])
+    await l('.end-turn').click()
+    await btn(/2 款产品预计产品贡献为负.*去调价/).click()
+    assert.equal(await l('.sector-rail .on b').innerText(), '企业办公')
     await save(product(0,3,'api'))
     await nav('market')
     await btn('专项计划').click()
@@ -272,9 +348,23 @@ async function run() {
     Object.assign(contract.env.tenders[0],{sector:3,threshold:1})
     await save(contract)
     await nav('business')
+    assert.match(await l('.tender-outlook').first().innerText(), /胜算较高/)
     await l('.contract').first().locator('input[type="checkbox"]').check()
     await l('.contract').first().locator('.act').click()
     assert.equal((await get()).orders.at(-1).outsource,true)
+    // 固定公开的对手评分，检查分界及让价后的即时变化。
+    const tender = contract.env.tenders[0]
+    const [bidder, competitor] = contract.companies
+    competitor.models = [buildModel(contract, competitor, template(contract, competitor, 3), 0)]
+    const scoreBid = c => tenderScore(contract, c, tender, 0).value
+    for (const [difference, expected] of [[6, '胜算较高'], [5.9, '竞争接近'], [-3, '竞争接近'], [-3.1, '胜算偏低']]) {
+      competitor.models[0].quality += scoreBid(bidder) - scoreBid(competitor) - difference
+      await save(contract)
+      await nav('business')
+      assert.equal(await l('.tender-outlook b').first().innerText(), expected)
+    }
+    await l('.contract').first().locator('.discount button').last().click()
+    assert.equal(await l('.tender-outlook b').first().innerText(), '胜算较高')
     const g = middle()
     const intel = structuredClone(g)
     const rival = intel.companies[1]

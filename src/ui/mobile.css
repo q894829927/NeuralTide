@@ -1102,6 +1102,19 @@
   .studio-summary .launch { min-height: 37px }
   .studio .estimate { padding-block: 4px }
   .studio .studio-body .studio-summary:has(.watch-preview) { gap: 3px }
+  @container (min-width: 440px) {
+    .studio-summary .preview-chart { min-height: 146px; flex-basis: 146px }
+    .studio-summary .radar-view { position: relative }
+    .studio-summary .radar-view .radar { height: clamp(146px, 100cqh, 180px) }
+    .studio-summary .radar-key {
+      position: absolute;
+      left: 5px;
+      bottom: 5px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+  }
 }
 @media (max-width: 850px) {
   .page > *,
@@ -1747,6 +1760,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+@media (max-width: 460px) {
+  .training-result .modal-actions { gap: 7px; flex-wrap: wrap }
+  .training-result .modal-actions button { padding-inline: 7px; font-size: 13px; white-space: nowrap }
+  .training-result .modal-actions .link { padding: 0 }
+  .training-result .modal-actions button svg { display: none }
 }
 @media (max-width: 820px) {
   .library-grid.episodes {

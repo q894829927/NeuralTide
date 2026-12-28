@@ -7,6 +7,7 @@ export type Prefs = {
   coach: boolean
   hints: boolean
   autoEnd: boolean
+  expertStudio: boolean
 }
 export type Lesson = {
   state: 'active' | 'paused' | 'complete'
@@ -26,6 +27,7 @@ export const DEFAULT_PREFS: Prefs = {
   coach: true,
   hints: true,
   autoEnd: false,
+  expertStudio: false,
 }
 const prefix = 'neural-tide:v1:'
 export function load<T>(key: string, otherwise: T): T {

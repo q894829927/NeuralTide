@@ -553,6 +553,7 @@
   gap: 12px;
   text-align: left;
 }
+.map-cities[data-locked]:not(:hover, :focus-visible) { color: #97afba; border-color: var(--edge) }
 .map-history small {
   display: block;
   font-size: 11px;

@@ -15,7 +15,7 @@ import {
 import type { Company, Model, Service, CommunityJob } from '../game/types'
 import { turnLabel, yearsSince } from '../game/history'
 import { Act, Jump, useGame } from './game'
-import { Brand, CompanyLabel, mark, money,n1,signed, SectorName, Section } from './common'
+import { Brand, CompanyLabel, mark, money,n1,signed, SectorName, Section, Term } from './common'
 import './programs.css'
 
 const icons={free:Users,priority:BriefcaseBusiness,support:CodeXml}
@@ -36,7 +36,7 @@ function Option({m,service}:{m:Model;service:Service}){
    <div className="stack tight">
     <div className="flow"><SectorName i={m.sector} short/><b>{m.name}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
     <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*trialRate(me.faction, me.pivot)):service==='priority'?'专享价 ¥'+n1(m.price*(pro?1.25:1.15)):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
-    {pro&&<small className="mint">专业工作流 · 单价 +25%，额外保留 15% 客户，多预留 {me.pivot===1&&m.sector===4?1:2} 点算力</small>}
+    {pro&&<small className="mint"><Term id="proWorkflow" /> · 单价 +25%，额外保留 15% 客户，多预留 {me.pivot===1&&m.sector===4?1:2} 点算力</small>}
    </div>
    {!g.finish&&<>
     <div className="program-impact">
@@ -60,7 +60,7 @@ export function Programs(){
      const Icon=icons[service],terms=SERVICES[service]
      const fits=me.models.filter(m=>programOptions(me,m.sector).includes(service))
      return <section className="panel stack tight" key={service}>
-       <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{terms.cost}M / 轮</small></div>
+       <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
        <p>{service === 'free' ? (me.faction===0 ? '任何 API 均可开启，平均实收原价的 '+Math.round(trialRate(0,me.pivot)*100)+'%。每阶段公开体验产品首次独占所在领域销量榜首时，该领域品牌 +6，下轮需求 +15%。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
@@ -73,7 +73,7 @@ export function Programs(){
       {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service)}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区采用评分 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
       {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
       <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
-      <small>同一时间限一项，当轮生效，费用计入维护费。换代沿用原许可时计划延续，更换许可或下架后停止。</small>
+      <small>同一时间限一项，当轮生效，费用计入<Term id="upkeep" />。换代沿用原许可时计划延续，更换许可或下架后停止。</small>
     </section>
     <Section title="同行动向" extra={<small>{rivals.length} 家执行中</small>}>
       {rivals.length?rivals.map(c=><button className="program-rival" key={c.id} onClick={()=>go('market','sales',c.program!.sector)}>

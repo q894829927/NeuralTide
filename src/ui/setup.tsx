@@ -32,7 +32,21 @@ export const DIFFICULTY: Record<Difficulty, string> = { easy: '新锐', normal: 
 export const SPEED = ['', '快速 · 24 轮', '标准 · 48 轮', '长局 · 72 轮']
 const timeText = (v: number) => (v ? '首位玩家提交后 ' + v / 60 + ' 分钟' : '不限时')
 const perPage = 10
-const specialties = ['全部', '前沿科研', '开源生态', '算力硬件', '商业应用']
+const specialties = ['推荐起步', '全部', '前沿科研', '开源生态', '算力硬件', '商业应用']
+const starters = [0, 1, 2, 3, 4, 5]
+// 与 FACTIONS 使用相同的公司编号，短标签只概括玩法，数值沿用公司档案。
+const strengths = [
+  '低训练成本 · 公开体验', '科研积累 · 推理优势', '开放权重 · 开发者社区',
+  '显卡研发 · 集群扩建', '高可靠性 · 企业采购', '低服务成本 · 知识蒸馏',
+  '云算力 · 专属部署', '高效率 · 开源小模型', '搜索助手 · 数据积累',
+  '办公服务 · 联合推广', '视觉生成 · 广告收入', '语言与推理 · 交叉研究',
+  '集群预订 · 私有部署', '企业投标 · 客户续约', '大型集群 · 算力竞拍',
+  '社区采用 · 同行衍生', '长文本 · 搜索与办公', '低训练成本 · 跨领域科研',
+  '开源创作 · 视觉优势', '端侧模型 · 节省算力', '私有部署 · 低认证费用',
+  '模型托管 · 算力出租', '企业检索 · 知识库更新', '同行衍生 · 自动检索',
+  '视觉生成 · 创意锁价', '工业视觉 · 专项中心', '企业采购 · 委托交付',
+  '创意内容 · 客户留存', '开源小模型 · 蒸馏双档', '审校数据 · 推理增强',
+]
 // Presentation tags group the company profiles. Keep the original faction ID for selection.
 const companies = FACTIONS.map((f, id) => {
   const tag = [3, 12, 19, 21, 25].includes(id) ? '算力硬件'
@@ -135,11 +149,18 @@ export function Setup({
   const [page, changePage] = useState(Math.floor(index / perPage)),
     [editing, edit] = useState(false),
     [rivals, setRivals] = useState<number[]>(replay?.chosen.slice(1).map((p) => p.faction) || [])
-  const [specialty, setSpecialty] = useState('全部')
+  const [specialty, setSpecialty] = useState(replay ? '全部' : '推荐起步')
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
-  const matches = companies.filter(({ tag, keywords }) =>
-    (specialty === '全部' || tag === specialty) && keywords.includes(query))
+  const recommended = !query && specialty === '推荐起步'
+  const matches = companies.filter(({ id, tag, keywords }) =>
+    query ? keywords.includes(query) : specialty === '推荐起步' ? starters.includes(id)
+      : specialty === '全部' || tag === specialty)
+  function filterBy(item: string) {
+    setSpecialty(item)
+    setSearch('')
+    changePage(0)
+  }
   const pages = Math.max(1, Math.ceil(matches.length / perPage))
   const f = FACTIONS[index],
     desc = DOSSIERS[index]
@@ -195,34 +216,33 @@ export function Setup({
                   选择公司 <small aria-live="polite">共 {matches.length} 家</small>
                 </h2>
                 <div className="inline">
+                  {recommended && (
+                    <button className="link browse-all" onClick={() => filterBy('全部')}>
+                      浏览全部 {companies.length} 家公司 <ChevronRight size={15} />
+                    </button>
+                  )}
                   <IconButton
                     label="随机公司"
                     icon={Shuffle}
                     disabled={!matches.length}
                     click={() => select(matches[Math.floor(Math.random() * matches.length)].id)}
                   />
-                  <IconButton
-                    label="上一页公司"
-                    icon={ChevronLeft}
-                    disabled={pages === 1}
-                    click={() => changePage((page + pages - 1) % pages)}
-                  />
-                  <span className="mono">
-                    {page + 1} / {pages}
-                  </span>
-                  <IconButton
-                    label="下一页公司"
-                    icon={ChevronRight}
-                    disabled={pages === 1}
-                    click={() => changePage((page + 1) % pages)}
-                  />
+                  {pages > 1 && (
+                    <>
+                      <IconButton label="上一页公司" icon={ChevronLeft}
+                        click={() => changePage((page + pages - 1) % pages)} />
+                      <span className="mono">{page + 1} / {pages}</span>
+                      <IconButton label="下一页公司" icon={ChevronRight}
+                        click={() => changePage((page + 1) % pages)} />
+                    </>
+                  )}
                 </div>
               </div>
               <div className="firm-filters">
                 <div role="group" aria-label="公司定位">
                   {specialties.map((item) => (
-                    <button key={item} aria-pressed={item === specialty}
-                      onClick={() => { setSpecialty(item); changePage(0) }}>{item}</button>
+                    <button key={item} aria-pressed={item === (query ? '全部' : specialty)}
+                      onClick={() => filterBy(item)}>{item}</button>
                   ))}
                 </div>
                 <label>
@@ -231,14 +251,14 @@ export function Setup({
                     value={search} onChange={(e) => { setSearch(e.target.value); changePage(0) }} />
                 </label>
               </div>
-              <div className="company-grid">
+              <div className={'company-grid' + (recommended ? ' starter-grid' : '')}>
                 {matches.slice(page * perPage, (page + 1) * perPage).map(({ f: x, id: i, tag }) => (
                   <button key={i} className={i === index ? 'firm-card selected' : 'firm-card'}
                     aria-pressed={i === index} onClick={() => select(i)}>
                     <Brand f={i} size={39} />
                     <div>
                       <b>{x.name}</b>
-                      <small>{x.models}</small>
+                      <small>{recommended ? strengths[i] : x.models}</small>
                     </div>
                     <em>
                       {i === index && <Check size={14} className="selected-check" />}
@@ -249,7 +269,7 @@ export function Setup({
                 {!matches.length && (
                   <div className="no-company">
                     <span role="status">没有匹配的公司</span>
-                    <button className="link" onClick={() => { setSpecialty('全部'); setSearch('') }}>
+                    <button className="link" onClick={() => filterBy('全部')}>
                       清除筛选
                     </button>
                   </div>
@@ -268,14 +288,18 @@ export function Setup({
                   </button>
                 </div>
                 <p>{f.about}</p>
-                <small><b className="amber">经营难点　</b>{desc.risk}</small>
                 <div className="ability">
                   <Star size={15} fill="currentColor" />
-                  {f.bonus}
+                  {strengths[index]}
                 </div>
-                <small>
-                  <b className="mint">战略转型　</b>{desc.trigger}。达标后可花 1 点行动选「{desc.choices[0].name}」或「{desc.choices[1].name}」，每局限一次。
-                </small>
+                <details className="firm-details">
+                  <summary>数值特长、经营难点与战略转型</summary>
+                  <small>{f.bonus}</small>
+                  <small><b className="amber">经营难点　</b>{desc.risk}</small>
+                  <small>
+                    <b className="mint">战略转型　</b>{desc.trigger}。达标后可花 1 点行动选「{desc.choices[0].name}」或「{desc.choices[1].name}」，每局限一次。
+                  </small>
+                </details>
               </div>
             </div>
             <div className="setup-right stack">

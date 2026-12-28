@@ -7,6 +7,7 @@ import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from
 import { knows } from '../game/research'
 import { Certificate } from './Frontier'
 import { Cities } from './Cities'
+import { CITIES_OPEN, cityLimit } from '../game/cities'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -24,6 +25,7 @@ import {
 import { Act, Jump, useGame } from './game'
 import {
   Head,
+  Term,
   Tooltip,
   Section,
   mark,
@@ -303,13 +305,13 @@ export function Resources() {
                     installed(me) -
                     sum(me.leased.map((x) => x.units))}
                 </span>
-                <span>服务预留 −{fx.reserved}</span>
+                <span><Term id="serviceReserve" /> −{fx.reserved}</span>
                 <span>已用及挂牌 {plan.used}</span>
               </div>
               <p>
-                {!!platformLoad(me) && <b className="mint">含{term('modelHosting')}预留 {platformLoad(me)} 点。 </b>}
-                {!!workflowLoad(me) && <b className="mint">含{term('proWorkflow')}预留 {workflowLoad(me)} 点。 </b>}
-                服务算力预留取决于上轮调用量和单次成本。剩余算力可用于训练，超额自动补租。当前{term('spotPrice')}{' '}
+                {!!platformLoad(me) && <b className="mint">含<Term id="modelHosting" />预留 {platformLoad(me)} 点。 </b>}
+                {!!workflowLoad(me) && <b className="mint">含<Term id="proWorkflow" />预留 {workflowLoad(me)} 点。 </b>}
+                剩余算力可用于训练，超额自动补租。当前{term('spotPrice')}{' '}
                 <b className="amber">{g.env.spot}M / 点</b>。集群维护 {me.cluster * 2}M / 轮。{' '}
                 <button className="link" onClick={() => go('resources', 'cloud')}>
                   出售闲置算力 <ArrowRight size={14} />
@@ -678,11 +680,11 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           {!g.finish && <small>{signed(sale.share - baseline.share)} 个百分点 · {sale.units} 万用户</small>}
         </div>
         <div className="inset">
-          <small>{g.finish ? '末轮营业利润' : '预计营业利润'}</small>
+          <small>{g.finish ? '末轮' : '预计'}<Term id="operatingProfit" /></small>
           <h3 className={pred.profit < 0 || delta < 0 ? 'danger' : 'mint'}>
             {!g.finish && <span>{money(fx.profit)} → </span>}{money(pred.profit)}
           </h3>
-          {!g.finish && <small>{signed(delta)}M · 产品贡献 {signed(contribution(sale))}M</small>}
+          {!g.finish && <small>{signed(delta)}M · <Term id="contribution" /> {signed(contribution(sale))}M</small>}
         </div>
       </div>
       <div className="flow quote-costs fine">
@@ -730,7 +732,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
     </section>
   )
 }
-function ProductRow({ c, m, s }: { c: Company; m: Model; s?: Sale }) {
+function ProductRow({ c, m, s, explain }: { c: Company; m: Model; s?: Sale; explain?: boolean }) {
   const { me, g } = useGame()
   return (
     <div className={'product-row' + (c.id === me.id ? ' mine' : '')} style={mark(FACTIONS[c.faction].color)}>
@@ -752,7 +754,7 @@ function ProductRow({ c, m, s }: { c: Company; m: Model; s?: Sale }) {
         <small>报价</small>¥{m.price}
       </span>
       <span>
-        <small>匹配 / 评测</small>
+        <small>{explain ? <><Term id="clientFit" label="匹配" /> / <Term id="generalScore" label="评测" /></> : '匹配 / 评测'}</small>
         {customerMatch(g, m)} / {ratedQuality(m)}
         {m.dual ? ' 双档' : ''}
       </span>
@@ -793,6 +795,7 @@ export function Market() {
             ['programs', '专项计划'],
             ['projects', '开发者项目'],
           ]}
+          muted={!me.models.length ? ['programs', 'projects'] : undefined}
           value={tab}
           set={(k) => go('market', k, sector)}
         />
@@ -849,7 +852,7 @@ export function Market() {
                 </div>
                 {competitors.length ? (
                   <div className="market-products" data-expanded={allProducts || competitors.length <= 3 || undefined}>
-                    {competitors.map((x) => <ProductRow {...x} key={x.m.id} />)}
+                    {competitors.map((x, i) => <ProductRow {...x} key={x.m.id} explain={i === 0} />)}
                   </div>
                 ) : (
                   <Empty
@@ -859,7 +862,8 @@ export function Market() {
                   />
                 )}
               </section>
-              <SectorHistory sector={sector} />
+              {(g.turn > 0 || g.companies.some(c => c.history.some(h => h.sectors[sector]))) &&
+                <SectorHistory sector={sector} />}
             </div>
             <div className="stack">
               {m ? (
@@ -949,8 +953,8 @@ export function Market() {
             })}
           </section>
           <small>
-            服务成本包括版本维护费。每轮服务量越大、模型越耗资源，下轮服务算力预留越高，最多占用 13
-            点。每轮可下架一款产品，下架后不再产生维护费与收入。已开放的权重依然保留。
+            服务成本包括版本维护费。调用量和单位服务成本会影响下轮<Term id="serviceReserve" />。
+            每轮可下架一款产品，下架后不再产生维护费与收入。已开放的权重依然保留。
           </small>
         </>
       )}
@@ -965,9 +969,14 @@ function Contract({ t }: { t: Tender }) {
   const [cite, setCite] = useState(false)
   const result = tenderScore(g, me, t, off, cite)
   const showcase = !!result.casePoints && cite
-  const others = g.companies.filter(
-    (c) => c.id !== me.id && c.models.some((m) => m.sector === t.sector && ratedQuality(m) >= t.threshold)
-  )
+  const others = g.companies
+    .filter(c => c.id !== me.id && c.nextBid <= g.turn)
+    .map(c => tenderScore(g, c, t, 0))
+    .filter(score => !score.reason)
+  const bestRival = others.length ? Math.max(...others.map(score => score.value)) : 0
+  const lead = round(result.value - bestRival)
+  const [chance, tone] = !others.length || lead >= 6 ? ['胜算较高', 'mint']
+    : lead >= -3 ? ['竞争接近', 'amber'] : ['胜算偏低', 'danger']
   return (
     <section className="panel contract stack">
       <div className="spread">
@@ -990,15 +999,19 @@ function Contract({ t }: { t: Tender }) {
           <b>{result.m?.name || '尚未进入'}</b>
         </div>
         <div className="spread">
-          <span className="fine">通用评测</span>
+          <span className="fine"><Term id="generalScore" /></span>
           <strong className={result.reason ? 'amber' : 'mint'}>
             {result.m ? ratedQuality(result.m) : '—'} / {t.threshold}
           </strong>
         </div>
-        <div className="spread">
-          <span className="fine">上轮符合条件的对手</span>
-          <b>{others.length} 家</b>
+        <div className="spread tender-outlook">
+          <small>{others.length ? '合格对手 ' + others.length + ' 家' : '暂无合格对手'}</small>
+          {!result.reason && me.nextBid <= g.turn && (
+            <b className={'pill ' + tone} aria-live="polite">{chance}</b>
+          )}
         </div>
+        {!!others.length && !result.reason && me.nextBid <= g.turn &&
+          <small>按对手未让价估算 · 最高 {bestRival} 分</small>}
       </div>
       {!result.reason ? (
         <>
@@ -1143,6 +1156,7 @@ function Partner({ c }: { c: Company }) {
 }
 export function Business() {
   const { g, me, go, view, open } = useGame()
+  const cityUnlock = cityLimit(g) ? undefined : CITIES_OPEN[0] + ' 年开放'
   const tab =
     view.tab === 'diplomacy'
       ? 'diplomacy'
@@ -1164,6 +1178,7 @@ export function Business() {
             ['cities', '城市网络'],
             ['diplomacy', '外交', incoming(g, me.id).length],
           ]}
+          locked={{ cities: cityUnlock }}
           value={tab}
           set={(t) => go('business', t)}
         />
@@ -1171,13 +1186,23 @@ export function Business() {
       {tab === 'diplomacy' ? (
         <Diplomacy key={view.index ?? -1} />
       ) : tab === 'cities' ? (
-        <Cities />
+        cityUnlock ? (
+          <Empty icon={BriefcaseBusiness} title={'城市网络 · ' + cityUnlock}
+            detail="届时可用在售产品竞标城市分部，连接自有或伙伴的分部。">
+            <Jump to="market">查看在售产品</Jump>
+          </Empty>
+        ) : <Cities />
       ) : tab === 'tenders' ? (
         <>
-          <div className="spread">
+          <div className="flow tender-guide">
             {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，{term('tenderScore')} −6。</p>}
             <p>每轮限投一份合同。中标后获得合同收入，商业分 +5。自行交付时，下轮暂停投标。落标获得 2 点科研。</p>
-            <button className="link nowrap" onClick={() => open('finance')}>
+            <Tooltip title="投标评分公式" label="计分规则">
+              {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} + 投标加成。
+              谴责期间扣 6 分。最高分中标，同分按本局种子抽签。评测未达标时，不能靠让价取得投标资格。
+              胜算仅比较已公开的产品，按对手未让价估算。
+            </Tooltip>
+            <button className="link nowrap push" onClick={() => open('finance')}>
               技术咨询 <ArrowRight size={14} />
             </button>
           </div>
@@ -1190,10 +1215,6 @@ export function Business() {
             {g.env.tenders.map((t) => (
               <Contract key={g.turn+'-'+t.id} t={t} />
             ))}
-          </div>
-          <div className="inset fine">
-            {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} +
-            投标加成。最高分中标，同分按本局种子抽签。评测未达标时，不能靠让价取得投标资格。
           </div>
         </>
       ) : tab === 'partners' ? (
@@ -1228,7 +1249,7 @@ export function Business() {
           <div className="stack">
             <Section title="社区足迹">
               <div className="spread rule">
-                <span>开放权重</span>
+                <span><Term id="openWeights" /></span>
                 <b>{me.openCount}</b>
               </div>
               <div className="spread rule">

@@ -31,6 +31,7 @@ import {
   Numeric,
   Tabs,
   Field,
+  Term,
   Tooltip,
   statIcons,
   sectorIcons,
@@ -39,7 +40,8 @@ import {
   Brand,
 } from './common'
 import { longText, platformFee, specialist } from '../game/traits'
-import { recipes, recommendedSector } from '../game/advisor'
+import { recipes, recommendedSector, type Recipe } from '../game/advisor'
+import { contribution } from '../game/brief'
 import { suggestNames, suggestedName } from '../game/modelNames'
 import { STATS, SECTORS, COLORS, LICENSE } from '../game/catalog'
 import { round, sum, safeName } from '../game/math'
@@ -210,19 +212,61 @@ function ToolCards({ label, tools, value, select }: {
   )
 }
 const licenseIcons = { api: Cloud, open: GitFork, private: ShieldCheck }
+function QuickRecipes({ options, design, pick }: {
+  options: Recipe[]
+  design: Design
+  pick: (d: Design) => void
+}) {
+  const selected = options.find(({ d }) =>
+    d.arch === design.arch && d.method === design.method && d.size === design.size &&
+    d.data.every((v, i) => v === design.data[i]) && d.license === design.license && d.price === design.price)
+  return (
+    <div className="quick-plans" role="group" aria-label="快速配置">
+      <div className="spread">
+        <h3>快速配置</h3>
+        <small>{selected?.name ?? '自定义'} · {SCALE[design.size]} · {LICENSE[design.license].name}</small>
+      </div>
+      {options.map((option) => {
+        const { name, reason, d, m, share, profit } = option
+        const Icon = licenseIcons[d.license]
+        return (
+          <button key={name} className="quick-plan" aria-pressed={selected === option}
+            aria-label={'选用' + name} aria-description={reason + '，' + SCALE[d.size] + '，训练成本 ' + money(m.cost)}
+            onClick={() => pick({ ...d })}>
+            <span className="quick-title">
+              <b>{name}</b><small>{reason}</small>
+              {selected === option && <Check size={17} aria-hidden />}
+            </span>
+            <span className="quick-spec">
+              <Icon size={15} />{SCALE[d.size]} · {LICENSE[d.license].name} · ¥{d.price}
+            </span>
+            <span className="quick-metrics">
+              <span><small>训练成本</small><b>{money(m.cost)}</b></span>
+              <span><small>通用评测</small><b>{n1(m.quality)}</b></span>
+              <span><small>预计份额</small><b>{share}%</b></span>
+              <span><small>营业利润变化</small><b className={profit < 0 ? 'danger' : 'mint'}>{signed(profit)}M</b></span>
+            </span>
+          </button>
+        )
+      })}
+      {!options.length && <p className="note">当前预算不足。可先承接咨询，或用专家微调选择基础模型。</p>}
+    </div>
+  )
+}
 function RecipePicker({
   current,
+  options,
   pick,
   close,
 }: {
   current: Design
+  options: Recipe[]
   pick: (d: Design) => void
   close: () => void
 }) {
-  const { g, me, plan, lesson } = useGame(),
+  const { g, me, lesson } = useGame(),
     training = lesson?.state === 'active' && !me.models.length,
     client = customers(g)[current.sector]
-  const options = useMemo(() => recipes(g, me, current, plan.used), [g, me, current, plan.used])
   return (
     <Modal title="推荐方案" superTitle={client.name + '　/　' + client.buyer.name} close={close} wide="wide">
       <div className="stack">
@@ -296,11 +340,29 @@ export function Studio() {
   const defaultSector = view.index ?? recommendedSector(g, me)
   const [showPicker, show] = useState(false)
   const [naming, askName] = useState(false)
+  const tab = view.tab === 'library' ? 'library' : view.tab === 'versions' ? 'versions' : 'editor'
+  const teaching = ctx.lesson?.state === 'active'
+  const expert = ctx.prefs.expertStudio || teaching || view.tab === 'custom'
   const bases = useMemo(() => openBases(g, me), [g, me])
   const fresh = (sector: number, size = 1, license: License = customersBy[sector].buyer.license): Design => {
     return template(g, me, sector, size, plan.used, license)
   }
-  const d = draft || fresh(defaultSector),
+  // 方案只依赖领域和基础模型。改名、拖动报价和比较方案时复用同一次试算。
+  const plans = useMemo(() => {
+    const cache = new Map<string, Recipe[]>()
+    return (design: Design) => {
+      const key = design.sector + ':' + (design.base ?? '')
+      const saved = cache.get(key)
+      if (saved) return saved
+      const options = recipes(g, me, design, plan.used)
+      cache.set(key, options)
+      return options
+    }
+  }, [g, me, plan.used])
+  const initial = draft ?? fresh(defaultSector)
+  const options = tab === 'editor' && (!expert || showPicker) ? plans(initial) : []
+  const first = !expert && options[0]?.d
+  const d = draft ?? (first ? { ...first, name: suggestedName(g, me, first) } : initial),
     sector = SECTORS[d.sector]
   const buyer = customersBy[d.sector],
     old = me.models.find((o) => o.sector === d.sector)
@@ -317,7 +379,13 @@ export function Studio() {
     else setDraft({ ...d, ...p })
   }
   function setSector(i: number) {
-    adjust(fresh(i, d.size))
+    const next = fresh(i, d.size)
+    adjust(expert ? next : { ...(plans(next)[0]?.d ?? next) })
+  }
+  function switchMode() {
+    setDraft(d)
+    ctx.changePrefs({ expertStudio: !expert })
+    if (view.tab === 'custom') go('model', 'editor')
   }
   const name = safeName(d.name, 24)
   const model = buildModel(g, me, { ...d, name }, plan.used, fx)
@@ -336,7 +404,8 @@ export function Studio() {
     warning = priceWarning(g, me.id, model.sector, model.price),
     surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
-  const tab = view.tab === 'library' ? 'library' : view.tab === 'versions' ? 'versions' : 'editor'
+  const gain = contribution(one)
+  const opponents = new Set(g.companies.filter(c => c.id !== me.id).flatMap(c => c.models.map(m => m.sector)))
   function launch() {
     if (submit(a)) {
       setDraft(undefined)
@@ -387,6 +456,7 @@ export function Studio() {
       {showPicker && (
         <RecipePicker
           current={d}
+          options={options}
           pick={(v) => {
             adjust({ ...v })
             show(false)
@@ -396,13 +466,18 @@ export function Studio() {
       )}
       {tab === 'editor' ? (
         <>
-          <div className="segments sector-rail">
+          <div className={'segments sector-rail' + (expert ? '' : ' quick-sectors')}>
             {SECTORS.map((s, i) => {
               const I = sectorIcons[i]
+              const leading = g.env.demand[i] === Math.max(...g.env.demand)
+              const vacant = !opponents.has(i)
+              const vacancy = !vacant ? '' : me.models.some(m => m.sector === i) ? '暂无对手' : '空缺市场'
               return (
                 <button
                   key={s.name}
                   style={mark(COLORS[i])}
+                  aria-label={s.name}
+                  aria-description={g.env.demand[i] + ' 万' + (leading ? '，需求领先' : '') + (vacant ? '，暂无在售对手' : '')}
                   onClick={() => setSector(i)}
                   aria-pressed={d.sector === i}
                   className={d.sector === i ? 'on' : ''}
@@ -410,6 +485,12 @@ export function Studio() {
                   <I size={18} />
                   <b>{s.name}</b>
                   <span>{g.env.demand[i]} 万</span>
+                  {!expert && (
+                    <small>
+                      {leading && <strong className="amber">需求领先</strong>}
+                      {leading && vacancy ? <em className="also-vacant"> · {vacancy}</em> : vacancy}
+                    </small>
+                  )}
                 </button>
               )
             })}
@@ -433,11 +514,15 @@ export function Studio() {
                     onChange={(e) => change({ name: e.target.value })}
                   />
                 </div>
-                <button className="minor pick-recipe" onClick={() => show(true)}>
+                {expert && <button className="minor pick-recipe" onClick={() => show(true)}>
                   <WandSparkles size={15} />
                   推荐方案
-                </button>
+                </button>}
+                {!teaching && <button className="minor mode-switch" onClick={switchMode}>
+                  {expert ? '快速配置' : '专家微调'}
+                </button>}
               </div>
+              {!expert ? <QuickRecipes options={options} design={d} pick={adjust} /> : <>
               <ToolCards label="模型架构" tools={ARCH} value={d.arch} select={(arch) => change({ arch })} />
               <ToolCards label="训练方法" tools={METHODS} value={d.method} select={(method) => change({ method })} />
               <div className="stack tight">
@@ -525,6 +610,7 @@ export function Studio() {
               {me.faction === 18 && d.sector === 2 && <small>开源创意模型训练成本 −20%，创意内容模型每被社区采用一次，该领域品牌 +4</small>}
               {me.faction === 22 && d.license === 'private' && <small>私有部署可靠性 +4，检索增强免 2 点额外算力，发布后的下一轮起可更新一次知识库</small>}
               <BasePicker key={d.sector} bases={bases} design={d} share={one.share} select={(base) => change({ base })} />
+              </>}
             </div>
             <div className="panel studio-summary stack">
               <div className="spread">
@@ -550,11 +636,11 @@ export function Studio() {
                 </div>
                 <div className="score-pair">
                   <div>
-                    <small>通用评测</small>
+                    <small><Term id="generalScore" /></small>
                     <strong>{model.quality.toFixed(1)}</strong>
                   </div>
                   <div>
-                    <small>客户匹配</small>
+                    <small><Term id="clientFit" /></small>
                     <strong className="mint">{match.toFixed(1)}</strong>
                   </div>
                   <div>
@@ -625,6 +711,11 @@ export function Studio() {
                   <b className={diff < 0 ? 'danger' : 'mint'}>{signed(diff)}M</b>
                 </div>
               </div>
+              <div className={'payback' + (gain < 0 ? ' danger' : '')}>
+                <span>预计<Term id="contribution" />{gain < 0 && '为负'} <b>{gain ? signed(gain) + 'M / 轮' : '收支持平'}</b></span>
+                <span>{gain > 0 ? '约 ' + Math.ceil(model.cost / gain) + ' 轮收回训练成本'
+                  : gain < 0 ? '建议调整报价或参数规模' : '尚无法收回训练成本'}</span>
+              </div>
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" disabled={!!error || !valid} onClick={launch}>
                 <span>{error || '训练并发布'}</span>
@@ -694,7 +785,7 @@ function ModelArchive({
     else d.base = m.id
     d.name = suggestedName(g, me, d)
     setDraft(d)
-    go('model')
+    go('model', 'custom')
   }
   function trace(m: Model) {
     return (
@@ -716,7 +807,7 @@ function ModelArchive({
       <div className="spread">
         <p className="fine">
           {publicOnly
-            ? '开放权重后，下一轮可用于衍生。复用可节省 3 点训练算力，基础训练成本 −24%，复用同行的权重还会给原作者带来生态分和声誉。'
+            ? <><Term id="openWeights" />后，下一轮可训练<Term id="derivative" />。复用可节省 3 点训练算力，基础训练成本 −24%，复用同行的权重还会给原作者带来生态分和声誉。</>
             : '在售与历代版本均保留。选择基础模型或衍生品追溯技术来源，旧版本下架后仍可复用。'}
         </p>
         <button className="link nowrap" onClick={() => go('model', publicOnly ? 'versions' : 'library')}>
@@ -841,10 +932,10 @@ function ModelArchive({
                   <small>产品贡献为收入减服务成本（含版本维护费），尚未扣除训练成本。</small>
                 </div>
               </div>
-              {focused.provider !== undefined && <small>原作者　{g.companies[focused.provider].name} · 模型托管收入分成 20%</small>}
+              {focused.provider !== undefined && <small>原作者　{g.companies[focused.provider].name} · <Term id="modelHosting" />收入分成 20%</small>}
               {me.faction === 21 && !own && accessible.has(focused.id) && !locked && (
                 <div className="inset stack tight">
-                  <b>托管同行模型</b>
+                  <b><Term id="modelHosting" /></b>
                   <small>免训练，按商业 API 上架，预留 {focused.size + 2} 点算力，最多同时托管 2 个领域。原作者获得 20% 的收入分成，服务成本由你承担。无法认证或计入自研成果。</small>
                   {me.models.some(m => m.sector === focused.sector) && <small className="amber">上架将替换同领域的在售产品</small>}
                   <Act a={{kind:'listModel',source:focused.id,price:SECTORS[focused.sector].price+2}}>

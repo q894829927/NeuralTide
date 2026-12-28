@@ -177,6 +177,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
       }
       case 'launch': {
         await nav(2)
+        if (await l('.quick-plans').count()) await btn('专家微调')
         const d = a.design
         await l('.sector-rail button').nth(d.sector).click()
         await l('input[aria-label="模型名称"]').fill(d.name)

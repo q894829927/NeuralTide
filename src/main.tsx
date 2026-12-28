@@ -208,7 +208,7 @@ function App() {
   )
   const [profile, setProfile] = useState<number>(),
     [archiveYear, setArchiveYear] = useState<number>()
-  const [prefs, set] = useState(() => load('settings', DEFAULT_PREFS))
+  const [prefs, set] = useState(() => ({ ...DEFAULT_PREFS, ...load('settings', {}) }))
   const [slots, setSlots] = useState(saves),
     [replace, ask] = useState(-1)
   const [resume, setResume] = useState<{ slot: number; count: number; reason: string }>()
@@ -372,6 +372,12 @@ function App() {
             guide={() => show('help')}
             store={() => show('save')}
             options={() => show('settings')}
+            introChallenge={() => {
+              const scores = load<Record<number, number>>('stars', {})
+              const next = EPISODES.findIndex((e, i) => e.tier === 'intro' && (scores[i] ?? 0) < 3)
+              selectEpisode(next < 0 ? EPISODES.findIndex(e => e.tier === 'intro') : next)
+              show('episodes')
+            }}
             prefs={prefs}
             changePrefs={settings}
             toggle={toggle}
@@ -494,6 +500,12 @@ function App() {
                 hint="根据公司当前情况给出行动指引"
                 value={prefs.hints}
                 set={(hints) => settings({ hints })}
+              />
+              <Toggle
+                label="模型工坊专家微调"
+                hint="直接调整架构、训练方法、规模、数据与基础模型"
+                value={prefs.expertStudio}
+                set={(expertStudio) => settings({ expertStudio })}
               />
               <Toggle
                 label="回合简报"

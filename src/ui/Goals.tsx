@@ -5,7 +5,7 @@ import { CLOUD_TARGET } from '../game/cloud'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Flag, Server } from 'lucide-react'
 import { useGame, type Page } from './game'
-import { Bar, Brand, Modal, Tabs, mark, n1, signed } from './common'
+import { Bar, Brand, Modal, Tabs, Term, mark, n1, signed } from './common'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import {
   COMPUTE_GRID,
@@ -65,12 +65,12 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
       )}
       {supplier && !g.finish ? (
         <small>
-          预计营业利润 <span className={fx.profit >= 0 ? 'mint' : 'amber'}>{signed(fx.profit)}M</span>（不含售卡收入）
+          预计<Term id="operatingProfit" /> <span className={fx.profit >= 0 ? 'mint' : 'amber'}>{signed(fx.profit)}M</span>（不含售卡收入）
           {!compact && !me.stock && g.turn + 1 < lengthOf(g) && '。本轮没有在售库存，新货下轮才能成交。'}
         </small>
       ) : path === 'market' && !g.finish && (
         <small className={productBalance(fx) > 0 ? 'mint' : ''}>
-          预计产品结余 {signed(productBalance(fx))}M
+          预计<Term id="productBalance" /> {signed(productBalance(fx))}M
           {!compact && ' · 已出租 ' + me.hosted + ' / ' + CLOUD_TARGET + ' 点'}
         </small>
       )}
@@ -292,7 +292,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
               <summary>其他达成方式 · {supplier ? '经营模型' : '显卡供应商'}</summary>
               {supplier ? <>
                 {requirements}
-                <small>预计产品结余 {signed(productBalance(fx))}M · 已出租 {me.hosted} / {CLOUD_TARGET} 点算力</small>
+                <small>预计<Term id="productBalance" /> {signed(productBalance(fx))}M · 已出租 {me.hosted} / {CLOUD_TARGET} 点算力</small>
               </> : cards}
             </details>
           )}

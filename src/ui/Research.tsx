@@ -37,7 +37,9 @@ import { READINGS } from '../game/researchNotes'
 import { TRIALS } from '../game/future'
 import { METRIC, preview, queue } from '../game/plan'
 import type { Design, Tech } from '../game/types'
-import { turnLabel } from '../game/history'
+import { turnLabel, AGI_STAGE } from '../game/history'
+import { era } from '../game/industry'
+import { FrontierGate, frontierUnlock } from './Frontier'
 import { studyPaths } from '../game/studyPaths'
 
 const LEVELS = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ']
@@ -384,6 +386,7 @@ export function Research() {
     })
   }
   const tab = view.tab === 'lab' ? 'lab' : view.tab === 'papers' ? 'papers' : 'tree'
+  const early = era(g) < AGI_STAGE - 1
   const owner = g.founders[t.id]
   const reading = READINGS[t.id]
   const suggested = recommendedSector(g, me, t.branch)
@@ -498,8 +501,9 @@ export function Research() {
           items={[
             ['tree', '科技树'],
             ['lab', '科研设施'],
-            ['papers', '前沿研究', PAPERS.filter((_, i) => !paperInfo(g, me, i).reason).length],
+            ['papers', '前沿研究', early ? 0 : PAPERS.filter((_, i) => !paperInfo(g, me, i).reason).length],
           ]}
+          locked={{ papers: early ? frontierUnlock : undefined }}
           value={tab}
           set={(key) => go('research', key)}
         />
@@ -923,6 +927,8 @@ export function Research() {
             </Modal>
           )}
         </>
+      ) : tab === 'papers' && early ? (
+        <FrontierGate papers />
       ) : tab === 'papers' ? (
         <>
           <div className="spread">

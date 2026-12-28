@@ -30,6 +30,10 @@ export const TERMS = {
     forbidden: ['设施与运营', '设施费用', '运营费'],
   },
   contribution: { zh: '产品贡献', en: 'Product contribution', unit: 'M', tip: '产品收入减去服务成本。' },
+  generalScore: { zh: '通用评测', en: 'General score', unit: '分', tip: '按领域固定权重计算的综合评分，用于招标门槛、部分研究指标和行业纪录。' },
+  clientFit: { zh: '客户匹配', en: 'Customer fit', unit: '分', tip: '按当前买方的偏好计算的匹配分，直接影响市场份额。' },
+  serviceReserve: { zh: '服务算力预留', en: 'Service compute reserve', unit: '点', tip: '按上轮调用量和单位服务成本预留，基础预留最多 13 点。模型托管和专业工作流另占算力。' },
+  derivative: { zh: '衍生模型', en: 'Derivative model', tip: '基于自有模型或同行的开放权重继续训练的新模型，可降低训练成本和算力需求。' },
   productBalance: { zh: '产品结余', en: 'Product surplus', unit: 'M', tip: '产品收入扣除服务成本、工资和设施维护费后的余额。' },
   operatingProfit: {
     zh: '营业利润', en: 'Operating profit', unit: 'M',

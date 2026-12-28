@@ -14,6 +14,8 @@ export type Objective = {
   value: (p: Point) => number
 }
 type EpisodeSpec = {
+  tier: 'intro' | 'standard' | 'challenge'
+  focus: string
   title: string
   year: number
   seed: string
@@ -34,6 +36,8 @@ const sum =
 export const EPISODES: EpisodeSpec[] = [
   {
     title: '棋盘之外',
+    tier: 'intro',
+    focus: '技术研究与产品定价',
     year: 2015,
     seed: 'BOARD-16',
     scenario: 'standard',
@@ -53,6 +57,8 @@ export const EPISODES: EpisodeSpec[] = [
   },
   {
     title: '集群生意',
+    tier: 'standard',
+    focus: '算力扩建与交易',
     year: 2016,
     seed: 'RACK-16',
     scenario: 'silicon',
@@ -68,6 +74,8 @@ export const EPISODES: EpisodeSpec[] = [
   },
   {
     title: '云上的盟友',
+    tier: 'standard',
+    focus: '商业合作与招标',
     year: 2019,
     seed: 'CLOUD-19',
     scenario: 'enterprise',
@@ -88,6 +96,8 @@ export const EPISODES: EpisodeSpec[] = [
   },
   {
     title: '对话窗口',
+    tier: 'intro',
+    focus: '产品迭代与市场竞争',
     year: 2020,
     seed: 'PROMPT-20',
     scenario: 'standard',
@@ -112,6 +122,8 @@ export const EPISODES: EpisodeSpec[] = [
   },
   {
     title: '可靠性的代价',
+    tier: 'standard',
+    focus: '可靠性认证与治理',
     year: 2022,
     seed: 'TRUST-22',
     scenario: 'winter',
@@ -131,6 +143,8 @@ export const EPISODES: EpisodeSpec[] = [
   },
   {
     title: '开放权重',
+    tier: 'standard',
+    focus: '开源生态与社区',
     year: 2023,
     seed: 'COMMONS-23',
     scenario: 'public',
@@ -151,6 +165,8 @@ export const EPISODES: EpisodeSpec[] = [
   },
   {
     title: '一族多型',
+    tier: 'challenge',
+    focus: '多规格与私有部署',
     year: 2024,
     seed: 'SIZES-24',
     scenario: 'enterprise',
@@ -176,6 +192,8 @@ export const EPISODES: EpisodeSpec[] = [
   },
   {
     title: '推理降价战',
+    tier: 'challenge',
+    focus: '成本控制与价格竞争',
     year: 2025,
     seed: 'PRICE-25',
     scenario: 'winter',

@@ -17,6 +17,12 @@
 .inbox-panel .inset {
   padding: 15px;
 }
+.dealer-progress { max-width: 640px; margin-inline: auto }
+.dealer-progress .spread { flex-wrap: wrap; gap: 4px }
+details.centers { padding-block: 0 }
+.centers summary { color: var(--soft); font-size: 13px; cursor: pointer; padding-block: 10px }
+.centers summary:hover, .centers[open] summary { color: var(--mint) }
+.centers > .stack { padding-bottom: 12px }
 .inbox-panel h4,
 .centers h4 {
   color: var(--mint);

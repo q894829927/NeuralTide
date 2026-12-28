@@ -913,9 +913,19 @@
 /* 单人挑战 */
 .library-grid.episodes {
   max-height: min(60vh, 630px);
-  grid-template-columns: 228px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr);
   margin: 0;
 }
+.episode-index { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0 }
+.episode-index .segments button { font-size: 13px; min-height: 32px }
+.episode-index .library-menu { padding-right: 8px }
+.episode-index .library-menu button > span:last-child { flex: 1 }
+.episode-label { display: flex; align-items: center; gap: 6px }
+.episode-label em { font: 12px var(--sans); color: var(--soft); border: 1px solid var(--thin); padding: 1px 4px }
+.episode-label [data-tier='intro'] { color: var(--mint) }
+.episode-label [data-tier='challenge'] { color: var(--amber) }
+.episode-label .episode-stars { margin-left: auto }
+.episode-index .library-menu button { white-space: nowrap; gap: 8px }
 .episodes .library-main {
   max-height: inherit;
 }
@@ -1023,6 +1033,16 @@
 .company-setup .setup-scroll { flex: 1 }
 .company-setup .setup-body { min-height: 100% }
 .company-browser { container-type: inline-size; padding-block: clamp(16px, 2.35vh, 26px) }
+.firm-head .browse-all {
+  color: var(--mint);
+  padding: 5px 9px;
+  border: 1px solid #3c7977;
+  background: #123139;
+  border-radius: var(--radius);
+}
+.firm-details summary { cursor: pointer; padding: 7px 0; font-size: 13px; color: var(--soft) }
+.firm-details summary:hover, .firm-details[open] summary { color: var(--mint) }
+.firm-details small { display: block; margin-bottom: 6px }
 .firm-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1110,6 +1130,8 @@
   color: var(--soft);
 }
 @container (max-width: 550px) {
+  .firm-head { flex-wrap: wrap; gap: 4px }
+  .firm-head .browse-all { padding-inline: 5px; font-size: 12px }
   .firm-filters [role='group'] { width: 100% }
   .firm-filters button { padding: 0 6px; flex: 1; font-size: 12px }
   .company-grid .firm-card { grid-template-columns: auto minmax(0, 1fr); gap: 3px 7px; padding: 8px }
@@ -1118,6 +1140,9 @@
   .company-grid .firm-card .brand { grid-row: 1 / 3 }
   .company-grid .firm-card em { grid-column: 2; background: none; padding: 0; border: none }
   .company-grid .firm-card small { display: none }
+}
+@container (max-width: 402px) {
+  .firm-filters [role='group'] { display: grid; grid-template-columns: repeat(3, 1fr) }
 }
 @container (max-width: 346px) {
   .firm-filters [role='group'] { gap: 3px }
@@ -1137,4 +1162,8 @@
 @media (max-height: 820px) and (min-width: 851px) {
   .company-setup .setup-left, .company-setup .setup-right { padding: 12px 22px }
   .company-setup .firm-info .ability, .company-setup .firm-info p { line-height: 1.4; font-size: 13px }
+}
+@container (min-width: 551px) {
+  .company-setup .starter-grid .firm-card { min-height: clamp(60px, 9vh, 92px) }
+  .starter-grid .firm-card small { white-space: normal; margin-top: 4px }
 }

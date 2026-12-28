@@ -16,11 +16,13 @@ import {
   Minus,
   Plus,
   CircleHelp,
+  LockKeyhole,
   Pin,
 } from 'lucide-react'
 import { FACTIONS, SECTORS, COLORS } from '../game/catalog'
 import { clamp, round } from '../game/math'
 import type { Company } from '../game/types'
+import { TERMS, type TermId } from '../text/terms'
 export const sectorIcons = [ScanEye, MessageSquareText, Aperture, BriefcaseBusiness, Code2]
 export const statIcons = [Eye, MessageSquareText, BrainCircuit, Cpu, ShieldCheck]
 export const mark = (c: string) => ({ '--mark': c }) as CSSProperties
@@ -152,10 +154,12 @@ export function Bar({
 export function Tooltip({
   title,
   label,
+  inline,
   children,
 }: {
   title: string
   label?: ReactNode
+  inline?: boolean
   children: ReactNode
 }) {
   const [state, set] = useState<'closed' | 'peek' | 'locked'>('closed')
@@ -220,7 +224,7 @@ export function Tooltip({
   return (
     <span
       ref={root}
-      className="rule-hint"
+      className={inline ? 'rule-hint term' : 'rule-hint'}
       onPointerEnter={(event) => {
         if (event.pointerType === 'touch' || open) return
         const pinned = document.querySelector('.hint-panel[data-locked]:popover-open')
@@ -238,7 +242,7 @@ export function Tooltip({
         onFocus={(e) => { if (!open && e.currentTarget.matches(':focus-visible')) set('peek') }}
         onClick={() => set(locked ? 'closed' : 'locked')}
       >
-        {label}<CircleHelp size={14} />
+        {label}{!inline && <CircleHelp size={14} />}
       </button>
       <span ref={panel} popover="manual" className="hint-panel" id={id} role="tooltip" data-locked={locked || undefined}>
         <span className="spread">
@@ -249,6 +253,10 @@ export function Tooltip({
       </span>
     </span>
   )
+}
+export function Term({ id, label }: { id: TermId; label?: string }) {
+  const { zh, tip } = TERMS[id]
+  return <Tooltip title={zh} label={label ?? zh} inline>{tip}</Tooltip>
 }
 export function IconButton({
   icon: I,
@@ -339,20 +347,27 @@ export function Tabs<T extends string>({
   items,
   value,
   set,
+  locked,
+  muted,
 }: {
   items: [T, string, number?][]
   value: T
   set: (k: T) => void
+  locked?: Partial<Record<T, string>>
+  muted?: T[]
 }) {
   return (
     <div className="tabs">
       {items.map(([key, label, n]) => (
         <button
           key={key}
-          className={value === key ? 'on' : ''}
+          className={value === key ? 'on' : locked?.[key] || muted?.includes(key) ? 'quiet' : ''}
+          title={locked?.[key]}
+          aria-description={locked?.[key]}
           aria-pressed={key === value}
           onClick={() => set(key)}
         >
+          {locked?.[key] && <LockKeyhole size={13} aria-hidden />}
           {label}
           {!!n && <span>{n}</span>}
         </button>

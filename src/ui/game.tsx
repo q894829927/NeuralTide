@@ -45,6 +45,7 @@ export type SessionProps = {
   archive: (f?: number, year?: number) => void
   guide: () => void
   options: () => void
+  introChallenge: () => void
   prefs: Prefs
   changePrefs: (p: Partial<Prefs>) => void
   toggle: () => void

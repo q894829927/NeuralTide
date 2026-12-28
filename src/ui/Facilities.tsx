@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Building2, Cpu, ShieldCheck, FlaskConical, Users } from 'lucide-react'
 import { Act, useGame } from './game'
-import { CENTERS, CENTER_PRICE, centerUpkeep, centerReady } from '../game/products'
+import { CENTERS, CENTER_PRICE, centerUpkeep, centerReady, industrialVision } from '../game/products'
+import { TECH } from '../game/research'
 import { openSeats, reserveBid } from '../game/recruitment'
 import { TALENTS } from '../game/catalog'
 import { Face, Numeric } from './common'
@@ -12,19 +13,19 @@ const icons = { grid: Cpu, review: ShieldCheck, lab: FlaskConical, hub: Users }
 export function AdvancedCenters() {
   const { g, me } = useGame()
   const ready = centerReady(g, me)
-  if (!ready || g.finish) return null
-  return (
-    <section className="panel stack centers">
-      <div className="spread">
-        <h3 className="inline">
-          <Building2 size={18} /> 专项中心
-        </h3>
-        <span className="pill">{me.center ? CENTERS[me.center].name : '可建设一座'}</span>
-      </div>
+  if (g.finish) return null
+  const content = (
+    <>
+      {ready && (
+        <div className="spread">
+          <h3 className="inline">
+            <Building2 size={18} /> 专项中心
+          </h3>
+          <span className="pill">{me.center ? CENTERS[me.center].name : '可建设一座'}</span>
+        </div>
+      )}
       <p>
-        {me.faction === 25
-          ? '工业视觉在售且掌握 3 项技术即可提前建设。'
-          : '第 5 次变革或掌握第 8 阶技术后开放。'}
+        {!ready && me.faction === 25 && <>商汤也可提前建设 · 工业视觉{industrialVision(me) ? '在售' : '未在售'}，技术 {me.techs.length} / 3 项。 </>}
         {centerUpkeep(me) ? '每轮维护费 ' + centerUpkeep(me) + 'M' : '工业视觉在售，免维护费'}，运行满 3
         轮可改建。
       </p>
@@ -43,7 +44,7 @@ export function AdvancedCenters() {
                 {item.name}
               </b>
               <p>{item.note}</p>
-              {me.center === option ? (
+              {!ready ? <small>建设 {CENTER_PRICE}M</small> : me.center === option ? (
                 <span className="mint">运行中</span>
               ) : (
                 <Act a={{ kind: 'center', option }}>
@@ -54,7 +55,15 @@ export function AdvancedCenters() {
           )
         })}
       </div>
-    </section>
+    </>
+  )
+  if (ready) return <section className="panel stack centers">{content}</section>
+  const level = Math.max(0, ...me.techs.map(id => TECH[id].level + 1))
+  return (
+    <details className="inset centers">
+      <summary>专项中心 · 时代变革 {g.industry.waves.length} / 5 次或最高技术 {level} / 8 阶{me.faction === 25 && '，商汤可提前建设'}</summary>
+      <div className="stack">{content}</div>
+    </details>
   )
 }
 function Recruit({ talent, owner, left }: { talent: number; owner: string; left: number }) {
