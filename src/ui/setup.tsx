@@ -27,7 +27,7 @@ import type { Config, Player, Scenario, Difficulty } from '../game/types'
 import { safeName, range } from '../game/math'
 import { seed, copyText } from '../storage'
 import { defaultAddress, type Net } from '../network'
-import { Modal, Field, Brand, IconButton, mark } from './common'
+import { Modal, Field, Brand, BonusList, IconButton, mark } from './common'
 export const DIFFICULTY: Record<Difficulty, string> = { easy: '新锐', normal: '标准', hard: '专家' }
 export const SPEED = ['', '快速 · 24 轮', '标准 · 48 轮', '长局 · 72 轮']
 const timeText = (v: number) => (v ? '首位玩家提交后 ' + v / 60 + ' 分钟' : '不限时')
@@ -118,7 +118,7 @@ function Rivals({
                   ),
                 ]}
               />
-              <small>{f ? f.bonus : '避开已选公司的随机对手'}</small>
+              {f ? <BonusList text={f.bonus} compact /> : <small>避开已选公司的随机对手</small>}
             </div>
           )
         })}
@@ -294,7 +294,7 @@ export function Setup({
                 </div>
                 <details className="firm-details">
                   <summary>数值特长、经营难点与战略转型</summary>
-                  <small>{f.bonus}</small>
+                  <BonusList text={f.bonus} compact />
                   <small><b className="amber">经营难点　</b>{desc.risk}</small>
                   <small>
                     <b className="mint">战略转型　</b>{desc.trigger}。达标后可花 1 点行动选「{desc.choices[0].name}」或「{desc.choices[1].name}」，每局限一次。

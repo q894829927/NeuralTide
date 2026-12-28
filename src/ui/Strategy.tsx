@@ -34,6 +34,7 @@ import {
   Field,
   SectorName,
   Brand,
+  BonusList,
   Scene,
   CompanyLabel,
   Trend,
@@ -785,7 +786,7 @@ function Competitor() {
           </div>
         </div>
         <div className="inset stack tight">
-          <div><b className="mint">公司优势　</b>{ft.bonus}</div>
+          <div className="stack tight"><b className="mint">公司优势</b><BonusList text={ft.bonus} compact /></div>
           {c.pivot >= 0 && <small>{piv}　{DOSSIERS[c.faction].choices[c.pivot].benefit}</small>}
           {c.fundingBoost && <small className="mint">下一次融资额 +20%</small>}
           {!!c.deployment && <small className="mint">本轮可承接 {c.deployment} 点专属部署订单</small>}

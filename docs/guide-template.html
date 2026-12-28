@@ -53,7 +53,8 @@ button{color:var(--mint)}
 .firm article{padding:12px 0 5px;display:flex;align-items:flex-start;gap:14px;font-size:.93em}
 .firm h4{font-size:1em;margin:20px 0 4px;color:var(--sub);border-top:1px solid var(--edge);padding-top:12px}
 .firm article a{flex-shrink:0;font-family:Consolas,monospace}
-.firm .perk{margin:12px 0;padding:12px 16px;background:var(--panel);border-radius:5px}
+.firm .perk{margin:12px 0;padding:12px 16px 12px 30px;background:var(--panel);border-radius:5px;font-size:.94em}
+.firm .perk li+li{margin-top:5px}
 .line{justify-content:space-between;flex-wrap:wrap}
 .choices{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #worlds{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:20px}
@@ -276,7 +277,7 @@ footer{color:var(--sub);font-size:.92em;padding:26px 0 66px}
    <p>在「市场」申请可靠性认证。每个领域首次通过认证可获得 4 点治理分，后续版本通过复审可获得 3 点治理分。每次通过认证，声誉 +1。通过认证的版本不会发生发布事故，投标评分 +3。</p>
    <p>跨国集团、专业机构和公共采购愿意为旗舰多付钱。客户匹配达到行业基线时，旗舰价为领域参考价的 1.2 倍，四舍五入到整数。比如参考价 ¥8，报到 ¥10 不会因加价失去吸引力，报 ¥11 只计算多出的 ¥1。开放旗舰对高价 API 的影响仍按原参考价判断。</p>
    <p>在「市场」选自动定价，可跟随中位价、溢价 15%、保留 20% 毛利或比最低价少 ¥1。自动定价参考上轮同行报价。若低于友好伙伴的上轮报价，每轮最多降 ¥1。手动价只覆盖当轮。学会知识蒸馏后，标准及以上规模的模型可启用双档，按量服务成本 −30%，通用评测与客户匹配各 −3 分。</p>
-   <p>OpenAI 可在任何 API 选择公开体验，实收 70%。每个产业阶段首次独占领域销量第一，品牌 +6，下轮该领域需求 +15%。Anthropic 已获认证的办公和编程 API 选择企业专享后升级为「专业工作流」，多预留 2 点算力，单价提高 25%，多保留 15% 客户。换代未认证时回到普通企业专享。</p>
+   <p>OpenAI 所有领域的商业 API 都能开「公开体验」，用来吸引用户，按原价的 70% 收费。开启公开体验的产品独自拿到该领域销量第一时，该领域品牌 +6，下轮该领域需求 +15%（每阶段限 1 次）。Anthropic 已获认证的办公和编程 API 选择企业专享后升级为「专业工作流」，多预留 2 点算力，单价提高 25%，多保留 15% 客户。换代未认证时回到普通企业专享。</p>
    <p>每个产业阶段，Meta 首次发布达到当年评测线的大型或旗舰开源模型后，会影响同领域的高价 API。随后 2 轮，同领域的 API 若评测得分不高于该模型且报价高于参考价，市场吸引力约降 14%（吸引力评分 −0.15）。可降价或换代。每家同行首次基于该版本衍生时少用 2 点算力。选择「开放生态」后，每轮首次有同行基于 Meta 的权重训练时，Meta 额外获得 1 点科研和 0.5 点生态分。</p>
    <p>亚马逊可在「模型工坊 → 开放权重」上架同行模型，部署费 6M，每款按规模预留 2 至 5 点算力，最多同时托管 2 个领域。原作者分成 20%，托管产品不算自研或衍生，不可认证、参加 AGI 试验或刷新行业纪录。</p>
    <p>Runway 的创意 API 可锁价 2 轮，超出参考价部分的价格惩罚减半。小米开放微型模型后，标准模型双档只扣 1 分。Cohere 的私有部署模型可靠性 +4，可花 4M 更新往期私有产品的知识库，保留认证，每个版本限一次。</p>
@@ -352,7 +353,9 @@ function render(panel,id){
   node('p',story,line)
  }
  node('h4','游戏里的起步优势')
- node('p',item.bonus).className='perk'
+ const perk=node('ul','')
+ perk.className='perk'
+ for(const line of item.bonus.split('\n').filter(Boolean))node('li',line,perk)
  node('p',item.lesson)
  node('h4','经营难点')
  node('p',item.risk)

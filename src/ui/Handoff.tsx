@@ -8,7 +8,7 @@ import {SERVICES} from '../game/programs'
 import type { Legacy } from '../game/legacy'
 import type { Match } from '../game/types'
 import {seed as newSeed} from '../storage'
-import {Bar, Brand, CompanyLabel, IconButton, Link, Modal, Scene, Tabs, mark, money, n1} from './common'
+import {Bar, Brand, BonusList, CompanyLabel, IconButton, Link, Modal, Scene, Tabs, mark, money, n1} from './common'
 import './handoff.css'
 
 type History={key:string;g:Match;stats:ReturnType<typeof annualStandings>;book:Notebook}
@@ -118,7 +118,7 @@ export function HandoffPicker({close,play,initial}:{close:()=>void;play:(g:Match
         <div className="handoff-scene"><Scene id={campusAt(at,shown.g.industry.waves.length)} era/><div><Brand f={selected.faction}/><h3>{selected.name}</h3></div></div>
         <div className="stack tight">
          <div className="spread"><b className="color">{money(selected.cash)}</b><span>科研 {n1(selected.science)}</span><span>声誉 {n1(selected.rep)}</span></div>
-         <p>{FACTIONS[selected.faction].bonus}</p>
+         <BonusList text={FACTIONS[selected.faction].bonus} compact />
          {selected.models.map(m=><div className="handoff-product" key={m.id}>
           <small>{SECTORS[m.sector].short}</small><b>{m.name}</b><small>{LICENSE[m.license].name}</small>
          </div>)}

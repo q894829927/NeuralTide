@@ -1105,6 +1105,28 @@ option:disabled {
     opacity: 1;
   }
 }
+.bonus-list {
+  margin: 0;
+  padding-left: 1.15em;
+  display: grid;
+  gap: 5px;
+  color: var(--soft);
+  line-height: 1.5;
+}
+.bonus-list li:first-child {
+  color: var(--text);
+}
+.bonus-list.compact {
+  font-size: 13px;
+  line-height: 1.45;
+  gap: 3px;
+}
+.bonus-list li::marker {
+  color: var(--muted);
+}
+.firm-details .bonus-list {
+  margin: 2px 0 8px;
+}
 html[data-motion='no'] *,
 html[data-motion='no'] *::before,
 html[data-motion='no'] *::after {

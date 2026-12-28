@@ -1272,7 +1272,8 @@
     grid-template-columns: 33px 1fr;
     gap: 8px;
   }
-  .rival small {
+  .rival small,
+  .rival .bonus-list {
     grid-column: 2;
   }
   .company-grid .firm-card {

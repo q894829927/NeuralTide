@@ -50,7 +50,7 @@
 ### 史料、事件与说明
 
 - [科研序章](../../src/ui/Origins.tsx)和[产业年表](../../src/game/history.ts)把史实与玩家面临的选择分开。标题点明事件，正文写清谁做了什么。年份、产品名和原始资料要能互相对照。[未来事件](../../src/game/future.ts)属于游戏设想。
-- [公司简介](../../src/game/catalog.ts)写业务和特长。[档案](../../src/game/dossiers.ts)分开写历史事实、经营建议和风险。[历史挑战](../../src/ui/Episodes.tsx)从当时的处境引出选择，目标和星级以界面列出的条件为准。
+- [公司简介](../../src/game/catalog.ts)写业务和特长。特长按「首行基础数值、后续每条一项专属机制」分条撰写，并在[选公司](../../src/ui/setup.tsx)、[产业档案](../../src/ui/library.tsx)、[公司弹窗](../../src/ui/Overlays.tsx)、[公司情报](../../src/ui/Strategy.tsx)、[年代开局](../../src/ui/Handoff.tsx)与离线指南中通过 [BonusList](../../src/ui/common.tsx) 统一分条展示，避免将多层条件压成一整段。[档案](../../src/game/dossiers.ts)分开写历史事实、经营建议和风险。[历史挑战](../../src/ui/Episodes.tsx)从当时的处境引出选择，目标和星级以界面列出的条件为准。
 - [科技说明](../../src/game/research.ts)用通行术语，配一个玩家容易理解的例子。[关联阅读](../../src/game/researchNotes.ts)补充方法或实验细节。[客户画像](../../src/game/demand.ts)说明客户看重的能力、报价或部署方式。
 - [产业变革](../../src/game/industry.ts)用具体应用说明技术变化。[终局回顾](../../src/ui/Overlays.tsx)引用本局成绩，不替玩家编写赛后经历。核对不同胜利路线的数字、单位和前后句衔接。
 

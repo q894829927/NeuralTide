@@ -39,13 +39,13 @@ export const DOSSIERS: Dossier[] = [
       [2022, 'ChatGPT 研究预览版上线，用户可以在对话中连续追问。', HISTORY[10][2]],
     ],
     lesson:
-      '新 API 发布当轮推广免行动，适合趁新品上线试探需求。训练成本较低，后续换代也能省下不少资金。',
+      '商业 API 发布当轮，推广它不耗行动点，适合趁新品上线试探需求。训练成本较低，后续换代也能省下不少资金。',
     risk: '用户增长也会增加服务开销。先看搜索助手的产品贡献，再决定是否进入第二个领域。',
     trigger: '至少 2 个不同领域同时有产品在售',
     ready: (c) => c.models.length >= 2,
     choices: [
-      { name: '开发者平台', benefit: '推广一个 API 可联动另一领域 API，刷新行业评测纪录后下次融资额 +20%，每轮科研 +1', effect: { lab: 1 } },
-      { name: '大众应用', benefit: '公开体验实收升至 80%，市场吸引力 +6%', effect: { sales: 0.06 } },
+      { name: '开发者平台', benefit: '推广一款 API 时顺带免费推广另一领域的 API；刷新行业评测纪录后下次融资额 +20%；每轮科研 +1。', effect: { lab: 1 } },
+      { name: '大众应用', benefit: '「公开体验」按原价的 80% 收费，市场吸引力 +6%。', effect: { sales: 0.06 } },
     ],
   },
   {
@@ -59,8 +59,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '掌握至少 4 项技术',
     ready: (c) => c.techs.length >= 4,
     choices: [
-      { name: '基础科学', benefit: '论文首次被引用时再得 1 点技术分，每轮科研 +1', effect: { lab: 1 } },
-      { name: '应用转化', benefit: '采用自己首研解锁的架构或方法时训练成本 −15%，推理 +3', effect: { stat: [0, 0, 3, 0, 0] } },
+      { name: '基础科学', benefit: '已发表技术首次被同行采用时，额外得 1 点技术分；每轮科研 +1。', effect: { lab: 1 } },
+      { name: '应用转化', benefit: '使用自己首研解锁的架构或训练方法时，训练成本 −15%；推理 +3。', effect: { stat: [0, 0, 3, 0, 0] } },
     ],
   },
   {
@@ -75,8 +75,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '累计开放至少 2 个模型版本的权重，旧版也计入',
     ready: (c) => c.openCount >= 2,
     choices: [
-      { name: '开放生态', benefit: '每轮首次有同行基于你的权重训练时，额外获得 1 点科研和 0.5 点生态分，开源吸引力 +10%', effect: { open: 0.1 } },
-      { name: '社交应用', benefit: '搜索与创意共享一半品牌影响，服务成本 −8%', effect: { serve: 0.08 } },
+      { name: '开放生态', benefit: '每轮首次有同行基于你的权重训练时，额外得 1 点科研、0.5 点生态分；开源吸引力 +10%。', effect: { open: 0.1 } },
+      { name: '社交应用', benefit: '搜索助手与创意内容共享对方一半的品牌加成；服务成本 −8%。', effect: { serve: 0.08 } },
     ],
   },
   {
@@ -106,8 +106,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '赢得至少 1 份采购合同',
     ready: (c) => c.tenders > 0,
     choices: [
-      { name: '评测规范', benefit: '同领域复审均半价，每次认证额外获得 1 点治理分，可靠性 +3', effect: { stat: [0, 0, 0, 0, 3] } },
-      { name: '开发者工具', benefit: '科研编程专业工作流只多预留 1 点算力，服务成本 −10%', effect: { serve: 0.1 } },
+      { name: '评测规范', benefit: '同领域再次认证一律半价，每次通过认证额外得 1 点治理分；可靠性 +3。', effect: { stat: [0, 0, 0, 0, 3] } },
+      { name: '开发者工具', benefit: '科研编程的「专业工作流」只需多预留 1 点算力；服务成本 −10%。', effect: { serve: 0.1 } },
     ],
   },
   {
@@ -137,8 +137,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '至少 3 个不同领域同时有产品在售',
     ready: (c) => c.models.length >= 3,
     choices: [
-      { name: '云上应用', benefit: '专属部署订单上限增至 8 点，常驻算力 +2', effect: { extraGpu: 2 } },
-      { name: '行业定制', benefit: '基于自有开放模型训练私有部署产品时训练成本 −20%，投标评分 +3', effect: { tender: 3 } },
+      { name: '云上应用', benefit: '专属云算力订单上限升至 8 点，常驻算力 +2。', effect: { extraGpu: 2 } },
+      { name: '行业定制', benefit: '基于自有开放模型训练私有部署产品时，训练成本 −20%；投标评分 +3。', effect: { tender: 3 } },
     ],
   },
   {
@@ -431,8 +431,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '累计出租至少 6 点算力，或自建集群达到 3 级',
     ready: (c) => c.hosted >= 6 || c.cluster >= 2,
     choices: [
-      { name: '芯片自研', benefit: '自建集群每升 1 级服务成本 −3%，扩建成本 −12%', effect: { build: 0.12 } },
-      { name: '多模型平台', benefit: '托管部署费降至 3M，已托管其他领域时再次托管免行动（每轮限 1 次），市场吸引力 +5%', effect: { sales: 0.05 } },
+      { name: '芯片自研', benefit: '自建集群每升 1 级，服务成本 −3%；扩建成本 −12%。', effect: { build: 0.12 } },
+      { name: '多模型平台', benefit: '托管部署费降至 3M；若已托管其他领域，再次托管不耗行动点（每轮限 1 次）；市场吸引力 +5%。', effect: { sales: 0.05 } },
     ],
   },
   {

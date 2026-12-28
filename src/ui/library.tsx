@@ -26,7 +26,7 @@ import { NetworkGuide } from './Cities'
 import { ORIGINS, TRADITIONS } from '../game/origins'
 import { EARLY_YEARS, eraAt, END_YEAR } from '../game/history'
 import { ASCEND_YEAR, GPU_GAIN, GPU_RESEARCH, GPU_PREMIUM, INDUSTRY_SAVING, LINK_POWER } from '../game/gpu'
-import { Modal, Link, Tabs, Brand, Scene, mark } from './common'
+import { Modal, Link, Tabs, Brand, BonusList, Scene, mark } from './common'
 export function Dossier({ index }: { index: number }) {
   const f = FACTIONS[index],
     d = DOSSIERS[index]
@@ -57,7 +57,7 @@ export function Dossier({ index }: { index: number }) {
         <p>{d.risk}</p>
       </div>
       <div className="subhead">游戏内特性</div>
-      <p>{f.bonus}</p>
+      <BonusList text={f.bonus} />
       <div className="subhead">战略转型</div>
       <div>
         <p>转型要求　{d.trigger}。</p>
@@ -508,7 +508,7 @@ const help: [typeof BookOpen, string, ReactNode][] = [
       <h3>专项计划与开源社区</h3>
       <p>
         每家公司同时只能执行一项计划。搜索助手和创意内容可用「免费体验」吸引用户，实收均价降至原价的
-        55%，字节跳动为 75%。OpenAI 的「公开体验」适用于所有 API，实收原价的 70%。每个产业阶段，公开体验产品首次独占所在领域销量榜首时，该领域品牌 +6，下轮需求 +15%。工业、企业和科研 API 可选「企业专享」，提高单价
+        55%，字节跳动为 75%。OpenAI 的「公开体验」适用于所有领域的商业 API，用来吸引更多用户，按原价的 70% 收费。开启公开体验的产品独自拿到该领域销量第一时，该领域品牌 +6，下轮需求 +15%（每阶段限 1 次）。工业、企业和科研 API 可选「企业专享」，提高单价
         15%，通过认证更容易争取客户。两种服务持续一年后都能获得更多用户。Anthropic 已认证的办公或编程 API 选企业专享后升级为「专业工作流」，单价提高 25%，额外保留 15% 客户，多预留 2 点算力。
       </p>
       <p>

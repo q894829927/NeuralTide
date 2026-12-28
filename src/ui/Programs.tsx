@@ -61,7 +61,7 @@ export function Programs(){
      const fits=me.models.filter(m=>programOptions(me,m.sector).includes(service))
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
-       <p>{service === 'free' ? (me.faction===0 ? '任何 API 均可开启，平均实收原价的 '+Math.round(trialRate(0,me.pivot)*100)+'%。每阶段公开体验产品首次独占所在领域销量榜首时，该领域品牌 +6，下轮需求 +15%。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
+       <p>{service === 'free' ? (me.faction===0 ? '所有领域的商业 API 均可开启，用来吸引更多用户，平均按原价的 '+Math.round(trialRate(0,me.pivot)*100)+'% 收费（服务成本照付）。若该产品独自拿到该领域销量第一，该领域品牌 +6，下轮需求 +15%（每阶段限 1 次）。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
      </section>

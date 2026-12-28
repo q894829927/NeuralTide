@@ -20,7 +20,7 @@ import { BoardChoices } from './Inbox'
 import { Act, Jump, useGame, type Overlay } from './game'
 import { RankTable, Chronicle, Treasury } from './Strategy'
 import { MatchRoom } from './setup'
-import { Modal, money, n1, Tabs, Brand, Face, Scene, Link } from './common'
+import { Modal, money, n1, Tabs, Brand, BonusList, Face, Scene, Link } from './common'
 import { RoundReport } from './RoundReport'
 import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES, medalName } from '../game/catalog'
 import { yearEntry } from '../game/future'
@@ -262,7 +262,7 @@ export function Overlays({ type, close, commit, reminder }: {
                 <Brand f={me.faction} size={42} />
                 <div>
                   <h3>{file.theme}</h3>
-                  <p>{f.bonus}</p>
+                  <BonusList text={f.bonus} compact />
                 </div>
               </div>
               <button

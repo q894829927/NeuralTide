@@ -87,11 +87,22 @@ const marks = [
 ]
 export function Brand({ f, size = 38 }: { f: number; size?: number }) {
   return (
-    <span className="brand" title={FACTIONS[f].name + ' · ' + FACTIONS[f].bonus} style={{ ...mark(FACTIONS[f].color), width: size, height: size }}>
+    <span className="brand" title={FACTIONS[f].name + '\n' + FACTIONS[f].bonus} style={{ ...mark(FACTIONS[f].color), width: size, height: size }}>
       <svg width="72%" viewBox="0 0 32 32" aria-hidden="true">
         <path fill="currentColor" fillRule="evenodd" d={marks[f]} />
       </svg>
     </span>
+  )
+}
+export function BonusList({ text, compact = false }: { text: string; compact?: boolean }) {
+  const lines = text.split('\n').filter(Boolean)
+  if (lines.length <= 1) return <p>{text}</p>
+  return (
+    <ul className={'bonus-list' + (compact ? ' compact' : '')}>
+      {lines.map((line, i) => (
+        <li key={i}>{line}</li>
+      ))}
+    </ul>
   )
 }
 export function CompanyLabel({ c, me, size = 30 }: { c: Company; me?: number; size?: number }) {
