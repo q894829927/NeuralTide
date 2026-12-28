@@ -933,7 +933,14 @@
   box-shadow: var(--action-edge), inset 0 0 16px #ffdda091;
 }
 .plan-toggle {
-  display: none;
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  padding-inline: 12px;
+  border-left: 1px solid var(--edge);
+  color: var(--mint);
+  font-size: 13px;
+  white-space: nowrap;
 }
 .offline {
   position: fixed;
@@ -1080,14 +1087,6 @@
 .expanded .game-body { grid-template-columns: minmax(0, 1fr) }
 .expanded .game-main { scrollbar-gutter: auto }
 .expanded .page { max-width: 1920px }
-.expanded .plan-toggle {
-  display: flex;
-  color: var(--mint);
-  font-size: 13px;
-  align-self: stretch;
-  padding-inline: 12px;
-  border-left: 1px solid var(--edge);
-}
 .plan-ribbon, .world-strip .planned {
   display: flex;
   align-items: center;

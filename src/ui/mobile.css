@@ -334,13 +334,8 @@
     overflow: visible;
   }
   .plan-toggle {
-    display: flex;
-    color: var(--mint);
-    font-size: 13px;
     min-width: 83px;
-    align-self: stretch;
-    padding: 0 9px;
-    border-left: 1px solid var(--edge);
+    padding-inline: 9px;
   }
   .corp {
     min-width: 135px;

@@ -1,3 +1,4 @@
+const assert = require('node:assert/strict')
 const path = require('node:path'),
   root = path.resolve(__dirname, '..')
 const { chromium } = require('playwright-core')
@@ -22,6 +23,12 @@ const [W = '1280', H = '720', prefix = 'desk', set = 'all'] = process.argv.slice
   })
   p.setDefaultTimeout(17000)
   const btn = (t) => p.getByRole('button', { name: t, exact: true }).first().click()
+  const dockLayout = () => p.locator('.dock nav button, .plan-toggle, .end-turn').evaluateAll(buttons =>
+    buttons.map(button => {
+      const { x, y, width, height } = button.getBoundingClientRect()
+      return [x, y, width, height].map(Math.round)
+    })
+  )
   const shot = async (label) => {
     await p.evaluate(() => document.fonts.ready)
     await p.waitForTimeout(100)
@@ -68,6 +75,8 @@ const [W = '1280', H = '720', prefix = 'desk', set = 'all'] = process.argv.slice
     }
     await btn('进入园区')
     await shot('campus')
+    assert.ok(await p.locator('.plan-toggle').isVisible(), '园区底栏应显示剩余行动点')
+    const layout = await dockLayout()
     for (const [i, key] of [
       'research',
       'model',
@@ -82,6 +91,7 @@ const [W = '1280', H = '720', prefix = 'desk', set = 'all'] = process.argv.slice
         .nth(i + 1)
         .click()
       await shot(key)
+      assert.deepEqual(await dockLayout(), layout, key + ' 切页后底栏位置或尺寸变化')
       const tabs = await p.locator('.page-head .tabs button').count()
       for (let k = 1; k < tabs; k++) {
         await p.locator('.page-head .tabs button').nth(k).click()
