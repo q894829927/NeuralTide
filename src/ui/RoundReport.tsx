@@ -13,7 +13,7 @@ import type { Company, Ledger, Match } from '../game/types'
 import { era, eraName, FRONTS } from '../game/industry'
 import { round, sum } from '../game/math'
 import { NEWS } from '../game/world'
-import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
+import { Modal, Tabs, Term, Tooltip, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
 import { victoryMilestone, reviewRace, rivalBrief, rivalProjects } from './victoryRace'
@@ -155,13 +155,7 @@ function MoneyReport() {
         </div>
       </div>
       {r.estimate && (
-        <p>
-          提交时预计营业利润 {signed(r.estimate.profit)}M，实际
-          {r.profit === r.estimate.profit
-            ? '与预估一致'
-            : (r.profit > r.estimate.profit ? '高出 ' : '少了 ') +
-              money(Math.abs(r.profit - r.estimate.profit))}。
-        </p>
+        <p>提交时预计营业利润 {signed(r.estimate.profit)}M · 实际与预计差额 {signed(round(r.profit - r.estimate.profit))}M</p>
       )}
       <div className="cash-breakdown">
         {[operating, oneOff].map((group, i) => (
@@ -178,8 +172,7 @@ function MoneyReport() {
       </div>
       {!!c.sales.length && (
         <div className="report-products">
-          <h4>产品贡献</h4>
-          <small>产品收入扣除服务成本（含版本维护费）后的余额，尚未扣除公司工资和设施维护费。</small>
+          <h4>产品贡献 <Tooltip title="产品贡献">产品收入减去服务成本（含版本维护费），尚未扣除公司工资和设施维护费。</Tooltip></h4>
           {c.sales.map((s) => (
             <div className="spread receipt" key={s.id}>
               <SectorName i={s.sector} />
@@ -240,7 +233,9 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
   const result = c.sales.find((s) => s.sector === task?.sector)
   const finances = (
     <section className="report-economy">
-      <h3>{g.finish ? '我方末轮财务与路线进展' : '本轮财务与路线进展'}</h3>
+      <h3>{g.finish ? '我方末轮财务与路线进展' : '本轮财务与路线进展'}{' '}
+        <Tooltip title="资金净变化与用户份额">资金净变化包括营业利润和训练、咨询等其他收支。全公司用户份额按所有参赛公司在各领域的用户总数计算。</Tooltip>
+      </h3>
       <button className="report-kpis" onClick={() => select('money')} title="查看经营明细">
         {[
           ['资金净变化', signed(r.delta) + 'M'],
@@ -254,12 +249,7 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
           </div>
         ))}
       </button>
-      <div className="report-explain">
-        {lesson?.state === 'active' && (
-          <p>营业利润看日常经营。训练、咨询等其他收支合计 {signed(amount)}M，也计入资金净变化。</p>
-        )}
-        <small>全公司用户份额按参赛公司各领域合计用户量计算。</small>
-      </div>
+      {lesson?.state === 'active' && <small>其他净收支 {signed(amount)}M</small>}
       <div className="flow result-progress">
         {ROUTE_KEYS.map((k) => (
           <span key={k}>

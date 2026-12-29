@@ -2075,8 +2075,7 @@
   .finance-modal .capital-options .act .ap-cost {
     padding-left: 4px;
   }
-  .finance-modal .capital-options .consult-text > span,
-  .finance-modal .cash-extra {
+  .finance-modal .capital-options .consult-text > span {
     display: none;
   }
   .finance-modal .treasury .panel {

@@ -269,6 +269,7 @@
 .quick-metrics b { font: 600 clamp(14px, 1.2vw, 18px)/1.2 var(--mono) }
 .payback { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 13px; color: var(--soft); gap: 2px 4px }
 .payback:not(.danger) b { color: var(--mint) }
+.payback .hint-trigger { min-height: 20px; padding-block: 0; font-size: inherit }
 @container (max-width: 488px) {
   .quick-title { display: grid; grid-template-columns: auto 1fr; gap: 2px 4px }
   .quick-title small { grid-area: 2 / 1 / auto / -1 }

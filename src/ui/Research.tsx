@@ -179,7 +179,7 @@ export function ResearchPreview({ design }: { design: Design }) {
           <Bookmark size={13} />
           {tech.name}
         </b>
-        <span>{next.qualified ? '发布后指标达标' : '发布后进度'}</span>
+        <span>发布后进度</span>
       </div>
       {changed.map((t) => (
         <div key={t.key} className="spread">
@@ -251,9 +251,7 @@ function StudyComparison({
                 {route.steps.length} 步 · {route.cost} 点科研
               </strong>
             </div>
-            <small className={route.pending ? 'amber' : 'mint'}>
-              {route.pending ? route.pending + ' 项技术的研究指标未达标' : '研究指标已达标'}
-            </small>
+            {route.pending > 0 && <small className="amber">指标未达标 · {route.pending} 项</small>}
             <div className="path-steps">
               {route.steps.map(({ t, cross, cost, missing }, index) => (
                 <button
@@ -289,12 +287,10 @@ function StudyComparison({
         ))}
       </div>
       <p className="fine study-estimate">
-        按当前折扣和每一步已掌握的技术数量估算，每步消耗 1 点行动。
-        {routes.length > 1 && (
-          <>
-            带 <Layers size={13} /> 的步骤{me.faction === 11 ? '免收额外科研' : '加收 12% 科研'}。交叉路线优先选择步骤更少的路径。
-          </>
-        )}
+        每步 1 点行动{' '}
+        <Tooltip title="研究路线估算">科研消耗按当前折扣和每一步已掌握的技术数量估算。
+          {routes.length > 1 && <>带 <Layers size={13} /> 的步骤{me.faction === 11 ? '免收额外科研' : '加收 12% 科研'}。交叉路线优先选择步骤更少的路径。</>}
+        </Tooltip>
       </p>
     </Modal>
   )
@@ -455,6 +451,7 @@ export function Research() {
     return info.requireBoth ? Math.min(...ratios) : Math.max(...ratios)
   }
   const discountPercent = Math.round(cur.cut * 100)
+  const crossCost = me.faction === 11 ? '0%' : '+12%'
   const diffusionPercent = Math.round((cur.follow + cur.diffusion) * 100)
   const discounts = [
     cur.inspired && '启发 −28%',
@@ -465,10 +462,10 @@ export function Research() {
     fx.research > 0 && '团队加成 −' + Math.round(fx.research * 100) + '%',
   ].filter(Boolean)
   const breakdown = (
-    <Tooltip title="科研消耗明细" label={discountPercent > 0 ? '科研折扣 −' + discountPercent + '%' : '暂无折扣'}>
+    <Tooltip title="科研消耗明细" label={'科研折扣 ' + discountPercent + '%'}>
       <span className="spread">基础消耗<b>{t.cost} 点科研</b></span>
       {discounts.map((item) => <span key={String(item)} className="discount-item">{item}</span>)}
-      <span className="spread">交叉研究<b className={cur.cross ? 'amber' : ''}>{cur.cross ? (me.faction === 11 ? '智谱免收' : '+12%') : '未加收'}</b></span>
+      <span className="spread">交叉研究<b className={cur.cross ? 'amber' : ''}>{cur.cross ? crossCost : '0%'}</b></span>
       <span>基础消耗 ×（1 − 折扣）× 交叉系数 × 对局节奏系数，向上取整。折扣至多 68%。</span>
       <span className="spread"><b>本轮需要</b><b className="mint">{cur.cost} 点科研</b></span>
       <Tooltip title="启发与交叉研究" label="如何触发">
@@ -485,7 +482,7 @@ export function Research() {
             <>
               <span className="muted">或</span>
               {path(cur.bridge)}
-              <span className="bridge-note">+12%</span>
+              <span className="bridge-note">{crossCost}</span>
             </>
           )}
         </>
@@ -559,7 +556,7 @@ export function Research() {
           </div>
           <div className="tech-scroll scroller">
             <div className={'tech-grid ' + scope}>
-              <ResearchMap scope={scope} branch={t.branch} active={active} targets={targets} />
+              <ResearchMap scope={scope} branch={t.branch} active={active} targets={targets} crossCost={crossCost} />
               <div className="lane-label header">研究路线</div>
               {LEVELS.slice(start, stop).map((n) => (
                 <div key={n} className="lane-stage">
@@ -789,7 +786,7 @@ export function Research() {
               <FlaskConical size={13} /> 可研究
             </span>
             <span>
-              <Layers size={13} /> 交叉研究 {me.faction === 11 ? '免加收' : '+12%'}
+              <Layers size={13} /> 交叉研究 {crossCost}
             </span>
           </div>
           {pathsOpen && !cur.learned && (
@@ -815,6 +812,7 @@ export function Research() {
                   <div className="spread">
                     <div className="inline">
                       <h3>前置技术</h3>
+                      {!!cur.bridge.length && <Tooltip title="交叉研究条件">满足第二组前置条件就能跳过部分技术。{me.faction === 11 ? '智谱 AI 无需额外消耗科研。' : '走这条路线要多消耗 12% 科研。'}研究指标仍需达标。</Tooltip>}
                       {t.level >= 2 && !cur.learned && (
                         <button
                           className="link compare-paths"
@@ -833,19 +831,12 @@ export function Research() {
                     </b>
                   </div>
                   {conditions}
-                  {!!cur.bridge.length && <small>满足第二组前置条件就能跳过部分技术。{me.faction === 11 ? '智谱 AI 无需额外消耗科研。' : '走这条路线要多消耗 12% 科研。'}</small>}
                 </section>
                 {!!cur.tests.length && (
                   <section className="stack tight">
                     <div className="spread">
                       <h3>研究指标</h3>
-                      <b>
-                        {cur.tests.length === 1
-                          ? '达到目标'
-                          : cur.requireBoth
-                            ? '两项都要达标'
-                            : '任选一项达标'}
-                      </b>
+                      {cur.tests.length > 1 && <b>{cur.requireBoth ? '两项都要达标' : '任选一项达标'}</b>}
                     </div>
                     {cur.tests.map(({ key, label, current, goal, met }) => {
                       const [hint, page, tab, index] = steps[key]
@@ -908,15 +899,11 @@ export function Research() {
                       {plan.ap} / 1 点行动
                     </b>
                   </div>
-                  <p>
-                    启发 · {BOOST[t.boost][0]}，科研消耗减少 28%。
-                    {cur.cross && (me.faction === 11 ? '智谱 AI · 已免除交叉研究的额外消耗。' : '当前采用交叉研究，已计入额外的 12% 科研消耗。')}
-                  </p>
-                  {!!discounts.length && (
-                    <small>
-                      {discounts.join('　')}　·　合计 −{discountPercent}%
-                    </small>
-                  )}
+                  <div className="flow">
+                    {breakdown}
+                    {cur.cross && <span>交叉研究 {crossCost}</span>}
+                    {!cur.inspired && <small>启发 · {BOOST[t.boost][0]} · 科研 −28%</small>}
+                  </div>
                   {owner && <small>首研　{owner.map((k) => g.companies[k].name).join('、')}</small>}
                 </div>
                 <p className="study-reading">
@@ -932,7 +919,7 @@ export function Research() {
       ) : tab === 'papers' ? (
         <>
           <div className="spread">
-            <p>通过对应的 AGI 试验，并掌握任一相关分支第 8 阶或更高阶的技术后，即可研究该课题。每项课题只能选择内部应用或公开成果。</p>
+            <p>每项课题限选一种用途 <Tooltip title="前沿研究条件">通过对应的 AGI 试验，并掌握任一相关分支第 8 阶或更高阶的技术后，即可研究该课题。每项课题只能选择内部应用或公开成果。</Tooltip></p>
             <Jump to="industry" tab="trials">
               AGI 试验 {me.proofs.length} / 3
             </Jump>
@@ -953,9 +940,9 @@ export function Research() {
                     <>
                       <div className="spread">
                         <b className="mint">{data.science} 点科研</b>
-                        <b>{data.cash}M · 1 点行动</b>
+                        <b>{data.cash}M</b>
                       </div>
-                      {data.resource && <small>{data.resource.name} 已公开研究材料，你研究这项课题可少用 12 点科研。</small>}
+                      {data.resource && <small>{data.resource.name} 公开材料 · 科研 −12</small>}
                       <div className="inset stack tight">
                         <b>内部应用 · 技术 +12</b>
                         <p>{topic.detail}</p>
@@ -965,7 +952,7 @@ export function Research() {
                       </div>
                       <div className="inset stack tight">
                         <b>同行评审 · 技术 +7，生态 +6，声誉 +2</b>
-                        <p>你公开研究材料后，其他公司从下轮起研究同一课题可少用 12 点科研。</p>
+                        <p>下轮起同行研究该课题少用 12 点科研</p>
                         <Act a={{ kind: 'paper', topic: i, published: true }}>公开成果</Act>
                       </div>
                     </>
@@ -993,7 +980,7 @@ export function Research() {
               <h3>研究所 {me.labLevel + 1} 级</h3>
               <strong className="mint">+{fx.lab} 点科研 / 轮</strong>
             </div>
-            <p>每次扩建让科研产出永久增加 2 点，维护费每轮增加 2M。从本轮结算起生效。</p>
+            <p>扩建 · 科研 +2 / 轮 · 维护费 +2M / 轮 <Tooltip title="研究所扩建">从本轮结算起永久生效。每次扩建都增加 2 点科研产出和 2M 维护费。</Tooltip></p>
             <Act a={{ kind: 'lab' }} primary>
               扩建研究所　{money(fx.upgrade)}
             </Act>
@@ -1005,7 +992,7 @@ export function Research() {
                 <Act a={{ kind: 'study' }}>投入 {METRIC.studyCost}M · 科研 +{METRIC.study}</Act>
               </div>
             </Section>
-            <Section title="团队技术积累" extra={<span className="fine">训练新版本时结算</span>}>
+            <Section title="团队技术积累" extra={<Tooltip title="团队属性与训练">招募专家、研究技术和产业变革可提升团队属性。训练新版本时，同一属性前 23 点全部计入，超出部分按 66% 折算。</Tooltip>}>
               <div className="stack">
                 {STATS.map((s, i) => (
                   <div className="stat-line" key={i}>
@@ -1015,9 +1002,6 @@ export function Research() {
                   </div>
                 ))}
               </div>
-              <p className="fine">
-                同一属性超过 23 点的部分按 66% 折算计入模型，可通过招募人才、研究技术和产业变革持续积累。
-              </p>
             </Section>
           </div>
         </div>

@@ -16,8 +16,8 @@ export function Certificate({ m }: { m: Model }) {
     <div className="stack tight certification">
       <div className="flow tight">
         <ShieldCheck size={17} />
-        <Tooltip title="可靠性认证规则"
-          label={'可靠性认证' + (!m.certified && renewal ? ' · 复审半价' : !m.certified && privateAudit ? ' · 私有部署半价' : '')}>
+        <Tooltip title="可靠性认证规则" label="可靠性认证">
+          {!m.certified && (renewal ? '复审费用减半。' : privateAudit ? '私有部署的认证费减半。' : '')}
           可靠性达标后即可申请认证。{!m.certified && `通过认证时，你获得 ${points} 点治理分和 1 点声誉。`}已认证的版本不会发生发布事故，投标评分提高 3 分。使用该版本的客户每轮都会为你带来治理分。
         </Tooltip>
         {m.certified ? (
@@ -79,7 +79,7 @@ function Test({ test }: { test: number }) {
           <div className="stack tight" aria-live="polite">
             <div className="spread trial-score">
               <b>{model && !hosted ? value + ' / ' : '要求 '}{required} 分</b>
-              {model && <small className={reason ? 'amber' : 'mint'}>{reason || '达标'}</small>}
+              {model && reason && <small className="amber">{reason}</small>}
             </div>
             {model && !hosted && <Bar value={value} max={required} color={color} />}
           </div>

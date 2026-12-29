@@ -366,6 +366,7 @@ export function Studio() {
   const d: Design = { ...(draft ?? (first ? { ...first, name: suggestedName(g, me, first) } : initial)) }
   const operation = operationReady(g, me, d)
   const adaptedBase = bases.some(m => m.id === d.base && m.adapted)
+  const migration = migrationSource(me, d)
   if (!operation || d.data[2] < 2) delete d.operation
   const sector = SECTORS[d.sector]
   const buyer = customersBy[d.sector],
@@ -628,13 +629,19 @@ export function Studio() {
                 </div>
               </div>
               {me.faction === 16 && <small className={longText(me,d) ? 'mint' : ''}>
-                {longText(me,d) ? '长文处理已启用' : '文本达到 6 份可启用长文处理'}。语言能力提高 6 分，更受搜索和办公客户欢迎，单位服务成本提高 10%。
+                长文处理 · {longText(me,d) ? '语言 +6 · 单位服务成本 +10%' : `文本 ${d.data[1]} / 6 份`}{' '}
+                <Tooltip title="长文处理">投入至少 6 份文本数据，语言能力提高 6 分，模型更受搜索和办公客户欢迎。单位服务成本提高 10%，长文缓存可减免这笔附加成本。</Tooltip>
               </small>}
               {me.faction === 29 && <small className={specialist(me,d) ? 'mint' : ''}>
-                {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'}。模型的推理能力额外提高 2 分。
+                专业语料 · {specialist(me,d) ? '推理 +2' : `审校 ${d.data[3]} / 3 份`}{' '}
+                <Tooltip title="专业语料">投入至少 3 份审校数据，推理能力额外提高 2 分。</Tooltip>
               </small>}
-              {me.faction === 18 && d.sector === 2 && <small>开源创意内容模型的基础训练成本降低 20%。社区每采用一次你的创意内容模型，你在该领域的品牌值就提高 4 点。</small>}
-              {me.faction === 22 && d.license === 'private' && <small>私有部署模型的可靠性提高 4 分，使用检索增强时可免去 2 点额外算力。发布后的下一轮起，可更新一次知识库。</small>}
+              {me.faction === 18 && d.sector === 2 && <small>
+                开源版基础训练成本 −20% · 每次入选社区项目，品牌 +4 <Tooltip title="创意内容模型">只有开源版享受基础训练费折扣。社区每采用一次你的创意内容模型，你在该领域的品牌值就提高 4 点。</Tooltip>
+              </small>}
+              {me.faction === 22 && d.license === 'private' && <small>
+                可靠性 +4 · 检索增强省 2 点算力 <Tooltip title="私有部署与知识库">检索增强无需额外算力。从发布后的下一轮起，每个在售版本可更新一次知识库。</Tooltip>
+              </small>}
               <BasePicker key={d.sector} bases={bases} design={d} share={one.share} select={(base) => change({ base })} />
               </>}
             </div>
@@ -677,8 +684,8 @@ export function Studio() {
                   </div>
                   {tender ? (
                     <div className="tender-target" aria-live="polite">
-                      <small>采购要求 {tender.threshold}</small>
-                      <b className={gap > 0 ? 'amber' : 'mint'}>{gap > 0 ? '还差 ' + n1(gap) + ' 分' : '评测达标'}</b>
+                      <small className={gap > 0 ? 'amber' : 'mint'}>采购要求 {tender.threshold}</small>
+                      {gap > 0 && <b className="amber">还差 {n1(gap)} 分</b>}
                       {bid && <small className={bid.tone}>{bid.text}</small>}
                     </div>
                   ) : (
@@ -710,23 +717,23 @@ export function Studio() {
                   <input type="checkbox" checked={!!d.operation} disabled={d.data[2] < 2}
                     onChange={e => change({ operation: e.target.checked ? true : undefined })} />
                   <span>操作训练 · 推理 +{me.operationBonus}
-                    <small>{d.data[2] < 2 ? '需要 2 份逻辑，可在专家微调中分配。' :
-                      d.data[3] < 2 ? '审校不足 2 份，可靠性 −4。' : '审校充足，无额外可靠性损失。'}仅限本轮首款办公或编程模型。</small>
+                    <small>本轮首款办公或编程模型{d.data[2] < 2 ? ' · 需 2 份逻辑数据' : d.data[3] < 2 ? ' · 审校不足 2 份，可靠性 −4' : ''}</small>
                   </span>
                 </label>
               ) : <small>{me.operationBonus ? '操作训练仅限本轮首款办公或编程模型。' :
                 '本轮研究语言或推理技术，或完成任一交叉研究，下轮就能做操作训练。'}</small>)}
               {me.faction === 11 && me.pivot === 1 && old?.license === 'private' && (
-                <small className={migrationSource(me, d) ? 'mint' : ''}>
-                  {migrationSource(me, d) ? 'GLM 迁移使基础训练成本再降 15%' + (model.migrated ? '，还能额外留住上轮 16% 的客户' : '') + '。' :
-                    '在专家微调中选本领域在售的私有部署版作基础模型，再切换为商业 API，基础训练成本可再降 15%。'}
+                <small className={migration ? 'mint' : ''}>
+                  GLM 迁移折扣 {migration ? '15%' : '0%'}{model.migrated && ' · 额外保留 16% 老客户'}{' '}
+                  <Tooltip title="GLM 迁移">在「专家微调」中选本领域在售的私有部署版作基础模型，换代为商业 API 时基础训练成本再降 15%。若旧版已认证，迁移当轮还可额外留住上轮 16% 的客户，每个领域限一次。</Tooltip>
                 </small>
               )}
               {me.faction === 19 && me.pivot === 0 && localDevice(d) && (
-                <small className={model.adapted ? 'mint' : ''}>{model.adapted ?
-                  '本次适配可省 1 点行动，还能免去 2 分的可靠性扣减。再用这个版本训练时，按普通规则结算。' :
-                  adaptedBase ? '所选基础模型是免费适配版，可用于普通训练，不能再次免费适配。' :
-                  '用其他领域的自研微型或端侧模型作基础模型，可省 1 点行动。每轮和每个基础模型各限一次。免费适配版不再享受优惠。'}</small>
+                <small className={model.adapted ? 'mint' : ''}>
+                  {model.adapted ? '跨领域适配 · 省 1 点行动 · 可靠性免扣 2 分' :
+                    adaptedBase ? '免费适配版仅可用于普通训练' : '跨领域适配可省 1 点行动'}{' '}
+                  <Tooltip title="跨领域适配">用其他领域的自研微型或端侧模型作基础模型，可省 1 点行动，并免去 2 分的可靠性扣减。每轮和每个基础模型各限一次。免费适配版不能再次享受优惠。</Tooltip>
+                </small>
               )}
               {me.faction === 19 && me.pivot === 1 && old && cloudServer(old) && me.privateCloud !== undefined &&
                 !me.models.some(m => m.id !== old.id && cloudServer(m)) &&
@@ -782,22 +789,20 @@ export function Studio() {
                 </div>
               </div>
               <div className={'payback' + (gain < 0 ? ' danger' : '')}>
-                {old ? (
-                  <span>预计换代后{gain === 0 ? '每轮利润不变' :
-                    <>每轮{gain > 0 ? '多赚' : '少赚'} <b>{money(Math.abs(gain))}</b></>}</span>
-                ) : separateProfit ? (
-                  <span>预计<Term id="contribution" />{gain < 0 && '为负'} <b>{gain ? signed(gain) + 'M / 轮' : '收支持平'}</b></span>
-                ) : gain <= 0 ? <span>{gain < 0 ? '预计产品贡献为负' : '收支持平'}</span> : null}
+                {old ? <span>换代利润变化 <b>{signed(gain)}M / 轮</b></span>
+                  : separateProfit && <span><Term id="contribution" /> <b>{signed(gain)}M / 轮</b></span>}
                 {serviceChange && reviewLabel && <span className="inline amber">{reviewLabel}</span>}
-                {gain > 0 && (payback > remaining || renewal) ? (
-                  <Tooltip inline title="回本估算" label={payback <= remaining ? '约 ' + payback + ' 轮回本' :
-                    episode ? '仅靠产品收益，挑战内难回本' : '仅靠产品收益，本季难回本'}>
-                    含本轮还剩 {remaining} 轮。按{old ? '换代后新增营业利润' : '产品贡献'}估算，约 {payback} 轮收回训练成本，未计入中标收入。
+                <Tooltip title="回本估算" label={gain > 0
+                  ? <>约 {payback} 轮回本{payback > remaining && <span className="amber"> · {episode ? '挑战' : '本季'}剩 {remaining} 轮</span>}</>
+                  : <span className={gain < 0 ? 'danger' : ''}>回本期 —</span>}>
+                  {old ? '换代时只计算比保留旧版多出的营业利润。' : '新领域按每轮预计产品贡献计算。'}中标收入另计。
+                  {gain > 0 ? <>
+                    含本轮还剩 {remaining} 轮。按当前收益估算，约 {payback} 轮收回训练成本。
+                    {payback > remaining && (episode ? '仅靠产品收益，挑战内难回本。' : '仅靠产品收益，本季难回本。')}
                     {renewal && (renewal.reason ? renewal.reason + '。' :
                       <>若同时重新认证，合计 {money(model.cost + renewal.cost)}，按相同增收约 {Math.ceil((model.cost + renewal.cost) / gain)} 轮回本。</>)}
-                  </Tooltip>
-                ) : gain > 0 ? <span>约 {payback} 轮回本</span>
-                  : !old && <span>{gain < 0 ? '建议调整报价或参数规模' : '尚无法收回训练成本'}</span>}
+                  </> : <>{old ? '换代后营业利润没有增加' : gain < 0 ? '预计产品贡献为负' : '预计收支持平'}，按当前收益无法收回训练成本。可调整报价或模型规模。</>}
+                </Tooltip>
               </div>
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" {...blocked} onClick={launch}>
@@ -889,13 +894,15 @@ function ModelArchive({
     <div className="stack version-page">
       <div className="spread">
         <p className="fine">
-          {publicOnly
-            ? <>
-                <b>训练<Term id="derivative" /></b>　选用自研模型（无需开放权重）或同行开放的模型，基础训练成本降低 24%，所需算力减少 3 点（最低 1 点）。
-                <br />
-                <b><Term id="openWeights" /></b>　从下一轮起，同行就能用你的权重训练新模型。他们每发布一款基于这些权重的衍生模型，你就能获得生态分和声誉。
-              </>
-            : '自研模型从发布后的下一轮起就能用作基础模型，无需开放权重，下架后也能继续使用。选择基础模型或衍生模型可追溯版本来源。'}
+          {publicOnly ? <>
+            <b>衍生训练</b>　基础训练成本 −24% · 算力 −3 点（最低 1 点）{' '}
+            <Tooltip title="衍生训练与开放权重">
+              自研模型无需开放权重就能使用，也可以选用同行开放的模型。补租费和前沿模型审查费另计。
+              <br />开放权重后，同行从下一轮起就能使用你的权重。他们每发布一款基于这些权重的衍生模型，你就能获得生态分和声誉。
+            </Tooltip>
+          </> : <>自研模型 · 发布后下轮起可用 <Tooltip title="模型谱系与复用">
+            自研模型无需开放权重，下架后也能继续使用。选择基础模型或衍生模型可追溯版本来源。
+          </Tooltip></>}
         </p>
         <button className="link nowrap" onClick={() => go('model', publicOnly ? 'versions' : 'library')}>
           {publicOnly ? '模型谱系' : '开放权重'} <ArrowRight size={14} />
@@ -1013,22 +1020,20 @@ function ModelArchive({
                     <b>{n1(focused.reach)} 万</b>
                   </div>
                   <div className="spread">
-                    <small>累计产品贡献</small>
+                    <small>累计产品贡献 <Tooltip title="累计产品贡献">产品收入减去服务成本（含版本维护费），尚未扣除训练成本。</Tooltip></small>
                     <b className={focused.margin < 0 ? 'danger' : 'mint'}>{signed(focused.margin)}M</b>
                   </div>
-                  <small>产品贡献为收入减服务成本（含版本维护费），尚未扣除训练成本。</small>
                 </div>
               </div>
               {focused.provider !== undefined && <small>原作者　{g.companies[focused.provider].name} · <Term id="modelHosting" />收入分成 20%</small>}
               {me.faction === 21 && !own && accessible.has(focused.id) && !locked && (
                 <div className="inset stack tight">
-                  <b><Term id="modelHosting" /></b>
-                  <small>你可以直接以商业 API 上架这款模型，需预留 {focused.size + 2} 点算力，最多同时托管 2 个领域。你要承担服务成本，并将收入的 20% 分给原作者。托管模型不能申请认证，也不计入自研成果。</small>
+                  <b>模型托管 <Tooltip title="模型托管规则">无需训练，直接以商业 API 上架。你承担服务成本，原作者分得收入的 20%。托管模型不能申请认证，也不计入自研成果。上架后可在市场调整报价。</Tooltip></b>
+                  <small>预留 {focused.size + 2} 点算力 · 最多 2 个领域 · 原作者分成 20%</small>
                   {me.models.some(m => m.sector === focused.sector) && <small className="amber">上架将替换同领域的在售产品</small>}
                   <Act a={{kind:'listModel',source:focused.id,price:SECTORS[focused.sector].price+2}}>
                     托管上架 {platformFee(me)}M · 报价 ¥{SECTORS[focused.sector].price + 2}
                   </Act>
-                  <small>上架后可在市场调整报价。</small>
                 </div>
               )}
               {!locked && (

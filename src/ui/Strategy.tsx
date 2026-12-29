@@ -129,13 +129,11 @@ function Fronts() {
                   每个方向的进度等于各家公司的平均贡献加上公共研究进度。公共研究每轮增加 1.25 点。参考年为 {base}，进度领先的方向优先突破。
                   {normal > earliest && <>常规目标为 {normalTarget} 点。以 {normal} 年为基准，每提前一年多需 22% 的进度。</>}
                   <br />每研究一项相关技术或在受益领域发布一款模型，你的贡献增加 4 点。模型许可与该方向匹配时再加 2 点。市场份额与匹配的行业标准也会带来持续贡献。
+                  {i === AGI_STAGE - 1 && <><br />进入 AGI 时代需要全行业合计通过三项公开试验，且至少一个研究方向达到目标。</>}
                 </Tooltip>
               </div>
               <p className="fine">
-                {i === AGI_STAGE - 1
-                  ? '全行业合计通过三项公开试验，且至少一个研究方向达标后，最早可在 ' + earliest + ' 年进入 AGI 时代。'
-                  : '三个研究方向分别累计进度。变革最早于 ' + earliest + ' 年、最晚于 ' + latest + ' 年发生。'}
-                本轮目标 {target} 点。专项攻关需 10M 和 6 点科研。
+                {i === AGI_STAGE - 1 ? 'AGI 最早 ' + earliest : earliest + '–' + latest} 年 · 本轮目标 {target} 点 · 专项攻关 10M + 6 点科研
               </p>
             </div>
             {i === AGI_STAGE - 1 ? (
@@ -262,18 +260,14 @@ function StandardBoard() {
         <div className="flow">
           <h3>{own ? '已接入 · ' + own.name : '行业标准竞赛'}</h3>
           <Tooltip title="计算规则" label="计算公式">
-            本轮影响力 = 上轮影响力 × 52% + 当前兼容订单占比 × 48%。其他许可订单按四分之一计算。
+            同一标准的订单越多，兼容产品越受欢迎。变革时，影响力第一且达到 18 的标准可保留成员和一半影响力。
+            <br />本轮影响力 = 上轮影响力 × 52% + 当前兼容订单占比 × 48%。其他许可订单按四分之一计算。
             <br />标准首次胜出时，发起公司获得 3 点声誉、5 点对应路线分和 2 点治理分。再次胜出时，发起公司获得 1 点声誉、2 点对应路线分和 1 点治理分。产品吸引力只提高一次，幅度为 6%。
           </Tooltip>
         </div>
         <em className="pill">{eraName(g)}</em>
       </div>
-      <p>
-        采用同一标准的公司共享网络效应。订单越多，兼容该标准的产品越受欢迎。
-        {endEra
-          ? '这是最后一个时代，标准仍提供网络收益。'
-          : '变革时，影响力达到 18 的最强标准保留成员，带着一半影响力进入下个时代。'}
-      </p>
+      {!endEra && <p>延续至下个时代 · 影响力排名第 1 且 ≥ 18 · 保留 50% 影响力</p>}
       <div className="market-grid">
         <div className="stack">
           {ordered.length ? (
@@ -397,6 +391,7 @@ export function Treasury() {
   const share = 100 - me.equity
   const projected = me.cash + fx.profit
   const isLoss = projected < 0
+  const emergency = '期末资金为负时自动补至 22M，最多出让 10% 股权，扣 8 点声誉和 25 点综合分。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'
   return (
     <div className="cols two treasury">
       <section className="panel account-sheet">
@@ -419,18 +414,13 @@ export function Treasury() {
           ))}
         </div>
         <div className="spread ledger-total ledger-end">
-          <b>{g.finish ? term('operatingProfit') : '预计期末'}</b>
+          <b>{g.finish ? term('operatingProfit') : <>预计期末 <Tooltip title="预计期末资金">已扣除计划支出与竞拍预留款。交易款在结算时到账。</Tooltip></>}</b>
           {g.finish ? (
             <strong>{signed(fx.profit)}M</strong>
           ) : (
             <strong className={isLoss ? 'danger' : 'mint'}>{money(projected)}</strong>
           )}
         </div>
-        {!g.finish && (
-          <small>
-            已扣计划支出与竞拍预留款<span className="cash-extra">，交易款在结算时到账</span>。
-          </small>
-        )}
       </section>
       <section className="panel capital-options">
         <div className="spread">
@@ -451,16 +441,11 @@ export function Treasury() {
             {ready && <i style={{ width: offer.share + '%' }} />}
           </div>
         </div>
-        {ready ? (
-          <p>
-            出让 {offer.share}% 股权，扣 {+(offer.share * 0.72).toFixed(2)} 点综合分。投资人合计分得利润的 {me.equity + offer.share}%。
-          </p>
-        ) : (
-          <p>
-            投资人持股 {me.equity}%，盈利时按持股比例分红。出让股权已累计扣除 {+(me.equity * 0.72).toFixed(2)}{' '}
-            点综合分。
-          </p>
-        )}
+        <p>
+          {ready ? <>出让股权 {offer.share}% · 综合分 −{+(offer.share * 0.72).toFixed(2)} · 分红比例 {me.equity + offer.share}%</>
+            : <>投资人持股 {me.equity}% · 综合分 {+(-me.equity * 0.72).toFixed(2)}</>}{' '}
+          <Tooltip title="股权与分红">盈利时，投资人按持股比例分红。每出让 1% 股权，综合分扣 0.72 分。</Tooltip>
+        </p>
         {!g.finish && (
           <>
             {financing >= 0 ? (
@@ -487,11 +472,13 @@ export function Treasury() {
                 </Act>
               )}
             </div>
-            <small className={isLoss ? 'danger' : ''}>
-              {frozen(g, me)
-                ? '紧急融资期 · 本轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'
-                : '期末资金为负时补至 22M，最多出让 10% 股权，扣 8 点声誉和 25 点综合分。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'}
-            </small>
+            {frozen(g, me) ? (
+              <small className="danger">紧急融资期 · 本轮暂停竞拍、竞聘、投标、分部申请和胜利工程。</small>
+            ) : (
+              <small className={isLoss ? 'danger' : ''}>
+                {isLoss ? emergency : <Tooltip title="紧急融资" label="紧急融资">{emergency}</Tooltip>}
+              </small>
+            )}
           </>
         )}
         {g.finish && (
@@ -528,7 +515,8 @@ function Capital() {
               资本热度 <b>{ind.heat}</b>
             </span>
             <span>
-              泡沫风险 <b className={ind.risk >= 72 ? 'danger' : 'amber'}>{ind.risk}</b>
+              泡沫风险 <b className={ind.risk >= 72 ? 'danger' : 'amber'}>{ind.risk}</b>{' '}
+              <Tooltip title="资本热度与泡沫风险">热度受新产品、技术突破、扩张与订单增长影响。融资与降价过快、投入高于营业利润会积累风险。繁荣或泡沫阶段风险达到 100 会崩盘，达到 90 时负面冲击也能触发寒冬。</Tooltip>
             </span>
           </div>
         </div>
@@ -567,10 +555,6 @@ function Capital() {
         </div>
       </section>
       <Treasury />
-      <small>
-        热度受新产品、技术突破、扩张与订单增长影响。融资与降价过快、投入高于运营利润会积累风险。繁荣或泡沫阶段风险达到
-        100 会崩盘，风险达到 90 时负面冲击也能触发寒冬。
-      </small>
     </>
   )
 }
@@ -898,8 +882,7 @@ function VictoryPaths() {
         ) : danger ? (
           <p><b className="amber">{danger.title}</b>　{rivalBrief(ctx, danger)}</p>
         ) : <p>
-          本局 {g.companies.length} 家公司，{lengthOf(g)} 轮。2028 年起可提前立项，一期加价 50%，
-          二期恢复常规分数和费用。先通过验收者胜出。
+          本局 {g.companies.length} 家公司 · {lengthOf(g)} 轮 · 2028 年起可提前立项（一期费用 +50%）
         </p>}
         {g.finish ? <Jump to="victory" tab="rank">查看排名</Jump> : danger ? (
           <button className="link nowrap" onClick={() => go('victory', 'intel', primary.c.id)}>
@@ -930,7 +913,7 @@ function VictoryPaths() {
                 <b className="display color">
                   {me[k]} <small>/ {target} 分</small>
                 </b>
-                <em className={'pill' + (me[k] >= target ? ' mint' : '')}>{difference}</em>
+                {me[k] < target && <em className="pill">{difference}</em>}
               </div>
               <RouteRace path={k} />
               <div className="stack tight path-tasks">
@@ -975,7 +958,7 @@ function VictoryPaths() {
       {!g.finish && <section className="panel">
         <div className="spread">
           <h3 className="inline">综合胜利
-            <Tooltip title="胜利工程与综合胜利" label="验收与决胜规则">{REVIEW_RULE}{TIE_RULE}</Tooltip>
+            <Tooltip title="胜利工程与综合胜利" label="验收与决胜规则">提前立项时，一期费用增加 50%，二期恢复常规分数和费用。先通过验收者胜出。{REVIEW_RULE}{TIE_RULE}</Tooltip>
           </h3>
           <button className="link" onClick={() => go('victory', 'rank')}>
             查看排名 <ArrowRight size={16} />

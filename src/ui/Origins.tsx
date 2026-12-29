@@ -9,7 +9,7 @@ import { SECTORS, COLORS } from '../game/catalog'
 import { resolve } from '../game/engine'
 import { botOrders } from '../game/bot'
 import { play } from '../sound'
-import { Brand, mark, Link, Modal, IconButton } from './common'
+import { Brand, mark, Link, Modal, IconButton, Tooltip } from './common'
 import { MatchRoom } from './setup'
 
 export function ArchiveArt({ i }: { i: number }) {
@@ -222,7 +222,8 @@ export function Origins(props: SessionProps) {
                 </button>
               ))}
               <small>
-                显示的分数已计入优先资助。若只有你选择这项课题，你会多得 1 分。若超过半数实验室都选了它，选这项课题的实验室各少得 1 分。6 轮后，你积累最多的方向将为公司带来永久加成。
+                仅你选择 +1 分 · 超半数选择各 −1 分{' '}
+                <Tooltip title="科研序章计分">选项分数已计入优先资助。每轮按选择同一课题的实验室数量加减分。6 轮后，积累最多的方向会给公司带来永久加成。</Tooltip>
               </small>
               {s?.clock?.late.includes(id) && (
                 <small className="amber">上次超时，电脑代为选题。本轮已恢复手动选择。</small>

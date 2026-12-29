@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useGame } from './game'
-import { Field, Tabs, Trend, IconButton, signed } from './common'
+import { Field, Tabs, Trend, IconButton, Tooltip, signed } from './common'
 import { turnLabel } from '../game/history'
 import { CYCLES, FRONTS } from '../game/industry'
 import { round } from '../game/math'
@@ -45,7 +45,7 @@ export function Comparison() {
   return (
     <section className="panel stack comparison">
       <div className="spread chart-tabs">
-        <h3>公司走势</h3>
+        <h3>公司走势 <Tooltip title="走势与用户份额">点折线或移动时间轴选择轮次。选定对手后，只列出双方和行业的公开动态。用户份额按所有参赛公司的用户总数计算。</Tooltip></h3>
         <Field
           label="对比公司"
           value={opponent}
@@ -125,9 +125,6 @@ export function Comparison() {
           {!records.length && <p className="fine">这轮没有记录到相关公开事件。</p>}
         </div>
       </div>
-      <small>
-        点击折线或移动时间轴可选定轮次。选定对手后，只列出双方和行业的公开动态。用户份额按参赛公司的合计客户量计算。
-      </small>
     </section>
   )
 }

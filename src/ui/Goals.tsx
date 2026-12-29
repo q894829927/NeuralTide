@@ -243,10 +243,8 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     go(page, tab, i !== undefined && i >= 0 ? i : undefined)
   }
   const achieved = finishedStage(me, key)
-  const explainScore = !achieved || me[key] < target
   const rewards = key === 'eco' ? openRewards(me) : null
   const scoring = sources[key] + (rewards ? `同行每用你的权重训练一款新模型，你得 ${rewards.peer} 点。社区每采用一次你的模型，你得 ${rewards.community} 点。每 4 次社区采用折算 1 次衍生成就。` : '')
-  const cardScoring = cardScoreRule(me)
   const supplier = key === 'market' && metCardTarget(me)
   const completed = tasks.slice(1).find((t) => t.current >= t.goal)
   const showCards = key === 'market' && (commercial.modelsReady ? commercial.cards : cardsFirst(me, tasks))
@@ -270,15 +268,14 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   const cards = (
     <div className="inset stack tight">
       <div className="spread">
-        <b>{supplier ? '显卡供应商已达标' : '显卡供应商'}</b>
-        <b className={supplier ? 'mint' : ''}>{me.sold || 0}{!supplier || me.sold === CARD_TARGET ? ' / ' + CARD_TARGET : ''} 批</b>
+        <b>显卡供应商</b>
+        <b className={supplier ? 'mint' : ''}>{me.sold || 0} / {CARD_TARGET} 批</b>
         <button className="link" onClick={() => go('resources', 'cards', me.id)}>
           显卡市场 <ArrowRight size={14} />
         </button>
       </div>
       {supplier && !commercial.cards && <small>也可通过售卡验收 · {SUPPLY_RULE}（不含售卡收入）。</small>}
       {!supplier && !showCards && <small>累计售满 {CARD_TARGET} 批后，也可凭售卡验收 · {SUPPLY_RULE}。</small>}
-      {(explainScore || !showCards) && <small>{cardScoring}</small>}
     </div>
   )
   const reviewFirst = key === 'market' && stage > 0 && achieved
@@ -299,10 +296,8 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
             : showCards ? '其他达成方式 · 经营模型' : achieved ? '查看成就明细' : '其他达成方式'}</summary>
           {achieved && !showCards && requirements}
           {other && requirement(other, 2)}
-          {!showCards && !explainScore && <small>{scoring}</small>}
           {showCards ? <>
             {requirements}
-            <small>{!explainScore && cardScoring}{sources.market}</small>
             {(!supplier || commercial.cards) && <small>二期验收 · {focusedReview(g, 'market')}。预计<Term id="productBalance" /> {signed(productBalance(fx))}M</small>}
           </> : key === 'market' && cards}
         </details>
@@ -337,7 +332,9 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
         <Tabs items={ROUTE_KEYS.map((k) => [k, ROUTES[k].name + '胜利'])} value={key} set={select} />
         <div className="stack tight">
           <div className="spread">
-            <h3 className="color">{projectName(me, key)} · {phase}</h3>
+            <h3 className="color">{projectName(me, key)} · {phase}{' '}
+              <Tooltip title={r.name + '胜利计分'}>{scoring}{key === 'market' && cardScoreRule(me)}</Tooltip>
+            </h3>
             <b>
               {me[key]} / {target} 分
             </b>
@@ -345,8 +342,8 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           <Bar value={me[key]} max={target} />
           <div className="spread">
             <small>
-              {difference}
-              {last ? '　上轮 ' + signed(latest) : ''}
+              {me[key] < target && difference}
+              {last && <>　上轮 {signed(latest)}</>}
             </small>
             <small className="inline">
               <Brand size={19} f={leader.faction} />
@@ -355,7 +352,6 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           </div>
           {early && <small>{alternative}。</small>}
           {isComputeGrid(me, key) && <p>{COMPUTE_GRID.stages}</p>}
-          {!showCards && explainScore && <p>{scoring}</p>}
         </div>
         {!reviewFirst && milestones}
         <div className="note stack tight">

@@ -8,7 +8,7 @@ import {SERVICES} from '../game/programs'
 import type { Legacy } from '../game/legacy'
 import type { Match } from '../game/types'
 import {seed as newSeed} from '../storage'
-import {Bar, Brand, BonusList, CompanyLabel, IconButton, Link, Modal, Scene, Tabs, mark, money, n1} from './common'
+import {Bar, Brand, BonusList, CompanyLabel, IconButton, Link, Modal, Scene, Tabs, Tooltip, mark, money, n1} from './common'
 import './handoff.css'
 
 type History={key:string;g:Match;stats:ReturnType<typeof annualStandings>;book:Notebook}
@@ -30,7 +30,7 @@ function Board({data,seat,pick}:{data:History;seat:number;pick:(id:number)=>void
        </button>)}
      </div>
    </div>
-   <small>助手用户数取年末值，企业 API 收入为当年企业办公与科研编程的收入之和。同行衍生、社区采用和显卡销量按历年累计。亮色表示该项最高值。</small>
+   <Tooltip title="年度数据" label="统计口径">助手用户数取年末值，企业 API 收入为当年企业办公与科研编程的收入之和。同行衍生、社区采用和显卡销量按历年累计。亮色表示该项最高值。</Tooltip>
  </div>
 }
 function Details({data,seat}:{data:History;seat:number}){

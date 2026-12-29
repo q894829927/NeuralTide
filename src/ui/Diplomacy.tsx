@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, CircleCheck, Flag, Handshake, Megaphone } from 'lucide-react'
 import { Act, Jump, useGame } from './game'
-import { Brand, CompanyLabel, Field, signed } from './common'
+import { Brand, CompanyLabel, Field, signed, Tooltip } from './common'
 import { turnLabel } from '../game/history'
 import { MOVES, attitude, censureWait, dispute, estranged, friendly, friends, hasPromise, incoming, pactBetween, protectedRep, relation, stance } from '../game/relations'
 import { PACTS } from '../game/catalog'
@@ -69,6 +69,12 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
   return <Act className={'diplomatic act-'+move} a={{kind:'statement',to:id,move}} primary={primary}>{text}</Act>
  }
  const time=r&&r.until>g.turn?r.until-g.turn:0
+ const benefits=<>
+  优先购卡 · 共享科研折扣 15%{' '}
+  <Tooltip title="友好权益与违约">双方可优先购买对方公开出售的显卡。研究对方已掌握的技术时，可获得 15% 的科研折扣。
+    <br />若你降价至少 ¥2 且低于伙伴上轮的报价，结算时会比较双方在该领域的份额。若你的份额上升、伙伴的份额下降至少 4 个百分点，你会失去 4 点声誉，双方结束友好关系并终止合作。
+  </Tooltip>
+ </>
  return <div className="panel stack contact">
  <Field label="交涉对象" value={id} set={pick} options={g.companies.filter(x=>x.id!==me.id).map(x=>[x.id,x.name+' · '+labels[stance(g,me.id,x.id)]+(invites.proposals.some(e=>e.pending?.from===x.id)?' · 待答复':'')])}/>
  <div className="spread">
@@ -85,7 +91,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  {lastOrder&&<small className="amber">另选声明将替换你对 {g.companies[lastOrder.to].name} 的外交计划。</small>}
  {request&&<div className="note stack tight">
  <h4>{c.name} 提议{request.kind==='friend'?'宣布友好':'和解'}</h4>
- <p>{request.kind==='friend'?'从下轮起，双方在 6 轮内可优先购买对方公开出售的显卡。研究对方已掌握的技术时，还能获得 15% 的科研折扣。':'从下轮起，双方可重新洽谈合作和交易显卡。已取消的协议不会自动恢复。'}</p>
+ <p>{request.kind==='friend'?<>下轮起 6 轮 · {benefits}</>:'下轮起可重新洽谈合作和交易显卡。已取消的协议不会自动恢复。'}</p>
  {act('agree',request.kind==='friend'?'同意友好':'同意和解',true)}
  <small>本轮不答复视为婉拒。</small>
  </div>}
@@ -96,11 +102,11 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  {!request&&(time<=1?<p className="mint">下一轮自然恢复往来。</p>:act('peace','提议和解',true))}
  </div>:<>
  {friendly(g,me.id,id)?<div className="note">
- <b className="inline mint"><Handshake size={16}/> 优先购卡 · 共享研究</b>
- <p>双方可优先购买对方公开出售的显卡。研究对方已掌握的技术时，可再获 15% 的科研折扣。</p>
- <p>若你降价至少 ¥2，且新报价低于伙伴上轮的报价，结算时会比较双方在该领域的份额。若你的份额上升、伙伴的份额下降至少 4 个百分点，你就会失去 4 点声誉，双方也将结束友好关系并终止合作。</p>
+ <div className="inline mint"><Handshake size={16}/> {benefits}</div>
+ <p>降价抢客违约 · 声誉 −4 · 友好与合作终止</p>
  </div>:!request&&<div className="stack tight">
- <p>对方同意后的 6 轮内，双方可优先购买对方公开出售的显卡。研究对方已掌握的技术时，还能获得 15% 的科研折扣。若你降价抢客构成违约，将失去 4 点声誉。</p>
+ <p>同意后 6 轮 · {benefits}</p>
+ <small>降价抢客违约 · 声誉 −4</small>
  {act('friend','提议宣布友好',true)}
  </div>}
  <div className="flow">
@@ -109,7 +115,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  </div>
  <div className="boundary stack tight">
  <h4 className="inline"><AlertTriangle size={15}/> 公开谴责</h4>
- <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方刚受到谴责，本轮免于重复扣分。':'对方将失去 2 点声誉，接下来 3 轮的投标评分降低 6 分。本轮和下轮，对方的治理工程验收也会受到限制。'):'对方没有违约或降价抢客记录。此时发起谴责，你将失去 3 点声誉，对方不扣分。'}</p>
+ <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方近期已受谴责，本轮不重复扣分。':'对方声誉 −2 · 随后 3 轮投标评分 −6。本轮和下轮治理工程验收受限。'):'缺少依据 · 你的声誉 −3，对方不扣分。'}</p>
  <small>谴责后，双方暂停合作和显卡交易 4 轮。{promise?'此举还会撕毁现有协议，你将额外失去 4 点声誉。':''}本轮已下的显卡订单照常履行。</small>
  <div className="flow">
  {censureWait(g,me)?<small>还有 {censureWait(g,me)} 轮才能再次谴责。</small>:act('denounce','公开谴责')}

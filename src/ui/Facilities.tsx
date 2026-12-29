@@ -5,7 +5,7 @@ import { CENTERS, CENTER_PRICE, centerUpkeep, centerReady, industrialVision } fr
 import { TECH } from '../game/research'
 import { openSeats, reserveBid } from '../game/recruitment'
 import { TALENTS } from '../game/catalog'
-import { Face, Numeric } from './common'
+import { Face, Numeric, Tooltip } from './common'
 import { lengthOf } from '../game/history'
 import type { Center } from '../game/types'
 
@@ -26,8 +26,8 @@ export function AdvancedCenters() {
       )}
       <p>
         {!ready && me.faction === 25 && <>商汤也可提前建设 · 工业视觉{industrialVision(me) ? '在售' : '未在售'}，技术 {me.techs.length} / 3 项。 </>}
-        {centerUpkeep(me) ? '每轮维护费 ' + centerUpkeep(me) + 'M' : '工业视觉在售，免维护费'}，运行满 3
-        轮可改建。
+        维护费 {centerUpkeep(me)}M / 轮 · 运行满 3 轮可改建{' '}
+        {me.faction === 25 && <Tooltip title="商汤科技的专项中心">有工业视觉产品在售时，掌握 3 项技术即可建设。产品在售期间免收中心维护费。</Tooltip>}
       </p>
       <div className="cols four">
         {(Object.keys(CENTERS) as Center[]).map((option) => {
@@ -108,7 +108,10 @@ export function TalentMoves() {
   return (
     <section className="panel stack talent-moves">
       <div className="spread">
-        <h3>提前竞聘</h3>
+        <h3>提前竞聘 <Tooltip title="提前竞聘规则">
+          专家合约剩余 1 至 2 轮时，你可以提前报价，与公开竞聘共用名额。原公司下轮可同价续约一次。若原公司放弃续约，专家从答复后的下一轮起为你工作 5 轮。
+          <br />若原公司续约，专家在续约期满后重回公开人才池。未签下专家时，你会收回全部签约金并获得 2 点科研。
+        </Tooltip></h3>
         <small>空缺 {openSeats(g, me)} 席</small>
       </div>
       {requests.map((o) => (
@@ -129,11 +132,7 @@ export function TalentMoves() {
       ))}
       {candidates.length > 0 && g.turn + 2 < lengthOf(g) && (
         <>
-          <p>
-            专家合约剩余 1 至 2 轮时，你可以提前报价，与公开竞聘共用名额。
-            即使你的报价最高，原公司仍可在下轮同价续约一次。若原公司放弃续约，专家从答复后的下一轮起为你工作 5 轮。
-            若原公司续约，专家将在续约期满后重回公开人才池。只要没签下专家，你就能收回全部签约金并获得 2 点科研。
-          </p>
+          <small>合约 5 轮 · 原公司下轮可同价续约 1 次</small>
           <div className="cols two">
             {candidates.map((t) => (
               <Recruit key={t.talent} talent={t.talent} owner={t.owner} left={t.end - g.turn} />

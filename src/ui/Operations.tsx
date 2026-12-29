@@ -46,7 +46,7 @@ import {
   Trend,
 } from './common'
 import { Programs, Projects } from './Programs'
-import { challengeFor, deliveryIncome, inStudio, industryModel, longText, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
+import { challengeFor, deliveryIncome, facingMeta, inStudio, industryModel, longText, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
 import { cloudClient, cloudServer, localDevice, PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from '../game/pivots'
 import { availableProgram, programTitle, openRewards, communityJobs, fitProject } from '../game/programs'
 import { Equipment } from './Equipment'
@@ -113,25 +113,21 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
               <b>出租</b>　每轮最多挂牌 {CLOUD_LIMIT} 点自有闲置算力。挂牌后，本轮不能补租、短租或回售集群。即使没有成交，也不退还行动点。
               <br />每租出 1 点算力，你获得 {cloudScore(me, 1)} 点商业分，每轮最多 {cloudScore(me, CLOUD_LIMIT)} 点。电费按成交额的 20% 收取。
               <br /><b>补租</b>　训练算力不足时，系统按{term('spotPrice')}预留资金，优先向报价低的同行补租。同价时抽签，差价退给买家。
+              <br />先满足同行补租，再按报价从低到高满足外部采购。多位买家轮流分配算力，未成交的额度到期作废。
             </Tooltip>
           </div>
           <div className="flow fine">
             <span>本轮补租 {plan.overflow} 点</span>
             <span>历次供货 {me.hosted} 点</span>
-            <span>上轮供需对本轮硬件价格和{term('spotPrice')}的影响 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
+            <span>供需调价 {signed(Math.round((gridPressure(g) - 1) * 100))}%</span>
           </div>
         </div>
       </div>
       <div className="note spread">
         <div>
           <h4 className="amber">
-            {contract.units ? contract.client + ' · 采购 ' + contract.units + ' 点' : '本轮暂无外部采购'}
+            {contract.units ? contract.client + ' · 采购 ' + contract.units + ' 点' : '外部采购 0 点 · 仅限同行补租'}
           </h4>
-          <p>
-            {contract.units
-              ? '先满足同行补租，再按报价由低到高供给外部机构。全行业共同竞标。'
-              : '本轮没有外部采购，只有训练算力不足的同行会向你补租。'}
-          </p>
         </div>
         {!!contract.units && <span className="pill">上限　租价 {contract.ceiling}%</span>}
       </div>
@@ -142,8 +138,8 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
             <em className="pill">本轮有效</em>
           </div>
           {me.faction === 6 && (me.openCount > 0 || me.models.some((m) => m.license === 'private')) && (
-            <small className="mint">阿里巴巴 · 挂牌超过 {FREE_HOST_LIMIT} 点需 1 点行动。
-              {me.deployment ? `本轮专属订单 ${me.deployment} 点，报价不超过${term('spotPrice')}的 75% 可优先成交。` : '社区采用你的模型，或同行用它训练新模型，你就能在下轮获得专属订单。'}
+            <small className="mint">专属订单 {me.deployment || 0} 点{me.deployment ? ' · 报价不超过租价的 75% 时优先成交' : ''}{' '}
+              <Tooltip title="阿里巴巴专属订单">社区采用你的模型，或同行用它训练新模型，你就能在下轮获得专属订单。报价不超过{term('spotPrice')}的 75% 时可优先成交。挂牌超过 {FREE_HOST_LIMIT} 点需 1 点行动。</Tooltip>
             </small>
           )}
           {current ? (
@@ -151,7 +147,6 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
               <h4>
                 {current.units} 点已预留 · 租价 {current.rate}%
               </h4>
-              <p>报价低的卖家优先成交。同价时随机排序，有多个买家时轮流为各家分配算力，未成交的额度到期作废。</p>
               {!locked && (
                 <button className="subtle" onClick={() => undo(orders.indexOf(current))}>
                   撤回挂牌
@@ -205,7 +200,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
           )}
         </section>
         <section className="panel stack">
-          <h3>全行业供需</h3>
+          <h3>全行业供需 <Tooltip title="供需与价格">上轮供需影响本轮设备价格和{term('spotPrice')}。供不应求时最多上涨 24%，供过于求时最多下降 16%。资本周期和行业快讯也会影响最终价格。</Tooltip></h3>
           {last ? (
             <>
               <div className="cols three">
@@ -221,7 +216,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
                 ))}
               </div>
               <div className="fine">
-                上轮同行租用 {last.peer} 点，外部机构租用 {last.filled - last.peer} 点。
+                上轮成交 · 同行 {last.peer} 点 · 外部 {last.filled - last.peer} 点
               </div>
               <div className="spread">
                 <span>最近一期均价</span>
@@ -239,10 +234,6 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
           ) : (
             <p>首轮结算后显示历史补租量、挂牌量与成交价。</p>
           )}
-          <p className="fine">
-            供不应求将抬高下一轮的设备价格和{term('spotPrice')}，最多上涨 24%。供过于求时最多下降
-            16%。资本周期和行业快讯也会影响最终价格。
-          </p>
         </section>
       </div>
     </>
@@ -322,12 +313,11 @@ export function Resources() {
                 {plan.used > 0 && <span>{current ? '已用及挂牌' : swarmUsed(plan.rows) ? '训练与协作' : '训练已用'} {plan.used}</span>}
               </div>
               <p>
-                {!!platformLoad(me) && <b className="mint">含<Term id="modelHosting" />预留 {platformLoad(me)} 点。 </b>}
-                {!!serviceLoad(me) && <b className="mint">含{me.program?.endpoint ? '高级托管' : '端云协同'}预留 {serviceLoad(me)} 点。 </b>}
-                {!!workflowLoad(me) && <b className="mint">含<Term id="proWorkflow" />预留 {workflowLoad(me)} 点。 </b>}
-                {current ? '已挂牌，本轮不能补租。' : '训练超额自动补租。'}当前{term('spotPrice')}{' '}
-                <b className="amber">{g.env.spot}M / 点</b>。
-                {me.cluster > 0 && <>集群维护 {me.cluster * 2}M / 轮。</>}
+                {!!platformLoad(me) && <b className="mint"><Term id="modelHosting" />预留 {platformLoad(me)} 点　</b>}
+                {!!serviceLoad(me) && <b className="mint">{me.program?.endpoint ? '高级托管' : '端云协同'}预留 {serviceLoad(me)} 点　</b>}
+                {!!workflowLoad(me) && <b className="mint"><Term id="proWorkflow" />预留 {workflowLoad(me)} 点　</b>}
+                {current ? '已挂牌，本轮不能补租' : '超额自动补租'} · {term('spotPrice')} <b className="amber">{g.env.spot}M / 点</b>
+                {me.cluster > 0 && <> · 集群维护 {me.cluster * 2}M / 轮</>}
                 {!!inquiries.length && (
                   <button className="link" onClick={() => go('resources', 'cards', me.id)}>
                     {inquiries.length} 家同行询价显卡 <ArrowRight size={14} />
@@ -345,12 +335,10 @@ export function Resources() {
                   永久扩建
                 </>
               }
-              extra={<strong className="mint">+4</strong>}
+              extra={<strong className="mint">+4 点算力</strong>}
             >
-              <p>
-                每轮固定增加 4 点算力，同时支付 2M 维护费。当前设备价格为基准的{' '}
-                {Math.round(g.env.hardware * 100)}
-                %。
+              <p>维护 +2M / 轮 · 设备价格 {Math.round(g.env.hardware * 100)}%{' '}
+                <Tooltip title="永久扩建费用">每次扩建永久增加 4 点算力，每轮多付 2M 维护费。设备价格以基准价为 100%。</Tooltip>
               </p>
               <div className="stack tight">
                 <Act a={{ kind: 'expand' }} primary>
@@ -373,9 +361,9 @@ export function Resources() {
                   临时增配
                 </>
               }
-              extra={<strong className="mint">+6</strong>}
+              extra={<strong className="mint">+6 点算力</strong>}
             >
-              <p>只在本轮增加 6 点算力，费用相当于从云端补租 4 点算力。适合大型模型集中上线。</p>
+              <p>仅限本轮 <Tooltip title="临时算力租金">短租 6 点算力的费用相当于按当前租价补租 4 点算力。</Tooltip></p>
               <Act a={{ kind: 'lease' }}>短租 {Math.round(4 * g.env.spot)}M</Act>
             </Section>
             <Section
@@ -385,9 +373,9 @@ export function Resources() {
                   算力竞拍
                 </>
               }
-              extra={<strong className="mint">+{g.env.lot}</strong>}
+              extra={<strong className="mint">+{g.env.lot} 点算力</strong>}
             >
-              <p>各家公司秘密出价。竞拍成功后，你从下轮起可使用这批算力 {LEASE} 轮。若未拍到，你将收回全部出价并获得 2 点科研。</p>
+              <p>下轮起 · {LEASE} 轮 <Tooltip title="算力竞拍">各家公司秘密出价。若未拍到，你会收回全部出价并获得 2 点科研。</Tooltip></p>
               <Auction key={g.turn} />
             </Section>
           </div>
@@ -401,7 +389,7 @@ export function Resources() {
                   </div>
                 ))
               ) : (
-                <p className="fine">尚无临时租约。竞拍获得的算力会在下轮出现。</p>
+                <p className="fine">暂无临时租约</p>
               )}
             </Section>
             <Section
@@ -425,8 +413,8 @@ export function Resources() {
                 <strong className="amber">薪资 {fx.salary}M / 轮</strong>
               </div>
               <p>
-                每轮可竞聘一名专家。出价与{term('bidBonus')}之和最高的公司赢得合约。专家从下轮起为该公司工作 {TENURE} 轮。
-                若你落选，将收回全部签约金并获得 2 点科研。
+                每轮限 1 人 · 下轮起签约 {TENURE} 轮{' '}
+                <Tooltip title="公开竞聘规则">出价与{term('bidBonus')}之和最高的公司赢得合约。若你落选，将收回全部签约金并获得 2 点科研。</Tooltip>
               </p>
               <div className="flow">
                 {me.team.map((x) => (
@@ -601,9 +589,11 @@ function PricingPolicy({ m }: { m: Model }) {
         </Tooltip>
       </div>
       {studio && <small className={inStudio(g,m) ? 'mint' : ''}>
-        {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '先确定报价，再选专业制作锁价 2 轮'}，超出参考价部分的价格惩罚减半。锁价期间不能换代、下架或开启免费体验。
+        {inStudio(g,m) ? '锁价剩余 ' + (m.lockedUntil! - g.turn) + ' 轮' : '专业制作锁价 2 轮'} · 超出参考价的部分扣分减半{' '}
+        <Tooltip title="锁价与报价">先确定报价，再选专业制作。锁价期间，高于参考价的部分对市场吸引力的影响减半。</Tooltip>
+        <br />锁价期间不能换代、下架或开启免费体验。
       </small>}
-      {m.provider !== undefined && <small>托管自 {g.companies[m.provider].name} · 原作者分成 20%，收入已扣除分成。</small>}
+      {m.provider !== undefined && <small>托管自 {g.companies[m.provider].name} · 原作者分成 20% <Tooltip title="托管分成">显示的收入已扣除原作者分成。</Tooltip></small>}
       {m.benchmark && <small className="mint">盘古标杆 · {m.benchmark}　{!m.certified?'通过认证后恢复标杆权益':m.caseBidTurn===g.turn?'本轮带案例投标，按常规比例续约':'额外保留上轮 '+PANGU_KEEP*100+'% 的客户'}</small>}
       {!!fx.industrySaving && industryModel(m) && <small className="mint">昇腾行业适配 · 单位服务成本再降 {fx.industrySaving*100}%</small>}
       {m.size > 0 && m.provider === undefined &&
@@ -651,6 +641,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
     setView({ ...view, quote: undefined })
   }, [view, setView, practicing])
   const competition = challengeFor(g,m.sector)
+  const affected = facingMeta(g,m) && val > SECTORS[m.sector].price
   const baseline = fx.sales.find((s) => s.id === m.id)!
   const changePrice = (v: number) => practicing ? setView({ ...view, quote: v }) : set(v)
   const copy = { ...m, price: val }
@@ -733,8 +724,9 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           {tested ? '沿用原价 ¥' + m.price : '拖动滑块试算后，可沿用原价'}
         </button>
       )}
-      {competition && m.license === 'api' && <small className="amber">
-        开放旗舰冲击剩余 {competition.turn + 3 - g.turn} 轮。通用评测不超过 {competition.quality} 分且报价高于参考价 ¥{SECTORS[m.sector].price} 时，市场吸引力约降 14%（吸引力评分 −0.15）。
+      {competition && m.license === 'api' && <small className={affected ? 'amber' : ''}>
+        开放旗舰冲击 · 吸引力扣分 {affected ? '0.15' : '0'} · 剩 {competition.turn + 3 - g.turn} 轮{' '}
+        <Tooltip title="开放旗舰冲击">通用评测不超过 {competition.quality} 分且报价高于参考价 ¥{SECTORS[m.sector].price} 时，市场吸引力约降 14%（吸引力评分降低 0.15 分）。</Tooltip>
       </small>}
       {g.expansion?.sector===m.sector && g.expansion.turn+1===g.turn && <small className="mint">受公开体验带动，本轮该领域需求 +15%</small>}
       <PricingPolicy m={m} />
@@ -1247,15 +1239,19 @@ function Meetup() {
   const cost = row ? -row.cash : meetupCost(me)
   const recommend = pending?.kind === 'meetup' ? pending.recommend : options.find(x => x.id === choice)?.id
   return <>
-    <p>举办开发者日花费 {cost}M，可获得 2.5 点生态分和 2 点声誉。你的模型在本轮社区评选中加 3 分。下轮为筹备期，不能再次举办。</p>
+    <p>花费 {cost}M · 生态分 +2.5 · 声誉 +2 · 社区评分 +3 · 下轮不能举办{' '}
+      <Tooltip title="开发者日规则">你举办活动后，本轮参选的模型都能获得加分。</Tooltip>
+    </p>
     {me.faction === 15 && me.pivot >= 0 && (
       <small className={cost < METRIC.meetup ? 'mint' : ''}>
-        {cost < METRIC.meetup ? '本次已抵扣 ' + (METRIC.meetup - cost) + 'M。' : ''}
-        社区采用你的模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。优惠不叠加。
+        {cost < METRIC.meetup ? '本次抵扣 ' + (METRIC.meetup - cost) + 'M' : '社区采用或同行衍生后可省 ' + MEETUP_SAVING + 'M'}{' '}
+        <Tooltip title="开发者日优惠">社区采用你的模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。优惠不叠加。</Tooltip>
       </small>
     )}
     {hub && <>
-      <small>你可推荐一个已开放权重的版本。评选时，该版本因发布较早所扣的分数减半，设备上限放宽一档。若你推荐的同行模型入选，你获得 2 点科研和 1 点生态分，采用次数计入原作者名下。</small>
+      <small>推荐同行模型入选 · 科研 +2 · 生态分 +1{' '}
+        <Tooltip title="开发者日推荐">推荐一个已开放权重的版本，评选时该版本因发布较早所扣的分数减半，设备上限放宽一档。推荐同行模型入选时，你获得推荐奖励，采用次数仍计给原作者。</Tooltip>
+      </small>
       <select style={{minWidth:0,maxWidth:'100%'}} aria-label="开发者日推荐模型" value={recommend ?? ''} disabled={!!pending || !options.length}
         onChange={e => setChoice(e.target.value)}>
         <option value="">{options.length ? '本次不推荐' : '暂无符合项目要求的版本'}</option>
@@ -1309,7 +1305,7 @@ export function Business() {
           <div className="flow tender-guide">
             {me.nextBid > g.turn ? <b role="status" className="amber">正在交付上轮订单，本轮暂停投标</b> : <>
               {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，{term('tenderScore')} −6。</p>}
-              <p>每轮限投一份合同。中标后，你获得合同收入和 5 点商业分。若自行交付，下轮不能投标。若未中标，你获得 2 点科研。</p>
+              <p>每轮限投 1 份 · 中标商业分 +5 · 落标科研 +2 · 自行交付下轮停投</p>
             </>}
             <Tooltip title="投标评分公式" label="计分规则">
               {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} + 投标加成。
@@ -1330,9 +1326,9 @@ export function Business() {
         <>
           <div className="spread">
             <h3>战略伙伴　{activePacts(g, me.id).length} / 2</h3>
-            <span className="fine">最多两项并行合作</span>
+            <Tooltip title="合作期限与名额">最多同时签订两份协议。每轮可发出一份邀请，也可接受一份邀请。对方在下一轮答复，逾期邀请失效。合作从签约后的下一轮起生效。</Tooltip>
           </div>
-          <p>每轮可发出一份邀请，也可接受一份邀请。对方在下一轮答复，逾期邀请失效。合作从签约后的下一轮起生效，持续 3 轮。</p>
+          <p>邀请与接受各限 1 次 / 轮 · 下轮答复 · 签约后合作 3 轮</p>
           <div className="cols two">
             {g.companies
               .filter((c) => c.id !== me.id)
@@ -1375,8 +1371,8 @@ export function Business() {
             <Section title="开源竞争">
               <div className="stack">
                 <p>
-                  你开放权重后，同行从下一轮起就能用它训练新模型。他们每发布一款基于这些权重的衍生模型，你就获得 {openRewards(me).peer} 点生态分、0.5 点声誉
-                  {openRewards(me).peerResearch > 0 && '、1 点科研'}。你的开源模型仍可收取托管费用。
+                  每次同行衍生 · 生态分 +{openRewards(me).peer} · 声誉 +0.5{openRewards(me).peerResearch > 0 && ' · 科研 +1'}{' '}
+                  <Tooltip title="同行衍生奖励">你开放权重后，同行从下一轮起就能用它训练新模型。每当同行发布一款基于这些权重的衍生模型，你都会获得奖励。你的开源模型仍可收取托管费用。</Tooltip>
                 </p>
                 <Jump to="market" tab="projects">
                   查看开发者项目

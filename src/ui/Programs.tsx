@@ -16,7 +16,7 @@ import {
 import type { Company, Model, Service, CommunityJob } from '../game/types'
 import { turnLabel, yearsSince } from '../game/history'
 import { Act, Jump, useGame } from './game'
-import { Brand, CompanyLabel, mark, money,n1,signed, SectorName, Section, Term } from './common'
+import { Brand, CompanyLabel, mark, money,n1,signed, SectorName, Section, Term, Tooltip } from './common'
 import './programs.css'
 
 const icons={free:Users,priority:BriefcaseBusiness,support:CodeXml}
@@ -38,8 +38,8 @@ function Option({m,service,endpoint}:{m:Model;service:Service;endpoint?:true}){
    <div className="stack tight">
     <div className="flow"><SectorName i={m.sector} short/><b>{m.name}{endpoint&&' · 高级托管'}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
     <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*trialRate(me.faction, me.pivot)):service==='priority'?'专享价 ¥'+n1(m.price*(pro?1.25:1.15)):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
-    {endpoint&&<small className="mint">含本轮还可用 {endpointUsed(g,m,g.turn-1)?2:1} 轮。预留 2 点算力，实收 ¥{n1(m.price*0.82)}（82%）。到期恢复普通维护。</small>}
-    {pro&&<small className="mint"><Term id="proWorkflow" /> · 单价 +25%，额外保留 15% 客户，多预留 {me.pivot===1&&m.sector===4?1:2} 点算力</small>}
+    {endpoint&&<small className="mint">剩 {endpointUsed(g,m,g.turn-1)?2:1} 轮 · 预留 2 点算力 · 实收 ¥{n1(m.price*0.82)}（82%）</small>}
+    {pro&&<small className="mint"><Term id="proWorkflow" /> · 单价 +25% · 额外留客 15% · 预留 +{me.pivot===1&&m.sector===4?1:2} 点算力</small>}
    </div>
    {!g.finish&&<>
     <div className="program-impact">
@@ -64,8 +64,16 @@ export function Programs(){
      const fits=me.models.filter(m=>programOptions(me,m.sector).includes(service))
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
-       <p>{service === 'free' ? (me.faction===0 ? '所有领域的商业 API 均可开启，用来吸引更多用户，平均按原价的 '+Math.round(trialRate(0,me.pivot)*100)+'% 收费（服务成本照付）。若该产品独占本领域销量榜首，你在该领域的品牌值提高 6 点，整个领域下轮的需求增加 15%。每个产业阶段限一次。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
-       {service==='support'&&me.faction===15&&me.pivot===1&&<small>社区采用你的在售开源模型，或同行用它训练新模型后，你可在接下来两轮为该版本开启高级托管。每次入选或衍生都能续期，仍只占一个专项名额。</small>}
+       <p>{service==='free' ? '平均实收 '+n1(trialRate(me.faction,me.pivot)*100)+'% · 服务成本照付'
+         : service==='priority' ? (me.faction===4 ? '单价 +15% · 专业工作流 +25%' : '单价 +15%') : '社区评分 +6 · 设备上限 +1 档'}{' '}
+         <Tooltip title={programTitle(me,service)+'规则'}>
+           {service==='free' && me.faction===0
+             ? '所有领域的商业 API 均可开启。若产品独占本领域销量榜首，你在该领域的品牌值提高 6 点，整个领域下轮的需求增加 15%。每个产业阶段限一次。'
+             : terms.description.replace('55%',n1(trialRate(me.faction,me.pivot)*100)+'%')}
+           {service==='priority'&&me.faction===4&&' 已认证的办公或编程 API 自动升级为专业工作流，单价改为提高 25%。'}
+           {service==='support'&&me.faction===15&&me.pivot===1&&' 社区采用你的在售开源模型，或同行用它训练新模型后，接下来两轮可以开启高级托管。每次入选或衍生都能续期，仍只占一个专项名额。到期后恢复普通维护。'}
+         </Tooltip>
+       </p>
        {service==='support'&&fits.filter(m=>endpointEligible(me,m)).map(m=><Option m={m} service={service} key={'host-'+m.id} endpoint/>)}
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
@@ -74,11 +82,13 @@ export function Programs(){
   </div>
   <div className="stack">
     <section className="panel stack">
-      <div className="spread"><h3>本轮计划</h3><strong className="mint">{active?money(SERVICES[active.service].cost):'0M'} / 轮</strong></div>
-      {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service,active.endpoint)}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区采用评分 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
+      <div className="spread">
+        <h3>本轮计划 {active ? 1 : 0} / 1 <Tooltip title="专项计划规则">每家公司同时只能执行一项专项计划。计划当轮生效，费用计入维护费。公开体验、免费体验和企业专享带来的吸引力加成会随连续服务时间提升，满 1 年后不再增加。换代时沿用原许可，计划就会延续。更换许可或下架产品会终止计划。</Tooltip></h3>
+        <strong className="mint">{active?money(SERVICES[active.service].cost):'0M'} / 轮</strong>
+      </div>
+      {active&&<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service,active.endpoint)}</b><small>始于 {turnLabel(g,active.start)}{active.service!=='support'&&active.start<g.turn&&' · 已连续服务 '+n1(yearsSince(g,active.start))+' 年'}</small></div>}
       {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
       <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
-      <small>每家公司同时只能执行一项专项计划。计划当轮生效，费用计入<Term id="upkeep" />。换代时沿用原许可，计划就会延续。更换许可或下架产品会终止计划。</small>
     </section>
     <Section title="同行动向" extra={<small>{rivals.length} 家执行中</small>}>
       {rivals.length?rivals.map(c=><button className="program-rival" key={c.id} onClick={()=>go('market','sales',c.program!.sector)}>
@@ -125,15 +135,19 @@ export function Projects(){
  return <div className="market-grid program-page">
    <div className="stack">
     <section className="panel stack tight">
-      <div className="spread"><h3 className="inline"><Globe2 className="mint" size={19}/> 开发者项目</h3><span className="pill mint">科研 +{research} · 生态 +{community}</span></div>
-      <p>开发小组每轮各选一个开源模型。优先考虑任务表现、效率和版本新旧，同分抽签。模型开放权重后从下轮起参选。你的模型每被社区采用 4 次，就计入 1 次衍生成就。累计获选 12 次，你将获得「开发者之选」。</p>
+      <div className="spread flow"><h3 className="inline"><Globe2 className="mint" size={19}/> 开发者项目
+        <Tooltip title="社区评选规则">
+          模型开放权重后从下轮起参选。每个项目每家公司只取评分最高的版本，按任务表现、效率和版本新旧评选，每轮选一个模型，同分抽签。
+          <br />开源维护和开发者中心各放宽一档设备上限。版本按发布时间每年扣 2.4 分，最多扣 20 分。结算时计入本轮开发者日的加分。
+          <br />每 4 次社区采用折算为 1 次衍生成就。累计获选 12 次可获得「开发者之选」。
+        </Tooltip>
+      </h3><span className="pill mint">每次入选 · 科研 +{research} · 生态分 +{community}</span></div>
       <div className="spread">
        <Jump to="market" tab="programs">开源维护 +6 分</Jump><Jump to="business" tab="community">开发者日 +3 分</Jump>
       </div>
     </section>
     {jobs.map(job=><Job key={job.sector} job={job}/>)}
     {!jobs.length&&!g.finish&&<section className="panel"><p>首批项目下轮公布。发布开源模型即可参与。</p><Jump to="model" tab="editor">发布模型</Jump></section>}
-    <small>每家公司在每个项目中只用评分最高的版本参选。开源维护和开发者中心各放宽一档设备上限。按模型发布至今的时长，每年扣 2.4 分，最多扣 20 分。结算时会计入各公司本轮举办的开发者日。</small>
    </div>
    <div className="stack">
     <section className="panel stack tight">

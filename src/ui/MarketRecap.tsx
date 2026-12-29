@@ -6,7 +6,7 @@ import { round } from '../game/math'
 import { replayPrice } from '../game/economy'
 import { inStudio } from '../game/traits'
 import type { MarketReplay } from '../game/types'
-import { mark, money, n1, signed, Brand } from './common'
+import { mark, money, n1, signed, Brand, Tooltip } from './common'
 import { useGame } from './game'
 import { PriceRuler, ShareBar } from './MarketTools'
 import { LaunchStage } from './LaunchStage'
@@ -51,8 +51,8 @@ function priceImpact({ sale, model, prior }: MarketStory) {
   const kept = replayPrice(sale.replay, sale.owner, prior[0])
   return (
     <p>
-      按本轮市场复算，相比沿用 ¥{prior[0]}，调价至 ¥{model.price} 后用户数变化 {signed(sale.units - kept.units)}{' '}
-      万，产品贡献变化 {signed(contribution(sale) - contribution(kept))}M。
+      调价 ¥{prior[0]} → ¥{model.price} · 用户 {signed(sale.units - kept.units)} 万 · 产品贡献 {signed(contribution(sale) - contribution(kept))}M{' '}
+      <Tooltip title="调价影响">按本轮市场条件，比较实际报价与沿用原价时的结果。</Tooltip>
     </p>
   )
 }
@@ -198,10 +198,10 @@ export function Spotlight({ story: x, open, children }: { story: MarketStory; op
         </div>
         {!x.launched && (
           <p>
-            {x.model.name} · {x.sale.units} 万用户，扣除服务成本后，产品贡献为 {money(contribution(x.sale))}。
+            {x.model.name} · 用户 {x.sale.units} 万 · 产品贡献 {money(contribution(x.sale))}
           </p>
         )}
-        {x.model.incident && x.launched && <p className="danger">模型出现错误回答。你的公司失去 5 点声誉，各领域的品牌值降低 6 点。</p>}
+        {x.model.incident && x.launched && <p className="danger">模型回答出错 · 声誉 −5 · 各领域品牌 −6</p>}
         <ShareBar board={x.board} label={SECTORS[x.sale.sector].name + ' · 结算份额'} />
         <ShareComparison story={x} />
         <p>{competitorLine(x, turn)}</p>
@@ -240,6 +240,7 @@ function PricingTrial({ story: x, frame, price, set }: {
         <div className="spread">
           <b className="inline">
             <ChartNoAxesCombined size={17} /> 报价回放
+            <Tooltip title="报价回放试算">试算沿用成交时的市场条件。产品贡献的变化计入分红前营业利润。</Tooltip>
           </b>
           <button className="link" disabled={!changed} onClick={() => set(model.price)}>
             还原 ¥{model.price}
@@ -254,24 +255,24 @@ function PricingTrial({ story: x, frame, price, set }: {
           <div>
             <span>领域份额</span>
             <b>{changed && shareDelta !== 0 && <span>{sale.share}% → </span>}{result.share}%</b>
-            {changed && <em>{shareDelta ? signed(shareDelta) + ' 个百分点' : '不变'}</em>}
+            {changed && <em>{signed(shareDelta)} 个百分点</em>}
           </div>
           <div>
             <span>用户</span>
             <b>{changed && result.units !== sale.units && <span>{n1(sale.units)} → </span>}{n1(result.units)} 万</b>
-            {changed && <em>{result.units !== sale.units ? signed(result.units - sale.units) + ' 万' : '不变'}</em>}
+            {changed && <em>{signed(result.units - sale.units)} 万</em>}
           </div>
           <div>
             <span>产品贡献</span>
             <b>{changed && diff !== 0 && <span>{money(contribution(sale))} → </span>}{money(contribution(result))}</b>
-            {changed && <em>{diff ? signed(diff) + 'M' : '不变'}</em>}
+            {changed && <em>{signed(diff)}M</em>}
           </div>
           <div>
             <span>分红前营业利润</span>
             <b className={gross + diff < 0 ? 'danger' : 'mint'}>
               {changed && diff !== 0 && <span>{money(gross)} → </span>}{money(gross + diff)}
             </b>
-            {changed && <em>{diff ? signed(diff) + 'M' : '不变'}</em>}
+            {changed && <em>{signed(diff)}M</em>}
           </div>
         </div>
       </div>
@@ -339,10 +340,7 @@ export function MarketRecap({ story: x, readOnly }: { story: MarketStory; readOn
       {sale.replay ? (
         <>
           <PricingTrial story={x} frame={sale.replay} price={price} set={set} />
-          <small>
-            试算沿用成交时的市场条件。产品贡献的变化计入分红前营业利润。
-            {editable && '去市场按本轮行情重算，确认后加入计划。'}
-          </small>
+          {editable && <small>去市场按本轮行情重算，确认后加入计划。</small>}
         </>
       ) : (
         <p className="note">这轮没有留存报价快照。{!readOnly && '下次结算后，可在此试算不同价格。'}</p>

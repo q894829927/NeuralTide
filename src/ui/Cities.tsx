@@ -13,7 +13,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { Act, Jump, useGame } from './game'
-import { Brand, CompanyLabel, mark, Modal, SectorName } from './common'
+import { Brand, CompanyLabel, mark, Modal, SectorName, Tooltip } from './common'
 import {
   ADJACENT,
   BRANCHES,
@@ -279,26 +279,26 @@ export function Cities() {
                     >
                       <small>{name}</small>
                       <b>{investmentCost(g, mine.length, k)}M</b>
-                      <small>{k ? '评标 +' + k * 5 : '不加分'}</small>
+                      <small>评标 +{k * 5}</small>
                     </button>
                   ))}
                 </div>
               </div>
               <div className="stack tight">
                 <div className="spread">
-                  <small>评测 + 预算分</small>
+                  <small>评标分 <Tooltip title="城市评标">评标分为通用评测加上预算加分，得分最高的公司入驻，同分抽签。落选时返还全部预算并补偿 2 点科研。</Tooltip></small>
                   <b className="mint">
                     {inspector.model
-                      ? inspector.model.quality + ' + ' + tier * 5 + ' = ' + inspector.value
+                      ? inspector.value
                       : '缺少产品'}
                   </b>
                 </div>
                 {rivals.length > 0 && (
                   <small>
-                    有 {rivals.length} 家同行具备申请条件。{rivals[0].c.name} 当前产品评测 {rivals[0].value}。
+                    潜在对手 {rivals.length} 家 · {rivals[0].c.name} 评测 {rivals[0].value}
                   </small>
                 )}
-                <small>评标分最高的公司可入驻 {CITY_YEARS} 年。若落选，你将收回预算并获得 2 点科研。</small>
+                <small>下轮起运营 {CITY_YEARS} 年 · 落选退款，科研 +2</small>
               </div>
               <Act a={{ kind: 'city', index, tier }} primary>
                 申请分部 · {inspector.cost}M

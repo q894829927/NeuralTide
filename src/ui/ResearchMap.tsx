@@ -19,7 +19,8 @@ export function focusRoute(techs: Tech[], targets: string[]) {
 }
 
 type NodeBox = { tech: Tech; left: number; top: number; right: number; bottom: number }
-export function ResearchMap({ scope, branch, active, targets }: {
+export function ResearchMap({ scope, branch, active, targets, crossCost }: {
+  crossCost: string
   scope: string
   branch: number
   active: Set<string>
@@ -91,7 +92,7 @@ export function ResearchMap({ scope, branch, active, targets }: {
               <circle cx={x2} cy={y2} r="3" />
               <g className="bridge-cost" transform={`translate(${mid} ${center})`}>
                 <rect x="-20" y="-7" width="40" height="14" rx="2" />
-                <text textAnchor="middle" y="4">+12%</text>
+                <text textAnchor="middle" y="4">{crossCost}</text>
               </g>
             </>
           )}

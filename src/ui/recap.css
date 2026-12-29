@@ -43,7 +43,6 @@
 .report-body .report-kpis:hover { border-color: var(--mint) }
 .report-economy .report-kpis small { display: block; font-size: 12px }
 .report-economy .report-kpis strong { font-size: clamp(17px, 4.6cqw, 23px) }
-.report-explain small { display: block; font-size: 12px; line-height: 1.5 }
 .report-economy .result-progress {
   border-top: 1px solid var(--thin);
   font-size: 13px;
@@ -58,7 +57,7 @@
   .report-economy .report-kpis > div:nth-child(3) { border-left: 0 }
   .report-economy .result-progress { display: grid; grid-template-columns: 1fr 1fr }
 }
-.report-explain p, .report-lead p {
+.report-lead p {
   color: var(--soft);
   font-size: 14px;
 }

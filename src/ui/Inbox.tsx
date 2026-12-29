@@ -13,7 +13,7 @@ import {
   Cpu,
 } from 'lucide-react'
 import { type GameUI, Act, useGame, Jump } from './game'
-import { Modal, Field, money } from './common'
+import { Modal, Field, money, Tooltip } from './common'
 import { PACTS, RULES, TALENTS } from '../game/catalog'
 import { decisionFor } from '../game/world'
 import { majorInvestment } from '../game/board'
@@ -40,6 +40,14 @@ export function boardQuestion(event: Decision, c: Company) {
   }
   if (event.year === 2024 && !c.models.length)
     return '同行下调了 API 价格。下一步要先争取客户、降低成本，还是加强服务保障？'
+  const investment = event.options[0].capacityInvestment
+  if (investment) return <>{event.text}{' '}
+    <Tooltip title="投资收益估算">
+      {investment === 'foundry'
+        ? '按每批最多节省 ' + FOUNDRY_SAVING + 'M 估算回本所需的最低备货量。已有库存的成本不变。'
+        : '按上轮用量估算每轮能节省的服务成本，版本维护费不变。'}
+    </Tooltip>
+  </>
   return event.text
 }
 export function BoardChoices({ event, compact = false }: { event: Decision; compact?: boolean }) {
@@ -59,9 +67,9 @@ export function BoardChoices({ event, compact = false }: { event: Decision; comp
           <b>{o.name}</b>
           <small>{o.detail}</small>
           {o.capacityInvestment === 'foundry' &&
-            <small>至少备货 {Math.ceil(-o.cash! / FOUNDRY_SAVING)} 批才回本，库存成本不变</small>}
+            <small>回本至少需备货 {Math.ceil(-o.cash! / FOUNDRY_SAVING)} 批</small>}
           {o.capacityInvestment === 'dataCenter' &&
-            <small>按上轮用量每轮约省 {money(dataCenterSaving(g, original))}，维护费不变</small>}
+            <small>按上轮用量 · 约省 {money(dataCenterSaving(g, original))} / 轮</small>}
           {reason ? <small className="danger">{reason}</small> : remaining !== undefined &&
             <small className="amber">投资后可用 {money(remaining)}</small>}
         </span>
@@ -294,7 +302,7 @@ function tasks(ctx: GameUI) {
       '战略转型',
       Flag,
       <>
-        <p>已达标，可花 1 点行动选「{book.choices[0].name}」或「{book.choices[1].name}」。</p>
+        <p>选择「{book.choices[0].name}」或「{book.choices[1].name}」· 1 点行动</p>
         <button className="link" onClick={() => open('profile')}>
           查看转型方向 <ArrowRight size={15} />
         </button>
