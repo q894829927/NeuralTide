@@ -26,7 +26,6 @@ import { Modal, money, n1, Tabs, Brand, BonusList, Face, Scene, Link } from './c
 import { RoundReport } from './RoundReport'
 import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES, medalName } from '../game/catalog'
 import { yearEntry } from '../game/future'
-import { contribution } from '../game/brief'
 import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
 import { NEWS, decisionFor } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
@@ -34,23 +33,17 @@ import { ending, epilogue, gridRecord, winningProject } from '../game/legacy'
 import { review, TIE_RULE } from '../game/review'
 import { COMPUTE_GRID, isComputeGrid, score, scoreParts, ranking } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
-import { inStudio } from '../game/traits'
 import type { Policy, Sale } from '../game/types'
 
 function LossReminder({ losses }: { losses: Sale[] }) {
-  const { g, me, go } = useGame()
-  const adjustable = losses.find(s => me.models.some(m => m.sector === s.sector && !inStudio(g, m)))
-  const sale = adjustable ?? losses[0]
+  const { go } = useGame()
   return (
-    <button className="tile-btn" onClick={() => go('market', 'sales', sale.sector)}>
+    <button className="tile-btn loss-reminder" onClick={() => go('market', 'losses')}>
       <span>
-        有 {losses.length} 款产品预计产品贡献为负
-        <small>
-          {SECTORS[sale.sector].name} <span className="nowrap">{money(contribution(sale))} / 轮</span>{'　'}
-          <span className="nowrap">{adjustable ? '调价不消耗行动' : '专业制作锁价中'}</span>
-        </small>
+        {losses.length} 款产品预计亏损
+        <small>{losses.map(s => SECTORS[s.sector].name).join('、')}</small>
       </span>
-      <b className="mint nowrap push">{adjustable ? '去调价' : '查看市场'}</b>
+      <b className="mint nowrap push">查看亏损产品</b>
       <ChevronRight />
     </button>
   )

@@ -603,6 +603,14 @@
 .score-pair div { display: flex; flex-direction: column }
 .score-pair div + div { margin-top: clamp(6px, 1.4vh, 18px) }
 .score-pair strong { font: 700 clamp(20px, 2.65vh, 30px)/1.25 var(--mono) }
+.tender-target { gap: 2px; font-size: clamp(13px, 3.2cqw, 16px) }
+.tender-target small { font-size: 12px }
+@container (max-width: 480px) {
+  .tender-preview h3 small { display: none }
+}
+@container (max-width: 420px) {
+  .tender-preview .pill span { display: none }
+}
 .price-line {
   display: flex;
   align-items: center;
@@ -2525,24 +2533,29 @@ button.receipt:hover {
 }
 @media (max-width: 550px) {
   .market-products { max-height: 240px }
-  .market-products .product-row {
+  .portfolio-product > .spread:first-child { flex-wrap: wrap; gap: 4px }
+  :is(.market-products, .portfolio-product) .product-row {
     grid-template-columns: auto 1fr auto auto;
     gap: 4px 12px;
     font-size: 12px;
     padding: 8px 3px;
   }
-  .market-products .product-row .inline { grid-column: 1 / -1 }
-  .market-products .product-row .inline > div {
+  :is(.market-products, .portfolio-product) .product-row .inline { grid-column: 1 / -1 }
+  :is(.market-products, .portfolio-product) .product-row .inline > div {
     display: flex;
     flex-wrap: wrap;
     gap: 3px 8px;
     align-items: baseline;
   }
-  .market-products .product-row > span { white-space: normal }
-  .market-products .product-row > span:nth-child(2) { text-align: left }
-  .market-products .product-row .inline small { margin: 0 }
-  .market-products .product-row b { font-size: 14px }
-  .market-products .product-row small { font-size: 12px }
+  :is(.market-products, .portfolio-product) .product-row > span { white-space: normal }
+  :is(.market-products, .portfolio-product) .product-row > span:nth-child(2) { text-align: left }
+  :is(.market-products, .portfolio-product) .product-row .inline small { margin: 0 }
+  :is(.market-products, .portfolio-product) .product-row b { font-size: 14px }
+  :is(.market-products, .portfolio-product) .product-row small { font-size: 12px }
+}
+@media (max-width: 400px) {
+  .tile-btn.loss-reminder { gap: 6px; padding-inline: 10px; font-size: 14px }
+  .loss-reminder > svg { width: 16px }
 }
 @media (max-width: 450px) {
   .price-settings { grid-template-columns: minmax(0, 1fr) }

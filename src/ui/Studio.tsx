@@ -20,6 +20,8 @@ import {
 import { Act, ActionCost, Jump, useBlockReason, useGame } from './game'
 import { actionCost } from '../game/plan'
 import { BasePicker, launchForecast } from './BasePicker'
+import { activeEpisode } from './Episodes'
+import { WINDOW } from '../game/episodes'
 import { ResearchPreview } from './Research'
 import {
   Head,
@@ -68,9 +70,9 @@ import {
   priceRate,
   serviceRate,
 } from '../game/economy'
-import { turnLabel, yearOf } from '../game/history'
+import { lengthOf, turnLabel, yearOf } from '../game/history'
 import { priceWarning } from '../game/relations'
-import { auditLine, feedback, riskFor } from '../game/products'
+import { auditLine, feedback, ratedQuality, riskFor } from '../game/products'
 function Radar({ stat, weights, previous, target = false }: {
   stat: Five; weights: Five; previous?: Five; target?: boolean
 }) {
@@ -332,7 +334,8 @@ export function Studio() {
   const ctx = useGame(),
     { g, me, fx, plan, draft, setDraft, view, go, can, submit } = ctx
   const customersBy = customers(g)
-  const defaultSector = view.index ?? recommendedSector(g, me)
+  const contract = view.tab === 'tender' ? g.env.tenders.find(t => t.id === view.index) : undefined
+  const defaultSector = contract?.sector ?? view.index ?? recommendedSector(g, me)
   const [showPicker, show] = useState(false)
   const [naming, askName] = useState(false)
   const tab = view.tab === 'library' ? 'library' : view.tab === 'versions' ? 'versions' : 'editor'
@@ -385,6 +388,8 @@ export function Studio() {
   }
   const name = safeName(d.name, 24)
   const model = buildModel(g, me, { ...d, name }, plan.used, fx)
+  const tender = contract?.sector === d.sector ? contract : undefined
+  const gap = tender ? round(tender.threshold - ratedQuality(model)) : 0
   const a = { kind: 'launch' as const, design: { ...d, name } }
   const error = can(a),
     blocked = useBlockReason(error || (!valid ? '请先研究所选架构或训练方法' : '')),
@@ -403,6 +408,9 @@ export function Studio() {
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
   // 换代要用相对保留旧款的增量，避免把旧款本来就能赚的钱算进回本期。
   const gain = old ? diff : contribution(one)
+  const episode = activeEpisode(g)
+  const remaining = episode ? WINDOW - episode.elapsed : lengthOf(g) - g.turn
+  const payback = gain > 0 ? Math.ceil(model.cost / gain) : 0
   const opponents = new Set(g.companies.filter(c => c.id !== me.id).flatMap(c => c.models.map(m => m.sector)))
   function launch() {
     if (submit(a)) {
@@ -610,16 +618,20 @@ export function Studio() {
               </>}
             </div>
             <div className="panel studio-summary stack">
-              <div className="spread">
+              <div className={tender ? 'spread tender-preview' : 'spread'}>
                 <h3>发布预演 <small>按当前竞品估算</small></h3>
-                <Tooltip title={buyer.buyer.name + ' · 客户需求'} label={<><Target size={15} />{buyer.buyer.name}</>}>
+                <Tooltip
+                  title={tender ? tender.client + ' · 采购要求' : buyer.buyer.name + ' · 客户需求'}
+                  label={<><Target size={15} />{tender ? tender.client + ' · 偏好' + LICENSE[tender.bonus].name : buyer.buyer.name}</>}
+                >
+                  {tender && <>最低评测 {tender.threshold} 分，偏好{LICENSE[tender.bonus].name}。市场预演按当前竞品估算。<br />{buyer.buyer.name} · </>}
                   {buyer.buyer.info}
                   {offer && <>旗舰的客户匹配达到行业基线，可加价至 ¥{offer}。</>}
                   <br />{STATS.map((x, i) => x + ' ' + buyer.weights[i] + '%').join(' · ')}
                   <br />琥珀虚线按客户权重绘制，权重最高的一项延伸至外圈。模型能力满刻度为 120。
                 </Tooltip>
                 {old ? (
-                  <em className="pill amber">替换 {old.name}</em>
+                  <em className="pill amber" title={'替换 ' + old.name}>换代<span> · {old.name}</span></em>
                 ) : (
                   <em className="pill mint">新领域</em>
                 )}
@@ -640,10 +652,17 @@ export function Studio() {
                     <small><Term id="clientFit" /></small>
                     <strong className="mint">{match.toFixed(1)}</strong>
                   </div>
-                  <div>
-                    <small>行业基线</small>
-                    <strong className="muted">{marketBaseline(g).toFixed(1)}</strong>
-                  </div>
+                  {tender ? (
+                    <div className="tender-target" aria-live="polite">
+                      <small>采购要求 {tender.threshold}</small>
+                      <b className={gap > 0 ? 'amber' : 'mint'}>{gap > 0 ? '还差 ' + n1(gap) + ' 分' : '评测达标'}</b>
+                    </div>
+                  ) : (
+                    <div>
+                      <small>行业基线</small>
+                      <strong className="muted">{marketBaseline(g).toFixed(1)}</strong>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="segments licensing">
@@ -698,7 +717,7 @@ export function Studio() {
               {warning && <p className="fine danger">{warning}</p>}
               <div className="estimate">
                 <div>
-                  <small>{extra ? '算力 · 补租 ' + money(Math.ceil(extra * g.env.spot)) : '训练算力'}</small>
+                  <small>{extra ? '含补租 ' + money(Math.ceil(extra * g.env.spot)) : '训练算力'}</small>
                   <b className={extra ? 'amber' : ''}>{model.compute} 点</b>
                 </div>
                 <div><small>预计份额</small><b>{one.share}%</b></div>
@@ -715,8 +734,12 @@ export function Studio() {
                 ) : (
                   <span>预计<Term id="contribution" />{gain < 0 && '为负'} <b>{gain ? signed(gain) + 'M / 轮' : '收支持平'}</b></span>
                 )}
-                <span>{gain > 0 ? '约 ' + Math.ceil(model.cost / gain) + ' 轮收回训练成本'
-                  : old ? '' : gain < 0 ? '建议调整报价或参数规模' : '尚无法收回训练成本'}</span>
+                {payback > remaining ? (
+                  <Tooltip inline title="回本估算" label={episode ? '仅靠产品收益，挑战内难回本' : '仅靠产品收益，本季难回本'}>
+                    含本轮还剩 {remaining} 轮。按{old ? '换代后新增营业利润' : '产品贡献'}估算，约 {payback} 轮收回训练成本，未计入中标收入。
+                  </Tooltip>
+                ) : gain > 0 ? <span>约 {payback} 轮回本</span>
+                  : !old && <span>{gain < 0 ? '建议调整报价或参数规模' : '尚无法收回训练成本'}</span>}
               </div>
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" {...blocked} onClick={launch}>

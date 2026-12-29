@@ -705,7 +705,7 @@ function Coach() {
           click: () => open('finance'),
         }
       if (!ordered('price') && !ordered('promote') && !ordered('audit') && !ordered('launch')) {
-        if (here('market') && view.tab !== 'portfolio')
+        if (here('market') && view.tab !== 'portfolio' && view.tab !== 'losses')
           return { hint: '拖动报价，比较不同价格下的份额与利润。' }
         return {
           hint: '首轮已结算。查看「' + product.name + '」的客户与竞争者，试试调整价格。',
@@ -1151,7 +1151,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     body.current?.scrollTo(0, 0)
   }, [view.page, view.tab, view.index])
   const go = (page: Page, tab = '', index?: number, quote?: number) => {
-    if (page === 'model' && tab === 'editor' && index !== undefined) setDraft(undefined)
+    if (page === 'model' && (tab === 'editor' || tab === 'tender') && index !== undefined) setDraft(undefined)
     open('')
     showPlan(false)
     const fromResearch = !tutoring && view.page === 'research' && page === 'model' && tab === 'editor'

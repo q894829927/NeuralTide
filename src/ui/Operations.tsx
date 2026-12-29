@@ -779,8 +779,11 @@ function ProductRow({ c, m, s, explain }: { c: Company; m: Model; s?: Sale; expl
 export function Market() {
   const { g, me, fx, go, view } = useGame()
   const [allProducts, expandProducts] = useState(false)
-  const tab =
+  const tab = view.tab === 'losses' ? 'portfolio' :
     view.tab === 'portfolio' || view.tab === 'programs' || view.tab === 'projects' ? view.tab : 'sales'
+  const portfolio = tab === 'portfolio' ? me.models.map(m => ({ m, sale: fx.sales.find(s => s.id === m.id)! })) : []
+  if (view.tab === 'losses')
+    portfolio.sort((a, b) => Math.min(0, contribution(a.sale)) - Math.min(0, contribution(b.sale)))
   const sector = view.index ?? me.models[0]?.sector ?? g.env.demand.indexOf(Math.max(...g.env.demand))
   const clients = customers(g)[sector]
   const offer = flagshipOffer(clients)
@@ -919,10 +922,8 @@ export function Market() {
             ))}
           </div>
           <section className="panel stack">
-            {me.models.map((m) => {
-              const sale = fx.sales.find((s) => s.id === m.id)!
-              return (
-                <div className="stack tight" key={m.id}>
+            {portfolio.map(({ m, sale }) => (
+                <div className="stack tight portfolio-product" key={m.id}>
                   <div className="spread">
                     <SectorName i={m.sector} />
                     <small>
@@ -937,8 +938,9 @@ export function Market() {
                       </span>
                       <span>服务成本 {money(sale.service)}</span>
                       <b className={sale.revenue >= sale.service ? 'mint' : 'danger'}>
-                        贡献 {signed(round(sale.revenue - sale.service))}M
+                        贡献 {signed(contribution(sale))}M
                       </b>
+                      {inStudio(g, m) && <span className="amber">专业制作锁价中</span>}
                       <span>累计 {m.reach} 万</span>
                       {m.certified && <span className="pill mint">已认证</span>}
                       {m.benchmark && <span className="pill mint">{m.benchmark} · {m.certified?'盘古标杆':'标杆待复审'}</span>}
@@ -960,8 +962,7 @@ export function Market() {
                     </div>
                   </div>
                 </div>
-              )
-            })}
+              ))}
           </section>
           <small>
             服务成本包括版本维护费。调用量和单位服务成本会影响下轮<Term id="serviceReserve" />。
@@ -1062,7 +1063,7 @@ function Contract({ t }: { t: Tender }) {
           </Act>
         </>
       ) : (
-        <button className="subtle" onClick={() => go('model', 'editor', t.sector)}>
+        <button className="subtle" onClick={() => go('model', 'tender', t.id)}>
           {result.reason} · 前往设计 <ArrowRight size={15} />
         </button>
       )}

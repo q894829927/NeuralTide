@@ -4,6 +4,8 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { chromium } = require('playwright-core')
 const { newMatch, resolve } = require('../src/game/engine.ts')
+const { startEpisode } = require('../src/game/scenarioStart.ts')
+const { WINDOW } = require('../src/game/episodes.ts')
 const { botOrders } = require('../src/game/bot.ts')
 const { cardInquiries, bounds, cardTerms, GPU_PREMIUM, GPU_RESEARCH } = require('../src/game/gpu.ts')
 const { createRound, DECISIONS } = require('../src/game/world.ts')
@@ -12,7 +14,7 @@ const { fastTarget, projectFee, template, buildModel, forecast } = require('../s
 const { feedback } = require('../src/game/products.ts')
 const { preview, tenderScore } = require('../src/game/plan.ts')
 const { reserveBid } = require('../src/game/recruitment.ts')
-const { firstTurnOf, yearOf } = require('../src/game/history.ts')
+const { firstTurnOf, lengthOf, yearOf } = require('../src/game/history.ts')
 const { yearEntry } = require('../src/game/future.ts')
 const key = 'neural-tide:v1:save-0'
 
@@ -162,10 +164,43 @@ async function run() {
     await btn('AGI 试验').press('Enter')
     assert.match(await l('.empty').innerText(), /第 6 次变革解锁/)
 
-    // 两次切换沿用草稿，盈亏结论来自实际报价，亏损提醒跳到同一领域。
+    // 合同要求仅随本次设计带入，切换方案、模式和领域时按当前模型核对。
     const quick = newMatch({ ...STANDARD, seed: 'LOW', seats: 2 }, [{ faction: 0, name: 'OpenAI', bot: false }])
     quick.companies[0].cash = 600
+    Object.assign(quick.env.tenders[0], { sector: 1, threshold: 36, client: '问路地图', bonus: 'private' })
     await save(quick)
+    await nav('business')
+    await l('.contract').first().getByRole('button', { name: /前往设计/ }).click()
+    assert.match(await l('.studio-summary').innerText(), /问路地图 · 偏好私有部署/)
+    assert.match(await l('.tender-target').innerText(), /采购要求 36\s*还差 0\.1 分/)
+    await btn('选用冲击评测').click()
+    assert.match(await l('.tender-target').innerText(), /评测达标/)
+    await btn('专家微调').click()
+    assert.ok(await l('.tender-target').isVisible())
+    await btn('快速配置').click()
+    await l('.sector-rail button').first().click()
+    assert.match(await l('.score-pair').innerText(), /行业基线/)
+    assert.equal((await get()).orders.length, 0)
+    // 当轮就有收入。正好两轮时保留数字，超出挑战或赛季时才收起回本期。
+    const skip = game => resolve(game, game.companies.map(() => []))
+    let practice = startEpisode(0)
+    while (practice.episode.elapsed < WINDOW - 2) practice = skip(practice)
+    const checkPayback = async (game, sector, pattern) => {
+      await save(game)
+      await nav('model')
+      await l('.sector-rail button').nth(sector).click()
+      assert.match(await l('.payback').innerText(), pattern)
+    }
+    await checkPayback(practice, 1, /约 2 轮回本/)
+    await checkPayback(skip(practice), 1, /挑战内难回本/)
+    await btn('回本估算').click()
+    assert.match(await l('.payback .hint-panel').innerText(), /含本轮还剩 1 轮.*约 3 轮/)
+    await p.keyboard.press('Escape')
+    let finalTurn = quick
+    while (finalTurn.turn < lengthOf(finalTurn) - 1) finalTurn = skip(finalTurn)
+    await checkPayback(finalTurn, 0, /本季难回本/)
+    await save(quick)
+    // 两次切换沿用草稿，盈亏结论来自实际报价，亏损入口保留全部操作。
     await nav('model')
     const quote = l('input[aria-label="发布报价"]')
     await l('.sector-rail button').nth(1).click()
@@ -189,7 +224,9 @@ async function run() {
     await p.keyboard.press('Escape')
     await l('button.launch').click()
     await l('.end-turn').click()
-    await btn(/预计产品贡献为负/).click()
+    await btn(/1 款产品预计亏损.*工业视觉.*查看亏损产品/).click()
+    assert.match(await l('.portfolio-product').innerText(), /工业视觉[\s\S]*贡献 -/)
+    await btn(/调价与推广/).click()
     assert.equal(await l('.sector-rail .on b').innerText(), '工业视觉')
     await save(resolve(quick, [[], []]))
     await l('.end-turn').click()
@@ -413,22 +450,30 @@ async function run() {
     await l('.price-settings select').selectOption('studio')
     assert.equal((await get()).orders.at(-1).policy,'studio')
     assert.ok(await btn(/确认调价/).isDisabled())
-    // 锁价产品亏损更大时，优先跳到仍可调整的产品。
+    // 同时列出所有亏损产品，包含锁价产品。查看不更改回合计划。
     const runway = companyGame(24)
     runway.companies[0].cash = 500
     const cheap = (g, sector, size) => ({
       kind: 'launch', design: { ...template(g, g.companies[0], sector, size, 0, 'api'), price: 3 },
     })
-    const lockedGame = resolve(runway, [[cheap(runway, 2, 3)], []])
+    const profitable = cheap(runway, 1, 0)
+    profitable.design.price = 10
+    const lockedGame = resolve(runway, [[profitable, cheap(runway, 2, 3)], []])
     const priceLock = { kind: 'pricing', sector: 2, policy: 'studio' }
     await save(lockedGame, [priceLock])
     await l('.end-turn').click()
-    await btn(/专业制作锁价中.*查看市场/).click()
-    assert.equal(await l('.sector-rail .on b').innerText(), '创意内容')
+    await btn(/创意内容.*查看亏损产品/).click()
+    assert.match(await l('.portfolio-product').first().innerText(), /创意内容[\s\S]*专业制作锁价中/)
     await save(lockedGame, [priceLock, cheap(lockedGame, 3, 1)])
     await l('.end-turn').click()
-    await btn(/2 款产品预计产品贡献为负.*去调价/).click()
-    assert.equal(await l('.sector-rail .on b').innerText(), '企业办公')
+    await btn(/2 款产品预计亏损.*创意内容、企业办公.*查看亏损产品/).click()
+    const portfolio = l('.portfolio-product')
+    assert.match(await portfolio.first().innerText(), /创意内容[\s\S]*专业制作锁价中/)
+    assert.match(await portfolio.nth(1).innerText(), /企业办公[\s\S]*贡献 -/)
+    assert.match(await portfolio.last().innerText(), /搜索助手/)
+    await btn(/我的产品/).click()
+    assert.match(await portfolio.first().innerText(), /搜索助手/)
+    assert.equal((await get()).orders.length, 2)
     await save(product(0,3,'api'))
     await nav('market')
     await btn('专项计划').click()
