@@ -71,7 +71,9 @@ function play(g: Match) {
       break
     }
     case 3:
-      if (t === 0) tryActions(launch(1, 2, 'api', { price: 4 }), promote(1))
+      if (t === 0) tryActions(
+        launch(1, 2, 'api', { price: 4 }), promote(1), { kind: 'program', sector: 1, service: 'free' }
+      )
       if (t === 1) tryActions(launch(2, 0, 'api'))
       if (t === 1 && c.cash < 45) tryActions({ kind: 'finance' })
       if (t === 2 || (t > 2 && g.episode!.progress[1] < 3)) {
@@ -134,22 +136,18 @@ function play(g: Match) {
       if (t === 3) tryActions(launch(1, 1, 'api'))
       break
     case 7:
-      if (!t) {
-        // 先用大型模型冲击推理 110 分，再把同一版本蒸馏为低价 API。
-        tryActions({ kind: 'choice', index: 1 }, launch(4, 2, 'api', { method: 'cot' }))
-        host()
-      }
-      if (t === 1) {
-        const source = c.models.find((m) => m.sector === 4)!
-        tryActions(
-          launch(4, 1, 'api', { price: 4, method: 'lite', base: source.id }),
-          { kind: 'audit', sector: 4 }
-        )
-      }
-      if (t > 1) {
-        if (t === 2 && g.episode!.progress[1] >= 32) tryActions({ kind: 'price', sector: 4, value: 13 })
-        host()
-      }
+      // 先把推理新品交给企业客户，靠推广和认证冲份额，达标后再提价。
+      if (!t) tryActions(
+        { kind: 'choice', index: 1 },
+        launch(4, 2, 'api', { price: 4, method: 'cot' }),
+        { kind: 'program', sector: 4, service: 'priority' }
+      )
+      if (t === 1) tryActions({ kind: 'policy', value: 'service' }, promote(4))
+      if (t === 2) tryActions({ kind: 'audit', sector: 4 })
+      if (t === 3 && g.episode!.progress[1] >= 32) tryActions({ kind: 'price', sector: 4, value: 14 })
+      if (t >= 1 && t <= 3) tryActions({ kind: 'retire', sector: [2, 3, 1][t - 1] })
+      tryActions({ kind: 'consult' })
+      host()
       break
   }
   if (id === 0 || id === 5) tryActions(...ai)

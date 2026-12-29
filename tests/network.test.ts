@@ -10,6 +10,7 @@ import { mergePresence } from '../src/protocol'
 import { lengthOf } from '../src/game/history'
 import { botOrders } from '../src/game/bot'
 import { template } from '../src/game/economy'
+import { communityJobs, apiAdoptions } from '../src/game/programs'
 import type { Action } from '../src/game/types'
 
 async function client(url: string) {
@@ -275,6 +276,16 @@ test('苹果端云协同与 Hugging Face 高级托管由主机按席位和最近
     assert.equal(g.pacts.length, 1)
     assert.equal(g.pacts[0].end - g.turn, 3)
     assert.deepEqual(g.companies.map(c => c.deals), [1, 1])
+    // 两端收到同一次接入。固定种子的项目与对手的开源办公模型分属不同领域。
+    const job = communityJobs(g)[0]
+    assert.notEqual(job.sector, 3)
+    const design = template(g, g.companies[0], job.sector, 0, 0, 'api')
+    await advance([{ kind: 'launch', design }, { kind: 'meetup' }], [])
+    assert.equal(apiAdoptions(g.companies[0]), 1)
+    assert.equal(g.community?.at(-1)?.api, true)
+    assert.equal(g.companies[0].openCount, 0)
+    apple.send({ type: 'submit', turn: g.turn, orders: [{ kind: 'meetup' }] })
+    assert.match((await apple.next('error')).message, /筹备/)
     apple.socket.close()
     hub.socket.close()
   } finally {

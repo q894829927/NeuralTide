@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { term } from '../text/terms'
 import { ratedQuality } from '../game/products'
+import { ecosystemCoverage } from '../game/programs'
 import { metCardTarget } from '../game/gpu'
 import {
   Globe2,
@@ -678,7 +679,7 @@ export function Industry() {
 const styles = {
   invent: '前沿研究',
   sell: '商业扩张',
-  share: '开放生态',
+  share: '开发者生态',
   adapt: '多线经营',
   guard: '可靠性治理',
 }
@@ -815,7 +816,7 @@ function Competitor() {
         </div>
         <p className="fine">
           {c.proofs.length} 项 AGI 试验 · {c.sectorsAudited.length} 个认证领域 · {c.tenders} 份采购合同 ·
-          开源覆盖 {new Set(c.opened.map((m) => m.sector)).size} 个领域 · {c.deals} 次合作
+          生态覆盖 {ecosystemCoverage(c)} 个领域 · {c.deals} 次合作
         </p>
       </section>
       <div className="cols two">

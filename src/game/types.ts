@@ -96,6 +96,8 @@ export type Design = {
 export type Pricing = 'manual' | 'median' | 'premium' | 'margin' | 'undercut' | 'studio'
 export type Center = 'lab' | 'grid' | 'review' | 'hub'
 export type Model = Design & {
+  /** 本版本被开发者项目接入的次数。只在在售商业 API 上贡献生态用户。 */
+  apiAdoptions?: number
   adapted?: true
   migrated?: true
   cacheStreak?: number
@@ -214,7 +216,7 @@ export type Industry = {
 export type Service = 'free'|'priority'|'support'
 export type Program = {service:Service;sector:number;start:number;endpoint?:true}
 export type CommunityJob = {name:string;sector:number;limit:number;weight:number}
-export type CommunityWin = CommunityJob & {turn:number;owner:number;model:string;value:number}
+export type CommunityWin = CommunityJob & {turn:number;owner:number;model:string;value:number;api?:true}
 export type CardUse = 'training' | 'service'
 export type AscendDesign = 'link' | 'industry'
 // 原有批次均为 NVIDIA。品牌随设备流转，不能根据经销商反推。

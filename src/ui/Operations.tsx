@@ -48,7 +48,7 @@ import {
 import { Programs, Projects } from './Programs'
 import { challengeFor, deliveryIncome, facingMeta, inStudio, industryModel, longText, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
 import { cloudClient, cloudServer, localDevice, PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from '../game/pivots'
-import { availableProgram, programTitle, openRewards, communityJobs, fitProject } from '../game/programs'
+import { availableProgram, programTitle, openRewards, communityJobs, fitProject, developerApi, apiAdoptions, ecosystemCoverage, ecosystemUsers, proposal, API_DAY_BONUS } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
@@ -139,7 +139,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
           </div>
           {me.faction === 6 && (me.openCount > 0 || me.models.some((m) => m.license === 'private')) && (
             <small className="mint">专属订单 {me.deployment || 0} 点{me.deployment ? ' · 报价不超过租价的 75% 时优先成交' : ''}{' '}
-              <Tooltip title="阿里巴巴专属订单">社区采用你的模型，或同行用它训练新模型，你就能在下轮获得专属订单。报价不超过{term('spotPrice')}的 75% 时可优先成交。挂牌超过 {FREE_HOST_LIMIT} 点需 1 点行动。</Tooltip>
+              <Tooltip title="阿里巴巴专属订单">社区采用你的开源模型，或同行用它训练新模型，你就能在下轮获得专属订单。报价不超过{term('spotPrice')}的 75% 时可优先成交。挂牌超过 {FREE_HOST_LIMIT} 点需 1 点行动。</Tooltip>
             </small>
           )}
           {current ? (
@@ -660,6 +660,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         <div>
           <div className="flow tight">
             <small>{LICENSE[m.license].name} · {ARCH.find((a) => a.id === m.arch)?.name}</small>
+            {developerApi(m) && <span className={m.apiAdoptions ? 'pill mint' : 'pill'}>{m.apiAdoptions ? '已接入' : '未接入'}</span>}
             <Tooltip title="开放权重" label="开源规则">
               开放后，客户可下载模型权重，你仍可按报价的 62% 收取普通托管费。即使下架产品，也无法收回已开放的权重。
             </Tooltip>
@@ -759,7 +760,7 @@ function ProductRow({ c, m, s, explain }: { c: Company; m: Model; s?: Sale; expl
         </div>
       </div>
       <span>
-        <small>许可</small>
+        <small>{developerApi(m) && m.apiAdoptions ? '已接入' : '许可'}</small>
         {LICENSE[m.license].name}
       </span>
       <span>
@@ -1242,14 +1243,22 @@ function Meetup() {
   const pending = row?.action
   const cost = row ? -row.cash : meetupCost(me)
   const recommend = pending?.kind === 'meetup' ? pending.recommend : options.find(x => x.id === choice)?.id
+  const entrants = communityJobs(g).flatMap(job => {
+    const pick = proposal(g, me, job, true, recommend)
+    return pick && developerApi(pick.model) ? [SECTORS[job.sector].short] : []
+  })
   return <>
     <p>花费 {cost}M · 生态分 +2.5 · 声誉 +2 · 社区评分 +3 · 下轮不能举办{' '}
-      <Tooltip title="开发者日规则">你举办活动后，本轮参选的模型都能获得加分。</Tooltip>
+      <Tooltip title="开发者日规则">开源模型从开放权重的下一轮起自动参选。自研商业 API 仅在活动当轮参选，入选后该版本的用户计入生态。换代后须重新接入。</Tooltip>
     </p>
+    {me.models.some(developerApi) && <small>
+      {entrants.length ? `本轮可送选 API · ${entrants.join('、')}。有 API 入选，本场另获 ${API_DAY_BONUS} 点生态分，只计一次。` : '本轮暂无可入围的自研 API'}
+      {' '}<Jump to="market" tab="projects">查看项目</Jump>
+    </small>}
     {me.faction === 15 && me.pivot >= 0 && (
       <small className={cost < METRIC.meetup ? 'mint' : ''}>
         {cost < METRIC.meetup ? '本次抵扣 ' + (METRIC.meetup - cost) + 'M' : '社区采用或同行衍生后可省 ' + MEETUP_SAVING + 'M'}{' '}
-        <Tooltip title="开发者日优惠">社区采用你的模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。{hub && '推荐的同行模型入选也能获得优惠。'}优惠不叠加。</Tooltip>
+        <Tooltip title="开发者日优惠">社区采用你的开源模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。{hub && '推荐的同行模型入选也能获得优惠。'}优惠不叠加。</Tooltip>
       </small>
     )}
     {hub && <>
@@ -1286,7 +1295,7 @@ export function Business() {
           items={[
             ['tenders', '招标大厅'],
             ['partners', '公司合作', Number(invites.deals.length > 0)],
-            ['community', '开源社区'],
+            ['community', '开发者社区'],
             ['cities', '城市网络'],
             ['diplomacy', '外交', Number(invites.proposals.length > 0)],
           ]}
@@ -1360,8 +1369,20 @@ export function Business() {
                 <b>{me.forks}</b>
               </div>
               <div className="spread rule">
-                <span>社区采用</span>
+                <span>开源采用</span>
                 <b>{me.communityForks || 0}</b>
+              </div>
+              <div className="spread rule">
+                <span>API 接入次数</span>
+                <b>{apiAdoptions(me)}</b>
+              </div>
+              <div className="spread rule">
+                <span>生态覆盖领域</span>
+                <b>{ecosystemCoverage(me)} / 5</b>
+              </div>
+              <div className="spread rule">
+                <span>{g.finish ? '末轮' : '上轮'}生态用户</span>
+                <b>{n1(ecosystemUsers(g.companies[me.id]))} 万</b>
               </div>
               <div className="spread rule">
                 <span>采用外部权重</span>
@@ -1372,7 +1393,7 @@ export function Business() {
                 <b>{me.eco}</b>
               </div>
             </Section>
-            <Section title="开源竞争">
+            <Section title="开发者项目">
               <div className="stack">
                 <p>
                   每次同行衍生 · 生态分 +{openRewards(me).peer} · 声誉 +0.5{openRewards(me).peerResearch > 0 && ' · 科研 +1'}{' '}

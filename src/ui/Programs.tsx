@@ -11,6 +11,10 @@ import {
   SERVICES,
   serviceKeys,
   openRewards,
+  developerApi,
+  projectAdoptions,
+  API_DAY_BONUS,
+  PROJECT_REWARD,
   trialRate,
 } from '../game/programs'
 import type { Company, Model, Service, CommunityJob } from '../game/types'
@@ -110,19 +114,22 @@ function Job({job}:{job:CommunityJob}){
  const own=proposals.find(x=>x.c.id===me.id)
  const ready=availableProgram(me,job.sector)==='support'
  const top=proposals[0]
- const count=g.companies[me.id].opened.filter(m=>m.sector===job.sector).length
+ const api=me.models.find(m=>developerApi(m)&&m.sector===job.sector)
+ const invite=!meet && api && proposal(g,me,job,true)
+ const count=g.companies[me.id].opened.some(m=>m.sector===job.sector)||!!api
  return <section className="panel stack tight" style={mark(COLORS[job.sector])}>
    <div className="spread"><h3>{job.name}</h3><SectorName i={job.sector}/></div>
    <small>设备上限 {SCALE[job.limit]}　·　效率权重 {Math.round(job.weight*100)}%　·　{proposals.length} 家入围</small>
    {top?<div className="inset stack tight">
     {proposals.filter((x,i)=>i<2||x===own||x.model.id===recommend).map(x=><div className="project-score" key={x.c.id} style={mark(FACTIONS[x.c.faction].color)}>
      <Brand f={x.c.faction} size={24}/><div><b>{x.model.name} {x===own&&' · 我'}</b>
-     <small>{x.c.name}　{SCALE[x.model.size]}{x.supported&&' · 已维护'}{x.c.center==='hub'&&' · 开发者中心'}{x===own&&meet&&' · 开发者日'}{x.model.id===recommend&&' · 已推荐'}</small></div>
+     <small>{x.c.name}　{SCALE[x.model.size]} · {developerApi(x.model)?'API':'开源'}{x.supported&&' · 已维护'}{x.c.center==='hub'&&' · 开发者中心'}{x===own&&meet&&' · 开发者日'}{x.model.id===recommend&&' · 已推荐'}</small></div>
      <span className="color">{x.value} 分</span>
     </div>)}
-   </div>:<p>暂无满足设备要求的开放版本。</p>}
+   </div>:<p>暂无符合设备要求的参选版本。</p>}
+   {invite && invite.model===api && <small className="mint">{api.name} · {me.nextMeet>g.turn?'开发者日冷却中':'本轮举办开发者日可参选，预计 '+invite.value+' 分'}</small>}
    <div className="spread">
-    <small className={own&&own.value===top.value?'mint':''}>{own?own.value===top.value?'你的版本暂列第一':'距离首位 '+n1(top.value-own.value)+' 分':count?'模型超出设备上限':'你的公司尚无可用版本'}</small>
+    <small className={own&&own.value===top.value?'mint':''}>{own?own.value===top.value?'你的版本暂列第一':'距离首位 '+n1(top.value-own.value)+' 分':invite && invite.model===api?'商业 API 待参选':count?'模型超出设备上限':'你的公司尚无可用版本'}</small>
     {ready?<Jump to="market" tab="programs" index={job.sector}>开源维护</Jump>:<button className="link" onClick={()=>go('model','editor',job.sector)}>设计新模型 <ChevronRight size={15}/></button>}
    </div>
  </section>
@@ -137,28 +144,30 @@ export function Projects(){
     <section className="panel stack tight">
       <div className="spread flow"><h3 className="inline"><Globe2 className="mint" size={19}/> 开发者项目
         <Tooltip title="社区评选规则">
-          模型开放权重后从下轮起参选。每个项目每家公司只取评分最高的版本，按任务表现、效率和版本新旧评选，每轮选一个模型，同分抽签。
-          <br />开源维护和开发者中心各放宽一档设备上限。版本按发布时间每年扣 2.4 分，最多扣 20 分。结算时计入本轮开发者日的加分。
-          <br />每 4 次社区采用折算为 1 次衍生成就。累计获选 12 次可获得「开发者之选」。
+          每个项目每家公司只取评分最高的版本。按任务表现、效率和版本新旧评选，每轮选一个模型，同分抽签。私有部署和代为托管的产品不参选。
+          <br />开发者中心让设备上限放宽一档，开源维护仅给开源版本再放宽一档。版本按发布时间每年扣 2.4 分，最多扣 20 分。结算时计入本轮开发者日的加分。
+          <br />开源采用与 API 接入合计每 4 次折算为 1 次衍生成就。累计获选 12 次可获得「开发者之选」。
         </Tooltip>
-      </h3><span className="pill mint">每次入选 · 科研 +{research} · 生态分 +{community}</span></div>
+      </h3></div>
+      <small>开源权重从下轮起自动参选。入选获 {research} 科研和 {community} 生态分。</small>
+      <small>自研商业 API 只在开发者日参选。每次接入获 {PROJECT_REWARD.research} 科研和 {PROJECT_REWARD.community} 生态分，该版本用户计入生态。每场活动有 API 入选再得 {API_DAY_BONUS} 分，只计一次。</small>
       <div className="spread">
        <Jump to="market" tab="programs">开源维护 +6 分</Jump><Jump to="business" tab="community">开发者日 +3 分</Jump>
       </div>
     </section>
     {jobs.map(job=><Job key={job.sector} job={job}/>)}
-    {!jobs.length&&!g.finish&&<section className="panel"><p>首批项目下轮公布。发布开源模型即可参与。</p><Jump to="model" tab="editor">发布模型</Jump></section>}
+    {!jobs.length&&!g.finish&&<section className="panel"><p>首批项目下轮公布。可先发布开源模型或商业 API。</p><Jump to="model" tab="editor">发布模型</Jump></section>}
    </div>
    <div className="stack">
     <section className="panel stack tight">
-      <h3 className="inline"><Network size={17}/> 衍生作品</h3>
-      <div className="project-rank"><small>公司</small><small>同行</small><small>社区</small></div>
-      {[...g.companies].sort((a,b)=>(b.communityForks||0)-(a.communityForks||0)||b.forks-a.forks).map(c=><div className="project-rank" key={c.id}><CompanyLabel c={c} me={me.id} size={24}/><b>{c.forks}</b><b className="mint">{c.communityForks||0}</b></div>)}
+      <h3 className="inline"><Network size={17}/> 开发者网络</h3>
+      <div className="project-rank"><small>公司</small><small>衍生</small><small>项目</small></div>
+      {[...g.companies].sort((a,b)=>projectAdoptions(b)-projectAdoptions(a)||b.forks-a.forks).map(c=><div className="project-rank" key={c.id}><CompanyLabel c={c} me={me.id} size={24}/><b>{c.forks}</b><b className="mint">{projectAdoptions(c)}</b></div>)}
     </section>
     {recent.length>0&&<Section title="最近入选">
      {recent.map(x=>{
-       const c=g.companies[x.owner],m=c.opened.find(a=>a.id===x.model)
-       return <div className="project-score" key={x.turn+'-'+x.sector} style={mark(FACTIONS[c.faction].color)}><Brand size={22} f={c.faction}/><div><b>{x.name}</b><small>{m?.name||c.name} · {turnLabel(g,x.turn)}</small></div><span className="color">{x.value}</span></div>
+       const c=g.companies[x.owner],m=(x.api?[...c.models,...c.retired]:c.opened).find(a=>a.id===x.model)
+       return <div className="project-score" key={x.turn+'-'+x.sector} style={mark(FACTIONS[c.faction].color)}><Brand size={22} f={c.faction}/><div><b>{x.name}</b><small>{m?.name||c.name} · {x.api?'API 接入':'开源采用'} · {turnLabel(g,x.turn)}</small></div><span className="color">{x.value}</span></div>
      })}
     </Section>}
    </div>

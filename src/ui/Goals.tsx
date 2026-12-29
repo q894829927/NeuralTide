@@ -1,4 +1,4 @@
-import { openRewards } from '../game/programs'
+import { API_DAY_BONUS, openRewards } from '../game/programs'
 import { OPENING_ECO } from '../game/origins'
 import { CARD_TARGET, cardScoreRule, metCardTarget } from '../game/gpu'
 import { CLOUD_TARGET } from '../game/cloud'
@@ -49,7 +49,7 @@ const sources: Record<Route, string> = {
   tech: '研究技术可得 5 分以上，全球首研再加 2 分，同期首研再加 1 分。刷新行业评测纪录加 2.5 分，主导变革或通过一项 AGI 试验加 5 分。试验后还可开展前沿研究。',
   market:
     '客户份额、营业利润、用户数领先和出租算力逐轮计分。每次中标可得 5 点商业分，当轮做过推广可得 1.7 点。',
-  eco: '每轮按开源用户规模计算生态分。每开放一款模型的权重最多得 2 点，举办开发者日得 2.5 点，公开前沿研究成果得 6 点。',
+  eco: '开源模型和已接入 API 的用户合计，每轮按规模最多得 3.7 点。每开放一款模型的权重最多得 2 点，举办开发者日得 2.5 点，公开前沿研究成果得 6 点。',
   civic:
     '每个领域首次通过认证得 4 点治理分，后续版本复审得 3 点。已认证产品的用户每轮最多贡献 4.1 点。你支持的议案通过时，你得 3 点。新签协议时双方各得 1.5 点，续约只延长期限。持续合作、提升可靠性的技术与 AGI 试验也有贡献。',
 }
@@ -222,14 +222,9 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     ],
     tenders: ['参与投标', 'business', 'tenders'],
     lead: ['调整报价', 'market', 'sales'],
-    open: [
-      '发布开源模型',
-      'model',
-      'editor',
-      SECTORS.findIndex((_, i) => !me.opened.some((m) => m.sector === i)),
-    ],
+    open: me.models.length ? ['查看项目', 'market', 'projects'] : ['发布模型', 'model', 'editor'],
     meetups: ['举办活动', 'business', 'community'],
-    forks: ['查看权重', 'model', 'library'],
+    forks: ['查看项目', 'market', 'projects'],
     audit: ['申请可靠性认证', 'market', 'portfolio'],
     votes: [g.env.ballot.length ? '参与表决' : '查看产业', 'industry', 'chronicle'],
     deals: ['洽谈合作', 'business', 'partners'],
@@ -244,7 +239,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   }
   const achieved = finishedStage(me, key)
   const rewards = key === 'eco' ? openRewards(me) : null
-  const scoring = sources[key] + (rewards ? `同行每用你的权重训练一款新模型，你得 ${rewards.peer} 点。社区每采用一次你的模型，你得 ${rewards.community} 点。每 4 次社区采用折算 1 次衍生成就。` : '')
+  const scoring = sources[key] + (rewards ? `同行每用你的权重训练一款新模型，你得 ${rewards.peer} 点。项目每次采用开源模型或接入 API 得 ${rewards.community} 点，合计每 4 次折算 1 次衍生成就。有 API 入选的开发者日另得 ${API_DAY_BONUS} 点，每场限一次。` : '')
   const supplier = key === 'market' && metCardTarget(me)
   const completed = tasks.slice(1).find((t) => t.current >= t.goal)
   const showCards = key === 'market' && (commercial.modelsReady ? commercial.cards : cardsFirst(me, tasks))

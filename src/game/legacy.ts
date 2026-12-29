@@ -1,5 +1,6 @@
 import type { Company, Match, Config, Victory, Player } from './types'
 import { ROUTE_KEYS, ROUTES } from './catalog'
+import { apiAdoptions, ecosystemCoverage } from './programs'
 import { COMPUTE_GRID, isComputeGrid, projectName, projectRatio, ranking, score, shareOf } from './economy'
 import { APPLICATIONS, GPUS } from './gpu'
 import { FRONTS } from './industry'
@@ -104,13 +105,9 @@ export function epilogue(g: Match, viewer = g.finish!.winner) {
       '%。',
     eco:
       n +
-      ' 成立了开放基金会，累计开放 ' +
-      c.openCount +
-      ' 份模型权重。同行据此训练衍生模型 ' +
-      c.forks +
-      ' 次，开发者社区采用 ' +
-      (c.communityForks ?? 0) +
-      ' 次。',
+      ` 建成了${ROUTES.eco.project}，覆盖 ${ecosystemCoverage(c)} 个领域。` +
+      (c.openCount ? `累计开放 ${c.openCount} 份模型权重，同行衍生 ${c.forks} 次，开源采用 ${c.communityForks ?? 0} 次。` : '') +
+      (apiAdoptions(c) ? `开发者项目接入商业 API ${apiAdoptions(c)} 次。` : ''),
     civic:
       n +
       ' 牵头制定了全球可靠性公约。该公司已有 ' +

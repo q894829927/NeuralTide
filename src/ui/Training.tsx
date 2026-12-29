@@ -382,7 +382,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
 const followUp = {
   tech: '在研究院追踪 1 项技术，根据尚未达标的指标设计下一款模型。',
   market: '去商务会馆看招标要求，再为客户准备下一款模型。',
-  eco: '开放 1 款模型的权重，再去商务会馆举办开发者日。',
+  eco: '开放模型权重，或举办开发者日让项目接入商业 API。',
   civic: '在交易市场为一款产品申请可靠性认证，提高投标评分。',
 }
 export function LessonGoal({ initial, close }: { initial: Route; close: () => void }) {

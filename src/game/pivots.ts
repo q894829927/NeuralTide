@@ -59,7 +59,7 @@ export function migrationSource(c: Company, d: Design) {
 
 // 用结算时的在售版本核对衍生。下一轮同行即使换代，也不会抹掉上轮的真实使用记录。
 export function endpointUsed(g: Match, m: Model, turn: number) {
-  return g.community?.some(w => w.turn === turn && w.model === m.id) ||
+  return g.community?.some(w => !w.api && w.turn === turn && w.model === m.id) ||
     g.companies.some(o => o.id !== m.owner && o.models.some(x => x.released === turn && x.base === m.id))
 }
 

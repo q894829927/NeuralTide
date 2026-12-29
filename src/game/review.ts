@@ -1,6 +1,7 @@
 import type { Company, Match, Route } from './types'
 import { term } from '../text/terms'
 import { ratedQuality } from './products'
+import { ecosystemUsers } from './programs'
 import { round, sum } from './math'
 import { CARD_TARGET, metCardTarget } from './gpu'
 import { censureCases } from './relations'
@@ -19,7 +20,7 @@ function marketReview(rank: string, compact = false, supplier = false) {
 export const REVIEW: Record<Route, string> = {
   tech: '只看非托管的在售模型，最高评测距榜首不超过 3 分',
   market: marketReview('排前二（双人局第一）'),
-  eco: '有开源用户且人数排名第一即可。也可凭近期采用或衍生通过。近 2 轮内须有社区采用你的模型或同行用它训练新模型，且这 2 轮内你未受有效谴责',
+  eco: '有生态用户且人数排名第一即可。也可在近 2 轮内获得开源采用、接口接入或同行衍生，且这 2 轮内未受有效谴责',
   civic: '声誉至少 45，近 3 轮无违约，近 2 轮无有效谴责',
 }
 export const REVIEW_RULE =
@@ -44,14 +45,7 @@ export const civicWait = (g: Match, c: Company, hearing = false) =>
   )
 export const productBalance = (r: { revenue: number; service: number; salary: number; upkeep: number }) =>
   round(r.revenue - r.service - r.salary - r.upkeep)
-const volume = (c: Company, open = false) =>
-  round(
-    sum(
-      c.sales
-        .filter((s) => !open || c.models.some((m) => m.id === s.id && m.license === 'open'))
-        .map((s) => s.units)
-    )
-  )
+const volume = (c: Company) => round(sum(c.sales.map(s => s.units)))
 
 // 预览仅代入本公司的计划与上轮公开结果。结算时传入全部已成交的销量、利润与衍生量。
 export function review(
@@ -101,8 +95,8 @@ export function review(
     return { met: byCards || byModels, basis, detail: details.join(' · ') }
   }
   if (path === 'eco') {
-    const users = volume(settled ? c : g.companies[c.id], true)
-    const rank = 1 + rivals.filter((x) => volume(x, true) > users).length
+    const users = round(ecosystemUsers(settled ? c : g.companies[c.id]))
+    const rank = 1 + rivals.filter((x) => round(ecosystemUsers(x)) > users).length
     // 验收时计本轮和上一轮。规划时只展示能带入本轮的上轮成果。
     const history = (turn: number) =>
       (g.community ?? []).filter((w) => w.owner === c.id && w.turn === turn).length +
@@ -119,10 +113,10 @@ export function review(
     return {
       met: leader || (!sanctioned(g, c) && forks > 0),
       detail:
-        (users ? '开源用户数第 ' + rank + ' 名' : '暂无开源用户') +
+        (users ? '生态用户数第 ' + rank + ' 名' : '暂无生态用户') +
         ' · ' +
         (settled || g.finish ? '近 2 轮' : '') +
-        '同行衍生与社区采用共 ' +
+        '同行衍生、开源采用与接口接入共 ' +
         forks +
         ' 次' +
         (sanctioned(g, c) ? ' · 受谴责' : ''),
@@ -147,7 +141,7 @@ export const focusedReview = (g: Match, k: Route, c?: Company) =>
 const counters: Record<Route, string> = {
   tech: '发布新模型，争取在评测中取得超过 3 分的领先优势。',
   market: '争取对方的主要客户，降低对方的利润和用户排名。',
-  eco: '争夺开源用户和开发者项目，留意本轮的设备上限。',
+  eco: '争夺生态用户和开发者项目，留意本轮的设备上限。',
   civic: '有据谴责可推迟验收。降价产品已认证且收入覆盖服务成本时，对方可申请听证。',
 }
 export const counterPlay = (path: Route, rival: Company) =>

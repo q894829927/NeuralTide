@@ -12,7 +12,7 @@ import {Bar, Brand, BonusList, CompanyLabel, IconButton, Link, Modal, Scene, Tab
 import './handoff.css'
 
 type History={key:string;g:Match;stats:ReturnType<typeof annualStandings>;book:Notebook}
-const columns=[['units','助手用户'],['api','企业 API'],['forks','同行衍生'],['community','社区采用'],['cards','显卡销量']] as const
+const columns=[['units','助手用户'],['api','企业 API'],['forks','同行衍生'],['community','开源采用'],['cards','显卡销量']] as const
 const years=range(LAST_REAL-2015+1).map(i=>2015+i).reverse()
 
 function Board({data,seat,pick}:{data:History;seat:number;pick:(id:number)=>void}){
@@ -30,7 +30,7 @@ function Board({data,seat,pick}:{data:History;seat:number;pick:(id:number)=>void
        </button>)}
      </div>
    </div>
-   <Tooltip title="年度数据" label="统计口径">助手用户数取年末值，企业 API 收入为当年企业办公与科研编程的收入之和。同行衍生、社区采用和显卡销量按历年累计。亮色表示该项最高值。</Tooltip>
+   <Tooltip title="年度数据" label="统计口径">助手用户数取年末值，企业 API 收入为当年企业办公与科研编程的收入之和。同行衍生、开源采用和显卡销量按历年累计，开源采用不含 API 接入。亮色表示该项最高值。</Tooltip>
  </div>
 }
 function Details({data,seat}:{data:History;seat:number}){

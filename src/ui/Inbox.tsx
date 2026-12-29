@@ -175,7 +175,7 @@ function tasks(ctx: GameUI) {
           ))}
           <p>
             谴责生效的当轮和下轮，{me.project.civic > 0 && '治理工程验收受限。'}
-            {me.project.eco > 0 && '开源用户数须排名第一才能通过生态工程验收。'}
+            {me.project.eco > 0 && '生态用户数须排名第一才能通过生态工程验收。'}
             {hearing && HEARING_RULE}
             {orders.some((a) => a.kind === 'project' && a.hearing) && '已安排听证。'}
           </p>

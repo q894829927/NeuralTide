@@ -3,7 +3,7 @@ import { term } from '../text/terms'
 import { rng, shuffled, range, round, sum, clamp, maxBy, safeName } from './math'
 import { cloudClient, nextPivotBenefits, pivotNote, serviceLoad } from './pivots'
 import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, longText, panguProject, panguRenewal, professional, specialist, workflowLoad } from './traits'
-import { settleCommunity, openRewards, SERVICES, programTitle } from './programs'
+import { settleCommunity, openRewards, SERVICES, programTitle, ecosystemUsers, projectAdoptions } from './programs'
 import {clearCards} from './gpu'
 import {settleRelations, estranged, hostileOrder, pactBetween} from './relations'
 import { FACTIONS, SEAT_COUNTS, TALENTS, SECTORS, PACTS, RULES, ROUTES, ROUTE_KEYS, SCENARIOS, medalName } from './catalog'
@@ -181,7 +181,8 @@ function goldenStart(g: Match) {
     c.cash += 25
     c.techs = common.slice()
     const sector = FACTIONS[c.faction].sector
-    const license = c.style === 'share' ? 'open' : sector === 3 || sector === 0 ? 'private' : 'api'
+    const license = c.style === 'share' ? (c.faction === 19 ? 'api' : 'open') :
+      sector === 3 || sector === 0 ? 'private' : 'api'
     const m = buildModel(g, c, template(g, c, sector, 2, 0, license))
     m.released = -1
     c.models = [m]
@@ -580,6 +581,8 @@ function auctions(g: Match, plans: Plan[]) {
 }
 function operations(g: Match, old: Match, plans: Plan[]) {
   const sales = clearMarkets(g, g.companies, old)
+  // 先确定实际成交，再评选接入版本。本轮用户只计一次，项目获选不追改销售结果。
+  settleCommunity(g, old, plans)
   for (const c of g.companies) for (const sale of sales[c.id]) {
     if (sale.authorFee === undefined) continue
     const m = c.models.find(x => x.id === sale.id)!
@@ -678,11 +681,12 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     const rel = (share * g.companies.length) / 100
     const operating = c.sales.length || r.hosting > 0 ? clamp((r.profit - b.grant + 8) / 14, 0, 2.45) : 0
     c.market += Math.min(3.2, rel * 1.8) + operating + (leader ? 0.8 : 0)
-    const openVolume = sum(
-      c.sales.filter((s) => c.models.some((m) => m.id === s.id && m.license === 'open')).map((s) => s.units)
-    )
-    const intensity = openVolume / (sum(g.env.demand) / g.companies.length)
-    if (openVolume > 0) c.eco += Math.min(3.7, Math.sqrt(intensity) * 3.15) + Math.min(b.community, 1)
+    const users = ecosystemUsers(c)
+    if (users > 0) {
+      const intensity = users / (sum(g.env.demand) / g.companies.length)
+      const open = c.sales.some(s => s.units > 0 && c.models.some(m => m.id === s.id && m.license === 'open'))
+      c.eco += Math.min(3.7, Math.sqrt(intensity) * 3.15) + (open ? Math.min(b.community, 1) : 0)
+    }
     const reviewed = sum(
       c.sales.filter((s) => c.models.some((m) => m.id === s.id && m.certified)).map((s) => s.units)
     )
@@ -837,7 +841,7 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
         const check = review(g, c, k, {
           hearing: row.action.hearing,
           profit: r.profit,
-          forks: c.forks - was.forks + (c.communityForks ?? 0) - (was.communityForks ?? 0),
+          forks: c.forks - was.forks + projectAdoptions(c) - projectAdoptions(was),
           sold: (c.sold ?? 0) - (was.sold ?? 0),
         })
         const reason =
@@ -951,7 +955,6 @@ export function resolve(old: Match, orders: Action[][]): Match {
   clearCloud(g, plans)
   awards.push(...clearCards(g,old,plans))
   operations(g, old, plans)
-  settleCommunity(g,old,plans)
   for (const c of g.companies) {
     if (c.faction === 6) {
       const prior = old.companies[c.id]
@@ -962,15 +965,17 @@ export function resolve(old: Match, orders: Action[][]): Match {
         advantage(g, c, `下轮专属部署需求 ${units} 点，挂牌价不超过${term('spotPrice')}的 75% 可优先成交`)
       }
     }
-    if (c.faction === 7 && g.community?.some(w => w.turn === g.turn && w.owner === c.id && w.limit === 0 &&
+    if (c.faction === 7 && g.community?.some(w => !w.api && w.turn === g.turn && w.owner === c.id && w.limit === 0 &&
         c.opened.some(m => m.id === w.model && m.size === 1))) advantage(g,c,'轻量部署 · 标准模型进入微型社区项目')
     if (c.faction === 15 && ((c.communityForks ?? 0) > (old.companies[c.id].communityForks ?? 0) || c.forks > old.companies[c.id].forks)) {
       if (c.pivot >= 0) c.meetupCredit = true
       advantage(g, c, '开放社区 · 社区采用你的模型或同行用它训练新模型时，你每次额外获得 1 点科研' +
         (c.meetupCredit ? '，下次开发者日省 ' + MEETUP_SAVING + 'M，优惠不叠加' : ''))
     }
-    if (c.faction===18 && g.community?.some(w=>w.turn===g.turn && w.owner===c.id && w.sector===2))
+    if (c.faction===18 && g.community?.some(w=>!w.api && w.turn===g.turn && w.owner===c.id && w.sector===2)) {
+      c.brand[2] = Math.min(40, c.brand[2] + 4)
       advantage(g,c,'创作社区 · 社区每采用一次你的创意内容模型，你在该领域的品牌值就提高 4 点')
+    }
   }
   settleRelations(g,old,plans)
   diplomacy(g, old, plans)

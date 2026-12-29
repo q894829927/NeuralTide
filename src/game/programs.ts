@@ -3,7 +3,7 @@ import { inStudio } from './traits'
 import type { Action, Company, CommunityJob, CommunityWin, Match, Model, Plan, Program, Route, Service } from './types'
 import {FACTIONS,SECTORS} from './catalog'
 import { yearOf, yearsSince } from './history'
-import {maxBy,range,round,rng,shuffled,pick} from './math'
+import {maxBy,range,round,rng,shuffled,pick,sum} from './math'
 import {weightedAccuracy} from './demand'
 
 export const SERVICES:Record<Service,{title:string;cost:number;description:string}>={
@@ -66,7 +66,26 @@ const PROJECTS=[
  ['政务热线','发票助手','工单分类','会议纪要'],
  ['开源编辑器','单元测试','实验室助手','课堂编程']
 ]
-// 社区面向不同设备的开发小组。每项只选一个基础模型，权重自开放的下一轮参与。
+// 开源权重从次轮起持续参选，开发者日另带上本轮实际在售的自研接口。
+export const developerApi = (m: Model) => m.license === 'api' && m.provider === undefined
+export const canMeetDevelopers = (c: Company) => c.openCount > 0 || c.models.some(developerApi)
+export const ecosystemModel = (m: Model) => m.license === 'open' || (developerApi(m) && !!m.apiAdoptions)
+
+export function ecosystemUsers(c: Company) {
+  return sum(c.sales.filter(s => c.models.some(m => m.id === s.id && ecosystemModel(m))).map(s => s.units))
+}
+
+// 下架保留接入历史。只查产品原件，开放权重副本不重复计算。
+export function apiAdoptions(c: Company) {
+  return sum([...c.models, ...c.retired].map(m => m.apiAdoptions ?? 0))
+}
+export const projectAdoptions = (c: Company) => (c.communityForks ?? 0) + apiAdoptions(c)
+export function ecosystemCoverage(c: Company) {
+  const sectors = new Set(c.opened.map(m => m.sector))
+  for (const m of [...c.models, ...c.retired]) if (m.apiAdoptions) sectors.add(m.sector)
+  return sectors.size
+}
+
 export function communityJobs(g:Match):CommunityJob[]{
  if(g.turn<=0)return []
  const roll=rng(g.config.seed+'/community/'+g.turn)
@@ -79,22 +98,26 @@ export function recommendedModel(g:Match,id:string) {
 }
 export function fitProject(g:Match,c:Company,m:Model,job:CommunityJob,meet:boolean,recommend?:string){
  if(m.sector!==job.sector)return
- const supported=c.program?.service==='support'&&c.program.sector===job.sector
- const featured = recommend===m.id
- if (m.size > job.limit + Number(featured) + Number(supported) + Number(c.center === 'hub') + Number(c.faction === 7 && m.size === 1)) return
+ const supported=m.license==='open'&&c.program?.service==='support'&&c.program.sector===job.sector
+ const featured = m.license==='open' && recommend===m.id
+ if (m.size > job.limit + Number(featured) + Number(supported) + Number(c.center === 'hub') + Number(c.faction === 7 && m.size === 1 && m.license === 'open')) return
  const age = yearsSince(g, m.released)
  const usefulness=weightedAccuracy(g,job.sector,m.stat)*(1-job.weight)+m.stat[3]*job.weight
  const value=round(usefulness-Math.min(20,age*2.4)*(featured?0.5:1)+Number(supported)*6+Number(meet)*3)
  return {value,model:m,supported}
 }
 export function proposal(g:Match,c:Company,job:CommunityJob,meet=false,recommend?:string){
- const choices=g.companies[c.id].opened.flatMap(m=>fitProject(g,c,m,job,meet,recommend)??[])
+ const opened = g.companies[c.id].opened
+ const candidates = meet ? [...opened, ...c.models.filter(developerApi)] : opened
+ const choices=candidates.flatMap(m=>fitProject(g,c,m,job,meet,recommend)??[])
  return maxBy(choices,x=>x.value)
 }
+export const API_DAY_BONUS = 11
+export const PROJECT_REWARD = { community: 0.5, research: 1 }
 export const openRewards = (c: Company) =>
   c.faction === 15
     ? { peer: 0.8, community: 0.5, research: 2, peerResearch: 1 }
-    : { peer: 0.7, community: 0.5, research: 1, peerResearch: 0 }
+    : { peer: 0.7, ...PROJECT_REWARD, peerResearch: 0 }
 
 export function settleCommunity(g:Match,old:Match,plans:Plan[]){
  const jobs=communityJobs(old)
@@ -104,14 +127,17 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
  const hub=plans.find(p=>p.me.faction===15&&p.me.pivot===0)
  const event=hub?.rows.find(r=>r.action.kind==='meetup')?.action
  const recommend=event?.kind==='meetup'?event.recommend:undefined
- const entrants=plans.filter(p=>old.companies[p.me.id].opened.length).map(p=>({c:p.me,meet:p.rows.some(r=>r.action.kind==='meetup')}))
+ const entrants=plans.map(p=>({c:p.me,meet:p.rows.some(r=>r.action.kind==='meetup')}))
  for(const job of jobs){
   const proposals=entrants.flatMap(({c,meet})=>proposal(old,c,job,meet,recommend)??[])
   const best=maxBy(shuffled(proposals,rngTie),x=>x.value)
   if(!best)continue
   const {model,value}=best
   const c=g.companies[model.owner]
-  current.push({...job,turn:g.turn,model:model.id,owner:c.id,value})
+  const api = developerApi(model)
+  // 项目数随席位增加，接入奖励每场活动只发一次。
+  const firstApi = api && !current.some(w => w.owner === c.id && w.api)
+  current.push({...job,turn:g.turn,model:model.id,owner:c.id,value,...(api && {api:true as const})})
   if(hub&&recommend===model.id){
    const host=hub.me, report=g.reports[host.id]
    if(host.id!==c.id){
@@ -123,21 +149,25 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
    report.lines.push({kind:'good',text:'开发者日推荐的「'+model.name+'」入选'+job.name+'。'+
     (host.id===c.id?'推荐自家模型没有额外奖励。':'采用次数计入 '+c.name+' 名下。你因推荐获得 2 点科研和 1 点生态分，下次开发者日省 6M，优惠不叠加。')})
   }
-  if (c.faction === 18 && model.sector === 2) c.brand[2] = Math.min(40, c.brand[2] + 4)
-  c.communityForks=(c.communityForks||0)+1
-  const { community, research } = openRewards(c)
-  c.eco = round(c.eco + community)
+  // 接入只记在本版本。开源作者的额外科研、托管资格和专属订单仍只认开放权重。
+  if (api) model.apiAdoptions = (model.apiAdoptions ?? 0) + 1
+  else c.communityForks=(c.communityForks||0)+1
+  const { community, research } = api ? PROJECT_REWARD : openRewards(c)
+  c.eco = round(c.eco + community + (firstApi ? API_DAY_BONUS : 0))
   c.science += research
   const r = g.reports[c.id]
   r.science += research
-  if (c.communityForks >= 12 && !c.medals.includes('开发者之选')) {
+  if (projectAdoptions(c) >= 12 && !c.medals.includes('开发者之选')) {
     c.medals.push('开发者之选')
     r.lines.push({ kind: 'star', text: '里程碑 · 开发者之选' })
   }
   r.lines.push({
     kind: 'good',
     text:
-      job.name + '项目采用了「' + model.name + '」。你的社区采用次数增加 1 次，并获得 ' + community + ' 点生态分和 ' + research + ' 点科研。',
+      job.name + (api ? '接入了「' + model.name + '」的商业 API。该版本的用户计入生态。' :
+        '项目采用了「' + model.name + '」。你的社区采用次数增加 1 次。') +
+      '获得 ' + community + ' 点生态分和 ' + research + ' 点科研。' +
+      (firstApi ? '本场开发者日有 API 入选，另获 ' + API_DAY_BONUS + ' 点生态分，本场只计一次。' : ''),
   })
  }
  if(current.length)g.community=[...(old.community||[]),...current].slice(-40)

@@ -35,7 +35,10 @@ import {
   yearsSince,
   AGI_STAGE,
 } from '../src/game/history'
-import { communityJobs, fitProject } from '../src/game/programs'
+import {
+  API_DAY_BONUS, apiAdoptions, canMeetDevelopers, communityJobs, ecosystemCoverage, ecosystemUsers,
+  fitProject, projectAdoptions, proposal,
+} from '../src/game/programs'
 import { canHear, frozen, review, reviewText, sanctioned } from '../src/game/review'
 import { dispute, friendly, grievanceText, isSeverGrievance, priceWarning, relation } from '../src/game/relations'
 import { round, sum } from '../src/game/math'
@@ -357,7 +360,7 @@ test('跨路线并列时按本席实际完工的工程展示，旁观席跟随�
   g.companies[1].sold = 14
   g.finish = { winner: 0, victory: 'eco', shared: [0, 1] }
   assert.match(summarize(g, 1, true).scene, /全球算力网络.*14 批显卡/)
-  assert.match(epilogue(g, 0), /开放基金会/)
+  assert.match(epilogue(g, 0), /全球开发者网络/)
   assert.equal(epilogue(g, 2), epilogue(g, 0))
   assert.equal(winningProject(g, 1).contested, true)
   assert.equal(winningProject(g, 2).path, 'eco')
@@ -383,6 +386,168 @@ test('社区采用产生科研、生态和里程碑，每四次折算一个工�
     winner.lastPenalty = next.turn
     assert.equal(review(next, winner, 'eco').met, false)
   }
+})
+
+test('只有自研在售 API 或开放过权重才能举办开发者日，接入资格由本轮项目决定', () => {
+  const g = match([19, 1], 2013)
+  const a = g.companies[0], job = communityJobs(g)[0]
+  const event: Action = { kind: 'meetup' }
+  const m = addModel(g, a, job.sector, 'private', 0)
+  assert.match(preview(g, 0, [event]).error!, /自研商业 API/)
+  assert.equal(proposal(g, a, job, true), undefined)
+  m.license = 'api'
+  m.provider = 1
+  assert.equal(canMeetDevelopers(a), false)
+  assert.equal(proposal(g, a, job, true), undefined)
+  delete m.provider
+  const plan = preview(g, 0, [event])
+  assert.equal(plan.error, undefined)
+  assert.equal(plan.ap, 2)
+  assert.equal(a.cash - plan.me.cash, 9)
+  assert.match(preview(g, 0, [event, { kind: 'retire', sector: m.sector }]).error!, /撤销开发者日/)
+  assert.equal(proposal(g, a, job), undefined)
+  assert.equal(proposal(g, a, job, true)?.model, m)
+  const ordinary = play(g).companies[0]
+  assert.ok(ordinary.sales[0].units > 0)
+  assert.equal(ecosystemUsers(ordinary), 0)
+  assert.equal(ecosystemCoverage(ordinary), 0)
+  const before = JSON.stringify(g)
+  const next = play(g, [event]), c = next.companies[0]
+  assert.equal(JSON.stringify(g), before)
+  assert.deepEqual(play(JSON.parse(before), [event]), next)
+  assert.equal(next.community?.[0].api, true)
+  assert.equal(c.models[0].apiAdoptions, 1)
+  assert.equal(c.openCount + c.opened.length + c.forks + (c.communityForks ?? 0), 0)
+  assert.equal(ecosystemUsers(c), c.sales[0].units)
+  assert.equal(ecosystemCoverage(c), 1)
+  assert.match(preview(next, 0, [event]).error!, /筹备/)
+  const later = play(next).companies[0]
+  assert.equal(apiAdoptions(later), 1)
+  assert.equal(ecosystemUsers(later), later.sales[0].units)
+  const replacement = template(next, c, job.sector, 0, 0, 'api')
+  const forged = { ...replacement, apiAdoptions: 100 }
+  const changed = play(next, [{kind:'launch',design:forged}]).companies[0]
+  assert.equal(changed.models[0].apiAdoptions, undefined)
+  assert.equal(ecosystemUsers(changed), 0)
+  assert.equal(apiAdoptions(changed), 1)
+  assert.equal(ecosystemCoverage(changed), 1)
+  const retired = play(next, [{ kind: 'retire', sector: m.sector }]).companies[0]
+  assert.equal(ecosystemUsers(retired), 0)
+  assert.equal(apiAdoptions(retired), 1)
+  assert.equal(ecosystemCoverage(retired), 1)
+  assert.equal(canMeetDevelopers(retired), false)
+})
+
+test('同一项目只有一个赢家，设备超限或落选不接入，开源新品从下轮起自动参选', () => {
+  const g = match([19, 2], 2013)
+  const [a, b] = g.companies, job = communityJobs(g)[0]
+  const api = addModel(g, a, job.sector, 'api', 1)
+  const open = addModel(g, b, job.sector, 'open', 0)
+  assert.equal(proposal(g, a, { ...job, limit: 0 }, true), undefined)
+  api.size = 0
+  api.stat.fill(1)
+  open.stat.fill(95)
+  const event: Action = { kind: 'meetup' }
+  const next = play(g, [event])
+  assert.equal(next.community?.length, 1)
+  assert.equal(next.community?.[0].owner, b.id)
+  assert.equal(next.companies[1].communityForks, 1)
+  assert.equal(apiAdoptions(next.companies[0]), 0)
+  assert.equal(next.companies[0].eco - a.eco, 2.5)
+  const clean = match([19, 2], 2013)
+  const launch = (license: License): Action =>
+    ({ kind:'launch', design:template(clean,clean.companies[0],job.sector,0,0,license) })
+  assert.equal(play(clean, [launch('open'), event]).community?.length ?? 0, 0)
+  assert.equal(play(clean, [launch('api'), event]).community?.[0].api, true)
+})
+
+test('同场多次接入只发一次活动奖励，转为开源不重复计用户、领域、项目或公司专属权益', () => {
+  for (const f of [19, 15, 6]) {
+    const g = match([f, 1, 2, 3], 2013)
+    const a = g.companies[0]
+    if (f === 15) a.pivot = 1
+    const jobs = communityJobs(g)
+    for (const job of jobs) addModel(g, a, job.sector, 'api', 0)
+    const next = play(g, [{ kind: 'meetup' }])
+    const c = next.companies[0]
+    assert.equal(apiAdoptions(c), 2)
+    assert.equal(c.communityForks ?? 0, 0)
+    assert.ok(!c.meetupCredit && !c.endpointOffers?.length && !c.deployment)
+    const users = sum(c.sales.map(s => s.units))
+    const scale = Math.min(3.7, Math.sqrt(users / (sum(g.env.demand) / g.config.seats)) * 3.15)
+    assert.equal(ecosystemUsers(c), users)
+    assert.equal(c.eco, round(a.eco + 2.5 + 2 * 0.5 + API_DAY_BONUS + scale))
+    assert.equal(c.science - a.science, effects(g,a).lab + 2)
+    const switched = preview(next, 0, [{kind:'release',sector:jobs[0].sector}])
+    assert.equal(switched.error, undefined)
+    assert.equal(ecosystemUsers(switched.me), users)
+    assert.equal(ecosystemCoverage(switched.me), 2)
+    assert.equal(projectAdoptions(switched.me), 2)
+    const after = play(next, [{kind:'release',sector:jobs[0].sector}]).companies[0]
+    assert.ok(!after.endpointOffers?.length)
+    after.communityForks = 2
+    after.forks = 2
+    addModel(next, after, [0,1,2,3,4].find(i => jobs.every(j => j.sector !== i))!, 'open')
+    assert.equal(ecosystemCoverage(after), 3)
+    assert.equal(prerequisites(after, 'eco')[2].current, 3)
+    assert.equal(finishedStage(after, 'eco'), true)
+  }
+})
+
+test('封闭平台可独立完工，验收按生态用户或近两轮项目处理谴责和到期', () => {
+  const g = match([19, 2], 2033)
+  const a = g.companies[0]
+  a.cash = 260
+  a.eco = goals(g).eco
+  a.meetups = 3
+  a.project.eco = 1
+  for (let i = 0; i < 3; i++) addModel(g, a, i, 'api', 0).apiAdoptions = 1
+  a.lastPenalty = g.turn
+  const end = play(g, [build('eco')])
+  assert.equal(end.finish?.victory, 'eco')
+  assert.equal(end.companies[0].openCount, 0)
+  assert.match(epilogue(end, 0), /全球开发者网络.*API 3 次/)
+  assert.doesNotMatch(epilogue(end, 0), /累计开放/)
+  const match2 = match([19, 2], 2013)
+  addModel(match2, match2.companies[0], communityJobs(match2)[0].sector, 'api', 0)
+  const after = play(match2, [{kind: 'meetup'}])
+  const c = after.companies[0]
+  c.sales = []
+  assert.ok(review(after, c, 'eco').met)
+  assert.ok(!review(after, { ...c, lastPenalty:after.turn - 1 }, 'eco').met)
+  assert.ok(!review({ ...after, turn:after.turn + 1 }, c, 'eco').met)
+})
+
+test('本轮刚接入可在用户落后时通过二期，受谴责则保留一期', () => {
+  const g = match([19, 2], 2033)
+  const [a, b] = g.companies, job = communityJobs(g)[0]
+  a.cash = 260
+  a.eco = goals(g).eco
+  a.meetups = 3
+  a.project.eco = 1
+  const api = addModel(g, a, job.sector, 'api', 0)
+  api.price = 28
+  // 三个领域曾接入，现已下架。对手占据其他四个市场，无法参与本轮唯一项目。
+  for (let i = 0; i < 5; i++) {
+    if (i === job.sector) continue
+    addModel(g, b, i, 'open', 0).price = 3
+    if (a.retired.length < 3) {
+      const old = addModel(g, a, i, 'api', 0)
+      a.retired.push({ ...old, retired: g.turn - 2, released: g.turn - 3, apiAdoptions: 1 })
+      a.models.pop()
+    }
+  }
+  const orders: Action[] = [{ kind: 'meetup' }, build('eco')]
+  assert.ok(!review(g, a, 'eco').met)
+  const end = play(g, orders)
+  assert.ok(ecosystemUsers(end.companies[0]) < ecosystemUsers(end.companies[1]))
+  assert.equal(end.finish?.victory, 'eco')
+  assert.equal(end.companies[0].project.eco, 2)
+  a.lastPenalty = g.turn - 1
+  const blocked = play(g, orders)
+  assert.equal(blocked.companies[0].project.eco, 1)
+  assert.equal(apiAdoptions(blocked.companies[0]), 4)
+  assert.equal(blocked.finish, undefined)
 })
 
 test('资金不足不能靠紧急融资完工，出让股权并暂停工程与竞拍一轮', () => {

@@ -333,9 +333,9 @@ async function run() {
       assert.match(await l('.payback').innerText(), pattern)
     }
     await checkPayback(practice, 1, /约 2 轮回本/)
-    await checkPayback(skip(practice), 1, /约 3 轮回本[\s\S]*挑战剩 1 轮/)
+    await checkPayback(skip(practice), 1, /约 2 轮回本[\s\S]*挑战剩 1 轮/)
     await btn('回本估算').click()
-    assert.match(await l('.payback .hint-panel').innerText(), /含本轮还剩 1 轮.*约 3 轮/)
+    assert.match(await l('.payback .hint-panel').innerText(), /含本轮还剩 1 轮.*约 2 轮/)
     await p.keyboard.press('Escape')
     let finalTurn = quick
     while (finalTurn.turn < lengthOf(finalTurn) - 1) finalTurn = skip(finalTurn)
@@ -536,6 +536,24 @@ async function run() {
       hf.meetupCredit = true
       hf.opened[0].size = 0
       await p.setViewportSize({width:390,height:844})
+      const fresh = companyGame(19)
+      const api = resolve(fresh, [[{kind:'launch',design:template(fresh,fresh.companies[0],sector,0,0,'api')}],[]])
+      await save(api)
+      await nav('market')
+      await btn(/开发者项目/).click()
+      await fit('.program-page', 'API 参选预告')
+      assert.match(await l('.program-page').innerText(), /本轮举办开发者日可参选/)
+      await place(api, {kind:'meetup'})
+      assert.match(await l('body').innerText(), /本轮可送选 API.*本场另获 11 点生态分/)
+      const connected = resolve(api, [[{kind:'meetup'}],[]])
+      await save(connected)
+      await nav('market')
+      await btn(/我的产品/).click()
+      assert.match(await l('.portfolio-product').first().innerText(), /已接入/)
+      await fit('.portfolio-product', '在售 API 接入状态')
+      await btn(/开发者项目/).click()
+      await fit('.program-page', 'API 入选记录')
+      assert.match(await l('.program-page').innerText(), /最近入选[\s\S]*API 接入/)
       await save(hub)
       await place(hub, {kind:'meetup',recommend:hf.opened[0].id})
       const eventPanel = '.panel:has([aria-label="开发者日推荐模型"])'

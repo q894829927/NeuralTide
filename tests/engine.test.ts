@@ -416,7 +416,10 @@ test('序章密封选题，过半拥挤与独选奖励，空提交和非法计�
   assert.deepEqual(divided.origins!.records[0].gains, [3, 3, 2, 2])
 })
 test('重读 6 轮科研选择后，传承加成、四项起始资源和客户需求同步兑现', () => {
-  const players = [0, 1, 15, 19].map((i, j) => ({ name: FACTIONS[i].name, faction: i, bot: j !== 0 }))
+  // 固定序章的四种研究偏好，避免随默认经营策略改变传承领跑者。
+  const players = [0, 1, 15, 19].map((i, j) => ({
+    name: FACTIONS[i].name, faction: i, bot: j !== 0, style: (['adapt', 'invent', 'share', 'guard'] as const)[j],
+  }))
   const config = { ...STANDARD, seed: 'MOONTOUR', speed: 1 as const, difficulty: 'easy' as const, seats: 4 }
   const base = newMatch(config, players)
   let g = newMatch({ ...config, origins: true }, players)

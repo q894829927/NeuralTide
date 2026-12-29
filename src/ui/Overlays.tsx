@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiAdoptions } from '../game/programs'
 import {
   Zap,
   ArrowRight,
@@ -616,7 +617,7 @@ export function Overlays({ type, close, commit, reminder }: {
               <div className="stack">
                 <p>
                   {me.name}的综合分为 {score(g, me)} 分，累计营收 {money(me.revenue)}，赢得 {me.tenders}{' '}
-                  份采购合同。共开放 {me.openCount} 份模型权重，同行据此训练衍生模型 {me.forks} 次，社区采用 {me.communityForks ?? 0} 次。
+                  份采购合同。共开放 {me.openCount} 份模型权重，同行据此训练衍生模型 {me.forks} 次，开源采用 {me.communityForks ?? 0} 次，API 接入 {apiAdoptions(me)} 次。
                 </p>
                 <div className="flow">
                   {me.medals.map((x) => (

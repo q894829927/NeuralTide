@@ -159,7 +159,7 @@ export const EPISODES: EpisodeSpec[] = [
         unit: '款',
         value: (p) => breadth(p.newModels.filter((m) => m.license === 'open')),
       },
-      { title: '新举办的开发者日', tip: '在商务会馆的开源社区举办开发者日，注意下次可举办的时间。', target: 2, unit: '次', accumulate: true, value: sum('meetups') },
+      { title: '新举办的开发者日', tip: '在商务会馆的开发者社区举办开发者日，注意下次可举办的时间。', target: 2, unit: '次', accumulate: true, value: sum('meetups') },
       { title: '接手后新增生态分', tip: '吸引更多开源用户，也可以在模型谱系中开放旧版的权重。', target: 40, accumulate: true, value: sum('eco') },
     ],
   },

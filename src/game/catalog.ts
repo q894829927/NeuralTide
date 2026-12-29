@@ -293,7 +293,7 @@ export const FACTIONS: Faction[] = [
     badge: 'APPLE FM',
     models: 'Apple FM',
     color: '#c2d5d5',
-    style: 'guard',
+    style: 'share',
     sector: 3,
     about: '日常任务由设备在本地处理，复杂请求交给私有云计算平台。',
     bonus: [
@@ -503,7 +503,7 @@ export const SECTORS: Sector[] = [
   },
 ]
 export const LICENSE: Record<License, { name: string; note: string }> = {
-  api: { name: '商业 API', note: '标准收入与成本，可在以后转为开源。' },
+  api: { name: '商业 API', note: '标准收入与成本。自研 API 在开发者日入选项目后，用户计入生态。可转为开源。' },
   open: { name: term('openHosting'), note: '你按报价的 62% 收取托管费。社区采用你的模型或同行用它训练新模型时，你还能获得生态分。' },
   private: { name: '私有部署', note: '按报价的 112% 收费，服务成本减半，更受工业和企业客户青睐。' },
 }
@@ -597,10 +597,10 @@ export const ROUTES: Record<
   },
   eco: {
     name: '生态',
-    project: '开放基金会',
-    desc: '吸引开源用户、举办开发者日，鼓励同行用你的权重训练新模型。',
+    project: '全球开发者网络',
+    desc: '开放模型权重，或在开发者日让项目接入商业 API。两种方式都能积累生态用户。',
     color: '#6fdfac',
-    need: '在 3 个领域开放过模型权重，并满足一项条件（举办 3 场开发者日或累计 3 次衍生成就）。同行每用你的权重训练一款新模型计 1 次，社区每采用 4 次也计 1 次。',
+    need: '在 3 个领域开放过权重或有商业 API 被项目接入，并举办 3 场开发者日或取得 3 次衍生成就。每次同行衍生计 1 次，开源采用与接口接入合计每 4 次也计 1 次。',
   },
   civic: {
     name: term('civic'),

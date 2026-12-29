@@ -2,7 +2,7 @@ import { feedback, centerReady, promotionPartner, CENTER_PRICE, riskFor, ratedQu
 import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
 import { availableHosts, facingMeta, inStudio, signatureData } from './traits'
-import { communityJobs, fitProject, recommendProgram, proposal } from './programs'
+import { canMeetDevelopers, communityJobs, developerApi, ecosystemModel, fitProject, recommendProgram, proposal } from './programs'
 import { cloudServer, deviceAdaptation, localDevice, operationReady, PRIVATE_CLOUD_LOAD, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from './pivots'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, Model, PactKind, Plan, Policy, Route, Style } from './types'
@@ -72,6 +72,7 @@ export function focus(g: Match, c: Company) {
   const niches = (lic: License) =>
     sum(g.env.demand.map((v, i) => (clients[i].buyer.license === lic ? v / total : 0)))
   const task = era(g) >= AGI_STAGE - 1
+  const platform = ecoApproach(c) === 'api'
   const context: Record<Route, number> = {
     tech:
       b.lab * 0.014 +
@@ -79,7 +80,13 @@ export function focus(g: Match, c: Company) {
       (c.firsts >= 3 ? 0.06 : 0) +
       (g.industry.phase === 'winter' ? 0.08 : 0) +
       (c.proofs.length >= 2 ? 0.06 : 0),
-    eco: niches('open') * 0.25 + b.open * 0.42 + Math.min(0.1, c.openCount * 0.02) + (c.forks > 1 ? 0.04 : 0),
+    eco:
+      niches(platform ? 'api' : 'open') * 0.25 +
+      (platform && base === 'eco' ? 0.09 : 0) +
+      b.open * 0.42 +
+      Math.min(0.1, c.openCount * 0.02) +
+      (c.forks > 1 ? 0.04 : 0) +
+      Math.min(0.18, c.models.filter(m => m.apiAdoptions).length * 0.08),
     market:
       niches('api') * 0.16 +
       b.trade * 0.54 +
@@ -141,7 +148,17 @@ function offerPrice(g: Match, m: Model, price = m.price) {
   if (m.size !== 3 || price < reference || (price === reference && facingMeta(g, m))) return price
   return Math.max(price, flagshipPrice(g, m) ?? price)
 }
-function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): Design | undefined {
+type EcoApproach = 'open' | 'api' | 'mixed'
+function ecoApproach(c: Company): EcoApproach {
+  if ([19, 0, 4, 13].includes(c.faction)) return 'api'
+  if (FACTIONS[c.faction].perk.open || c.faction === 6) return 'open'
+  return 'mixed'
+}
+function ecoLicense(approach: EcoApproach, sector: number) {
+  return approach === 'mixed' ? (sector === 0 || sector === 4 ? 'open' : 'api') : approach
+}
+
+function selectLaunch(g: Match, p: Plan, route: Route, random: () => number, approach?: EcoApproach): Design | undefined {
   const c = p.me,
     b = effects(g, c),
     fact = FACTIONS[c.faction],
@@ -149,6 +166,8 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   const aggressive = g.config.difficulty === 'hard'
   const market = g.companies.flatMap((o) => (o.id !== c.id ? o.models : []))
   const opportunities = range(5).filter((i) => !c.models.some((m) => m.sector === i && (m.released === g.turn || inStudio(g,m))))
+  // 在即将举行活动的轮次对照设备上限，尽量让同领域新品有机会接替已接入的旧版。
+  const jobs = approach && approach !== 'open' && c.nextMeet <= g.turn ? communityJobs(g) : []
   const sector = maxBy(opportunities, (i) => {
     const own = c.models.find((m) => m.sector === i)
     const count = market.filter((m) => m.sector === i).length
@@ -160,6 +179,8 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
     return (
       demand / (1 + 0.34 * count) +
       productGap +
+      (approach && own?.apiAdoptions && !jobs.some(j => j.sector === i) ? -1.5 : 0) +
+      (!own && jobs.some(j => j.sector === i) ? 0.8 : 0) +
       (i === fact.sector ? 0.63 : 0) +
       b.stat[overlap] * 0.023 +
       (g.env.tenders.some((t) => t.sector === i) ? 0.3 : 0) +
@@ -187,6 +208,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   if (c.faction === 12 && c.pivot === 1 && c.models.some(m => m.sector === sector && m.benchmark)) license = 'private'
   if ((sector === 2 && c.faction === 18) || ([6, 28].includes(c.faction) && !c.openCount) ||
       (c.faction === 2 && c.cash >= 50 && !g.flagships?.some(f => f.stage === g.industry.waves.length))) license = 'open'
+  if (approach) license = ecoLicense(approach, sector)
   // 开源模型服务单价较低，社区也更容易采用小模型。留足运营费用再上旗舰。
   const flagshipBudget = license === 'open' && route === 'eco' ? 100 : 62
   const scale = ((c.faction === 28 && !c.openCount) || (c.faction === 19 && !c.count)) ? 0 :
@@ -202,7 +224,9 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   const oldLocal = c.faction === 11 && c.pivot === 1 && !open
     ? c.models.find(m => m.sector === sector && m.license === 'private' && m.released < g.turn) : undefined
   if (oldLocal && (oldLocal.certified || customers(g)[sector].buyer.license !== 'private')) license = 'api'
-  const d = template(g, c, sector, localBase ? 0 : scale, p.used, license)
+  const job = license === 'api' && jobs.find(j => j.sector === sector)
+  const size = job ? Math.min(scale, job.limit + Number(c.center === 'hub')) : scale
+  const d = template(g, c, sector, localBase ? 0 : size, p.used, license)
   const data = feedback(g, c).available
   if (data > 0) {
     const priority = customers(g)[sector].buyer.priority
@@ -242,14 +266,14 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   const reference = SECTORS[sector].price
   d.price = clamp(
     Math.round(
-      reference * (license === 'open' ? 0.93 : 1.07) + (route === 'market' ? 1 : 0) + random() * 2 - 1
+      reference * (license === 'open' ? 0.93 : approach ? 0.8 : 1.07) + (route === 'market' ? 1 : 0) + random() * 2 - 1
     ),
     4,
     24
   )
   return d
 }
-function administrative(g: Match, c: Company, route: Route, random: () => number) {
+function administrative(g: Match, c: Company, route: Route, random: () => number, approach?: EcoApproach) {
   const list: Action[] = []
   const invent = route === 'tech',
     share = route === 'eco',
@@ -259,7 +283,7 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
     const policy: Policy = invent
       ? 'focus'
       : share
-        ? 'commons'
+        ? approach === 'api' ? 'service' : 'commons'
         : guard
           ? 'lean'
           : c.cluster === 0 && c.models.length < 3
@@ -398,7 +422,7 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
   return list
 }
 type Candidate = { a: Action; weight: number }
-export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
+export function botOrders(g: Match, id: number, fixed?: Route, forcedApproach?: EcoApproach): Action[] {
   if (g.turn < 0) return [originOrder(g, g.companies[id])]
   const start = g.companies[id],
     random = rng(g.config.seed + '/cpu/' + g.turn + '/' + id)
@@ -410,6 +434,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     eco = route === 'eco',
     sales = route === 'market',
     guard = route === 'civic'
+  const approach = eco ? forcedApproach ?? ecoApproach(start) : undefined
   // 领先者有时只是某一领域的特例。多家同行拉开差距且预算充足时，商业路线先补研发。
   const catchingUp =
     sales &&
@@ -441,7 +466,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     p = test
     return true
   }
-  for (const a of administrative(g, start, route, random)) submit(a)
+  for (const a of administrative(g, start, route, random, approach)) submit(a)
   // 算力紧张时先释放预留，避免排完训练才关闭服务，已经支付了补租费用。
   if (start.faction === 19 && start.pivot === 1 && start.privateCloud !== undefined &&
       (effects(g, start).supply <= 2 || (start.sales.find(s => s.sector === start.privateCloud)?.units ?? 0) < 1))
@@ -478,7 +503,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       option(
         {
           kind: 'center',
-          option: eco && c.opened.length >= 2 ? 'hub' : tech || eco ? 'lab' : guard ? 'review' : 'grid',
+          option: eco && (c.opened.length >= 2 || c.models.filter(developerApi).length >= 2) ? 'hub' : tech || eco ? 'lab' : guard ? 'review' : 'grid',
         },
         c.cash > 110 ? 11.4 : 8.5
       )
@@ -498,6 +523,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       for (const m of c.models) {
         const last = c.sales.find((s) => s.id === m.id)
         const retiring = last && last.revenue <= last.service && !m.certified
+        if (approach && ecoLicense(approach, m.sector) === 'api') continue
         if ((eco || retiring) && m.license !== 'open' && m.released < g.turn)
           option(
             { kind: 'release', sector: m.sector },
@@ -505,7 +531,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
           )
       }
     }
-    if (c.faction === 15 && !used('publishArchive')) {
+    if (c.faction === 15 && approach !== 'api' && !used('publishArchive')) {
       const archive = maxBy(
         c.retired.filter((m) => m.license !== 'open' && m.retired! < g.turn),
         (m) => m.quality + (c.opened.some((x) => x.sector === m.sector) ? 0 : 6)
@@ -566,7 +592,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     if (extra && c.faction === 3 && left >= 3)
       for (const h of hardwarePlans(g,p,route,b.supply,reserve)) option(h.action,h.weight)
     if (extra && c.faction === 19 && c.pivot === 0 && !used('launch') && c.cash >= reserve + 8) {
-      const design = selectLaunch(g,p,route,random)
+      const design = selectLaunch(g,p,route,random,approach)
       if (design && deviceAdaptation(g,c,design)) option({kind:'launch',design},9)
     }
     if (extra) {
@@ -601,7 +627,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     if ((sprint || contest) && !used('launch') && c.cash > 20) {
       const top = Math.max(...g.companies.flatMap((x) => x.models.map(ratedQuality)), 0)
       const candidates = range(5).flatMap((sector) => {
-        const d = template(g, c, sector, 3, p.used, eco ? 'open' : licenseFor(sector))
+        const d = template(g, c, sector, 3, p.used, approach ? ecoLicense(approach, sector) : licenseFor(sector))
         const extra = feedback(g, c).available
         d.data[sectorBranch[sector] === 4 ? 3 : sectorBranch[sector]] += extra
         const m = buildModel(g, c, d, p.used, b)
@@ -773,7 +799,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         (c.cluster === 0 ? 9.6 : 6.8) + (c.faction === 14 && !c.cluster ? 2.5 : 0) + (factory(c) && !c.cluster ? 0.5 : 0) - (g.env.hardware > 1.25 ? 2 : 0)
       )
     if ((!used('launch') || g.config.speed === 1) && c.cash >= 5) {
-      const design = selectLaunch(g, p, route, random)
+      const design = selectLaunch(g, p, route, random, approach)
       if (design) {
         const own = c.models.find((m) => m.sector === design.sector),
           m = buildModel(g, c, design, p.used, b)
@@ -836,9 +862,16 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         }
       }
     }
-    if (!used('meetup') && c.nextMeet <= g.turn && c.openCount && c.cash >= meetupCost(c)) {
+    if (!used('meetup') && c.nextMeet <= g.turn && canMeetDevelopers(c) && c.cash >= meetupCost(c)) {
       const pick = meetupPick(g, c)
-      option({ kind: 'meetup', ...(pick && { recommend: pick.id }) }, Math.max(pick?.weight ?? 0, eco ? 9.2 : 3.2))
+      const connect = eco && communityJobs(g).some(job => {
+        const best = proposal(g, c, job, true, pick?.id)
+        // 只参考已公开的开源版本，不读取同行本轮计划。无望胜出的 API 留到下次活动。
+        return best && developerApi(best.model) &&
+          !g.companies.some(o => o.id !== id && (proposal(g, o, job)?.value ?? 0) > best.value)
+      })
+      if (connect || c.openCount)
+        option({ kind: 'meetup', ...(pick && { recommend: pick.id }) }, Math.max(pick?.weight ?? 0, connect ? 12 : eco ? 9.2 : 3.2))
     }
     if (
       c.team.length < 3 &&
@@ -884,7 +917,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         )
       }
       if ((c.standard < 0 || (c.standard !== c.id && standardFor(g, c)?.terms)) && c.models.length > 0) {
-        const mode: License = eco ? 'open' : sales || guard ? 'private' : 'api'
+        const mode: License = approach === 'api' ? 'api' : eco ? 'open' : sales || guard ? 'private' : 'api'
         const family = c.models.some((x) => x.license === mode) ? mode : c.models.at(-1)!.license
         const available = maxBy(
           g.industry.standards.filter((s) => s.family === family),
@@ -922,7 +955,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
             power * 0.17 -
             cut +
             (preferred === 'market' ? 0.06 : 0) -
-            (m.license === 'open' ? 0.12 : 0))
+            (m.license === 'open' ? 0.12 : eco && developerApi(m) ? 0.24 : 0))
       )
       const min = Math.ceil((serviceRate(m, b) * m.price) / priceRate(m, b))
       const war = g.companies.some(
@@ -963,10 +996,10 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
   const ops = recommendProgram(g, p.me, route)
   if (ops) submit(ops)
   if (!easy && p.me.project.eco === 2 && !review(g, start, 'eco').met) {
-    // 暂无衍生可用时争夺开源用户。保留服务成本与友好底价。
+    // 暂无近期采用时争夺生态用户。保留服务成本与友好底价。
     const b = effects(g, p.me)
     for (const m of p.me.models) {
-      if (m.license !== 'open') continue
+      if (!ecosystemModel(m)) continue
       const floor = Math.ceil((serviceRate(m, b) * m.price) / priceRate(m, b))
       const value = Math.max(friendlyFloor(g, id, m.sector), floor, Math.round(SECTORS[m.sector].price * 0.7))
       if (value < m.price) submit({ kind: 'price', sector: m.sector, value })

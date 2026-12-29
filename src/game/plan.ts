@@ -3,7 +3,7 @@ import { availableHosts, deliveryIncome, inStudio, panguProject, platformFee, pl
 import { industrialVision,promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
 import {openSeats,recruitReason} from './recruitment'
 import { frozen } from './review'
-import {programTitle,programReason,reconcile,recommendedModel,communityJobs} from './programs'
+import {programTitle,programReason,reconcile,recommendedModel,communityJobs,canMeetDevelopers} from './programs'
 import { cloudServer, deviceAdaptation, dgxFree, localDevice, migrationSource, operationReady, pivotNote,
   PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from './pivots'
 import { ORIGINS, originStep } from './origins'
@@ -596,7 +596,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'meetup': {
       if (c.nextMeet > g.turn) return '还需 ' + (c.nextMeet - g.turn) + ' 轮筹备'
       c.nextMeet = g.turn + 2
-      if (!c.openCount) return '需要先开放一款模型的权重'
+      if (!canMeetDevelopers(c)) return '需要开放过权重或有自研商业 API 在售'
       cost = meetupCost(c)
       if (cost < METRIC.meetup) delete c.meetupCredit
       c.meetups++
@@ -819,6 +819,8 @@ function apply(g: Match, p: Plan, a: Action) {
     const supply = effects(g,c).supply
     if (supply < b.supply && p.used - p.overflow > supply) return '专业工作流需要额外算力，请先调整训练或挂牌计划'
   }
+  if ((a.kind === 'retire' || a.kind === 'launch' || a.kind === 'listModel') && has('meetup') && !canMeetDevelopers(c))
+    return '请先撤销开发者日，或保留一款自研商业 API'
   if (cost > c.cash) return '还差 ' + Math.ceil(cost - c.cash) + 'M'
   c.cash = round(c.cash - cost)
   p.rows.push({ action: a, label, cash: round(c.cash - cash), science: c.science - science, ap, advantage })

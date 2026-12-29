@@ -2,7 +2,7 @@ import { deviceAdaptation, migrationSource, operationReady, RESEARCH_MATCH, serv
 import { dualLoss, facingMeta, firstDerivative, inStudio, longText, platformLoad, smallPartner, specialist, workflowLoad } from './traits'
 import { frozen, civicWait, canHear } from './review'
 import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from './products'
-import { programFee, programAppeal } from './programs'
+import { programFee, programAppeal, ecosystemCoverage, projectAdoptions } from './programs'
 import { suggestedName } from './modelNames'
 import type { Effect, Five, Match, Company, Sale, Model, Route, Victory, Design, Quad, License, MarketReplay } from './types'
 import { installed, cardUpkeep, cardBonus, dataPower, DATA_SAVING, factory, metCardTarget, hasIndustry, INDUSTRY_SAVING } from './gpu'
@@ -661,12 +661,12 @@ export function prerequisites(c: Company, path: Route): Requirement[] {
       ]
     case 'eco':
       return [
-        { key: 'open', label: '开源覆盖领域', current: new Set(c.opened.map((m) => m.sector)).size, goal: 3 },
+        { key: 'open', label: '生态覆盖领域', current: ecosystemCoverage(c), goal: 3 },
         { key: 'meetups', label: '举办开发者日', current: c.meetups, goal: 3 },
         {
           key: 'forks',
-          label: '衍生成就（含社区折算）',
-          current: c.forks + Math.floor((c.communityForks ?? 0) / 4),
+          label: '衍生成就（含项目折算）',
+          current: c.forks + Math.floor(projectAdoptions(c) / 4),
           goal: 3,
         },
       ]
