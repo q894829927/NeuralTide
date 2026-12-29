@@ -152,7 +152,6 @@ details.centers { padding-block: 0 }
 .launch-risk > .rule-hint { margin-left: auto }
 @container (max-width: 360px) {
   .launch-risk { font-size: 12px; padding-inline: 5px; gap: 4px }
-  .launch-risk .hint-trigger span { display: none }
 }
 .centers .act,
 .talent-moves .act {

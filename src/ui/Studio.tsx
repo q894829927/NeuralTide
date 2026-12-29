@@ -733,12 +733,9 @@ export function Studio() {
                 <small className="amber">换代后端云协同暂停，需有已认证的大型或旗舰商业 API 才能恢复。</small>}
               <div className={'launch-risk' + (risk ? ' at-risk' : '')}>
                 {risk ? <TriangleAlert size={16} /> : <ShieldCheck size={16} />}
-                <b>{risk ? <>事故率 {risk}%{!surcharge && ` · 距认证线还差 ${line - model.stat[4]} 分`}</>
-                  : model.size < 2 ? `${SCALE[model.size]}模型发布时不会出事故`
-                  : model.stat[4] >= line ? '事故率 0% · 可靠性达标'
-                  : '私有部署版不会出事故'}</b>
+                <b>事故率 {risk}%</b>
                 {surcharge && <span className="danger">审查 +12M</span>}
-                <Tooltip title="可靠性与发布事故" label={<span>可靠性 {model.stat[4]}/{line}</span>}>
+                <Tooltip title="可靠性与发布事故">
                   这款模型的可靠性为 {model.stat[4]} 分，今年的认证线为 {line} 分。
                   {model.size < 2 ? '微型和标准模型即使没达到认证线，发布时也不会出事故。'
                     : me.faction === 4 && model.license === 'private' ? 'Anthropic 的私有部署模型即使没达到认证线，发布时也不会出事故。'
