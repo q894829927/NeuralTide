@@ -17,7 +17,7 @@ import {
   Archive,
   GitFork,
 } from 'lucide-react'
-import { Act, ActionCost, Jump, useGame } from './game'
+import { Act, ActionCost, Jump, useBlockReason, useGame } from './game'
 import { actionCost } from '../game/plan'
 import { BasePicker, launchForecast } from './BasePicker'
 import { ResearchPreview } from './Research'
@@ -264,20 +264,15 @@ function RecipePicker({
   pick: (d: Design) => void
   close: () => void
 }) {
-  const { g, me, lesson } = useGame(),
-    training = lesson?.state === 'active' && !me.models.length,
+  const { g } = useGame(),
     client = customers(g)[current.sector]
   return (
     <Modal title="推荐方案" superTitle={client.name + '　/　' + client.buyer.name} close={close} wide="wide">
       <div className="stack">
-        {training && <p>第一次可以试试「精简上线」，把钱留给下一轮。</p>}
         {options.length ? (
           <div className="cols three recipe-cards">
             {options.map(({ name, reason, d, m, fit, profit, share }) => (
-              <section
-                className={'panel stack' + (training && name === '精简上线' ? ' training-recipe' : '')}
-                key={name}
-              >
+              <section className="panel stack" key={name}>
                 <div>
                   <h3>{name}</h3>
                   <small>{reason}</small>
@@ -342,7 +337,7 @@ export function Studio() {
   const [naming, askName] = useState(false)
   const tab = view.tab === 'library' ? 'library' : view.tab === 'versions' ? 'versions' : 'editor'
   const teaching = ctx.lesson?.state === 'active'
-  const expert = ctx.prefs.expertStudio || teaching || view.tab === 'custom'
+  const expert = view.tab === 'custom' || (!teaching && ctx.prefs.expertStudio)
   const bases = useMemo(() => openBases(g, me), [g, me])
   const fresh = (sector: number, size = 1, license: License = customersBy[sector].buyer.license): Design => {
     return template(g, me, sector, size, plan.used, license)
@@ -384,6 +379,7 @@ export function Studio() {
   }
   function switchMode() {
     setDraft(d)
+    if (teaching) return go('model', expert ? 'editor' : 'custom')
     ctx.changePrefs({ expertStudio: !expert })
     if (view.tab === 'custom') go('model', 'editor')
   }
@@ -391,6 +387,7 @@ export function Studio() {
   const model = buildModel(g, me, { ...d, name }, plan.used, fx)
   const a = { kind: 'launch' as const, design: { ...d, name } }
   const error = can(a),
+    blocked = useBlockReason(error || (!valid ? '请先研究所选架构或训练方法' : '')),
     match = customerMatch(g, model),
     offer = flagshipOffer(buyer),
     premium = flagshipPrice(g, model, match)
@@ -404,7 +401,8 @@ export function Studio() {
     warning = priceWarning(g, me.id, model.sector, model.price),
     surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
-  const gain = contribution(one)
+  // 换代要用相对保留旧款的增量，避免把旧款本来就能赚的钱算进回本期。
+  const gain = old ? diff : contribution(one)
   const opponents = new Set(g.companies.filter(c => c.id !== me.id).flatMap(c => c.models.map(m => m.sector)))
   function launch() {
     if (submit(a)) {
@@ -518,9 +516,9 @@ export function Studio() {
                   <WandSparkles size={15} />
                   推荐方案
                 </button>}
-                {!teaching && <button className="minor mode-switch" onClick={switchMode}>
+                <button className="minor mode-switch" onClick={switchMode}>
                   {expert ? '快速配置' : '专家微调'}
-                </button>}
+                </button>
               </div>
               {!expert ? <QuickRecipes options={options} design={d} pick={adjust} /> : <>
               <ToolCards label="模型架构" tools={ARCH} value={d.arch} select={(arch) => change({ arch })} />
@@ -712,13 +710,18 @@ export function Studio() {
                 </div>
               </div>
               <div className={'payback' + (gain < 0 ? ' danger' : '')}>
-                <span>预计<Term id="contribution" />{gain < 0 && '为负'} <b>{gain ? signed(gain) + 'M / 轮' : '收支持平'}</b></span>
+                {old ? (
+                  <span>预计换代后{gain === 0 ? '每轮利润不变' :
+                    <>每轮{gain > 0 ? '多赚' : '少赚'} <b>{money(Math.abs(gain))}</b></>}</span>
+                ) : (
+                  <span>预计<Term id="contribution" />{gain < 0 && '为负'} <b>{gain ? signed(gain) + 'M / 轮' : '收支持平'}</b></span>
+                )}
                 <span>{gain > 0 ? '约 ' + Math.ceil(model.cost / gain) + ' 轮收回训练成本'
-                  : gain < 0 ? '建议调整报价或参数规模' : '尚无法收回训练成本'}</span>
+                  : old ? '' : gain < 0 ? '建议调整报价或参数规模' : '尚无法收回训练成本'}</span>
               </div>
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
-              <button data-silent className="primary launch" disabled={!!error || !valid} onClick={launch}>
-                <span>{error || '训练并发布'}</span>
+              <button data-silent className="primary launch" {...blocked} onClick={launch}>
+                <span>训练并发布</span>
                 <b className="inline">{money(model.cost)}<ActionCost ap={actionCost(a, g, me)} /></b>
               </button>
             </div>

@@ -107,6 +107,9 @@ async function play() {
     await shot('brief')
     await btn('开始挑战')
     for (let j = 0; j < 6; j++) {
+      assert.ok((await el('.agenda-heading .mono').innerText()).includes((j + 1) + ' / 6 轮'))
+      assert.equal(await el('.episode-goals > span:not(.spread)').count(), 3)
+      assert.equal(await el('.choose-goal').count(), 0)
       if (j < 2) {
         await el('.world-strip .news').click()
         await btn(/本轮董事会决策/)
@@ -222,7 +225,9 @@ async function play() {
     await shot('finished')
     const n = await el('dialog .objectives .completed').count()
     assert.equal(n, 3)
-    await btn('继续完整对局')
+    await btn('继续经营 阿里巴巴')
+    assert.equal(await el('.episode-goals').count(), 0)
+    assert.match(await el('.agenda-heading .mono').innerText(), /31 \/ 48 轮/)
     await el('.dock nav button').nth(7).click()
     await btn('行业排名')
     await el('.comparison select').selectOption('2')

@@ -252,6 +252,25 @@ async function run() {
       const design = template(base,base.companies[id],sector,1,0,license)
       return resolve(base, base.companies.map(c => c.id === id ? [{kind:'launch',design}] : []))
     }
+    // 换代只按比保留旧款多赚的部分估算回本时间，行动用尽后仍显示原操作。
+    const replacement = product(0, 3, 'api')
+    await save(replacement)
+    await nav('model')
+    await l('.studio .sector-rail button').nth(3).click()
+    await l('.sizes button').first().click()
+    assert.match(await l('.launch').innerText(), /8M/)
+    assert.match(await l('.payback').innerText(), /每轮多赚 4\.3M[\s\S]*约 2 轮/)
+    await quote.press('Home')
+    assert.match(await l('.payback').innerText(), /每轮少赚 3\.7M/)
+    assert.doesNotMatch(await l('.payback').innerText(), /收回/)
+    await nav('market')
+    const actions = l('.product-actions .act')
+    const labels = await actions.allInnerTexts()
+    assert.equal(labels.length, 3)
+    await save(replacement, [{ kind: 'study' }, { kind: 'consult' }, { kind: 'lease' }])
+    await nav('market')
+    assert.deepEqual(await actions.allInnerTexts(), labels)
+    assert.equal(await l('.product-actions .act:disabled[title="行动点已用完"]').count(), 3)
     // 自有权重与三款同行权重。对手已建好生态一期，尚缺近期衍生或采用。
     let studio = companyGame(0, 1)
     for (let sector = 0; sector < 3; sector++) {

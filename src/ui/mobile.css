@@ -1101,7 +1101,10 @@
   .studio .watch-preview { font-size: 12px; padding-block: 4px }
   .studio-summary .launch { min-height: 37px }
   .studio .estimate { padding-block: 4px }
-  .studio .studio-body .studio-summary:has(.watch-preview) { gap: 3px }
+  .studio .studio-body .studio-summary:has(.watch-preview),
+  .studio .studio-body:has(.quick-plans) .studio-summary { gap: 3px }
+  .quick-plans { gap: 7px }
+  .quick-plan { padding-block: 7px; row-gap: 5px }
   @container (min-width: 440px) {
     .studio-summary .preview-chart { min-height: 146px; flex-basis: 146px }
     .studio-summary .radar-view { position: relative }

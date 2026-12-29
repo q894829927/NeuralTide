@@ -1925,6 +1925,13 @@ button.receipt:hover {
   font-weight: 400;
   font-size: 12px;
 }
+.episode-goals > span:not(.spread) {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
 .agenda .choose-goal {
   min-height: 32px;
   margin: 9px 0 0;

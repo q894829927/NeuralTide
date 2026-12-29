@@ -16,6 +16,8 @@ import {
   Award,
 } from 'lucide-react'
 import { Heritage } from './Origins'
+import { activeEpisode } from './Episodes'
+import { WINDOW } from '../game/episodes'
 import { BoardChoices } from './Inbox'
 import { Act, Jump, useGame, type Overlay } from './game'
 import { RankTable, Chronicle, Treasury } from './Strategy'
@@ -66,7 +68,8 @@ export function Overlays({ type, close, commit, reminder }: {
   const yearRow = yearEntry(year)
 
   switch (type) {
-    case 'menu':
+    case 'menu': {
+      const episode = activeEpisode(g)
       return (
         <Modal title={me.name} superTitle={turnLabel(g) + '　 /　' + eraName(g)} close={close}>
           <div className="stack tight pause">
@@ -76,7 +79,7 @@ export function Overlays({ type, close, commit, reminder }: {
                 <h3 className="mono">{g.config.seed}</h3>
               </div>
               <span className="pill">
-                {net ? '联机' : '单人'} · {g.turn + 1} / {lengthOf(g)}
+                {episode ? '挑战' : net ? '联机' : '单人'} · {(episode?.elapsed ?? g.turn) + 1} / {episode ? WINDOW : lengthOf(g)}
               </span>
             </div>
             <button onClick={close} className="primary">
@@ -161,6 +164,7 @@ export function Overlays({ type, close, commit, reminder }: {
           </div>
         </Modal>
       )
+    }
     case 'end':
       return (
         <Modal

@@ -11,10 +11,11 @@ import {
   RotateCcw,
   Wallet,
 } from 'lucide-react'
-import { FACTIONS, ROUTES, STANDARD, SECTORS } from '../game/catalog'
+import { FACTIONS, ROUTES, ROUTE_KEYS, STANDARD, SECTORS } from '../game/catalog'
+import type { Route } from '../game/types'
 import { TECH, techInfo } from '../game/research'
 import { newMatch } from '../game/engine'
-import { buildModel, projectProgress } from '../game/economy'
+import { buildModel } from '../game/economy'
 import { recommendedSector } from '../game/advisor'
 import { contribution, marketStories } from '../game/brief'
 import { METRIC } from '../game/plan'
@@ -22,7 +23,7 @@ import { DECISIONS } from '../game/world'
 import { turnLabel } from '../game/history'
 import { load, type Lesson, type Practice } from '../storage'
 import { useGame, type GameUI } from './game'
-import { Brand, Modal, money, signed, n1, Face, mark } from './common'
+import { Brand, Modal, money, signed, n1, Face, mark, Tabs } from './common'
 
 // 只固定开局，所有操作都通过本局的计划与结算。
 export function TrainingMenu({ close, play }: { close: () => void; play: (data: Practice) => void }) {
@@ -214,24 +215,26 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         next: toWorkshop,
         target: '.dock [data-page="model"]',
       }
+    const expert = tab === 'custom'
+    const recipe = expert ? '.pick-recipe' : '.quick-plan:first-of-type'
     if (!draft)
       return {
         step: 2,
         title: '选一套方案',
-        text: '打开「推荐方案」，比较评测、预计份额和训练成本。第一次可以试试「精简上线」。',
-        label: '定位推荐方案',
-        next: () => locate('.pick-recipe'),
-        target: '.pick-recipe',
+        text: '比较训练成本和预计份额。先试试「精简上线」，把钱留给下一轮。',
+        label: '定位方案',
+        next: () => locate(recipe + ', .mode-switch'),
+        target: recipe,
       }
     const built = buildModel(g, me, draft, plan.used, fx)
     const error = can({ kind: 'launch', design: { ...draft, name: draft.name.trim() } })
     if (error) {
-      const fix = 8 - draft.data.reduce((n, v) => n + v, 0)
+      const fix = Math.max(0, 8 - draft.data.reduce((n, v) => n + v, 0))
       const target = fix
-        ? '.mix-grid button:enabled'
+        ? expert ? '.mix-grid button:enabled' : '.mode-switch'
         : !draft.name.trim()
           ? 'input[aria-label="模型名称"]'
-          : '.pick-recipe'
+          : recipe
       return {
         step: 2,
         title: '调整训练计划',
@@ -239,12 +242,12 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
           error +
           '。' +
           (fix
-            ? '分配剩下的 ' + fix + ' 份数据。'
+            ? (expert ? '' : '打开「专家微调」，') + '分配剩下的 ' + fix + ' 份数据。'
             : !draft.name.trim()
               ? '给模型取个名字。'
               : '可以重选方案，或撤销占用预算的行动。'),
         label: '查看设计',
-        next: () => locate(target),
+        next: () => locate(target + ', .mode-switch'),
         target,
       }
     }
@@ -372,11 +375,28 @@ const followUp = {
   eco: '开放 1 款模型的权重，再去商务会馆举办开发者日。',
   civic: '在交易市场为一款产品申请可靠性认证，提高投标评分。',
 }
+export function LessonGoal({ initial, close }: { initial: Route; close: () => void }) {
+  const { track } = useGame()
+  const [key, select] = useState(initial)
+  const route = ROUTES[key]
+  return (
+    <Modal title="选择胜利目标" close={close} wide="medium"
+      footer={<button className="primary push" onClick={() => { track(key); close() }}>
+        <Flag size={15} />追踪{route.name}胜利
+      </button>}>
+      <div className="stack goal-details" style={mark(route.color)}>
+        <Tabs items={ROUTE_KEYS.map(k => [k, ROUTES[k].name + '胜利'])} value={key} set={select} />
+        <h3 className="color">{route.project}</h3>
+        <p>{route.desc}</p>
+        <div className="note"><b className="mint">下一步</b><p>{followUp[key]}</p></div>
+      </div>
+    </Modal>
+  )
+}
 export function LessonResult({ close }: { close: () => void }) {
   const { g, me, original, focusPath, teach, notify, inspect, fx, introChallenge } = useGame()
   const key = focusPath!
   const route = ROUTES[key]
-  const { target, phase } = projectProgress(g, me, key)
   const m = me.models.find((m) => original.sales.some((x) => x.id === m.id))!
   const s = original.sales.find((x) => x.id === m.id)!
   const next = fx.sales.find((x) => x.id === m.id)!
@@ -444,12 +464,8 @@ export function LessonResult({ close }: { close: () => void }) {
               <Flag size={16} />
               {route.name}胜利
             </b>
-            <b>
-              {me[key]} / {target} 分
-            </b>
           </div>
           <p>{followUp[key]}</p>
-          <small>{phase}。达到分数和前置成就后，最快 2 轮建成「{route.project}」。</small>
         </section>
       </div>
     </Modal>

@@ -110,12 +110,18 @@ async function run() {
         await c('.tech-actions .act.primary')
       }
       await next()
-      await l('.pick-recipe').waitFor()
-      assert.equal(await l('.tool-tile[aria-pressed="true"]').count(), 2)
+      await l('.quick-plan.lesson-target').waitFor()
+      assert.match(await l('.quick-plan.lesson-target').innerText(), /精简上线/)
+      assert.equal(await l('.quick-plan').count(), 3)
+      assert.equal(await l('.pick-recipe').count(), 0)
       assert.ok(await l('.launch-risk').isVisible())
+      if (width >= 1120) {
+        assert.ok(await l('.launch').evaluate(el =>
+          el.getBoundingClientRect().bottom <= document.querySelector('.dock').getBoundingClientRect().top))
+      }
       await shot('studio')
-      await c('.pick-recipe')
-      await shot('recipes')
+      await next()
+      assert.ok(await l('.quick-plan.lesson-target').evaluate(e => e === document.activeElement))
       await btn(style === 'open' ? /选用开源扩散/ : /选用精简上线/)
       if (style === 'normal') {
         await l('input[aria-label="模型名称"]').fill('OpenAI Wave')
@@ -128,6 +134,8 @@ async function run() {
         await next()
         assert.equal(await l('input[aria-label="模型名称"]').inputValue(), 'OpenAI Wave')
         assert.deepEqual((await data()).lesson.draft, before.lesson.draft)
+        await btn('专家微调')
+        assert.equal(await l('.tool-tile[aria-pressed="true"]').count(), 2)
         const row = l('.mix-grid>div')
           .filter({ has: l('button:first-child:enabled') })
           .first()
@@ -143,8 +151,10 @@ async function run() {
       await step(3)
       await next()
       await l('dialog.finance-modal').waitFor()
+      await step(3)
+      assert.equal(await l('.consult-line .act.primary').count(), 1)
       await shot('fund')
-      if (style === 'open') await c('.capital-options .primary')
+      if (style === 'open') await btn(/^融资 \+/)
       else await c('.consult-line .act')
       await step(4)
       if (style === 'skip') {
@@ -208,6 +218,8 @@ async function run() {
       await l('dialog .goal-details .tabs button')
         .nth(style === 'open' ? 2 : 1)
         .click()
+      assert.match(await l('.goal-details').innerText(), /下一步/)
+      assert.doesNotMatch(await l('.goal-details').innerText(), /提前立项|验收|退还/)
       await btn(/追踪.*胜利/)
       await step(6)
       await next()

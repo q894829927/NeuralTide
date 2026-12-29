@@ -375,7 +375,8 @@ function StandardBoard() {
   )
 }
 export function Treasury() {
-  const { g, me, fx, plan, undo } = useGame()
+  const { g, me, fx, plan, undo, lesson } = useGame()
+  const practiceConsult = lesson?.state === 'active' && plan.ap > 0
   const offer = financeOffer(g, me)
   const charges: [string, number][] = [
     ['产品收入', fx.revenue],
@@ -468,7 +469,7 @@ export function Treasury() {
               </button>
             ) : (
               stage < 3 && (
-                <Act primary a={{ kind: 'finance' }}>
+                <Act primary={!practiceConsult} a={{ kind: 'finance' }}>
                   融资 +{offer.cash}M
                 </Act>
               )
@@ -479,7 +480,7 @@ export function Treasury() {
                   撤销技术咨询
                 </button>
               ) : (
-                <Act a={{ kind: 'consult' }}>
+                <Act primary={practiceConsult} a={{ kind: 'consult' }}>
                   <span className="consult-text">
                     <span>承接技术</span>咨询 +13M
                   </span>
@@ -918,7 +919,7 @@ function VictoryPaths() {
                 </div>
                 {early && !g.finish && <small>{alternative}</small>}
                 {k === 'civic' && !g.finish && pending < 0 && canHear(g, me) && (
-                  <Act small reason={false} className="project-hearing" a={{ kind: 'project', path: k, hearing: true }}>
+                  <Act small className="project-hearing" a={{ kind: 'project', path: k, hearing: true }}>
                     听证并验收　{projectFee(g, me, k)}M
                   </Act>
                 )}
@@ -928,7 +929,7 @@ function VictoryPaths() {
                   {stage === 1 ? '撤回一期建设' : '撤回验收申请'}
                 </button>
               ) : stage < 2 && !g.finish ? (
-                <Act primary className="project-plain" a={{ kind: 'project', path: k }} reason={me[k] >= target}>
+                <Act primary className="project-plain" a={{ kind: 'project', path: k }}>
                   {stage ? (k === 'civic' && canHear(g, me) ? '普通验收' : '申请验收') : early ? '提前立项' : '开建一期'}
                   {grid && (stage ? ' · 全网互联' : ' · 部署集群')}　{projectFee(g, me, k)}M
                 </Act>

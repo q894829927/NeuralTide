@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, type PointerEvent, type ReactNode } from 'react'
 import { Zap, ArrowRight } from 'lucide-react'
 import type { Match, Action, Plan, Company, Design, Route } from '../game/types'
 import type { forecast } from '../game/economy'
@@ -86,13 +86,24 @@ export function ActionCost({ ap }: { ap: number }) {
     </span>
   )
 }
+// 保留原生禁用语义。触屏没有悬停，用同一条原因提示。
+export function useBlockReason(reason: string) {
+  const { notify } = useGame()
+  return {
+    disabled: !!reason,
+    title: reason || undefined,
+    'aria-description': reason || undefined,
+    onPointerDown: (e: PointerEvent) => {
+      if (reason && e.pointerType === 'touch') notify(reason)
+    },
+  }
+}
 export function Act({
   a,
   children,
   primary = false,
   after,
   small = false,
-  reason = true,
   className = '',
 }: {
   a: Action
@@ -100,23 +111,21 @@ export function Act({
   primary?: boolean
   after?: () => void
   small?: boolean
-  reason?: boolean
   className?: string
 }) {
   const { can, submit, g, me } = useGame(),
-    error = can(a),
+    blocked = useBlockReason(can(a)),
     ap = actionCost(a, g, me)
   return (
     <button
       className={(primary ? 'primary' : small ? 'minor' : 'subtle') + ' act ' + className}
-      disabled={!!error}
-      title={error || undefined}
+      {...blocked}
       data-silent
       onClick={() => {
         if (submit(a)) after?.()
       }}
     >
-      {error && reason ? <span>{error}</span> : children}
+      {children}
       <ActionCost ap={ap} />
     </button>
   )

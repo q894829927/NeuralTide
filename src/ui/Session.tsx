@@ -1,6 +1,6 @@
-import { LessonCard, LessonResult } from './Training'
+import { LessonCard, LessonGoal, LessonResult } from './Training'
 import { term, TERMS } from '../text/terms'
-import { EpisodeButton, EpisodeReport } from './Episodes'
+import { activeEpisode, EpisodeButton, EpisodeReport, EpisodeStrip } from './Episodes'
 import { WINDOW } from '../game/episodes'
 import { TurnClock } from './TurnClock'
 import { useState, useEffect, useMemo, useRef } from 'react'
@@ -498,7 +498,8 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       '争取 ' + task.share + '% 的份额，同时让产品贡献为正。试试调价或推广。',
       () => go('market', 'sales', task.sector))
   }
-  const rival = projectRivals(g, me.id)[0]
+  const challenge = activeEpisode(g)
+  const rival = !challenge && projectRivals(g, me.id)[0]
   if (rival)
     add(
       rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '冲刺' : '达标'),
@@ -508,7 +509,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       () => go('victory'),
       true
     )
-  const pendingProject = ROUTE_KEYS.find((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me)))
+  const pendingProject = !challenge && ROUTE_KEYS.find((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me)))
   if (pendingProject && !has('project'))
     add(
       (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
@@ -761,17 +762,18 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
     empty = plan.ap
   const place = ranking(g).findIndex((x) => x.id === me.id) + 1
   const guiding = g.turn < 3 && prefs.coach && !locked && !ctx.lesson
+  const episode = activeEpisode(g)
   const visible =
     ctx.lesson?.state === 'active'
       ? []
-      : advice.filter((a, i) => a.priority || (prefs.hints && i < (guiding ? 0 : 2)))
+      : advice.filter((a, i) => a.priority || (!episode && !guiding && prefs.hints && i < 2))
   return (
     <aside className={'agenda' + (mobile ? ' on-mobile' : '')}>
       <div className="agenda-heading">
         <div className="spread">
           <h3>回合计划</h3>
           <span className="mono">
-            第 <strong>{g.turn + 1}</strong> / {lengthOf(g)} 轮
+            {episode ? '挑战第 ' : '第 '}<strong>{(episode?.elapsed ?? g.turn) + 1}</strong> / {episode ? WINDOW : lengthOf(g)} 轮
           </span>
         </div>
         <div className="ap-row">
@@ -817,7 +819,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
         </div>
         {guiding && <Coach />}
         {ctx.watchId && <ResearchWatch />}
-        <GoalStrip />
+        {episode ? <EpisodeStrip episode={episode} /> : <GoalStrip />}
         {visible.length > 0 && !locked && (
           <div className="advisor">
             <div className="spread">
@@ -1094,7 +1096,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
   const [mobile, showPlan] = useState(false)
   const open = (o: Overlay) => {
     if (o) showPlan(false)
-    if (tutoring && o === 'finance' && plan.me.models.length) teach({ reviewed: plan.me.models[0].id })
+    if (tutoring && overlay === 'finance' && plan.me.models.length) teach({ reviewed: plan.me.models[0].id })
     setOverlay(o)
   }
   const [draft, editDraft] = useState<Design | undefined>(lesson?.draft)
@@ -1151,7 +1153,7 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     if (page === 'model' && tab === 'editor' && index !== undefined) setDraft(undefined)
     open('')
     showPlan(false)
-    const fromResearch = view.page === 'research' && page === 'model' && tab === 'editor'
+    const fromResearch = !tutoring && view.page === 'research' && page === 'model' && tab === 'editor'
     setView({ page, tab: fromResearch ? 'custom' : tab, index })
   }
   const hardSet = (next: Action[]) => {
@@ -1337,6 +1339,8 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
           <LessonResult close={() => open('')} />
         ) : overlay === 'episode' ? (
           <EpisodeReport close={() => open('')} />
+        ) : overlay === 'goal' && tutoring ? (
+          <LessonGoal initial={browsing} close={() => open('')} />
         ) : overlay === 'goal' ? (
           <GoalGuide initial={browsing} close={() => open('')} />
         ) : overlay === 'tips' ? (

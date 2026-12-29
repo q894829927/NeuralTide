@@ -7,7 +7,7 @@ import { turnLabel } from '../game/history'
 import type { Episode, Match } from '../game/types'
 import { load } from '../storage'
 import { useGame } from './game'
-import { Bar, Brand, Link, Modal, Scene, money, signed } from './common'
+import { Bar, Brand, Link, Modal, Scene, mark, money, signed } from './common'
 
 const art = [
   [1, true],
@@ -211,6 +211,35 @@ export function EpisodePicker({
     </Modal>
   )
 }
+export const activeEpisode = (g: Match) => g.episode && g.episode.elapsed < WINDOW ? g.episode : undefined
+const nextObjective = (e: Episode) => EPISODES[e.id].objectives.find((goal, i) => e.progress[i] < goal.target)
+
+export function EpisodeStrip({ episode: e }: { episode: Episode }) {
+  const { open, prefs } = useGame()
+  const x = EPISODES[e.id]
+  const next = nextObjective(e)
+  return (
+    <button className="goal-strip episode-goals" style={mark('var(--amber)')} onClick={() => open('episode')}>
+      <span className="spread">
+        <b className="amber">{next ? x.title : '三星已达成 · 可自由经营'}</b>
+        <ChevronRight size={14} />
+      </span>
+      {x.objectives.map((goal, i) => {
+        const value = e.progress[i]
+        const done = value >= goal.target
+        return (
+          <span className={done ? 'mint' : ''} key={goal.title}>
+            <Star size={13} fill={done ? 'currentColor' : 'none'} />
+            <span>{goal.title}</span>
+            <b className="nowrap">{value} / {goal.target}{goal.unit}</b>
+          </span>
+        )
+      })}
+      {prefs.hints && next && <small>{next.tip}</small>}
+    </button>
+  )
+}
+
 export function EpisodeButton() {
   const { g, open } = useGame()
   const e = g.episode
@@ -228,7 +257,8 @@ export function EpisodeReport({ close }: { close: () => void }) {
     e = g.episode!
   const x = EPISODES[e.id],
     done = e.elapsed >= WINDOW,
-    score = stars(e)
+    score = stars(e),
+    next = nextObjective(e)
   const r = g.reports[0]
   return (
     <Modal
@@ -254,7 +284,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
             </button>
           )}
           <button className="primary push" onClick={close} data-focus>
-            {done ? '继续完整对局' : e.elapsed ? '返回经营' : '开始挑战'} <ArrowRight size={17} />
+            {done ? '继续经营 ' + original.name : e.elapsed ? '返回经营' : '开始挑战'} <ArrowRight size={17} />
           </button>
         </>
       }
@@ -289,12 +319,12 @@ export function EpisodeReport({ close }: { close: () => void }) {
         <div className="note stack tight">
           <b className="mint inline">
             <Flag size={15} />
-            {done ? '接下来的经营' : '经营提示'}
+            {done ? '接下来的经营' : next ? '下一步 · ' + next.title : '三星已达成'}
           </b>
           <p>
             {done
               ? '挑战结束后，路线分和产业记录都会保留。回到园区后，可以在「胜局」中追踪一项胜利工程。'
-              : x.tip}
+              : next?.tip ?? '剩余 ' + (WINDOW - e.elapsed) + ' 轮可自由经营，已获得的星级会保留。'}
           </p>
         </div>
         <div className="spread">
