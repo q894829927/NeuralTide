@@ -5,7 +5,7 @@ import { CLOUD_TARGET } from '../game/cloud'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Flag, Server } from 'lucide-react'
 import { useGame, type Page } from './game'
-import { Bar, Brand, Modal, Tabs, Term, mark, n1, signed } from './common'
+import { Bar, Brand, Modal, Tabs, Term, Tooltip, mark, n1, signed } from './common'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import {
   COMPUTE_GRID,
@@ -20,7 +20,7 @@ import {
 } from '../game/economy'
 import { trialInfo, TRIALS } from '../game/future'
 import { lengthOf } from '../game/history'
-import { reviewText, review, productBalance, canHear, REVIEW_RULE, HEARING_RULE, sanctioned } from '../game/review'
+import { focusedReview, reviewText, review, productBalance, canHear, REVIEW_RULE, SUPPLY_RULE, HEARING_RULE, sanctioned } from '../game/review'
 import { maxBy, round } from '../game/math'
 import type { Route } from '../game/types'
 
@@ -28,7 +28,7 @@ import type { Route } from '../game/types'
 const sources: Record<Route, string> = {
   tech: '研究技术可得 5 分以上，全球首研再加 2 分，同期首研再加 1 分。刷新行业评测纪录加 2.5 分，主导变革或通过一项 AGI 试验加 5 分。试验后还可开展前沿研究。',
   market:
-    '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。显卡成交按批计分，同行采购 +4.5，外部采购 +3.3。',
+    '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。',
   eco: '开源用户规模每轮贡献分数。开放权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
   civic:
     '每个领域首次认证 +4，后续版本复审 +3。已认证产品的用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、提升可靠性的技术与 AGI 试验也有贡献。',
@@ -43,7 +43,14 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
   return (
     <div className="review-status">
       <div className="spread goal-foot">
-        <b>二期验收</b>
+        <b className="inline">二期验收
+          {path === 'market' && !compact && (
+            <Tooltip title="商业胜利验收" label="完整条件">
+              {reviewText(g, path, false, me)}。
+              {me.hosted < CLOUD_TARGET && '已出租 ' + me.hosted + ' / ' + CLOUD_TARGET + ' 点。'}
+            </Tooltip>
+          )}
+        </b>
         {compact && !g.finish && (
           <button className="link nowrap" onClick={() => inspect(path)}>
             <Flag size={14} />
@@ -51,7 +58,7 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
           </button>
         )}
       </div>
-      <p>{reviewText(g, path, compact || supplier, me)}。</p>
+      <p>{focusedReview(g, path, me)}。</p>
       <small className={state.met || hearing ? 'mint' : 'amber'}>
         {hearing
           ? '已安排听证 · 声誉 ' + me.rep + ' / 45'
@@ -71,7 +78,6 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
       ) : path === 'market' && !g.finish && (
         <small className={productBalance(fx) > 0 ? 'mint' : ''}>
           预计<Term id="productBalance" /> {signed(productBalance(fx))}M
-          {!compact && ' · 已出租 ' + me.hosted + ' / ' + CLOUD_TARGET + ' 点'}
         </small>
       )}
     </div>
@@ -197,7 +203,9 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   }
   const achieved = finishedStage(me, key)
   const supplier = key === 'market' && metCardTarget(me)
-  const requirements = tasks.map((t, i) => {
+  const completed = !supplier && tasks.slice(1).find((t) => t.current >= t.goal)
+  const other = completed && tasks.slice(1).find((t) => t !== completed)
+  const requirement = (t: Requirement, i: number) => {
     const done = t.current >= t.goal
     return (
       <div key={t.key} className="goal-item">
@@ -211,7 +219,8 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
         )}
       </div>
     )
-  })
+  }
+  const requirements = tasks.filter((t) => t !== other).map(requirement)
   const cards = (
     <div className="inset stack tight">
       <div className="spread">
@@ -221,7 +230,8 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           显卡市场 <ArrowRight size={14} />
         </button>
       </div>
-      {supplier && <span>售卡已满足前置成就，无需额外发布模型。</span>}
+      {supplier ? <span>售卡已满足前置成就，无需额外发布模型。</span> : <small>二期需{SUPPLY_RULE}。</small>}
+      <small>显卡成交按批计分，同行采购 +4.5，外部采购 +3.3。</small>
     </div>
   )
   return (
@@ -287,13 +297,14 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           {supplier && <ReviewStatus path={key} />}
           {!supplier && key === 'market' && <b>{achieved ? '模型经营已达标，无需售卡' : '或通过经营模型达成'}</b>}
           {!supplier && requirements}
-          {key === 'market' && achieved && (
-            <details className="goal-alternative">
-              <summary>其他达成方式 · {supplier ? '经营模型' : '显卡供应商'}</summary>
+          {(other || (key === 'market' && achieved)) && (
+            <details key={key} className="goal-alternative">
+              <summary>其他达成方式{supplier && ' · 经营模型'}</summary>
+              {other && requirement(other, 2)}
               {supplier ? <>
                 {requirements}
-                <small>预计<Term id="productBalance" /> {signed(productBalance(fx))}M · 已出租 {me.hosted} / {CLOUD_TARGET} 点算力</small>
-              </> : cards}
+                <small>二期需{focusedReview(g, 'market')}。预计<Term id="productBalance" /> {signed(productBalance(fx))}M</small>
+              </> : key === 'market' && achieved && cards}
             </details>
           )}
         </div>

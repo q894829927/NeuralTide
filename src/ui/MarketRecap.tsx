@@ -4,6 +4,7 @@ import { LICENSE, SECTORS } from '../game/catalog'
 import { contribution, position, type MarketStory } from '../game/brief'
 import { round } from '../game/math'
 import { replayPrice } from '../game/economy'
+import { inStudio } from '../game/traits'
 import type { MarketReplay } from '../game/types'
 import { mark, money, n1, signed, Brand } from './common'
 import { useGame } from './game'
@@ -24,6 +25,9 @@ function marketHeadline(x: MarketStory) {
 function competitorLine(x: MarketStory, turn: number) {
   const r = x.rival
   if (!r) return '其他参赛公司尚未进入该领域，客户也可以选择场外产品。'
+  const entrants = x.board.filter((c) => c.owner !== x.sale.owner && !c.previous && c.model.released === turn)
+  if (entrants.length)
+    return '本轮新增 ' + entrants.length + ' 家竞争对手。' + r.name + ' 报价 ¥' + r.model.price + '，份额 ' + r.share + '%。'
   const gap = round(x.sale.share - r.share)
   const move =
     r.model.released === turn
@@ -211,12 +215,13 @@ export function Spotlight({ story: x, open, children }: { story: MarketStory; op
   )
 }
 
-function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketReplay }) {
+function PricingTrial({ story: x, frame, price, set }: {
+  story: MarketStory; frame: MarketReplay; price: number; set: (value: number) => void
+}) {
   const { g } = useGame()
   const { sale, model, rival, prior } = x
   const report = g.reports[sale.owner]
   const gross = round(report.profit + report.dividends)
-  const [price, set] = useState(model.price)
   const result = replayPrice(frame, sale.owner, price)
   const { rank, tied } = position(result.board, result.share)
   const changed = price !== model.price
@@ -300,9 +305,12 @@ function PricingTrial({ story: x, frame }: { story: MarketStory; frame: MarketRe
 }
 
 export function MarketRecap({ story: x }: { story: MarketStory }) {
-  const { g, original, go, me } = useGame()
+  const { g, original, go, me, locked } = useGame()
   const { sale, prior, model } = x
-  const current = me.models.some((m) => m.sector === sale.sector)
+  const [price, set] = useState(model.price)
+  const current = me.models.find((m) => m.id === sale.id)
+  const editable = sale.replay && current && !locked && !g.finish && !inStudio(g, current)
+  const draft = editable && price !== model.price ? price : undefined
   return (
     <section className="recap">
       <div className="spread">
@@ -316,8 +324,8 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
           </div>
         </div>
         {!g.finish && (
-          <button className="link" onClick={() => go('market', 'sales', sale.sector)}>
-            {current ? '去市场定价' : '查看行情'} <ArrowUpRight size={15} />
+          <button className="link" onClick={() => go('market', 'sales', sale.sector, draft)}>
+            {editable ? '去市场定价' : '查看行情'} <ArrowUpRight size={15} />
           </button>
         )}
       </div>
@@ -330,10 +338,10 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
       )}
       {sale.replay ? (
         <>
-          <PricingTrial story={x} frame={sale.replay} />
+          <PricingTrial story={x} frame={sale.replay} price={price} set={set} />
           <small>
             试算沿用成交时的市场条件。产品贡献的变化计入分红前营业利润。
-            {!g.finish && current && '在「市场」确认调价后，新报价会加入本轮计划。'}
+            {editable && '去市场按本轮行情重算，确认后加入计划。'}
           </small>
         </>
       ) : (

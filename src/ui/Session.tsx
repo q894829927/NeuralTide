@@ -62,7 +62,7 @@ import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
 import { InboxButton, InboxPanel, UrgentStack } from './Inbox'
-import { canHear, counterPlay, reviewText, sanctioned } from '../game/review'
+import { canHear, counterPlay, focusedReview, sanctioned } from '../game/review'
 import { preview, queue, AP, tenderScore } from '../game/plan'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
@@ -120,16 +120,15 @@ function workplace(a: Action) {
   if (a.kind === 'bid') return a.which === 'talent' ? 'team' : 'compute'
   return workplaces[a.kind]
 }
-function situation({ g, me, fx, orders }: GameUI) {
-  const pending = (kind: Action['kind']) => !orders.some((a) => a.kind === kind)
+function situation({ g, me, fx, orders, invites }: GameUI) {
   const records = researchRecords(g, me)
   return {
     research: g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research, records).reason).length,
-    reserved: pending('buyCard') && vendors(g).find((c) => c.stock?.to === me.id && !estranged(g, c.id, me.id)),
+    reserved: invites.reserved[0],
     poached: g.recruiting?.filter((o) => o.owner === me.id &&
       !orders.some((a) => a.kind === 'retain' && a.talent === o.talent)).length ?? 0,
-    invitation: pending('accept') && g.offers.some((o) => o.to === me.id),
-    proposal: pending('statement') && incoming(g, me.id).length > 0,
+    invitation: invites.deals.length > 0,
+    proposal: invites.proposals.length > 0,
   }
 }
 function Map() {
@@ -483,7 +482,7 @@ function Ticker({ expanded }: { expanded: boolean }) {
   )
 }
 type Advice = { title: string; text: string; click: () => void; priority?: boolean }
-function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = false): Advice[] {
+function tips({ g, me, fx, orders, plan, go, open, lesson, invites }: GameUI, onMap = false): Advice[] {
   const out: Advice[] = [],
     add = (title: string, text: string, click: () => void, priority = false) =>
       out.push({ title, text, click, priority })
@@ -515,7 +514,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
       (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
       pendingProject === 'civic' && canHear(g, me)
         ? (sanctioned(g, me) ? '上轮受到谴责。' : '对手有降价抢客记录。') + '花 2 点行动可同时听证和验收。'
-        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + reviewText(g, pendingProject, true, me) + '。',
+        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + focusedReview(g, pendingProject, me) + '。',
       () => go('victory'),
       true
     )
@@ -523,19 +522,19 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
     add(DECISIONS[g.env.decision].title, '董事会 · 仅限本轮', () => open('choice'), true)
   if (!onMap && g.env.ballot.length && !has('vote'))
     add('产业议会正在投票', '投票决定下一阶段的行业规则。', () => open('congress'), true)
-  const invitation = incoming(g, me.id)
-  if (!onMap && invitation.length && !has('statement'))
+  const invitation = invites.proposals
+  if (!onMap && invitation.length)
     add(
-      invitation.length + ' 份外交提议',
-      '本轮可以接受友好或和解提议。',
-      () => go('business', 'diplomacy'),
+      '本轮外交',
+      invitation.length > 1 ? invitation.length + ' 份提议，可选 1 项。' : '收到友好或和解提议。',
+      () => open('relation'),
       true
     )
-  const reserved = vendors(g).find((c) => c.stock?.to === me.id && !estranged(g, c.id, me.id))
-  if (reserved && !has('buyCard'))
+  const reserved = invites.reserved[0]
+  if (reserved)
     add(
-      reserved.name + ' 为你留货',
-      cardName(reserved.stock!) + '，每批 ' + reserved.stock!.price + 'M。',
+      invites.reserved.length > 1 ? invites.reserved.length + ' 家公司为你留货' : reserved.name + ' 为你留货',
+      invites.reserved.length > 1 ? '本轮可选购一批。' : cardName(reserved.stock!) + '，每批 ' + reserved.stock!.price + 'M。',
       () => go('resources', 'cards'),
       true
     )
@@ -551,7 +550,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson }: GameUI, onMap = fal
         () => go('resources', 'cards', ask?.buyer ?? me.id))
     }
   }
-  if (g.offers.some((o) => o.to === me.id) && !has('accept'))
+  if (invites.deals.length)
     add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
   if (
     era(g) >= AGI_STAGE - 1 &&
@@ -1149,12 +1148,12 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
   useEffect(() => {
     body.current?.scrollTo(0, 0)
   }, [view.page, view.tab, view.index])
-  const go = (page: Page, tab = '', index?: number) => {
+  const go = (page: Page, tab = '', index?: number, quote?: number) => {
     if (page === 'model' && tab === 'editor' && index !== undefined) setDraft(undefined)
     open('')
     showPlan(false)
     const fromResearch = !tutoring && view.page === 'research' && page === 'model' && tab === 'editor'
-    setView({ page, tab: fromResearch ? 'custom' : tab, index })
+    setView({ page, tab: fromResearch ? 'custom' : tab, index, quote })
   }
   const hardSet = (next: Action[]) => {
     setOrders(next)
@@ -1283,10 +1282,16 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     window.addEventListener('keydown', f)
     return () => window.removeEventListener('keydown', f)
   })
+  const awaitingChoice = (kind: Action['kind']) => !g.finish && g.turn >= 0 && !orders.some((a) => a.kind === kind)
   const ctx: GameUI = {
     ...props,
     g,
     me: plan.me,
+    invites: {
+      deals: awaitingChoice('accept') ? g.offers.filter((o) => o.to === id) : [],
+      proposals: awaitingChoice('statement') ? incoming(g, id) : [],
+      reserved: awaitingChoice('buyCard') ? vendors(g).filter((c) => c.stock?.to === id && !estranged(g, c.id, id)) : [],
+    },
     original: g.companies[id],
     orders,
     plan,

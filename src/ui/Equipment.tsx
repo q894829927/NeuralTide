@@ -337,7 +337,7 @@ function Stockbook(){
  </div>
 }
 export function Equipment({inquiries}:{inquiries:Inquiries}){
- const {g,me,view,orders}=useGame()
+ const {g,me,view,orders,invites}=useGame()
  const pending=orders.some(a=>a.kind==='supply')
  const gen=researchGeneration(g,me)
  const opportunity=pending?'':inquiries.length?inquiries.length+' 家同行询价':gen!==undefined?GPUS[gen].name+' 研发':canDesignAtlas(g,me)?'昇腾首批定型':''
@@ -345,7 +345,7 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
  const [tab,set]=useState<'shop'|'supply'|'stock'>(initial)
  return <div className="equipment stack">
  <div className="spread gpu-heading">
- <Tabs items={[[ 'shop','显卡采购',vendors(g).filter(v=>v.stock?.to===me.id).length],['supply','显卡供应',me.stock?.quantity],['stock','机位与成交']]} value={tab} set={set}/>
+ <Tabs items={[[ 'shop','显卡采购',Number(invites.reserved.length>0)],['supply','显卡供应',me.stock?.quantity],['stock','机位与成交']]} value={tab} set={set}/>
  <div className="flow fine">
  {tab!=='supply'&&opportunity&&
   <button className="link" onClick={()=>set('supply')}>{opportunity} <ArrowRight size={14}/></button>}

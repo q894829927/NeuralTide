@@ -17,6 +17,11 @@
 .inbox-panel .inset {
   padding: 15px;
 }
+.inbox-option + .inbox-option {
+  border-top: 1px solid var(--edge);
+  padding-top: 10px;
+  margin-top: 4px;
+}
 .dealer-progress { max-width: 640px; margin-inline: auto }
 .dealer-progress .spread { flex-wrap: wrap; gap: 4px }
 details.centers { padding-block: 0 }

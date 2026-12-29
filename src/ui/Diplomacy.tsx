@@ -12,7 +12,7 @@ const color={friend:'var(--mint)',conflict:'var(--danger)',pact:'var(--amber)',n
 const labels={friend:'友好',conflict:'争端',pact:'合作',neutral:'正常'}
 const headlines=['宣布友好','撕毁协议','达成和解','公开谴责','商业合作']
 function Network({id,pick}:{id:number;pick:(v:number)=>void}){
- const {g,me}=useGame()
+ const {g,me,invites}=useGame()
  const nodes=[me,...g.companies.filter(x=>x.id!==me.id)]
  const points=nodes.map((c,i)=>{
    const r=nodes.length-1,angle=2*Math.PI*(i-1)/r-Math.PI/2
@@ -39,7 +39,7 @@ function Network({id,pick}:{id:number;pick:(v:number)=>void}){
  </svg>
  {points.map(({x,y,c})=>{
   const state=stance(g,me.id,c.id),own=me.id===c.id
-  const pending=incoming(g,me.id).some(r=>r.pending?.from===c.id)
+  const pending=invites.proposals.some(r=>r.pending?.from===c.id)
   return <button key={c.id} title={c.name+(own?' · 你':' · '+labels[state])} aria-pressed={c.id===id}
    className={'company-node '+(id===c.id?'active':'')} style={{left:x+'%',top:y+'%',borderColor:color[state]}}
    disabled={own} data-delegate={c.id} onClick={()=>pick(c.id)}>
@@ -56,7 +56,7 @@ function Network({id,pick}:{id:number;pick:(v:number)=>void}){
 }
 
 function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
- const {g,me,orders,go}=useGame()
+ const {g,me,orders,go,invites}=useGame()
  const c=g.companies[id],r=relation(g,me.id,id),promise=hasPromise(g,me.id,id)
  const other=attitude(g,id,me.id),pact=pactBetween(g,me.id,id)
  const state=stance(g,me.id,id)
@@ -70,7 +70,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  }
  const time=r&&r.until>g.turn?r.until-g.turn:0
  return <div className="panel stack contact">
- <Field label="交涉对象" value={id} set={pick} options={g.companies.filter(x=>x.id!==me.id).map(x=>[x.id,x.name+' · '+labels[stance(g,me.id,x.id)]+(incoming(g,me.id).some(e=>e.pending?.from===x.id)?' · 待答复':'')])}/>
+ <Field label="交涉对象" value={id} set={pick} options={g.companies.filter(x=>x.id!==me.id).map(x=>[x.id,x.name+' · '+labels[stance(g,me.id,x.id)]+(invites.proposals.some(e=>e.pending?.from===x.id)?' · 待答复':'')])}/>
  <div className="spread">
   <CompanyLabel c={c} size={38}/>
   <b style={{color:color[state==='neutral'&&pact?'pact':state]==='var(--edge)'?'var(--soft)':color[state==='neutral'&&pact?'pact':state]}}>{labels[state]}{time?' · '+time+' 轮':''}</b>
@@ -120,9 +120,9 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
 }
 
 export function Diplomacy(){
- const {g,me,view}=useGame()
- const offers=incoming(g,me.id)
- const start=view.index!==undefined&&view.index!==me.id&&g.companies[view.index]?view.index:offers[0]?.pending?.from??g.companies.find(x=>x.id!==me.id)!.id
+ const {g,me,view,orders,invites}=useGame()
+ const start=view.index!==undefined&&view.index!==me.id&&g.companies[view.index]?view.index
+  :orders.find(a=>a.kind==='statement')?.to??invites.proposals[0]?.pending?.from??g.companies.find(x=>x.id!==me.id)!.id
  const [id,pick]=useState(start)
  const news=g.log.filter(x=>headlines.includes(x.title)).slice(-10).reverse()
  return <div className="stack diplomacy">

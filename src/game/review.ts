@@ -6,10 +6,12 @@ import { CARD_TARGET, metCardTarget } from './gpu'
 import { censureCases } from './relations'
 import { CLOUD_TARGET } from './cloud'
 
+const modelRule = (rank: string) => `有用户时，用户数${rank}或${term('productBalance')}为正`
+export const SUPPLY_RULE = '本轮售卡且营业利润不为负'
 function marketReview(rank: string, compact = false, supplier = false) {
-  const model = `有用户时，用户数${rank}或${term('productBalance')}为正`
+  const model = modelRule(rank)
   const rule = supplier
-    ? '本轮售卡且营业利润不为负即可。' + model + '也可通过'
+    ? SUPPLY_RULE + '即可。' + model + '也可通过'
     : model + '即可。累计售卡满 ' + CARD_TARGET + ' 批，本轮售卡且营业不亏也可通过'
   if (compact) return rule
   return `${rule}。售卡收入不计入${term('operatingProfit')}。${term('productBalance')}为产品收入减去${term('serviceCost')}、工资和${term('upkeep')}。累计出租满 ${CLOUD_TARGET} 点算力后，验收时还可计入本轮出租净收入`
@@ -139,6 +141,9 @@ export function review(
 }
 export const reviewText = (g: Match, k: Route, compact = false, company?: Company) =>
   k === 'market' ? marketReview(g.config.seats === 2 ? '第一' : '排前二', compact, company && metCardTarget(company)) : REVIEW[k]
+// 界面只突出当前途径，完整规则仍用于手册与结算消息。
+export const focusedReview = (g: Match, k: Route, c?: Company) =>
+  k !== 'market' ? REVIEW[k] : c && metCardTarget(c) ? SUPPLY_RULE : modelRule(g.config.seats === 2 ? '第一' : '排前二')
 const counters: Record<Route, string> = {
   tech: '发布新模型，争取在评测中取得超过 3 分的领先优势。',
   market: '争取对方的主要客户，降低对方的利润和用户排名。',

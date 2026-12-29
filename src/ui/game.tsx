@@ -30,7 +30,7 @@ export type Overlay =
   | 'news'
   | 'tips'
   | 'menu'
-export type View = { page: Page; tab: string; index?: number }
+export type View = { page: Page; tab: string; index?: number; quote?: number }
 export type SessionProps = {
   lesson?: Lesson
   teach: (patch: Partial<Lesson>) => void
@@ -54,6 +54,7 @@ export type SessionProps = {
 export type GameUI = SessionProps & {
   g: Match
   me: Company
+  invites: { deals: Match['offers']; proposals: NonNullable<Match['relations']>; reserved: Company[] }
   original: Company
   plan: Plan
   orders: Action[]
@@ -68,7 +69,7 @@ export type GameUI = SessionProps & {
   track: (path?: Route) => void
   inspect: (path?: Route) => void
   view: View
-  go: (p: Page, tab?: string, index?: number) => void
+  go: (p: Page, tab?: string, index?: number, quote?: number) => void
   open: (o: Overlay) => void
   end: () => void
   locked: boolean

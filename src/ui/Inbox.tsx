@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { Fragment, type ReactNode, useState } from 'react'
 import {
   Inbox,
   ArrowRight,
@@ -19,18 +19,10 @@ import { decisionFor } from '../game/world'
 import { majorInvestment } from '../game/board'
 import { preview, queue } from '../game/plan'
 import { DOSSIERS } from '../game/dossiers'
-import {
-  dispute,
-  incoming,
-  estranged,
-  censureWait,
-  priceWarning,
-  censureCases,
-  relation,
-} from '../game/relations'
-import { counterPlay, reviewText, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
+import { priceWarning, censureCases } from '../game/relations'
+import { counterPlay, focusedReview, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
 import { dataCenterSaving, projectName, projectRivals } from '../game/economy'
-import { cardChange, cardName, cardSummary, vendors, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
+import { cardChange, cardName, cardSummary, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
 import { turnLabel } from '../game/history'
 import type { Company, Decision } from '../game/types'
 
@@ -91,12 +83,32 @@ function Reserved({ seller }: { seller: Company }) {
     </div>
   )
 }
-type Task = { id: string; title: string; icon: typeof Inbox; body: ReactNode; urgent?: boolean }
-function tasks({ g, me, orders, go, open }: GameUI) {
+type Task = { id: string; title: string; icon: typeof Inbox; body: ReactNode; urgent?: boolean; notice?: boolean }
+const pendingCount = (list: Task[]) => list.filter(t => !t.notice).length
+function tasks({ g, me, orders, go, open, invites }: GameUI) {
   const todo: Task[] = []
   const has = (kind: string) => orders.some((a) => a.kind === kind)
-  const add = (id: string, title: string, icon: typeof Inbox, body: ReactNode, urgent = false) =>
-    todo.push({ id, title, icon, body, urgent })
+  const add = (id: string, title: string, icon: typeof Inbox, body: ReactNode, flags?: Pick<Task, 'urgent' | 'notice'>) =>
+    todo.push({ id, title, icon, body, ...flags })
+  // 同一轮只能保留一项同类选择。每个选项仍能直接答复。
+  function group(
+    id: string, title: string, icon: typeof Inbox,
+    options: { from: number; label: string; body: ReactNode; detail?: string }[]
+  ) {
+    if (!options.length) return
+    const first = options[0]
+    const shared = options.every((o) => o.detail === first.detail) && first.detail
+    add(id, options.length === 1 ? first.label : title + ' · 可选 1 项', icon, <>
+      {shared && <p>{shared}</p>}
+      {options.length === 1 ? first.body : options.map(({ from, label, body, detail }) => (
+        <div key={from} className="inbox-option stack tight" role="group" aria-label={label}>
+          <b>{label}</b>
+          {!shared && detail && <p>{detail}</p>}
+          {body}
+        </div>
+      ))}
+    </>)
+  }
   if (g.finish || g.turn < 0) return todo
   if (frozen(g, me))
     add(
@@ -104,7 +116,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
       '紧急融资 · 整顿期',
       AlertTriangle,
       <p>本轮暂停竞拍、提前竞聘、投标、分部申请与工程建设，下轮恢复。</p>,
-      true
+      { urgent: true, notice: true }
     )
   const hearing = canHear(g, me) && !frozen(g, me)
   if (hearing && sanctioned(g, me))
@@ -118,7 +130,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
           前往胜局
         </button>
       </>,
-      true
+      { urgent: true, notice: true }
     )
   if (me.project.civic || me.project.eco) {
     const rivals = censureCases(g, me)
@@ -144,7 +156,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
             查看验收
           </button>
         </>,
-        true
+        { urgent: true, notice: true }
       )
   }
   for (const { c, k, started } of projectRivals(g, me.id))
@@ -155,13 +167,13 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         Flag,
         <>
           <p>
-            {reviewText(g, k, true, c)}。{counterPlay(k, c)}
+            {focusedReview(g, k, c)}。{counterPlay(k, c)}
           </p>
           <button className="link" onClick={() => go('victory', 'intel', c.id)}>
             查看对手 <ArrowRight size={15} />
           </button>
         </>,
-        true
+        { urgent: true, notice: true }
       )
   for (const o of g.recruiting ?? [])
     if (o.owner === me.id && !orders.some((a) => a.kind === 'retain' && a.talent === o.talent)) {
@@ -173,7 +185,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
           <p>你可同价续约一次，新合约到期后专家将重回公开人才池。若不续约，专家将在下轮加入对方公司。{TALENTS[o.talent].text}</p>
           <Act a={{ kind: 'retain', talent: o.talent }}>同价续约 5 轮　{o.amount}M</Act>
         </>,
-        true
+        { urgent: true }
       )
     }
   const decision = decisionFor(g, me.id)
@@ -203,66 +215,40 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         ))}
       </div>
     )
-  if (!has('accept'))
-    for (const o of g.offers.filter((x) => x.to === me.id)) {
-      add(
-        'deal' + o.from,
-        g.companies[o.from].name + ' · ' + PACTS[o.deal].name,
-        Handshake,
-        <>
-          <p>
-            {PACTS[o.deal].desc}，持续 3 轮。
-            {o.bonus
-              ? '签约后你将收到 ' + o.bonus + 'M 签约金。' + (o.deal === 'cloud' ? '对方可优先购买你公开出售的显卡。' : '')
-              : ''}
-          </p>
-          <div className="flow">
-            <Act a={{ kind: 'accept', from: o.from }}>接受邀请</Act>
-            <Jump to="business" tab="partners" index={o.from}>
-              洽谈
-            </Jump>
-          </div>
-        </>
-      )
+  group('deal', '合作邀请', Handshake, invites.deals.map((o) => ({
+    from: o.from,
+    label: g.companies[o.from].name + ' · ' + PACTS[o.deal].name,
+    body: <>
+      <p>
+        {PACTS[o.deal].desc}，持续 3 轮。
+        {o.bonus
+          ? '签约后你将收到 ' + o.bonus + 'M 签约金。' + (o.deal === 'cloud' ? '对方可优先购买你公开出售的显卡。' : '')
+          : ''}
+      </p>
+      <div className="flow">
+        <Act a={{ kind: 'accept', from: o.from }}>接受邀请</Act>
+        <Jump to="business" tab="partners" index={o.from}>
+          洽谈
+        </Jump>
+      </div>
+    </>,
+  })))
+  group('relation', '本轮外交', Handshake, invites.proposals.map((r) => {
+    const { from, kind } = r.pending!
+    return {
+      from,
+      label: g.companies[from].name + ' · ' + (kind === 'friend' ? '宣布友好' : '和解'),
+      detail: kind === 'friend'
+        ? '优先购卡，研究对方已掌握的技术享 15% 折扣，持续 6 轮。降价抢客会破坏友好。'
+        : '下轮起恢复交易与合作。',
+      body: <Act a={{ kind: 'statement', move: 'agree', to: from }}>同意提议</Act>,
     }
-  if (!has('statement'))
-    for (const r of incoming(g, me.id)) {
-      const { from, kind } = r.pending!
-      add(
-        'relation' + from,
-        g.companies[from].name + ' · ' + (kind === 'friend' ? '宣布友好' : '和解'),
-        Handshake,
-        <>
-          <p>
-            {kind === 'friend'
-              ? '优先购卡，研究对方已掌握的技术享 15% 折扣，持续 6 轮。降价抢客会破坏友好。'
-              : '下轮起恢复交易与合作。'}
-          </p>
-          <Act a={{ kind: 'statement', move: 'agree', to: from }}>同意提议</Act>
-        </>
-      )
-    }
-  if (!has('buyCard'))
-    for (const s of vendors(g).filter((c) => c.stock?.to === me.id && !estranged(g, me.id, c.id)))
-      add('card' + s.id, s.name + ' · 定向供货', Cpu, <Reserved seller={s} />)
-  for (const c of g.companies) {
-    const reason = dispute(g, me.id, c.id)
-    if (!reason || estranged(g, me.id, c.id) || censureWait(g, me) || has('statement')) continue
-    add(
-      'case' + c.id,
-      c.name + ' · ' + reason,
-      AlertTriangle,
-      <>
-        <p>
-          可据此谴责，双方暂停往来 4 轮。
-          {relation(g, me.id, c.id)?.grievance?.covered && '对方可为这次降价申请听证。'}
-        </p>
-        <button className="link" onClick={() => go('business', 'diplomacy', c.id)}>
-          查看外交影响 <ArrowRight size={15} />
-        </button>
-      </>
-    )
-  }
+  }))
+  group('card', '定向供货', Cpu, invites.reserved.map((seller) => ({
+    from: seller.id,
+    label: seller.name + ' · 定向供货',
+    body: <Reserved seller={seller} />,
+  })))
   for (const m of me.models) {
     const warning = priceWarning(g, me.id, m.sector, m.price)
     if (!warning) continue
@@ -276,7 +262,7 @@ function tasks({ g, me, orders, go, open }: GameUI) {
           检查报价 ¥{m.price} <ArrowRight size={15} />
         </button>
       </>,
-      true
+      { urgent: true, notice: true }
     )
   }
   const book = DOSSIERS[me.faction]
@@ -290,9 +276,10 @@ function tasks({ g, me, orders, go, open }: GameUI) {
         <button className="link" onClick={() => open('profile')}>
           查看转型方向 <ArrowRight size={15} />
         </button>
-      </>
+      </>,
+      { notice: true }
     )
-  return todo
+  return todo.sort((a, b) => Number(!!a.notice) - Number(!!b.notice))
 }
 const priorities = [
   ['decision', '董事会决策', 'choice'],
@@ -328,7 +315,7 @@ export function UrgentStack() {
 export function InboxButton() {
   const ctx = useGame()
   if (ctx.g.finish || ctx.g.turn < 0) return null
-  const n = tasks(ctx).length
+  const n = pendingCount(tasks(ctx))
   return (
     <button
       className="icon-btn inbox-bell"
@@ -344,16 +331,17 @@ export function InboxButton() {
 export function InboxPanel({ close, scope }: { close: () => void; scope: 'inbox' | 'relation' | 'hire' }) {
   const ctx = useGame()
   const list = tasks(ctx).filter((t) => scope === 'inbox' || t.id.startsWith(scope))
+  const n = pendingCount(list)
   return (
     <Modal
       title={priorities.find((p) => p[0] === scope)?.[1] ?? '本轮待办'}
-      superTitle={turnLabel(ctx.g) + '　/　' + list.length + ' 项'}
+      superTitle={turnLabel(ctx.g)}
       close={close}
       wide="medium"
       footer={
         <>
           <small aria-live="polite">
-            {list.length ? '待处理 ' + list.length + ' 项' : '本轮已处理完毕'} · 剩余 {ctx.plan.ap} 点行动
+            {n ? '待处理 ' + n + ' 项' : '本轮已处理完毕'} · 剩余 {ctx.plan.ap} 点行动
           </small>
           <button className="primary push" onClick={close}>
             返回计划
@@ -368,14 +356,17 @@ export function InboxPanel({ close, scope }: { close: () => void; scope: 'inbox'
             本轮没有待处理的事项
           </div>
         )}
-        {list.map(({ id, title, icon: Icon, body, urgent }) => (
-          <section key={id} className={'inset stack tight' + (urgent ? ' urgent' : '')}>
-            <h4 className="inline">
-              <Icon size={17} />
-              {title}
-            </h4>
-            {body}
-          </section>
+        {list.map(({ id, title, icon: Icon, body, urgent }, index) => (
+          <Fragment key={id}>
+            {index === n && <small>经营提醒</small>}
+            <section className={'inset stack tight' + (urgent ? ' urgent' : '')}>
+              <h4 className="inline">
+                <Icon size={17} />
+                {title}
+              </h4>
+              {body}
+            </section>
+          </Fragment>
         ))}
       </div>
     </Modal>

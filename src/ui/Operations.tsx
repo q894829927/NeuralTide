@@ -8,7 +8,7 @@ import { knows } from '../game/research'
 import { Certificate } from './Frontier'
 import { Cities } from './Cities'
 import { CITIES_OPEN, cityLimit } from '../game/cities'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -49,8 +49,8 @@ import { challengeFor, deliveryIncome, inStudio, industryModel, PANGU_KEEP, pang
 import { availableProgram, programTitle, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
-import { installed, cardUpkeep, cardInquiries, vendors, dataPower, DATA_SAVING } from '../game/gpu'
-import { estranged, friendly, incoming, priceWarning } from '../game/relations'
+import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
+import { estranged, friendly, priceWarning } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
 import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts } from '../game/plan'
 import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE, customerMatch, flagshipPrice, flagshipOffer } from '../game/economy'
@@ -235,7 +235,7 @@ function CloudExchange() {
   )
 }
 export function Resources() {
-  const { g, me, fx, plan, view, go, open, orders } = useGame()
+  const { g, me, fx, plan, view, go, open, orders, invites } = useGame()
   const inquiries = cardInquiries(g, me, orders)
   const tab =
       view.tab === 'cards'
@@ -258,7 +258,7 @@ export function Resources() {
             ['compute', '算力集群'],
             ['team', '人才市场', g.env.talent.length],
             ['cloud', '算力交易'],
-            ['cards', '显卡市场', vendors(g).filter((x) => x.stock?.to === me.id).length],
+            ['cards', '显卡市场', Number(invites.reserved.length > 0)],
           ]}
           value={tab}
           set={(k) => go('resources', k)}
@@ -622,7 +622,7 @@ function PricingPolicy({ m }: { m: Model }) {
   )
 }
 function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } }) {
-  const { g, me, fx, submit, can, lesson, teach, orders, original } = useGame()
+  const { g, me, fx, submit, can, lesson, teach, orders, original, view, setView } = useGame()
   const [val, set] = useState(m.price)
   const practicing =
     lesson?.state === 'active' &&
@@ -631,6 +631,13 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
     original.sales.some((s) => s.id === m.id) &&
     !orders.some((a) => a.kind === 'price' && a.sector === m.sector)
   const [tested, tried] = useState(false)
+  // 回放仅带入一次试算价。确认或撤销计划时应恢复使用当时的实际报价。
+  useLayoutEffect(() => {
+    if (view.quote === undefined) return
+    set(view.quote)
+    tried(true)
+    setView({ ...view, quote: undefined })
+  }, [view, setView])
   const competition = challengeFor(g,m.sector)
   const baseline = fx.sales.find((s) => s.id === m.id)!
   const changePrice = (v: number) => {
@@ -673,7 +680,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
       {warning && <p className="fine danger quote-warning">{warning}</p>}
       <div className="cols two price-impact" aria-live="polite">
         <div className="inset">
-          <small>{g.finish ? '末轮领域份额' : '预计领域份额'}</small>
+          <small>{g.finish ? '末轮领域份额' : '本轮预计领域份额'}</small>
           <h3 className={sale.share < baseline.share ? 'danger' : 'mint'}>
             {!g.finish && <span>{baseline.share}% → </span>}{sale.share}%
           </h3>
@@ -1155,7 +1162,7 @@ function Partner({ c }: { c: Company }) {
   )
 }
 export function Business() {
-  const { g, me, go, view, open } = useGame()
+  const { g, me, go, view, open, invites } = useGame()
   const cityUnlock = cityLimit(g) ? undefined : CITIES_OPEN[0] + ' 年开放'
   const tab =
     view.tab === 'diplomacy'
@@ -1173,10 +1180,10 @@ export function Business() {
         <Tabs
           items={[
             ['tenders', '招标大厅'],
-            ['partners', '公司合作', g.offers.filter((x) => x.to === me.id).length],
+            ['partners', '公司合作', Number(invites.deals.length > 0)],
             ['community', '开源社区'],
             ['cities', '城市网络'],
-            ['diplomacy', '外交', incoming(g, me.id).length],
+            ['diplomacy', '外交', Number(invites.proposals.length > 0)],
           ]}
           locked={{ cities: cityUnlock }}
           value={tab}

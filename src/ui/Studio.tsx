@@ -468,14 +468,13 @@ export function Studio() {
             {SECTORS.map((s, i) => {
               const I = sectorIcons[i]
               const leading = g.env.demand[i] === Math.max(...g.env.demand)
-              const vacant = !opponents.has(i)
-              const vacancy = !vacant ? '' : me.models.some(m => m.sector === i) ? '暂无对手' : '空缺市场'
+              const vacancy = opponents.size && !opponents.has(i) ? '当前无对手' : ''
               return (
                 <button
                   key={s.name}
                   style={mark(COLORS[i])}
                   aria-label={s.name}
-                  aria-description={g.env.demand[i] + ' 万' + (leading ? '，需求领先' : '') + (vacant ? '，暂无在售对手' : '')}
+                  aria-description={g.env.demand[i] + ' 万' + (leading ? '，需求领先' : '') + (vacancy ? '，' + vacancy : '')}
                   onClick={() => setSector(i)}
                   aria-pressed={d.sector === i}
                   className={d.sector === i ? 'on' : ''}
@@ -612,7 +611,7 @@ export function Studio() {
             </div>
             <div className="panel studio-summary stack">
               <div className="spread">
-                <h3>发布预演</h3>
+                <h3>发布预演 <small>按当前竞品估算</small></h3>
                 <Tooltip title={buyer.buyer.name + ' · 客户需求'} label={<><Target size={15} />{buyer.buyer.name}</>}>
                   {buyer.buyer.info}
                   {offer && <>旗舰的客户匹配达到行业基线，可加价至 ¥{offer}。</>}
