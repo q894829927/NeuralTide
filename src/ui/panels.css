@@ -236,9 +236,10 @@
 .studio-editor .name-edit { min-width: 0 }
 .studio-editor .mode-switch { color: var(--mint); white-space: nowrap }
 .studio-editor .pick-recipe { white-space: nowrap }
-.studio .quick-sectors button { display: grid; grid-template-columns: auto auto auto; gap: 1px 6px; padding: 4px }
-.quick-sectors svg { grid-row: 1 / 3 }
-.quick-sectors small { grid-column: 2 / -1; font-size: 12px; line-height: 1.2; min-height: 1.2em; text-align: center }
+.quick-sectors { container-type: inline-size }
+.studio .quick-sectors button { flex-wrap: wrap; align-content: center; gap: 1px 6px; padding: 4px }
+.quick-sectors small { font-size: 12px; line-height: 1.2; min-height: 1.2em; text-align: center }
+.quick-sectors small:empty { display: none }
 .quick-plans { display: grid; flex: 1; grid-template-rows: auto repeat(3, 1fr); gap: clamp(6px, 1.3vh, 14px) }
 .quick-plans > .spread { flex-wrap: wrap; gap: 4px }
 .quick-plan {
@@ -286,15 +287,16 @@
   .quick-metrics > span + span { padding-left: 4px }
   .quick-metrics small { font-size: 11px }
 }
-@media (max-width: 1120px) {
-  .studio .quick-sectors button { grid-template-columns: auto auto }
-  .quick-sectors small { grid-column: 2 }
+/* 回合计划会挤窄工坊。按领域栏的实际宽度让五个按钮一起换行。 */
+@container (max-width: 1440px) {
+  .quick-sectors:has(.also-vacant) small { display: block; flex-basis: 100% }
+}
+@container (max-width: 1120px) {
+  .studio .quick-sectors small { display: block; flex-basis: 100%; font-size: clamp(10px, 3.5cqw, 11px) }
 }
 @media (max-width: 660px) {
-  .studio .quick-sectors button { grid-template-columns: 1fr; padding: 3px 0 }
+  .studio .quick-sectors button { flex-direction: row; padding: 3px 0 }
   .quick-sectors svg { display: none }
-  .quick-sectors small { grid-column: 1; font-size: 11px }
-  .studio .quick-sectors b { text-align: center }
   .studio .quick-sectors .also-vacant { display: none }
   .studio .studio-editor .name-edit:has(+ .mode-switch) { max-width: none }
 }

@@ -117,6 +117,12 @@ async function run() {
       const rivals = new Set((await data()).game.companies.slice(1).flatMap((c) => c.models.map((m) => m.sector)))
       const labels = await l('.sector-rail button').evaluateAll((buttons) => buttons.map((button) => button.textContent))
       labels.forEach((label, i) => assert.equal(label.includes('当前无对手'), rivals.size > 0 && !rivals.has(i)))
+      const centers = await l('.sector-rail button > :is(svg, b, span):visible').evaluateAll(items =>
+        items.map(item => {
+          const { top, height } = item.getBoundingClientRect()
+          return top + height / 2
+        }))
+      assert.ok(Math.max(...centers) - Math.min(...centers) <= 1, '五个领域的图标、名称和需求量应在同一行')
       assert.match(await l('.studio-summary').innerText(), /按当前竞品估算/)
       assert.equal(await l('.pick-recipe').count(), 0)
       assert.ok(await l('.launch-risk').isVisible())
