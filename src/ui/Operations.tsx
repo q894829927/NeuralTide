@@ -48,7 +48,7 @@ import {
 import { Programs, Projects } from './Programs'
 import { challengeFor, deliveryIncome, facingMeta, inStudio, industryModel, longText, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
 import { cloudClient, cloudServer, localDevice, PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from '../game/pivots'
-import { availableProgram, programTitle, openRewards, communityJobs, fitProject, developerApi, apiAdoptions, ecosystemCoverage, ecosystemUsers, proposal, API_DAY_BONUS } from '../game/programs'
+import { availableProgram, programTitle, openRewards, communityJobs, fitProject, developerApi, apiAdoptions, ecosystemCoverage, ecosystemUsers, proposal, apiDayBonus, API_DAY_RULE } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
@@ -1249,10 +1249,10 @@ function Meetup() {
   })
   return <>
     <p>花费 {cost}M · 生态分 +2.5 · 声誉 +2 · 社区评分 +3 · 下轮不能举办{' '}
-      <Tooltip title="开发者日规则">开源模型从开放权重的下一轮起自动参选。自研商业 API 仅在活动当轮参选，入选后该版本的用户计入生态。换代后须重新接入。</Tooltip>
+      <Tooltip title="开发者日规则">开源模型从开放权重的下一轮起自动参选。自研商业 API 仅在活动当轮参选，入选后该版本的用户计入生态。换代后须重新接入。{API_DAY_RULE}</Tooltip>
     </p>
     {me.models.some(developerApi) && <small>
-      {entrants.length ? `本轮可送选 API · ${entrants.join('、')}。有 API 入选，本场另获 ${API_DAY_BONUS} 点生态分，只计一次。` : '本轮暂无可入围的自研 API'}
+      {entrants.length ? `本轮可送选 API · ${entrants.join('、')}。有 API 入选，本场另获 ${apiDayBonus(me)} 点生态分，只计一次。` : '本轮暂无可入围的自研 API'}
       {' '}<Jump to="market" tab="projects">查看项目</Jump>
     </small>}
     {me.faction === 15 && me.pivot >= 0 && (

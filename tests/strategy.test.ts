@@ -36,7 +36,7 @@ import {
   AGI_STAGE,
 } from '../src/game/history'
 import {
-  API_DAY_BONUS, apiAdoptions, canMeetDevelopers, communityJobs, ecosystemCoverage, ecosystemUsers,
+  apiAdoptions, apiDayBonus, canMeetDevelopers, communityJobs, ecosystemCoverage, ecosystemUsers,
   fitProject, projectAdoptions, proposal,
 } from '../src/game/programs'
 import { canHear, frozen, review, reviewText, sanctioned } from '../src/game/review'
@@ -436,6 +436,40 @@ test('只有自研在售 API 或开放过权重才能举办开发者日，接入
   assert.equal(apiAdoptions(retired), 1)
   assert.equal(ecosystemCoverage(retired), 1)
   assert.equal(canMeetDevelopers(retired), false)
+  assert.equal(apiDayBonus(retired), 0)
+})
+
+test('开发者日有一次接入即可按全部在售自研 API 领域计奖，四个领域封顶', () => {
+  const g = match([19, 2], 2013)
+  const a = g.companies[0], sector = communityJobs(g)[0].sector
+  assert.equal(apiDayBonus(a), 0)
+  for (const [i, points] of [6, 8, 10, 11, 11].entries()) {
+    addModel(g, a, (sector + i) % 5, 'api', 0)
+    const next = play(g, [{ kind: 'meetup' }])
+    assert.equal(apiAdoptions(next.companies[0]), 1)
+    assert.equal(apiDayBonus(a), points)
+    assert.ok(next.reports[0].lines.some(l => l.text.includes('另获 ' + points + ' 点生态分')))
+  }
+})
+
+test('活动按本轮最终阵容计奖，开源、私有部署和托管的同行模型不占自研 API 领域', () => {
+  const g = match([19, 2], 2013)
+  const a = g.companies[0], sector = communityJobs(g)[0].sector
+  addModel(g, a, sector, 'api', 0)
+  addModel(g, a, (sector + 1) % 5, 'open', 0)
+  addModel(g, a, (sector + 2) % 5, 'private', 0)
+  addModel(g, a, (sector + 3) % 5, 'api', 0).provider = 1
+  assert.equal(apiDayBonus(a), 6)
+  const event: Action = { kind: 'meetup' }
+  const launch: Action = { kind: 'launch', design: template(g, a, (sector + 4) % 5, 0, 0, 'api') }
+  for (const actions of [[event, launch], [launch, event]]) {
+    const plan = preview(g, 0, actions)
+    assert.equal(plan.error, undefined)
+    assert.equal(apiDayBonus(plan.me), 8)
+    const next = play(g, actions)
+    assert.equal(apiAdoptions(next.companies[0]), 1)
+    assert.ok(next.reports[0].lines.some(l => l.text.includes('另获 8 点生态分')))
+  }
 })
 
 test('同一项目只有一个赢家，设备超限或落选不接入，开源新品从下轮起自动参选', () => {
@@ -476,7 +510,8 @@ test('同场多次接入只发一次活动奖励，转为开源不重复计用�
     const users = sum(c.sales.map(s => s.units))
     const scale = Math.min(3.7, Math.sqrt(users / (sum(g.env.demand) / g.config.seats)) * 3.15)
     assert.equal(ecosystemUsers(c), users)
-    assert.equal(c.eco, round(a.eco + 2.5 + 2 * 0.5 + API_DAY_BONUS + scale))
+    assert.equal(c.eco, round(a.eco + 2.5 + 2 * 0.5 + 8 + scale))
+    assert.equal(next.reports[0].lines.filter(l => l.text.includes('另获 8 点生态分')).length, 1)
     assert.equal(c.science - a.science, effects(g,a).lab + 2)
     const switched = preview(next, 0, [{kind:'release',sector:jobs[0].sector}])
     assert.equal(switched.error, undefined)

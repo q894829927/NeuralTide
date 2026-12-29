@@ -13,7 +13,7 @@ import {
   openRewards,
   developerApi,
   projectAdoptions,
-  API_DAY_BONUS,
+  API_DAY_RULE,
   PROJECT_REWARD,
   trialRate,
 } from '../game/programs'
@@ -150,7 +150,7 @@ export function Projects(){
         </Tooltip>
       </h3></div>
       <small>开源权重从下轮起自动参选。入选获 {research} 科研和 {community} 生态分。</small>
-      <small>自研商业 API 只在开发者日参选。每次接入获 {PROJECT_REWARD.research} 科研和 {PROJECT_REWARD.community} 生态分，该版本用户计入生态。每场活动有 API 入选再得 {API_DAY_BONUS} 分，只计一次。</small>
+      <small>自研商业 API 只在开发者日参选。每次接入获 {PROJECT_REWARD.research} 科研和 {PROJECT_REWARD.community} 生态分，该版本用户计入生态。{API_DAY_RULE}</small>
       <div className="spread">
        <Jump to="market" tab="programs">开源维护 +6 分</Jump><Jump to="business" tab="community">开发者日 +3 分</Jump>
       </div>

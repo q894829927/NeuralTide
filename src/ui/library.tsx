@@ -18,7 +18,7 @@ import { EPISODES } from '../game/episodes'
 import { COMPUTE_GRID } from '../game/economy'
 import type { Legacy } from '../game/legacy'
 import { REVIEW, REVIEW_RULE, TIE_RULE, HEARING_RULE } from '../game/review'
-import { API_DAY_BONUS } from '../game/programs'
+import { API_DAY_RULE } from '../game/programs'
 import { FRONTS } from '../game/industry'
 import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS, SCENARIOS, medalName } from '../game/catalog'
 import { FOUNDRY, FUTURE, yearEntry } from '../game/future'
@@ -551,7 +551,7 @@ const help: [typeof BookOpen, string, ReactNode][] = [
       </p>
       <p>
         只要开放过权重或有自研商业 API 在售，就能花 1 点行动和 9M 举办开发者日，获得 2.5 点生态分和 2 点声誉，本轮项目评分 +3。下轮不能再举办。
-        活动中有 API 入选，另得 {API_DAY_BONUS} 点生态分，每场只计一次。该版本从本轮起贡献生态用户，换代后须重新接入。历史接入与领域覆盖保留。
+        {API_DAY_RULE}接入的版本从本轮起贡献生态用户，换代后须重新接入。历史接入与领域覆盖保留。
       </p>
       <p>
         项目每次采用开源版本或接入 API，原作者获得 1 点科研和 0.5 点生态分。合计每 4 次计入 1 次衍生成就，累计 12 次获得「开发者之选」。

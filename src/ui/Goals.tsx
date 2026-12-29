@@ -1,4 +1,4 @@
-import { API_DAY_BONUS, openRewards } from '../game/programs'
+import { API_DAY_RULE, openRewards } from '../game/programs'
 import { OPENING_ECO } from '../game/origins'
 import { CARD_TARGET, cardScoreRule, metCardTarget } from '../game/gpu'
 import { CLOUD_TARGET } from '../game/cloud'
@@ -239,7 +239,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   }
   const achieved = finishedStage(me, key)
   const rewards = key === 'eco' ? openRewards(me) : null
-  const scoring = sources[key] + (rewards ? `同行每用你的权重训练一款新模型，你得 ${rewards.peer} 点。项目每次采用开源模型或接入 API 得 ${rewards.community} 点，合计每 4 次折算 1 次衍生成就。有 API 入选的开发者日另得 ${API_DAY_BONUS} 点，每场限一次。` : '')
+  const scoring = sources[key] + (rewards ? `同行每用你的权重训练一款新模型，你得 ${rewards.peer} 点。项目每次采用开源模型或接入 API 得 ${rewards.community} 点，合计每 4 次折算 1 次衍生成就。${API_DAY_RULE}` : '')
   const supplier = key === 'market' && metCardTarget(me)
   const completed = tasks.slice(1).find((t) => t.current >= t.goal)
   const showCards = key === 'market' && (commercial.modelsReady ? commercial.cards : cardsFirst(me, tasks))

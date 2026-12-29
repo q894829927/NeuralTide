@@ -112,7 +112,10 @@ export function proposal(g:Match,c:Company,job:CommunityJob,meet=false,recommend
  const choices=candidates.flatMap(m=>fitProject(g,c,m,job,meet,recommend)??[])
  return maxBy(choices,x=>x.value)
 }
-export const API_DAY_BONUS = 11
+// 每个领域只保留一个在售版本。入选触发奖励，档位看本轮计划执行后的全部在售自研商业 API。
+const API_DAY_BONUSES = [0, 6, 8, 10, 11, 11]
+export const apiDayBonus = (c: Company) => API_DAY_BONUSES[c.models.filter(developerApi).length]
+export const API_DAY_RULE = '有 API 入选时，按在售自研商业 API 的领域数（1 至 5 个）另得 ' + API_DAY_BONUSES.slice(1).join('、') + ' 点生态分，每场只计一次。'
 export const PROJECT_REWARD = { community: 0.5, research: 1 }
 export const openRewards = (c: Company) =>
   c.faction === 15
@@ -136,7 +139,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   const c=g.companies[model.owner]
   const api = developerApi(model)
   // 项目数随席位增加，接入奖励每场活动只发一次。
-  const firstApi = api && !current.some(w => w.owner === c.id && w.api)
+  const bonus = api && !current.some(w => w.owner === c.id && w.api) ? apiDayBonus(c) : 0
   current.push({...job,turn:g.turn,model:model.id,owner:c.id,value,...(api && {api:true as const})})
   if(hub&&recommend===model.id){
    const host=hub.me, report=g.reports[host.id]
@@ -153,7 +156,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   if (api) model.apiAdoptions = (model.apiAdoptions ?? 0) + 1
   else c.communityForks=(c.communityForks||0)+1
   const { community, research } = api ? PROJECT_REWARD : openRewards(c)
-  c.eco = round(c.eco + community + (firstApi ? API_DAY_BONUS : 0))
+  c.eco = round(c.eco + community + bonus)
   c.science += research
   const r = g.reports[c.id]
   r.science += research
@@ -167,7 +170,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
       job.name + (api ? '接入了「' + model.name + '」的商业 API。该版本的用户计入生态。' :
         '项目采用了「' + model.name + '」。你的社区采用次数增加 1 次。') +
       '获得 ' + community + ' 点生态分和 ' + research + ' 点科研。' +
-      (firstApi ? '本场开发者日有 API 入选，另获 ' + API_DAY_BONUS + ' 点生态分，本场只计一次。' : ''),
+      (bonus ? '本场开发者日有 API 入选，另获 ' + bonus + ' 点生态分，本场只计一次。' : ''),
   })
  }
  if(current.length)g.community=[...(old.community||[]),...current].slice(-40)
