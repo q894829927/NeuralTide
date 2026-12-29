@@ -17,7 +17,7 @@ import { TECH, techInfo } from '../game/research'
 import { newMatch } from '../game/engine'
 import { buildModel } from '../game/economy'
 import { recommendedSector } from '../game/advisor'
-import { contribution, marketStories } from '../game/brief'
+import { contribution } from '../game/brief'
 import { METRIC } from '../game/plan'
 import { DECISIONS } from '../game/world'
 import { turnLabel } from '../game/history'
@@ -220,11 +220,11 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     if (!draft)
       return {
         step: 2,
-        title: '选一套方案',
-        text: '比较训练成本和预计份额。先试试「精简上线」，把钱留给下一轮。',
-        label: '定位方案',
-        next: () => locate(recipe + ', .mode-switch'),
-        target: recipe,
+        title: '查看发布预演',
+        text: '看看训练成本和预计份额。可以直接发布，也可以换一套方案。',
+        label: '定位发布按钮',
+        next: () => locate('.launch:enabled, ' + recipe),
+        target: '.launch',
       }
     const built = buildModel(g, me, draft, plan.used, fx)
     const error = can({ kind: 'launch', design: { ...draft, name: draft.name.trim() } })
@@ -294,14 +294,25 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
   if (!price && lesson.keptPrice !== live.id) {
     const here =
       page === 'market' && (!tab || tab === 'sales') && (view.index ?? me.models[0]?.sector) === live.sector
-    const rival = marketStories(g, original).find((x) => x.sale.id === live.id)?.rival
+    if (here && view.quote !== undefined) {
+      const keep = view.quote === live.price
+      const target = keep ? '.keep-price' : '.price-editor > .primary'
+      return {
+        step: 5,
+        title: '确认本轮报价',
+        text: keep ? '已恢复原价。可以沿用原价，也可以继续试算。'
+          : '当前试算 ¥' + view.quote + '。看看份额和产品贡献，再决定调价或沿用原价。',
+        label: keep ? '定位原价按钮' : '定位调价按钮',
+        next: () => locate(target),
+        target,
+      }
+    }
     const target = here ? '.price-editor input[type="range"]' : '.dock [data-page="market"]'
     return {
       step: 5,
       title: '试试新的报价',
       text: here
-        ? (rival ? rival.name + ' 上轮报价 ¥' + rival.model.price + '。' : '') +
-          '调整本轮报价，比较预计份额和产品贡献。你也可以沿用原价。'
+        ? '拖动滑块试算，比较预计份额和产品贡献。'
         : SECTORS[live.sector].name +
           '上轮拿到 ' +
           sales.share +

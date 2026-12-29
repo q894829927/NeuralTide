@@ -104,6 +104,7 @@ async function play() {
     await btn('接手 阿里巴巴')
     await el('.episode-badge').waitFor()
     assert.equal((await snap()).game.turn, 24)
+    assert.match(await el('dialog .episode-hero').innerText(), /第 1 \/ 6 轮/)
     await shot('brief')
     await btn('开始挑战')
     for (let j = 0; j < 6; j++) {
@@ -149,6 +150,18 @@ async function play() {
           const { game, orders } = await snap()
           const expected = await act(order, game, orders)
           assert.deepEqual((await snap()).orders, expected, JSON.stringify(order))
+        }
+        if (!j) {
+          await el('[data-page="campus"]').click()
+          const goals = el('.episode-goals')
+          assert.match(await goals.innerText(), /待结算\s*1 \/ 3/)
+          assert.match(await goals.innerText(), /待结算\s*2 \/ 2/)
+          assert.match(await el('.episode-badge').innerText(), /0\/3/)
+          assert.deepEqual((await snap()).game.episode.progress, [0, 0, 0])
+          await btn('查看历史挑战')
+          assert.equal(await el('dialog .objectives .pending-goal').count(), 2)
+          assert.equal(await el('dialog .objectives .completed').count(), 0)
+          await btn('返回经营')
         }
       }
       if (j === 2) {
@@ -207,7 +220,10 @@ async function play() {
       }
       await el('.end-turn').click()
       const confirm = p.getByRole('button', { name: '确认结束' })
-      if (await confirm.isVisible()) await confirm.click()
+      if (await confirm.isVisible()) {
+        assert.ok((await el('dialog').innerText()).includes('挑战第 ' + (j + 1) + ' / 6 轮'))
+        await confirm.click()
+      }
       if (j < 5) {
         await el('dialog.report-modal').waitFor()
         await el('.modal-actions .primary').click()
@@ -262,6 +278,23 @@ async function play() {
     await shot('earned')
     await esc()
     await shot('title')
+    // 接手时已有的集群不应算作本轮扩建。无关行动、扩建和撤销只改变对应的预览。
+    await btn('历史挑战')
+    await el('.episodes nav button').filter({ hasText: '集群生意' }).click()
+    await btn('接手 英伟达')
+    await btn('开始挑战')
+    const cluster = el('.episode-goals > span:not(.spread)').first()
+    assert.match(await cluster.innerText(), /1 \/ 4级/)
+    await el('.metric-0').click()
+    await btn(/承接技术咨询/)
+    assert.doesNotMatch(await cluster.innerText(), /待结算/)
+    await el('[data-page="resources"]').click()
+    await btn(/扩建 \d+M/)
+    await el('[data-page="campus"]').click()
+    assert.match(await cluster.innerText(), /待结算\s*2 \/ 4级/)
+    await p.keyboard.press('Control+z')
+    assert.doesNotMatch(await cluster.innerText(), /待结算/)
+    assert.match(await cluster.innerText(), /1 \/ 4级/)
     assert.deepEqual(errors, [])
     console.log('1956–2035 逐年档案、选型号、改名、三星挑战、重载计划、续局、走势和星级均已通过')
   } catch (e) {

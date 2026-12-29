@@ -22,6 +22,7 @@ import { DOSSIERS } from '../game/dossiers'
 import { priceWarning, censureCases } from '../game/relations'
 import { focusedReview, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
 import { reviewRace, rivalAdvice } from './victoryRace'
+import { QuoteWarning } from './MarketTools'
 import { dataCenterSaving, projectName, projectRivals } from '../game/economy'
 import { cardChange, cardName, cardSummary, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
 import { turnLabel } from '../game/history'
@@ -275,7 +276,7 @@ function tasks(ctx: GameUI) {
       m.name + ' · 降价可能影响友好',
       AlertTriangle,
       <>
-        <p>{warning}</p>
+        <QuoteWarning sector={m.sector} value={m.price} />
         <button className="link" onClick={() => go('market', 'sales', m.sector)}>
           检查报价 ¥{m.price} <ArrowRight size={15} />
         </button>

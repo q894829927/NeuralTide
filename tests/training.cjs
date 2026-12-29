@@ -110,8 +110,9 @@ async function run() {
         await c('.tech-actions .act.primary')
       }
       await next()
-      await l('.quick-plan.lesson-target').waitFor()
-      assert.match(await l('.quick-plan.lesson-target').innerText(), /精简上线/)
+      await l('.launch.lesson-target').waitFor()
+      assert.match(await l('.quick-plan[aria-pressed="true"]').innerText(), /精简上线/)
+      assert.equal(await l('.lesson-next').innerText(), '定位发布按钮')
       assert.equal(await l('.quick-plan').count(), 3)
       const rivals = new Set((await data()).game.companies.slice(1).flatMap((c) => c.models.map((m) => m.sector)))
       const labels = await l('.sector-rail button').evaluateAll((buttons) => buttons.map((button) => button.textContent))
@@ -125,8 +126,8 @@ async function run() {
       }
       await shot('studio')
       await next()
-      assert.ok(await l('.quick-plan.lesson-target').evaluate(e => e === document.activeElement))
-      await btn(style === 'open' ? /选用开源扩散/ : /选用精简上线/)
+      assert.ok(await l('.launch.lesson-target').evaluate(e => e === document.activeElement))
+      if (style === 'open') await btn(/选用开源扩散/)
       if (style === 'normal') {
         await l('input[aria-label="模型名称"]').fill('OpenAI Wave')
         const before = await data()
@@ -177,6 +178,11 @@ async function run() {
       assert.equal(await report.locator('.premiere-stats > div').count(), 4)
       assert.equal(await report.locator('.share-bar').count(), 1)
       assert.equal(await l('.replay-launch').count(), 0)
+      // 手机收起四格的次行，复盘标题仍要说明排名口径。
+      assert.match(await report.locator('.story-body h3').innerText(), /份额(升至|降至)?(并列)?第 \d+ 名|仅你在售/)
+      if (width >= 1120) assert.match(await report.locator('.premiere-stats').innerText(), /份额(并列)?第 \d+ 名/)
+      const stamp = report.locator('.premiere-stamp:not(.incident)')
+      if (await stamp.count()) assert.match(await stamp.innerText(), /评测(并列)?第\s*1/)
       assert.match(await report.innerText(), /实际领域份额/)
       assert.match(await l('.report-kpis').innerText(), style === 'skip' ? /综合分变化/ : /当前综合分/)
       await c('.review-link')
@@ -210,12 +216,21 @@ async function run() {
         assert.deepEqual((await data()).orders, snap.orders)
       } else await c('dialog .modal-actions .primary')
       await step(5)
-      await next()
+      if (style === 'normal') {
+        assert.match(await l('.lesson-text').innerText(), /当前试算 ¥8/)
+        assert.doesNotMatch(await l('.quote-guide').innerText(), /试试.*¥8/)
+      } else await next()
       await next()
       const slider = l('.price-editor input[type=range]')
-      assert.ok(await slider.evaluate((e) => e === document.activeElement))
+      const target = style === 'normal' ? l('.price-editor > .primary.lesson-target') : slider
+      assert.ok(await target.evaluate((e) => e === document.activeElement))
       const old = +(await slider.inputValue())
       await slider.press(old > 3 ? 'ArrowLeft' : 'ArrowRight')
+      if (style === 'normal') {
+        await btn('恢复报价')
+        await next()
+        assert.ok(await l('.keep-price.lesson-target').evaluate(e => e === document.activeElement))
+      }
       await shot('pricing')
       assert.equal(await l('.price-editor > .primary .ap-cost').count(), 0)
       if (style === 'open') await btn(/确认调价/)

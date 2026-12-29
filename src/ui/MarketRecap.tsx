@@ -17,9 +17,9 @@ const rankText = (rank: number, tied: boolean) => (tied ? '并列' : '') + '第 
 function marketHeadline(x: MarketStory) {
   const sector = SECTORS[x.sale.sector].name
   if (!x.rival) return sector + ' · 仅你在售'
-  if (x.tookLead) return '登顶' + sector + '市场'
-  if (x.lostLead) return sector + ' · 失去领先'
-  return sector + ' · ' + rankText(x.rank, x.tied)
+  if (x.tookLead) return sector + ' · 份额升至' + rankText(x.rank, x.tied)
+  if (x.lostLead) return sector + ' · 份额降至' + rankText(x.rank, x.tied)
+  return sector + ' · 份额' + rankText(x.rank, x.tied)
 }
 
 function competitorLine(x: MarketStory, turn: number) {
@@ -90,18 +90,18 @@ function PremiereReadout({ story: x, motion }: { story: MarketStory; motion: boo
         {model.incident ? (
           <span className="premiere-stamp incident">事故预警</span>
         ) : champion && (
-          <span className="premiere-stamp"><b>#1</b> {x.qualityTie ? '并列冠军' : '冠军'}</span>
+          <span className="premiere-stamp">评测{x.qualityTie && '并列'}第 <b>1</b></span>
         )}
       </div>
       <p>
         {x.quality !== model.quality ? '双档通用评测' : '通用评测'} <b>{current(x.quality)}</b>
-        <span>在售评测{rankText(x.qualityRank, x.qualityTie)}</span>
+        {(!champion || model.incident) && <span>在售评测{rankText(x.qualityRank, x.qualityTie)}</span>}
       </p>
       <div className="premiere-stats">
         <div>
           <small>首轮用户</small>
           <b>{n1(current(sale.units))} 万</b>
-          <small>领域{rankText(x.rank, x.tied)}</small>
+          <small>份额{rankText(x.rank, x.tied)}</small>
         </div>
         <div>
           <small>领域份额</small>
@@ -278,7 +278,7 @@ function PricingTrial({ story: x, frame, price, set }: {
       <div className="trial-board">
         <div className="spread">
           <b>{changed ? '试算排名' : '实际排名'}</b>
-          <span className="mint">{board.length > 1 ? '你 · ' + rankText(rank, tied) : '仅你在售'}</span>
+          <span className="mint">{board.length > 1 ? '份额' + rankText(rank, tied) : '仅你在售'}</span>
         </div>
         <ShareBar board={board} label={changed ? '试算份额' : '成交份额'} />
         {board.map((item) => {

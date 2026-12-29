@@ -1960,6 +1960,9 @@ button.receipt:hover {
   gap: 6px;
   font-weight: 400;
 }
+.pending-goal { display: grid; text-align: right; line-height: 1.35 }
+.pending-goal small { color: inherit; font-weight: 400; font-size: 12px }
+.episode-goals > span > span { text-wrap: balance }
 .agenda .choose-goal {
   min-height: 32px;
   margin: 9px 0 0;
@@ -2456,6 +2459,7 @@ button.receipt:hover {
 .quote-costs b { color: var(--text) }
 .quote-costs .rule-hint { margin-left: auto }
 .quote-warning { padding-left: 10px; border-left: 2px solid var(--danger); font-size: 13px }
+.price-line .quote-warning { padding-left: 0; border: 0 }
 .price-settings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -679,9 +679,9 @@ function Coach() {
           click: () => open('finance'),
         }
       if (here('model') && view.tab !== 'library')
-        return { hint: '点「推荐方案」比较 3 个方案。选好可继续调参数，最后点「训练并发布」。' }
+        return { hint: '核对训练成本和预计份额。选好方案后点「训练并发布」。' }
       return {
-        hint: '试试' + SECTORS[sector].name + '。选择「推荐方案」便能查看成本、报价和评测。',
+        hint: '试试' + SECTORS[sector].name + '。在工坊比较方案的成本、报价和评测。',
         label: '去模型工坊',
         click: path('model', 'editor', sector),
       }
@@ -775,7 +775,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
   const advice = tips(ctx, !mobile && ctx.view.page === 'campus'),
     empty = plan.ap
   const place = ranking(g).findIndex((x) => x.id === me.id) + 1
-  const guiding = g.turn < 3 && prefs.coach && !locked && !ctx.lesson
+  const guiding = g.turn < 3 && !(g.turn === 2 && ctx.focusPath) && prefs.coach && !locked && !ctx.lesson
   const episode = activeEpisode(g)
   const visible =
     ctx.lesson?.state === 'active'

@@ -49,7 +49,7 @@ import { STATS, SECTORS, COLORS, LICENSE } from '../game/catalog'
 import { round, sum, safeName } from '../game/math'
 import type { Design, Five, Quad, License, Model } from '../game/types'
 import { customers } from '../game/demand'
-import { FlagshipQuote } from './MarketTools'
+import { FlagshipQuote, QuoteWarning } from './MarketTools'
 import { TECH, slotId } from '../game/research'
 import {
   ARCH,
@@ -71,7 +71,6 @@ import {
   serviceRate,
 } from '../game/economy'
 import { lengthOf, turnLabel, yearOf } from '../game/history'
-import { priceWarning } from '../game/relations'
 import { auditLine, feedback, ratedQuality, riskFor } from '../game/products'
 function Radar({ stat, weights, previous, target = false }: {
   stat: Five; weights: Five; previous?: Five; target?: boolean
@@ -403,7 +402,6 @@ export function Studio() {
     free = 8 + pool.available - allocated,
     risk = riskFor(g, me, model),
     line = auditLine(g),
-    warning = priceWarning(g, me.id, model.sector, model.price),
     surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
   // 换代要用相对保留旧款的增量，避免把旧款本来就能赚的钱算进回本期。
@@ -708,13 +706,14 @@ export function Studio() {
                   value={d.price}
                   onChange={(e) => change({ price: +e.target.value })}
                 />
-                {premium ? <FlagshipQuote reference={sector.price} limit={premium} /> : <small>参考 ¥{sector.price}</small>}
+                <QuoteWarning sector={model.sector} value={model.price}>
+                  {premium ? <FlagshipQuote reference={sector.price} limit={premium} /> : <small>参考 ¥{sector.price}</small>}
+                </QuoteWarning>
                 <Tooltip title={LICENSE[d.license].name + ' · 收入与成本'} label="许可">
                   {LICENSE[d.license].note}
                   <br />单价净额 ¥{n1(priceRate(model, fx))}，服务成本 ¥{n1(serviceRate(model, fx))}。
                 </Tooltip>
               </div>
-              {warning && <p className="fine danger">{warning}</p>}
               <div className="estimate">
                 <div>
                   <small>{extra ? '含补租 ' + money(Math.ceil(extra * g.env.spot)) : '训练算力'}</small>

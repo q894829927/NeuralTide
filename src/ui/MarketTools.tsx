@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
 import { FACTIONS, SECTORS } from '../game/catalog'
-import { clamp, range, round, sum } from '../game/math'
+import { clamp, round, sum } from '../game/math'
 import { priceWarning } from '../game/relations'
+import type { Match } from '../game/types'
 import { term } from '../text/terms'
 import { Brand, mark, n1, Tooltip, useElementSize } from './common'
 import { useGame } from './game'
@@ -34,6 +36,31 @@ export function ShareBar({ board, label }: { board: Share[]; label: string }) {
 }
 
 const min = 3, max = 28
+
+// 警戒区从最低价起连续。报价尺和发布预演都按实际争议条件查找第一个安全价。
+function safePrice(g: Match, id: number, sector: number) {
+  let p = min
+  while (p < max && priceWarning(g, id, sector, p)) p++
+  return p
+}
+
+export function QuoteWarning({ sector, value, limit, children }: {
+  sector: number; value: number; limit?: number; children?: ReactNode
+}) {
+  const { g, me } = useGame()
+  const warning = priceWarning(g, me.id, sector, value)
+  if (!warning) return children ?? null
+  const safe = limit ?? safePrice(g, me.id, sector)
+  return (
+    <small className="danger quote-warning">
+      <Tooltip inline title="友好降价争议"
+        label={children ? '≥ ¥' + safe + ' 避免争议' : '报价至少 ¥' + safe + ' 可避免友好争议'}>
+        {children && <>{children}<br /></>}
+        {warning}
+      </Tooltip>
+    </small>
+  )
+}
 const fraction = (price: number) => (price - min) / (max - min)
 const at = (price: number) => fraction(price) * 100 + '%'
 
@@ -89,8 +116,8 @@ export function PriceRuler({ sector, value, current, set, replay = false, premiu
       name: c.name, id: c.id, faction: c.faction, color: FACTIONS[c.faction].color, price: m.price,
     }))
   ).sort((a, b) => a.price - b.price)
-  const danger = g.finish ? undefined :
-    range(max - min + 1).map((n) => n + min).filter((p) => priceWarning(g, me.id, sector, p)).at(-1)
+  const safe = safePrice(g, me.id, sector)
+  const danger = safe > min ? safe - 1 : undefined
   const labels = width && quotes.length ? layoutQuotes(quotes.map((q) => q.price), width) : []
   const height = !quotes.length ? 0 : labels.some((q) => q.lane) ? 57 : 33
   return (
@@ -99,11 +126,11 @@ export function PriceRuler({ sector, value, current, set, replay = false, premiu
         <b>{replay ? '回放试算' : '竞品报价'}</b>
         {replay && <strong>¥{value}</strong>}
         {!quotes.length && <small>暂无竞品</small>}
-        {danger !== undefined && (
+        {danger !== undefined && (!replay && value <= danger ? <QuoteWarning sector={sector} value={value} limit={safe} /> : (
           <small className={value <= danger ? 'danger' : 'amber'}>
             {replay ? '当前友好预警' : '友好降价预警'} ≤ ¥{danger}
           </small>
-        )}
+        ))}
       </div>
       <div className="quote-scale" ref={ref}>
         <div className="quote-tags" style={{ height }}>

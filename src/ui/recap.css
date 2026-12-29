@@ -227,6 +227,7 @@
   line-height: 1.1;
   color: #fffdf3;
   overflow-wrap: anywhere;
+  text-wrap: balance;
   text-shadow: 0 3px #06202b;
 }
 .milestone .premiere-model h3 {

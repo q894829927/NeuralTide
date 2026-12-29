@@ -59,10 +59,10 @@ export function Overlays({ type, close, commit, reminder }: {
     d = decisionFor(g, me.id),
     voted = orders.find((a) => a.kind === 'vote')
   const yearRow = yearEntry(year)
+  const episode = activeEpisode(g)
 
   switch (type) {
     case 'menu': {
-      const episode = activeEpisode(g)
       return (
         <Modal title={me.name} superTitle={turnLabel(g) + '　 /　' + eraName(g)} close={close}>
           <div className="stack tight pause">
@@ -162,7 +162,7 @@ export function Overlays({ type, close, commit, reminder }: {
       return (
         <Modal
           title={net ? '提交本轮计划？' : '结束本轮经营？'}
-          superTitle={'第 ' + (g.turn + 1) + ' 轮　/　' + turnLabel(g)}
+          superTitle={(episode ? '挑战第 ' + (episode.elapsed + 1) + ' / ' + WINDOW : '第 ' + (g.turn + 1)) + ' 轮　/　' + turnLabel(g)}
           close={close}
           footer={
             <>

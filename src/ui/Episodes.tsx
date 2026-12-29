@@ -4,9 +4,10 @@ import { EPISODES, WINDOW, stars } from '../game/episodes'
 import { startEpisode } from '../game/scenarioStart'
 import { FACTIONS, SCENARIOS } from '../game/catalog'
 import { turnLabel } from '../game/history'
-import type { Episode, Match } from '../game/types'
+import { round } from '../game/math'
+import type { Company, Episode, Match } from '../game/types'
 import { load } from '../storage'
-import { useGame } from './game'
+import { useGame, type GameUI } from './game'
 import { Bar, Brand, Link, Modal, Scene, mark, money, signed } from './common'
 
 const art = [
@@ -34,25 +35,26 @@ function Stars({ value, size = 16 }: { value: number; size?: number }) {
     </span>
   )
 }
-function Objectives({ id, episode: e }: { id: number; episode?: Episode }) {
+type GoalProgress = { value: number; done: boolean; pending: boolean }
+function Objectives({ id, planned }: { id: number; planned?: GoalProgress[] }) {
   return (
     <div className="objectives">
       {EPISODES[id].objectives.map((goal, i) => {
-        const value = e?.progress[i] ?? 0,
-          done = value >= goal.target
+        const { value, done, pending } = planned?.[i] ?? { value: 0, done: false, pending: false }
         return (
           <div className={done ? 'completed' : ''} key={goal.title}>
             <Star size={17} fill={done ? 'currentColor' : 'none'} />
             <div className="stack tight">
               <div className="spread">
                 <b>{goal.title}</b>
-                <strong className="nowrap">
-                  {e ? value + ' / ' : ''}
+                <strong className={'nowrap' + (pending ? ' pending-goal amber' : '')}>
+                  {pending && <small>待结算</small>}
+                  {planned && value + ' / '}
                   {goal.target}
                   {goal.unit}
                 </strong>
               </div>
-              {e && <Bar value={value} max={goal.target} thin />}
+              {planned && <Bar value={value} max={goal.target} color={pending ? 'var(--amber)' : undefined} thin />}
             </div>
           </div>
         )
@@ -212,26 +214,45 @@ export function EpisodePicker({
   )
 }
 export const activeEpisode = (g: Match) => g.episode && g.episode.elapsed < WINDOW ? g.episode : undefined
-const nextObjective = (e: Episode) => EPISODES[e.id].objectives.find((goal, i) => e.progress[i] < goal.target)
+// 只代入当前计划已有的变化。上轮销量不能算作本轮份额，订单、利润等仍等结算。
+function challengeProgress({ original, me }: GameUI, e: Episode) {
+  const { objectives } = EPISODES[e.id]
+  const point = (c: Company) => ({
+    was: original, now: { ...c, sales: [] },
+    newModels: c.models.filter(m => m.released >= e.first), profit: 0,
+  })
+  const before = point(original), after = point(me)
+  const planned = objectives.map((goal, i) => {
+    const settled = e.progress[i]
+    const done = settled >= goal.target
+    if (done || e.elapsed >= WINDOW) return { value: settled, done, pending: false }
+    const result = goal.value(after)
+    const value = round(goal.accumulate ? settled + result : Math.max(settled, result))
+    return { value, done, pending: value > settled && result > goal.value(before) }
+  })
+  return { planned, next: objectives.find((goal, i) => planned[i].value < goal.target) }
+}
 
 export function EpisodeStrip({ episode: e }: { episode: Episode }) {
-  const { open, prefs } = useGame()
+  const ctx = useGame()
+  const { open, prefs } = ctx
   const x = EPISODES[e.id]
-  const next = nextObjective(e)
+  const { planned, next } = challengeProgress(ctx, e)
   return (
     <button className="goal-strip episode-goals" style={mark('var(--amber)')} onClick={() => open('episode')}>
       <span className="spread">
-        <b className="amber">{next ? x.title : '三星已达成 · 可自由经营'}</b>
+        <b className="amber">{stars(e) === 3 ? '三星已达成 · 可自由经营' : x.title}</b>
         <ChevronRight size={14} />
       </span>
       {x.objectives.map((goal, i) => {
-        const value = e.progress[i]
-        const done = value >= goal.target
+        const { value, done, pending } = planned[i]
         return (
           <span className={done ? 'mint' : ''} key={goal.title}>
             <Star size={13} fill={done ? 'currentColor' : 'none'} />
             <span>{goal.title}</span>
-            <b className="nowrap">{value} / {goal.target}{goal.unit}</b>
+            <b className={'nowrap' + (pending ? ' pending-goal amber' : '')}>
+              {pending && <small>待结算</small>}{value} / {goal.target}{goal.unit}
+            </b>
           </span>
         )
       })}
@@ -253,12 +274,13 @@ export function EpisodeButton() {
   )
 }
 export function EpisodeReport({ close }: { close: () => void }) {
-  const { g, original, open, menu } = useGame(),
+  const ctx = useGame()
+  const { g, original, open, menu } = ctx,
     e = g.episode!
   const x = EPISODES[e.id],
     done = e.elapsed >= WINDOW,
     score = stars(e),
-    next = nextObjective(e)
+    { planned, next } = challengeProgress(ctx, e)
   const r = g.reports[0]
   return (
     <Modal
@@ -284,7 +306,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
             </button>
           )}
           <button className="primary push" onClick={close} data-focus>
-            {done ? '继续经营 ' + original.name : e.elapsed ? '返回经营' : '开始挑战'} <ArrowRight size={17} />
+            {done ? '继续经营 ' + original.name : e.elapsed || ctx.orders.length ? '返回经营' : '开始挑战'} <ArrowRight size={17} />
           </button>
         </>
       }
@@ -296,7 +318,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
             <div className="spread">
               <Stars value={score} size={22} />
               <span className="pill">
-                {e.elapsed} / {WINDOW} 轮
+                {done ? '已完成' : '第'} {Math.min(e.elapsed + 1, WINDOW)} / {WINDOW} 轮
               </span>
             </div>
             <p>
@@ -308,23 +330,23 @@ export function EpisodeReport({ close }: { close: () => void }) {
                   turnLabel(g, e.first) +
                   ' 到 ' +
                   turnLabel(g, e.first + WINDOW - 1) +
-                  '。每轮结算后按实际结果判定，每项目标只需完成一次。'}
+                  '。结算后按实际结果计星。'}
             </p>
             <small>
               账上 {money(original.cash)}　·　上轮营业利润 {signed(r.profit)}M
             </small>
           </div>
         </div>
-        <Objectives id={e.id} episode={e} />
+        <Objectives id={e.id} planned={planned} />
         <div className="note stack tight">
           <b className="mint inline">
             <Flag size={15} />
-            {done ? '接下来的经营' : next ? '下一步 · ' + next.title : '三星已达成'}
+            {done ? '接下来的经营' : next ? '下一步 · ' + next.title : score === 3 ? '三星已达成' : '已安排 · 待结算'}
           </b>
           <p>
             {done
               ? '挑战结束后，路线分和产业记录都会保留。回到园区后，可以在「胜局」中追踪一项胜利工程。'
-              : next?.tip ?? '剩余 ' + (WINDOW - e.elapsed) + ' 轮可自由经营，已获得的星级会保留。'}
+              : next?.tip ?? (score === 3 ? '剩余 ' + (WINDOW - e.elapsed) + ' 轮可自由经营，已获得的星级会保留。' : '本轮结算后确认星级。')}
           </p>
         </div>
         <div className="spread">

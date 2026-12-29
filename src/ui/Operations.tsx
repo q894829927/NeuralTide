@@ -50,7 +50,7 @@ import { availableProgram, programTitle, openRewards } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
-import { estranged, friendly, priceWarning } from '../game/relations'
+import { estranged, friendly } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
 import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts } from '../game/plan'
 import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE, customerMatch, flagshipPrice, flagshipOffer } from '../game/economy'
@@ -627,29 +627,25 @@ function PricingPolicy({ m }: { m: Model }) {
 }
 function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } }) {
   const { g, me, fx, submit, can, lesson, teach, orders, original, view, setView } = useGame()
-  const [val, set] = useState(m.price)
+  const [edited, set] = useState(m.price)
   const practicing =
     lesson?.state === 'active' &&
     !g.finish &&
     lesson.keptPrice !== m.id &&
     original.sales.some((s) => s.id === m.id) &&
     !orders.some((a) => a.kind === 'price' && a.sector === m.sector)
-  const [tested, tried] = useState(false)
-  // 回放仅带入一次试算价。确认或撤销计划时应恢复使用当时的实际报价。
+  // 教学与调价器共享当前试算价。普通对局仅在进入市场时接收一次回放报价。
+  const tested = view.quote !== undefined
+  const val = practicing ? view.quote ?? m.price : edited
   useLayoutEffect(() => {
-    if (view.quote === undefined) return
+    if (practicing || view.quote === undefined) return
     set(view.quote)
-    tried(true)
     setView({ ...view, quote: undefined })
-  }, [view, setView])
+  }, [view, setView, practicing])
   const competition = challengeFor(g,m.sector)
   const baseline = fx.sales.find((s) => s.id === m.id)!
-  const changePrice = (v: number) => {
-    set(v)
-    if (practicing) tried(true)
-  }
+  const changePrice = (v: number) => practicing ? setView({ ...view, quote: v }) : set(v)
   const copy = { ...m, price: val }
-  const warning = priceWarning(g, me.id, m.sector, val)
   const pred = g.finish
     ? fx
     : forecast(g, { ...me, models: me.models.map((o) => (o.id === m.id ? copy : o)) })
@@ -674,14 +670,13 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         premiumUntil={g.finish ? baseline.replay?.appeal.premiumUntil : flagshipPrice(g, m)} />
       <div className="flow quote-guide">
         <span className="fine">参考 ¥{customers(g)[m.sector].price}</span>
-        {rival && rival.m.price !== m.price && !g.finish && (
+        {rival && rival.m.price !== m.price && rival.m.price !== val && !g.finish && (
           <button className="link" onClick={() => changePrice(rival.m.price)}>
             试试 {rival.c.name} 的报价 ¥{rival.m.price}
           </button>
         )}
-        <button className="link push" onClick={() => set(m.price)}>恢复报价</button>
+        <button className="link push" disabled={val === m.price} onClick={() => changePrice(m.price)}>恢复报价</button>
       </div>
-      {warning && <p className="fine danger quote-warning">{warning}</p>}
       <div className="cols two price-impact" aria-live="polite">
         <div className="inset">
           <small>{g.finish ? '末轮领域份额' : '本轮预计领域份额'}</small>
@@ -709,7 +704,10 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         className="primary"
         data-silent
         disabled={!!invalid || val === m.price}
-        onClick={() => submit({ kind: 'price', sector: m.sector, value: val })}
+        onClick={() => {
+          if (submit({ kind: 'price', sector: m.sector, value: val }) && practicing)
+            setView({ ...view, quote: undefined })
+        }}
       >
         确认调价至 ¥{val}
       </button>
@@ -718,7 +716,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           className="subtle keep-price"
           disabled={!tested}
           onClick={() => {
-            set(m.price)
+            setView({ ...view, quote: undefined })
             teach({ keptPrice: m.id })
           }}
         >
