@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Act, ActionCost, Jump, useBlockReason, useGame } from './game'
 import { actionCost } from '../game/plan'
+import { programTitle } from '../game/programs'
 import { migrationSource, operationReady, cloudServer, localDevice } from '../game/pivots'
 import { bidAfterLaunch } from './tenders'
 import { BasePicker, launchForecast } from './BasePicker'
@@ -401,7 +402,11 @@ export function Studio() {
     offer = flagshipOffer(buyer),
     premium = flagshipPrice(g, model, match)
   const bidBlock = tender && bidAfterLaunch(ctx, tender, a)
-  const { sale: one, profit } = launchForecast(g, me, model)
+  const { sale: one, profit, program } = launchForecast(g, me, model)
+  const active = me.program?.sector === d.sector ? me.program : undefined
+  const serviceChange = active && !program ? '停止' + programTitle(me, active.service, active.endpoint) :
+    active?.endpoint && !program?.endpoint ? '转为开源维护' : ''
+  const renewal = old?.certified && !model.certified ? '需重新认证' : ''
   const diff = round(profit - fx.profit),
     pool = feedback(g, me),
     allocated = sum(d.data),
@@ -639,7 +644,9 @@ export function Studio() {
                   <br />琥珀虚线按客户权重绘制，权重最高的一项延伸至外圈。模型能力满刻度为 120。
                 </Tooltip>
                 {old ? (
-                  <em className="pill amber" title={'替换 ' + old.name}>换代<span> · {old.name}</span></em>
+                  <em className="pill amber" title={['替换 ' + old.name, serviceChange, renewal].filter(Boolean).join(' · ')}>
+                    {serviceChange || renewal ? '换代 · ' + (serviceChange || renewal) : <>换代<span> · {old.name}</span></>}
+                  </em>
                 ) : (
                   <em className="pill mint">新领域</em>
                 )}

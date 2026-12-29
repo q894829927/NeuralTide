@@ -1036,7 +1036,7 @@ function Contract({ t }: { t: Tender }) {
   const swarm = kimi && assist && !reason
   const result = tenderScore(g, me, t, off, cite, swarm)
   const showcase = !!result.casePoints && cite
-  const { count, bestRival, chance, tone } = tenderOutlook(g, me, t, result.value)
+  const { count, bestRival, comparison, tone } = tenderOutlook(g, me, t, result.value)
   const eligible = !result.reason && !can({ kind: 'tender', id: t.id, discount: off })
   const current = view.tab === 'tenders' && view.index === t.id
   return (
@@ -1069,9 +1069,9 @@ function Contract({ t }: { t: Tender }) {
           </strong>
         </div>
         <div className="spread tender-outlook">
-          <small>{count ? '合格对手 ' + count + ' 家' : '暂无合格对手'}</small>
-          {eligible && (
-            <b className={'pill ' + tone} aria-live="polite">{chance}</b>
+          <small>{count ? '已知对手 ' + count + ' 家' : comparison}</small>
+          {!!count && eligible && (
+            <b className={'pill ' + tone} aria-live="polite">{comparison}</b>
           )}
         </div>
         {!!count && eligible &&
@@ -1305,7 +1305,7 @@ export function Business() {
             <Tooltip title="投标评分公式" label="计分规则">
               {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} + 投标加成。
               谴责期间扣 6 分。最高分中标，同分按本局种子抽签。评测未达标时，不能靠让价取得投标资格。
-              胜算仅比较已公开的产品，按对手未让价估算。
+              分差按已知对手未让价的最高分估算。对方是否投标、让价或发布新品，要等结算才知道。
             </Tooltip>
             <button className="link nowrap push" onClick={() => open('finance')}>
               技术咨询 <ArrowRight size={14} />

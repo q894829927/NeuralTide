@@ -15,8 +15,9 @@ export function tenderOutlook(g: Match, me: Company, t: Tender, score: number) {
   const rank = !rivals.length || lead >= 6 ? 2 : lead >= -3 ? 1 : 0
   return {
     count: rivals.length, bestRival, rank,
-    chance: ['胜算偏低', '竞争接近', '胜算较高'][rank],
-    tone: ['danger', 'amber', 'mint'][rank],
+    comparison: !rivals.length ? '暂无已知对手' : !lead ? '持平' :
+      (lead > 0 ? '领先 ' : '落后 ') + Math.abs(lead) + ' 分',
+    tone: rivals.length ? ['danger', 'amber', 'mint'][rank] : '',
   }
 }
 
@@ -24,6 +25,12 @@ export function suggestedTender({ g, me, can }: GameUI) {
   return g.env.tenders
     .filter(t => !can({ kind: 'tender', id: t.id, discount: 0 }))
     .map(t => ({ t, ...tenderOutlook(g, me, t, tenderScore(g, me, t, 0).value) }))
+    .filter(({ t, bestRival, rank }) => {
+      if (rank > 0 || tenderScore(g, me, t, 30).value >= bestRival) return true
+      // 项目攻关能与让价叠加，盘古案例与让价共用上限。
+      return me.faction === 16 && !can({ kind: 'tender', id: t.id, discount: 30, swarm: true }) &&
+        tenderScore(g, me, t, 30, false, true).value >= bestRival
+    })
     .sort((a, b) => b.rank - a.rank || b.t.reward - a.t.reward)[0]
 }
 

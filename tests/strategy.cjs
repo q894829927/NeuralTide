@@ -656,6 +656,21 @@ async function run() {
     await btn(/我的产品/).click()
     assert.match(await portfolio.first().innerText(), /搜索助手/)
     assert.equal((await get()).orders.length, 2)
+    // 预演随许可切换，原许可继续服务，切换后停止。不能提前修改计划或原公司。
+    const service = product(0,3,'api')
+    service.companies[0].program = { service: 'free', sector: 3, start: 0 }
+    await save(service)
+    await nav('model')
+    await l('.studio .sector-rail button').nth(3).click()
+    const changeLabel = l('.studio-summary em.pill')
+    await l('.licensing').getByText('私有部署').click()
+    assert.match(await changeLabel.innerText(), /换代 · 停止公开体验/)
+    assert.ok((await changeLabel.getAttribute('title')).includes(service.companies[0].models[0].name))
+    await shot('service-change')
+    await l('.licensing').getByText('商业 API').click()
+    assert.doesNotMatch(await changeLabel.innerText(), /停止/)
+    assert.deepEqual((await get()).orders, [])
+    assert.equal((await get()).game.companies[0].program.service, 'free')
     await save(product(0,3,'api'))
     await nav('market')
     await btn('专项计划').click()
@@ -686,14 +701,22 @@ async function run() {
     assert.match(await tips.first().innerText(), /乙方/)
     await tips.first().click()
     assert.equal(await l('.contract[aria-current]').getAttribute('aria-label'), '乙方')
+    assert.doesNotMatch(await l('.agenda').innerText(), /可投标/)
     await l('.contract[aria-current] .act').click()
     assert.doesNotMatch(await l('.agenda').innerText(), /可投标/)
     offers.env.tenders[0].bonus = 'private'
     await save(offers)
     assert.match(await tips.first().innerText(), /甲方/)
+    otherModel.quality += 30
+    await save(offers)
+    assert.doesNotMatch(await l('.agenda').innerText(), /可投标/)
+    await nav('business')
+    assert.equal(await l('.contract .act:enabled').count(), 2)
+    assert.doesNotMatch(await l('.agenda').innerText(), /可投标/)
     await save(contract)
     await nav('business')
-    assert.match(await l('.tender-outlook').first().innerText(), /胜算较高/)
+    assert.equal(await l('.tender-outlook').first().innerText(), '暂无已知对手')
+    assert.equal(await l('.tender-outlook .mint').count(), 0)
     await l('.contract').first().locator('input[type="checkbox"]').check()
     await l('.contract').first().locator('.act').click()
     assert.equal((await get()).orders.at(-1).outsource,true)
@@ -702,14 +725,17 @@ async function run() {
     const [bidder, competitor] = contract.companies
     competitor.models = [buildModel(contract, competitor, template(contract, competitor, 3), 0)]
     const scoreBid = c => tenderScore(contract, c, tender, 0).value
-    for (const [difference, expected] of [[6, '胜算较高'], [5.9, '竞争接近'], [-3, '竞争接近'], [-3.1, '胜算偏低']]) {
+    for (const [difference, expected, tone] of [[6, '领先 6 分', 'mint'], [5.9, '领先 5.9 分', 'amber'],
+      [0, '持平', 'amber'], [-3, '落后 3 分', 'amber'], [-3.1, '落后 3.1 分', 'danger']]) {
       competitor.models[0].quality += scoreBid(bidder) - scoreBid(competitor) - difference
       await save(contract)
       await nav('business')
       assert.equal(await l('.tender-outlook b').first().innerText(), expected)
+      assert.ok(await l('.tender-outlook').first().locator('b.' + tone).isVisible())
     }
+    await shot('tender-gap')
     await l('.contract').first().locator('.discount button').last().click()
-    assert.equal(await l('.tender-outlook b').first().innerText(), '胜算较高')
+    assert.equal(await l('.tender-outlook b').first().innerText(), '领先 9.5 分')
     const g = middle()
     const intel = structuredClone(g)
     const rival = intel.companies[1]

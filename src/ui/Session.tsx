@@ -498,7 +498,9 @@ function useAdvice(ctx: GameUI, onMap: boolean, guiding = false) {
   return visible
 }
 function tips(ctx: GameUI, onMap = false): Advice[] {
-  const { g, me, fx, orders, plan, go, open, lesson, invites, focusPath, can } = ctx
+  const { g, me, fx, orders, plan, go, open, lesson, invites, focusPath, can, view } = ctx
+  const here = (page: Page, tab: string, defaultTab = false) =>
+    view.page === page && (view.tab === tab || (defaultTab && !view.tab))
   const out: Advice[] = [],
     add = (title: string, text: string, click: () => void, priority = false) =>
       out.push({ title, text, click, priority })
@@ -509,7 +511,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
   if (ctx.locked || ctx.net?.status || orders.length >= MAX_ORDERS) return out
   const has = (k: Action['kind']) => orders.some((a) => a.kind === k)
   const task = lesson?.challenge
-  if (task?.turn === g.turn && !has('price') && !has('launch') && !has('promote')) {
+  if (task?.turn === g.turn && !here('market', 'sales', true) && !has('price') && !has('launch') && !has('promote')) {
     add('练习 · 守住' + SECTORS[task.sector].name + '市场',
       '争取 ' + task.share + '% 的份额，同时让产品贡献为正。试试调价或推广。',
       () => go('market', 'sales', task.sector))
@@ -518,7 +520,8 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
   const rival = rivals[0]
   const project = nextProject(ctx)
   const race = project && reviewRace(ctx, rivals, project)
-  if (race) {
+  const planning = here('victory', 'paths', true)
+  if (race && !planning) {
     const options = race.project.path === 'market' ? commercialOptions(ctx, race.project) : ''
     const status = has('project') ? '已申请验收' : race.project.hearing ? '可听证并验收' : '可申请验收'
     add(
@@ -527,7 +530,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       () => go('victory'),
       true
     )
-  } else if (rival)
+  } else if (rival && !planning)
     add(
       rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '一期完成' : '达标'),
       rival.started
@@ -538,7 +541,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
     )
   const pendingProject = project?.path
   const finishing = focusPath && me[focusPath] >= goals(g)[focusPath]
-  if (pendingProject && !race && !has('project'))
+  if (pendingProject && !planning && !race && !has('project'))
     add(
       (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
       pendingProject === 'civic' && canHear(g, me) && plan.ap >= 2
@@ -551,6 +554,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
     add(DECISIONS[g.env.decision].title, '董事会 · 仅限本轮', () => open('choice'), true)
   if (!onMap && g.env.ballot.length && !has('vote'))
     add('产业议会正在投票', '投票决定下一阶段的行业规则。', () => open('congress'), true)
+  if (rival?.started || pendingProject || (focusPath && me.project[focusPath])) return out
   const invitation = invites.proposals
   if (!onMap && invitation.length)
     add(
@@ -561,17 +565,17 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
     )
   const available = invites.reserved.filter(c => !can({ kind: 'buyCard', vendor: c.id, slot: 0 }))
   const reserved = available[0]
-  if (reserved)
+  if (reserved && !here('resources', 'cards'))
     add(
       available.length > 1 ? available.length + ' 家公司为你留货' : reserved.name + ' 为你留货',
       available.length > 1 ? '本轮可选购一批。' : cardName(reserved.stock!) + '，每批 ' + reserved.stock!.price + 'M。',
       () => go('resources', 'cards'),
       true
     )
-  if (invites.deals.some(o => !can({ kind: 'accept', from: o.from })))
+  if (!here('business', 'partners') && invites.deals.some(o => !can({ kind: 'accept', from: o.from })))
     add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
-  if (pendingProject || (focusPath && me.project[focusPath]) || out.length >= 2) return out
-  if (me.faction === 3 && !me.stock && !has('supply') && plan.ap && !finishing && g.turn + 1 < lengthOf(g)) {
+  if (out.length >= 2) return out
+  if (me.faction === 3 && !here('resources', 'cards') && !me.stock && !has('supply') && plan.ap && !finishing && g.turn + 1 < lengthOf(g)) {
     const supply = (develop = false) => !can({
       kind: 'supply', use: 'training', quantity: 1, to: -1,
       price: cardTerms(g, me, 'training', develop).reference, ...(develop && { develop }),
@@ -587,15 +591,15 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
         () => go('resources', 'cards', ask?.buyer ?? me.id))
     }
   }
-  const possible = (!finishing || focusPath === 'market') && suggestedTender(ctx)
+  const possible = !here('business', 'tenders', true) && (!finishing || focusPath === 'market') && suggestedTender(ctx)
   if (possible) {
-    const { t, chance } = possible
-    add('可投标 · ' + t.client, chance + ' · 最高 ' + t.reward + 'M', () =>
-      go('business', 'tenders', t.id), focusPath === 'market')
+    const { t, comparison, count } = possible
+    add('可投标 · ' + t.client, (count ? '未让价' : '') + comparison + ' · 最高 ' + t.reward + 'M',
+      () => go('business', 'tenders', t.id))
   }
   if (finishing && focusPath !== 'tech') return out
   if (
-    era(g) >= AGI_STAGE - 1 && !has('trial') &&
+    era(g) >= AGI_STAGE - 1 && !here('industry', 'trials') && !has('trial') &&
     TRIALS.some((_, test) => me.models.some(m => !trialInfo(g, me, test, m).reason &&
       !can({ kind: 'trial', test, sector: m.sector })))
   )
@@ -606,7 +610,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
     )
   if (!plan.ap || finishing) return out
   const paper = PAPERS.find((_, i) => !paperInfo(g, me, i).reason && !can({ kind: 'paper', topic: i, published: false }))
-  if (paper)
+  if (paper && !here('research', 'papers'))
     add(
       '前沿研究 · ' + paper.name,
       '试验已通过，可选择内部应用或公开成果。',
@@ -619,26 +623,26 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       () => open('finance'),
       true
     )
-  if (!me.techs.length && !me.models.length && g.available.some(tech => !can({ kind: 'research', tech })))
+  if (!me.techs.length && !me.models.length && !here('research', 'tree', true) && g.available.some(tech => !can({ kind: 'research', tech })))
     add('选定技术方向', '先研究一项基础技术，为首款产品做准备。', () => go('research'))
-  if (!me.models.length) add(me.count ? '推出新模型' : '发布首款模型', '选好领域和方案，看看预计能赚多少。', () => go('model'))
+  if (!me.models.length && view.page !== 'model') add(me.count ? '推出新模型' : '发布首款模型', '选好领域和方案，看看预计能赚多少。', () => go('model'))
   if (me.pivot < 0 && !can({ kind: 'pivot', index: 0 }))
     add('可进行战略转型', '花 1 点行动选择一项专长，结算后不能改选。', () => open('profile'))
   const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn === firstTurnOf(g, yearOf(g))
-  if (!has('city') && (fresh || me.cash > 120) && g.cities.some(s =>
+  if (!here('business', 'cities') && !has('city') && (fresh || me.cash > 120) && g.cities.some(s =>
     !cityOffer(g, me, s, 0).reason && !can({ kind: 'city', index: s.index, tier: 0 })))
     add('可设立城市分部', '用在售产品竞标，连接自有分部或伙伴。', () => go('business', 'cities'))
   const { start, standards } = g.industry
-  if (me.models.length && me.standard < 0 && era(g) < AGI_STAGE &&
+  if (!here('industry', 'standards') && me.models.length && me.standard < 0 && era(g) < AGI_STAGE &&
     (start === g.turn || standards.some(s => s.established === g.turn - 1))) {
     const join = standards.some(s => !can({ kind: 'join', founder: s.founder }))
     const create = !can({ kind: 'createStandard', family: me.models[0].license, name: '行业标准' })
     if (join || create)
       add('争夺行业标准', join && create ? '可发起或加入标准。' : join ? '可加入同行制定的标准。' : '可发起新标准。', () => go('industry', 'standards'))
   }
-  if (!me.team.length && g.env.talent.some(target => !can({ kind: 'bid', which: 'talent', target, amount: TALENTS[target].base })))
+  if (!here('resources', 'team') && !me.team.length && g.env.talent.some(target => !can({ kind: 'bid', which: 'talent', target, amount: TALENTS[target].base })))
     add('招募科研伙伴', '保密出价，竞聘失败则全额退回出价。', () => go('resources', 'team'))
-  if (fx.sales.some(s => contribution(s) < 0))
+  if (!here('market', 'losses') && !here('market', 'portfolio') && fx.sales.some(s => contribution(s) < 0))
     add('查看亏损产品', '检查报价与服务成本。', () => go('market', 'losses'))
   return out
 }

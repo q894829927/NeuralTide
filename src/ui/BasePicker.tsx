@@ -12,9 +12,9 @@ import { useGame } from './game'
 export function launchForecast(g: Match, me: Company, model: Model) {
   const models = [...me.models.filter((m) => m.sector !== model.sector), model]
   const company = { ...me, models }
-  if (me.program?.endpoint) reconcile(company)
+  if (me.program) reconcile(company)
   const { sales, profit } = forecast(g, company)
-  return { sale: sales.find((s) => s.sector === model.sector)!, profit }
+  return { sale: sales.find((s) => s.sector === model.sector)!, profit, program: company.program }
 }
 
 export function BasePicker({ bases, design, share, select }: {
