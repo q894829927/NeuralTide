@@ -90,23 +90,23 @@ function PremiereReadout({ story: x, motion }: { story: MarketStory; motion: boo
         {model.incident ? (
           <span className="premiere-stamp incident">事故预警</span>
         ) : champion && (
-          <span className="premiere-stamp">评测{x.qualityTie && '并列'}第 <b>1</b></span>
+          <span className="premiere-stamp">全行业评测{x.qualityTie && '并列'}第 <b>1</b> 名</span>
         )}
       </div>
       <p>
         {x.quality !== model.quality ? '双档通用评测' : '通用评测'} <b>{current(x.quality)}</b>
-        {(!champion || model.incident) && <span>在售评测{rankText(x.qualityRank, x.qualityTie)}</span>}
+        {(!champion || model.incident) && <span>全行业评测{rankText(x.qualityRank, x.qualityTie)}</span>}
       </p>
       <div className="premiere-stats">
         <div>
           <small>首轮用户</small>
           <b>{n1(current(sale.units))} 万</b>
-          <small>份额{rankText(x.rank, x.tied)}</small>
+          <small>{SECTORS[sale.sector].name}</small>
         </div>
         <div>
           <small>领域份额</small>
           <b>{n1(current(sale.share))}%</b>
-          <small>{x.expected != null ? '预估 ' + x.expected + '%' : SECTORS[sale.sector].name}</small>
+          <small className="sector-rank">本领域份额{rankText(x.rank, x.tied)}</small>
         </div>
         <div>
           <small>产品收入</small>
@@ -253,25 +253,25 @@ function PricingTrial({ story: x, frame, price, set }: {
         <div className="trial-impact" aria-live="polite">
           <div>
             <span>领域份额</span>
-            <b><span>{sale.share}% → </span>{result.share}%</b>
-            <em>{changed ? signed(shareDelta) + ' 个百分点' : '实际'}</em>
+            <b>{changed && shareDelta !== 0 && <span>{sale.share}% → </span>}{result.share}%</b>
+            {changed && <em>{shareDelta ? signed(shareDelta) + ' 个百分点' : '不变'}</em>}
           </div>
           <div>
             <span>用户</span>
-            <b><span>{n1(sale.units)} → </span>{n1(result.units)} 万</b>
-            <em>{changed ? signed(result.units - sale.units) + ' 万' : '实际'}</em>
+            <b>{changed && result.units !== sale.units && <span>{n1(sale.units)} → </span>}{n1(result.units)} 万</b>
+            {changed && <em>{result.units !== sale.units ? signed(result.units - sale.units) + ' 万' : '不变'}</em>}
           </div>
           <div>
             <span>产品贡献</span>
-            <b><span>{money(contribution(sale))} → </span>{money(contribution(result))}</b>
-            <em>{changed ? signed(diff) + 'M' : '实际'}</em>
+            <b>{changed && diff !== 0 && <span>{money(contribution(sale))} → </span>}{money(contribution(result))}</b>
+            {changed && <em>{diff ? signed(diff) + 'M' : '不变'}</em>}
           </div>
           <div>
             <span>分红前营业利润</span>
             <b className={gross + diff < 0 ? 'danger' : 'mint'}>
-              <span>{money(gross)} → </span>{money(gross + diff)}
+              {changed && diff !== 0 && <span>{money(gross)} → </span>}{money(gross + diff)}
             </b>
-            <em>{changed ? signed(diff) + 'M' : '实际'}</em>
+            {changed && <em>{diff ? signed(diff) + 'M' : '不变'}</em>}
           </div>
         </div>
       </div>

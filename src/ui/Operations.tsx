@@ -647,11 +647,11 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
   const baseline = fx.sales.find((s) => s.id === m.id)!
   const changePrice = (v: number) => practicing ? setView({ ...view, quote: v }) : set(v)
   const copy = { ...m, price: val }
-  const pred = g.finish
-    ? fx
-    : forecast(g, { ...me, models: me.models.map((o) => (o.id === m.id ? copy : o)) })
+  const changed = !g.finish && val !== m.price
+  const pred = changed ? forecast(g, { ...me, models: me.models.map((o) => (o.id === m.id ? copy : o)) }) : fx
   const sale = pred.sales.find((s) => s.id === m.id)!
-  const delta = round(pred.profit - fx.profit),
+  const shareDelta = round(sale.share - baseline.share),
+    delta = round(pred.profit - fx.profit),
     invalid = can({ kind: 'price', sector: m.sector, value: val })
   return (
     <section className="price-editor panel stack">
@@ -682,16 +682,16 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
         <div className="inset">
           <small>{g.finish ? '末轮领域份额' : '本轮预计领域份额'}</small>
           <h3 className={sale.share < baseline.share ? 'danger' : 'mint'}>
-            {!g.finish && <span>{baseline.share}% → </span>}{sale.share}%
+            {shareDelta !== 0 && <span>{baseline.share}% → </span>}{sale.share}%
           </h3>
-          {!g.finish && <small>{signed(sale.share - baseline.share)} 个百分点 · {sale.units} 万用户</small>}
+          {!g.finish && <small>{shareDelta !== 0 && signed(shareDelta) + ' 个百分点 · '}{sale.units} 万用户</small>}
         </div>
         <div className="inset">
           <small>{g.finish ? '末轮' : '预计'}<Term id="operatingProfit" /></small>
           <h3 className={pred.profit < 0 || delta < 0 ? 'danger' : 'mint'}>
-            {!g.finish && <span>{money(fx.profit)} → </span>}{money(pred.profit)}
+            {delta !== 0 && <span>{money(fx.profit)} → </span>}{money(pred.profit)}
           </h3>
-          {!g.finish && <small>{signed(delta)}M · <Term id="contribution" /> {signed(contribution(sale))}M</small>}
+          {!g.finish && <small>{delta !== 0 && signed(delta) + 'M · '}<Term id="contribution" /> {signed(contribution(sale))}M</small>}
         </div>
       </div>
       <div className="flow quote-costs fine">
@@ -769,8 +769,8 @@ function ProductRow({ c, m, s, explain }: { c: Company; m: Model; s?: Sale; expl
         {m.dual ? ' 双档' : ''}
       </span>
       <span className="mint">
-        <small>{g.finish ? '末轮份额' : '上轮份额'}</small>
-        {s ? s.share + '%' : '新品'}
+        {s ? <><small>{g.finish ? '末轮份额' : '上轮份额'}</small>{s.share}%</>
+          : m.released === g.turn && !g.finish ? '待发布' : '暂无成交'}
       </span>
     </div>
   )
@@ -787,6 +787,8 @@ export function Market() {
   const clients = customers(g)[sector]
   const offer = flagshipOffer(clients)
   const m = me.models.find((o) => o.sector === sector)
+  const board = g.companies.flatMap(c => c.sales.filter(s => s.sector === sector))
+  const pending = m?.released === g.turn && !g.finish
   const competitors = g.companies
     .map((x) => (x.id === me.id ? me : x))
     .flatMap((c) =>
@@ -853,15 +855,15 @@ export function Market() {
                   <span className="fine">价格敏感度 {clients.sensitivity > 1.7 ? '高' : clients.sensitivity > 1.2 ? '中' : '低'}</span>
                   <strong className="display color push"><small>需求</small> {n1(g.env.demand[sector])} 万</strong>
                 </div>
-                <ShareBar label={g.finish ? '末轮份额' : '上轮份额'}
-                  board={g.companies.flatMap((c) => c.sales.filter((s) => s.sector === sector))} />
+                {board.length > 0 && <ShareBar label={g.finish ? '末轮份额' : '上轮份额'} board={board} />}
                 <div className="spread fine">
                   {competitors.length > 3 ? (
                     <button className="link" onClick={() => expandProducts(!allProducts)} aria-expanded={allProducts}>
                       {allProducts ? '收起列表' : '展开全部'} · {competitors.length} 家公司
                     </button>
-                  ) : <b>在售产品 · {competitors.length} 家公司</b>}
-                  <span>参考 ¥{clients.price} · {g.finish ? '末轮' : '上轮'}份额</span>
+                  ) : <b>{pending ? (competitors.length === 1 ? '本轮拟发布' : '在售 ' + (competitors.length - 1) + ' 家 · 待发布 1 家')
+                    : '在售产品 · ' + competitors.length + ' 家公司'}</b>}
+                  <span>参考 ¥{clients.price}{board.length > 0 && (g.finish ? ' · 末轮份额' : ' · 上轮份额')}</span>
                 </div>
                 {competitors.length ? (
                   <div className="market-products" data-expanded={allProducts || competitors.length <= 3 || undefined}>
@@ -875,7 +877,7 @@ export function Market() {
                   />
                 )}
               </section>
-              {(g.turn > 0 || g.companies.some(c => c.history.some(h => h.sectors[sector]))) &&
+              {g.companies.some(c => c.history.some(h => h.sectors[sector])) &&
                 <SectorHistory sector={sector} />}
             </div>
             <div className="stack">

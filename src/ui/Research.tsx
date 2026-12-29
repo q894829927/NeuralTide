@@ -305,7 +305,7 @@ function ResearchOrder({ tech, cost }: { tech: string; cost?: number }) {
   const [publish, setPublish] = useState(false)
   const first = me.faction === 1 && !Object.hasOwn(g.founders,tech)
   return <>
-    {first && <label className="inline" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 2 点科研、1 点声誉，每轮限 2 次。">
+    {first && <label className="research-publish" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 2 点科研、1 点声誉，每轮限 2 次。">
       <input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} />
       {publish ? '首研即发表 · 首次被引用时科研 +2、声誉 +1' : '首研即发表 · 未勾选则保密'}
     </label>}
@@ -768,7 +768,7 @@ export function Research() {
                     </button>
                   ) : me.science < cur.cost ? (
                     <Act small a={{ kind: 'study' }}>
-                      实验 +10
+                      科研 +{METRIC.study} · {METRIC.studyCost}M
                     </Act>
                   ) : null}
                 </>
@@ -1001,8 +1001,8 @@ export function Research() {
           <div className="stack">
             <Section title="专项实验" extra={<Beaker size={18} />}>
               <div className="stack">
-                <p>立即将资金转为 {METRIC.study} 点科研，补足抢先研究的最后一点差距。每轮一次。</p>
-                <Act a={{ kind: 'study' }}>投入 {METRIC.studyCost}M</Act>
+                <p>科研立即到账，每轮限一次。</p>
+                <Act a={{ kind: 'study' }}>投入 {METRIC.studyCost}M · 科研 +{METRIC.study}</Act>
               </div>
             </Section>
             <Section title="团队技术积累" extra={<span className="fine">训练新版本时结算</span>}>

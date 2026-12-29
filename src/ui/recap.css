@@ -367,6 +367,7 @@
 }
 .trial-impact > div {
   display: grid;
+  grid-template-rows: auto auto 1.45em;
   padding: 8px 10px;
   gap: 4px;
   border: 1px solid var(--edge);
@@ -516,7 +517,7 @@
   .final-outcome p { font-size: 13px; word-break: keep-all }
   .premiere-stats { grid-template-columns: 1fr 1fr }
   .premiere-stats div { grid-template-columns: 1fr; gap: 0 }
-  .premiere-stats small:last-child { display: none }
+  .premiere-stats small:last-child:not(.sector-rank) { display: none }
   .launch-stage { width: 36%; height: 45%; top: 17% }
   .premiere-copy p span { display: block }
   .premiere-copy p span::before { content: none }

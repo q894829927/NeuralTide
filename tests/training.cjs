@@ -178,9 +178,10 @@ async function run() {
       assert.equal(await report.locator('.premiere-stats > div').count(), 4)
       assert.equal(await report.locator('.share-bar').count(), 1)
       assert.equal(await l('.replay-launch').count(), 0)
-      // 手机收起四格的次行，复盘标题仍要说明排名口径。
+      // 手机同样保留两种名次的比较范围。
       assert.match(await report.locator('.story-body h3').innerText(), /份额(升至|降至)?(并列)?第 \d+ 名|仅你在售/)
-      if (width >= 1120) assert.match(await report.locator('.premiere-stats').innerText(), /份额(并列)?第 \d+ 名/)
+      assert.match(await report.locator('.premiere-stats').innerText(), /本领域份额(并列)?第 \d+ 名/)
+      assert.match(await report.locator('.premiere-copy').innerText(), /全行业评测(并列)?第\s*\d+/)
       const stamp = report.locator('.premiere-stamp:not(.incident)')
       if (await stamp.count()) assert.match(await stamp.innerText(), /评测(并列)?第\s*1/)
       assert.match(await report.innerText(), /实际领域份额/)
@@ -188,6 +189,7 @@ async function run() {
       await c('.review-link')
       const replay = l('input[aria-label="回放报价"]')
       const initialPrice = await replay.inputValue()
+      assert.doesNotMatch(await l('.trial-impact').innerText(), /→/)
       await c('.compare-price')
       assert.notEqual(await replay.inputValue(), initialPrice)
       if (style === 'normal') {

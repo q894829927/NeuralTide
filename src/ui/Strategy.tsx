@@ -213,7 +213,7 @@ function Fronts() {
                       {f.impact}
                     </p>
                   </div>
-                  <Act a={{ kind: 'sponsor', index: k }}>专项攻关 +14</Act>
+                  <Act a={{ kind: 'sponsor', index: k }}>专项攻关 · 我的贡献 +14</Act>
                 </section>
               )
             })}

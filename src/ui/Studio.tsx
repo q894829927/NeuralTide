@@ -407,7 +407,10 @@ export function Studio() {
     surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
   // 换代要用相对保留旧款的增量，避免把旧款本来就能赚的钱算进回本期。
-  const gain = old ? diff : contribution(one)
+  const product = contribution(one)
+  const gain = old ? diff : product
+  const separateProfit = !old && diff !== product
+  const estimate = separateProfit ? diff : product
   const episode = activeEpisode(g)
   const remaining = episode ? WINDOW - episode.elapsed : lengthOf(g) - g.turn
   const payback = gain > 0 ? Math.ceil(model.cost / gain) : 0
@@ -727,17 +730,17 @@ export function Studio() {
                 <div><small>预计份额</small><b>{one.share}%</b></div>
                 <div><small>预计用户</small><b>{one.units} 万</b></div>
                 <div>
-                  <small>营业利润变化</small>
-                  <b className={diff < 0 ? 'danger' : 'mint'}>{signed(diff)}M</b>
+                  <small>{separateProfit ? '营业利润变化' : <Term id="contribution" />}</small>
+                  <b className={estimate < 0 ? 'danger' : 'mint'}>{signed(estimate)}M</b>
                 </div>
               </div>
               <div className={'payback' + (gain < 0 ? ' danger' : '')}>
                 {old ? (
                   <span>预计换代后{gain === 0 ? '每轮利润不变' :
                     <>每轮{gain > 0 ? '多赚' : '少赚'} <b>{money(Math.abs(gain))}</b></>}</span>
-                ) : (
+                ) : separateProfit ? (
                   <span>预计<Term id="contribution" />{gain < 0 && '为负'} <b>{gain ? signed(gain) + 'M / 轮' : '收支持平'}</b></span>
-                )}
+                ) : gain <= 0 ? <span>{gain < 0 ? '预计产品贡献为负' : '收支持平'}</span> : null}
                 {payback > remaining ? (
                   <Tooltip inline title="回本估算" label={episode ? '仅靠产品收益，挑战内难回本' : '仅靠产品收益，本季难回本'}>
                     含本轮还剩 {remaining} 轮。按{old ? '换代后新增营业利润' : '产品贡献'}估算，约 {payback} 轮收回训练成本，未计入中标收入。
