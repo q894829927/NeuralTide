@@ -218,6 +218,8 @@ async function run() {
         await btn('去市场定价')
         assert.equal(await l('.price-editor input[type=range]').inputValue(), '8')
         assert.match(await l('.price-impact').innerText(), /32\.1% → 49\.6%/)
+        assert.match(await l('.price-impact').innerText(), /预计\s*产品贡献\s*5\.9M → 5\.7M/)
+        assert.doesNotMatch(await l('.price-impact').innerText(), /营业利润/)
         assert.deepEqual((await data()).orders, snap.orders)
       } else await c('dialog .modal-actions .primary')
       await step(5)

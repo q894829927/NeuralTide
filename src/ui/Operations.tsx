@@ -657,8 +657,10 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
   const changed = !g.finish && val !== m.price
   const pred = changed ? forecast(g, { ...me, models: me.models.map((o) => (o.id === m.id ? copy : o)) }) : fx
   const sale = pred.sales.find((s) => s.id === m.id)!
+  const gain = contribution(sale)
+  const initial = contribution(baseline)
   const shareDelta = round(sale.share - baseline.share),
-    delta = round(pred.profit - fx.profit),
+    delta = round(gain - initial),
     invalid = can({ kind: 'price', sector: m.sector, value: val })
   return (
     <section className="price-editor panel stack">
@@ -694,11 +696,11 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           {!g.finish && <small>{shareDelta !== 0 && signed(shareDelta) + ' 个百分点 · '}{sale.units} 万用户</small>}
         </div>
         <div className="inset">
-          <small>{g.finish ? '末轮' : '预计'}<Term id="operatingProfit" /></small>
-          <h3 className={pred.profit < 0 || delta < 0 ? 'danger' : 'mint'}>
-            {delta !== 0 && <span>{money(fx.profit)} → </span>}{money(pred.profit)}
+          <small>{g.finish ? '末轮' : '预计'}<Term id="contribution" /></small>
+          <h3 className={gain < 0 || delta < 0 ? 'danger' : 'mint'}>
+            {delta !== 0 && <span>{money(initial)} → </span>}{money(gain)}
           </h3>
-          {!g.finish && <small>{delta !== 0 && signed(delta) + 'M · '}<Term id="contribution" /> {signed(contribution(sale))}M</small>}
+          {delta !== 0 && <small>{signed(delta)}M</small>}
         </div>
       </div>
       <div className="flow quote-costs fine">
@@ -1038,6 +1040,8 @@ function Contract({ t }: { t: Tender }) {
   const showcase = !!result.casePoints && cite
   const { count, bestRival, comparison, tone } = tenderOutlook(g, me, t, result.value)
   const eligible = !result.reason && !can({ kind: 'tender', id: t.id, discount: off })
+  const improve = eligible && result.value < bestRival && result.m && result.m.released < g.turn && !inStudio(g, result.m)
+  const design = () => go('model', 'tender', t.id)
   const current = view.tab === 'tenders' && view.index === t.id
   return (
     <section className="panel contract stack" aria-label={t.client} aria-current={current || undefined} tabIndex={-1}>
@@ -1074,8 +1078,12 @@ function Contract({ t }: { t: Tender }) {
             <b className={'pill ' + tone} aria-live="polite">{comparison}</b>
           )}
         </div>
-        {!!count && eligible &&
-          <small>按对手未让价估算 · 最高 {bestRival} 分</small>}
+        {!!count && eligible && (
+          <div className="spread tender-outlook">
+            <small>按对手未让价估算 · 最高 {bestRival} 分</small>
+            {improve && <button className="link" onClick={design}>改进模型 <ArrowRight size={14} /></button>}
+          </div>
+        )}
       </div>
       {!result.reason && me.nextBid <= g.turn ? (
         <>
@@ -1123,7 +1131,7 @@ function Contract({ t }: { t: Tender }) {
           </Act>
         </>
       ) : result.reason && (
-        <button className="subtle" onClick={() => go('model', 'tender', t.id)}>
+        <button className="subtle" onClick={design}>
           {result.reason} · 前往设计 <ArrowRight size={15} />
         </button>
       )}

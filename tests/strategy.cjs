@@ -194,14 +194,14 @@ async function run() {
     await shot('pending-market')
     // 从第二份合同进入，发布后仍需亲自选择让价和投标。交付期和只剩一点行动时不承诺可投标。
     const procurement = structuredClone(quick)
-    Object.assign(procurement.env.tenders[1], { sector: 1, threshold: 30, client: '明湖图书馆' })
+    Object.assign(procurement.env.tenders[1], { sector: 1, threshold: 30, client: '明湖图书馆', reward: 22 })
     const fromSecond = async (orders = []) => {
       await save(procurement, orders)
       await nav('business')
       await l('.contract').nth(1).getByRole('button', { name: /前往设计/ }).click()
       return l('.tender-target').innerText()
     }
-    assert.match(await fromSecond(), /暂无已知对手/)
+    assert.match(await fromSecond(), /暂无已知对手 · 中标收 22M/)
     await shot('tender-design')
     await l('button.launch').click()
     await l('.contract[aria-current]:focus').waitFor()
@@ -217,8 +217,8 @@ async function run() {
     const quoteScore = c => tenderScore(procurement, c, procurement.env.tenders[1], 0).value
     const peer = procurement.companies[1]
     peer.models = [buildModel(procurement, peer, template(procurement, peer, 1), 0)]
-    for (const [lead, message] of [[1, '预计领先 1 分'], [0, '预计持平'], [-4.2, '让价 20% 可反超'],
-      [-12.6, '让价 30% 持平'], [-16, '让价 30% 仍落后 3.4 分']]) {
+    for (const [lead, message] of [[1, '预计领先 1 分'], [0, '预计持平'], [-4.2, '让价 20% 可反超 · 中标收 18M'],
+      [-12.6, '让价 30% 持平'], [-16, '让价 30% 仍落后 3.4 分 · 中标收 15M']]) {
       peer.models[0].quality += quoteScore(proposed) - quoteScore(peer) - lead
       assert.ok((await fromSecond()).includes(message), message)
     }
@@ -226,6 +226,23 @@ async function run() {
     assert.equal(await l('.contract[aria-current] .discount .on').innerText(), '0%')
     await l('.contract[aria-current] .discount button').last().click()
     assert.equal(await l('.contract[aria-current] .tender-outlook b').innerText(), '落后 3.4 分')
+    assert.deepEqual((await get()).orders.map(a => a.kind), ['launch'])
+    assert.equal(await l('.contract[aria-current]').getByRole('button', { name: '改进模型' }).count(), 0)
+    // 老款已过线但最高让价仍追不上。换代沿用原合同，不带入试探过的让价。
+    const repeatBid = resolve(procurement, [(await get()).orders, []])
+    repeatBid.env.tenders[1] = procurement.env.tenders[1]
+    repeatBid.companies[1].models[0].quality += 15
+    await save(repeatBid)
+    await nav('business')
+    const secondContract = l('.contract').nth(1)
+    await secondContract.locator('.discount button').last().click()
+    await secondContract.getByRole('button', { name: '改进模型' }).click()
+    assert.match(await l('.studio-summary').innerText(), /明湖图书馆/)
+    assert.match(await l('.tender-target').innerText(), /中标收 15M/)
+    await l('button.launch').click()
+    await l('.contract[aria-current]:focus').waitFor()
+    assert.equal(await secondContract.getAttribute('aria-label'), '明湖图书馆')
+    assert.equal(await secondContract.locator('.discount .on').innerText(), '0%')
     assert.deepEqual((await get()).orders.map(a => a.kind), ['launch'])
     assert.match(await fromSecond([{ kind: 'study' }, { kind: 'consult' }]), /本轮行动不足/)
     procurement.companies[0].nextBid = procurement.turn + 1

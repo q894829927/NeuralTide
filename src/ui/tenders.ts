@@ -48,16 +48,22 @@ export function bidAfterLaunch(g: Match, t: Tender, { me, rows, ap }: Plan) {
   const score = tenderScore(g, me, t, 0)
   if (score.reason) return
   const { count, bestRival, comparison, tone } = tenderOutlook(g, me, t, score.value)
-  if (!count) return note(comparison, '')
-  if (score.value >= bestRival) return note('预计' + comparison, tone)
-  const gap = (discount: number, swarm = false) =>
-    round(tenderScore(g, me, t, discount, false, swarm).value - bestRival)
-  const pass = discounts.find(d => gap(d) > 0)
-  if (pass) return note('让价 ' + pass + '% 可反超')
+  // 按实际让价取合同款。攻关只加分，委托交付需回大厅另选。
+  const quote = (text: string, reward: number, color = 'amber') =>
+    note(text + (me.faction === 26 ? ' · 自行交付收 ' : ' · 中标收 ') + reward + 'M', color)
+  if (!count) return quote(comparison, score.reward, '')
+  if (score.value >= bestRival) return quote('预计' + comparison, score.reward, tone)
+  const offers = (swarm = false) => discounts.map(discount => ({
+    discount, ...tenderScore(g, me, t, discount, false, swarm),
+  }))
+  const regular = offers()
+  const pass = regular.find(o => o.value > bestRival)
+  if (pass) return quote('让价 ' + pass.discount + '% 可反超', pass.reward)
   if (me.faction === 16 && !preview(g, me.id, [...rows.map(r => r.action), { ...bid, swarm: true }]).error) {
-    const withSwarm = discounts.find(d => gap(d, true) > 0)
-    if (withSwarm !== undefined) return note('攻关' + (withSwarm ? '并让价 ' + withSwarm + '%' : '') + '可反超')
+    const assisted = offers(true).find(o => o.value > bestRival)
+    if (assisted) return quote('攻关' + (assisted.discount ? '并让价 ' + assisted.discount + '% ' : '') + '可反超', assisted.reward)
   }
-  const last = gap(30)
-  return last ? note('让价 30% 仍落后 ' + -last + ' 分', 'danger') : note('让价 30% 持平')
+  const last = regular.at(-1)!
+  const gap = round(bestRival - last.value)
+  return quote('让价 30% ' + (gap ? '仍落后 ' + gap + ' 分' : '持平'), last.reward, gap ? 'danger' : 'amber')
 }
