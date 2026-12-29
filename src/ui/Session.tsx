@@ -73,7 +73,7 @@ import { forecast, goals, projectName, projectProgress, ranking, projectReason }
 import { era, eraName, phaseInfo } from '../game/industry'
 import { TECH, techInfo, researchRecords, PAPERS, paperInfo } from '../game/research'
 import { maxBy, range, round, sum } from '../game/math'
-import type { Action, Design, Match, Route } from '../game/types'
+import type { Action, Design, Match, Route, Sale } from '../game/types'
 import { play } from '../sound'
 import { Research, ResearchWatch } from './Research'
 import { Studio } from './Studio'
@@ -498,7 +498,7 @@ function useAdvice(ctx: GameUI, onMap: boolean, guiding = false) {
   return visible
 }
 function tips(ctx: GameUI, onMap = false): Advice[] {
-  const { g, me, fx, orders, plan, go, open, lesson, invites, focusPath, can, view } = ctx
+  const { g, me, lossAlert, orders, plan, go, open, lesson, invites, focusPath, can, view } = ctx
   const here = (page: Page, tab: string, defaultTab = false) =>
     view.page === page && (view.tab === tab || (defaultTab && !view.tab))
   const out: Advice[] = [],
@@ -641,8 +641,8 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
   }
   if (!here('resources', 'team') && !me.team.length && g.env.talent.some(target => !can({ kind: 'bid', which: 'talent', target, amount: TALENTS[target].base })))
     add('招募科研伙伴', '各家公司秘密出价。若落选，你将收回签约金并获得 2 点科研。', () => go('resources', 'team'))
-  if (!here('market', 'losses') && !here('market', 'portfolio') && fx.sales.some(s => contribution(s) < 0))
-    add('查看亏损产品', '检查报价与服务成本。', () => go('market', 'losses'))
+  if (lossAlert && !here('market', 'losses') && !here('market', 'portfolio'))
+    add('查看亏损产品', lossAlert.summary, () => go('market', 'losses'))
   return out
 }
 function Coach() {
@@ -1068,6 +1068,7 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
     return () => window.clearTimeout(timer)
   }, [debit])
   const [view, setView] = useState<View>(home)
+  const [seenLosses, setSeenLosses] = useState<Sale[]>([])
   const identity = JSON.stringify([
     net?.room?.state.code,
     g.config.seed,
@@ -1189,6 +1190,7 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
   }, [view.page, view.tab, view.index])
   const go = (page: Page, tab = '', index?: number, quote?: number) => {
     if (page === 'model' && (tab === 'editor' || tab === 'tender') && index !== undefined) setDraft(undefined)
+    if (page === 'market' && tab === 'losses') setSeenLosses(losses)
     open('')
     showPlan(false)
     const fromResearch = !tutoring && view.page === 'research' && page === 'model' && tab === 'editor'
@@ -1270,12 +1272,20 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
     !orders.some(o => o.kind === 'launch' || o.kind === 'listModel')
   const losses = fx.sales.filter(s => s.revenue < s.service)
     .sort((a, b) => contribution(a) - contribution(b))
+  // 进入亏损清单才算看过。换轮后 Campaign 重建，新增亏损或单款损失加重时也会重新提醒。
+  const lossTotal = -round(sum(losses.map(contribution)))
+  const lossAlert = losses.some(s => {
+    const seen = seenLosses.find(old => old.sector === s.sector && old.id === s.id)
+    return !seen || contribution(s) < contribution(seen)
+  }) ? {
+    summary: losses.length + ' 款产品预计亏损' + (losses.length > 1 ? '，共 ' : ' ') + money(lossTotal),
+    sectors: losses.map(s => SECTORS[s.sector].name).join('、'),
+  } : undefined
   // 只在结束确认里略过零星亏损。市场仍展示每款产品的实际预估。
-  const minorLoss = fx.profit > 0 && productBalance(fx) > 0 && plan.me.cash + fx.profit >= 0 &&
-    round(sum(losses.map(contribution))) > -1
+  const minorLoss = fx.profit > 0 && productBalance(fx) > 0 && plan.me.cash + fx.profit >= 0 && lossTotal < 1
   const commercial = useMemo(() => commercialReview(g, plan.me, fx), [g, plan.me, fx])
   const risk = useMemo(() => prefs.autoEnd ? undefined : reviewRisk(g, plan.me, fx, orders, commercial), [prefs.autoEnd, g, plan.me, fx, orders, commercial])
-  const reminder = risk ?? (noProduct ? 'empty' : losses.length && !minorLoss ? losses : undefined)
+  const reminder = risk ?? (noProduct ? 'empty' : lossAlert && !minorLoss ? 'loss' : undefined)
   function end() {
     if (g.finish) return open('result')
     if (net?.status) return open('session')
@@ -1344,6 +1354,7 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
     plan,
     fx,
     commercial,
+    lossAlert,
     undo,
     clear,
     go,

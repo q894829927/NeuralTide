@@ -3,6 +3,8 @@ import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronDown, ChevronRight, 
 import { marketStories, contribution, reportEvents } from '../game/brief'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import { projectName } from '../game/economy'
+import { TRIALS } from '../game/future'
+import { PAPERS } from '../game/research'
 import { cardName } from '../game/gpu'
 import { turnLabel } from '../game/history'
 import { ending, winningProject } from '../game/legacy'
@@ -14,7 +16,7 @@ import { NEWS } from '../game/world'
 import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
-import { newProject, reviewRace, rivalBrief, rivalProjects } from './victoryRace'
+import { victoryMilestone, reviewRace, rivalBrief, rivalProjects } from './victoryRace'
 
 type Line = Ledger['lines'][number]
 
@@ -37,7 +39,13 @@ function cardReceipts(sales: Line[], lot: Company['stock']) {
 
 // 旧简报只有整句记录。只提取确定的结算结果，未识别的消息原样保留在动态里。
 function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock'], commercialRule: string) {
-  const results: Line[] = [], details: Line[] = [], sales: Line[] = []
+  const milestones: Line[] = [], results: Line[] = [], details: Line[] = [], sales: Line[] = []
+  // 只提升本轮已有的首项回执。每个课题只能完成一次，重看简报也能认出第一篇。
+  const proof = c.proofs[0]
+  const trial = proof?.turn === g.reports[c.id].turn && TRIALS[proof.test]
+  const firstTest = trial && '通过「' + trial.name + '」试验'
+  const paper = c.papers[0]
+  const firstPaper = paper && (paper.published ? '公开了「' : '自主完成「') + PAPERS[paper.topic].name + '」'
   let stock: Line | undefined
   for (const line of lines) {
     const { text } = line
@@ -46,9 +54,13 @@ function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']
     if (phase) {
       const milestone = text.split('。')[0] + '。'
       const rule = phase === 'market' ? commercialRule.replace('本轮售卡', '验收当轮售卡') : focusedReview(g, phase)
-      results.unshift({ ...line, text: milestone + (g.finish ? '' : '二期验收 · ' + rule + '。') })
+      milestones.unshift({ ...line, text: milestone + (g.finish ? '' : '二期验收 · ' + rule + '。') })
     } else if (/^「[^」]+」验收未通过。/.test(text)) {
-      results.unshift(line)
+      milestones.unshift(line)
+    } else if (firstTest && line.kind === 'star' && text.includes('」' + firstTest)) {
+      milestones.push({ ...line, text: text.replace(firstTest, '首次通过 AGI 试验「' + trial.name + '」') })
+    } else if (firstPaper && line.kind === 'star' && text.startsWith(firstPaper)) {
+      milestones.push({ ...line, text: '首项前沿研究 · ' + text })
     } else if (cloud) {
       results.push({ ...line, text: `算力成交 ${cloud[2]} / ${cloud[1]} 点（外部客户 ${cloud[3]} 点），净收入 ${cloud[4]}。` })
     } else if (text.startsWith('本轮挂牌的算力未售出。')) {
@@ -71,7 +83,7 @@ function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']
     if (last) cards[cards.length - 1] = { ...last, text: last.text + balance.slice(balance.lastIndexOf('剩余')) + '。' }
     else cards.push({ ...stock, text: '本轮未售出 · ' + balance + '。' })
   }
-  return { results: results.concat(cards), details }
+  return { results: milestones.concat(results, cards), details }
 }
 
 function ReportLine({ line }: { line: Line }) {
@@ -195,11 +207,11 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
     body.current?.parentElement?.scrollTo(0, 0)
   }, [tab])
   const r = g.reports[c.id]
-  const opening = r && !challenge ? newProject(ctx) : undefined
-  const opened = opening?.path
+  const milestone = r && !challenge ? victoryMilestone(ctx) : undefined
+  const milestoneKey = milestone?.key
   useLayoutEffect(() => {
-    if (opened) adviceTurns.set('project:' + opened, g.turn)
-  }, [adviceTurns, opened, g.turn])
+    if (milestoneKey) adviceTurns.set(milestoneKey, g.turn)
+  }, [adviceTurns, milestoneKey, g.turn])
   if (!r) return null
   const latest = c.history.at(-1)!
   const past = c.history.at(-2)
@@ -217,8 +229,8 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
     c.stock && c.stock.turn < r.turn ? c.stock : undefined
   const { results, details } = splitResults(g, c, lines.filter(l =>
     !(announcement && l.text.startsWith(announcement)) &&
-    !(opening && l.text.startsWith(opening.route + '胜利 · '))), lot, ctx.commercial.rule)
-  if (opening) results.unshift({ kind: 'star', text: opening.text })
+    !(milestone && l.text.startsWith(milestone.route + '胜利 · '))), lot, ctx.commercial.rule)
+  if (milestone) results.unshift({ kind: 'star', text: milestone.text })
   const wave = fresh ? g.industry.waves.at(-1) : undefined
   const warning = details.find(x => x.kind === 'warn')
   const first = current || g.finish || results.length ? undefined : warning ?? details.find(x => x.kind === 'star')

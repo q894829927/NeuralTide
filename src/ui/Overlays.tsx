@@ -33,25 +33,11 @@ import { ending, epilogue, gridRecord, winningProject } from '../game/legacy'
 import { review, TIE_RULE } from '../game/review'
 import { COMPUTE_GRID, isComputeGrid, score, scoreParts, ranking } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
-import type { Policy, Sale } from '../game/types'
+import type { Policy } from '../game/types'
 import type { reviewRisk } from './victoryRace'
 
-function LossReminder({ losses }: { losses: Sale[] }) {
-  const { go } = useGame()
-  return (
-    <button className="tile-btn loss-reminder" onClick={() => go('market', 'losses')}>
-      <span>
-        {losses.length} 款产品预计亏损
-        <small>{losses.map(s => SECTORS[s.sector].name).join('、')}</small>
-      </span>
-      <b className="mint nowrap push">查看亏损产品</b>
-      <ChevronRight />
-    </button>
-  )
-}
-
 export function Overlays({ type, close, commit, reminder }: {
-  type: Overlay; close: () => void; commit: () => void; reminder?: 'empty' | Sale[] | ReturnType<typeof reviewRisk>
+  type: Overlay; close: () => void; commit: () => void; reminder?: 'empty' | 'loss' | ReturnType<typeof reviewRisk>
 }) {
   const ctx = useGame(),
     { g, me, plan, fx, go, open, orders, archive, net, menu, guide, store, options, locked } = ctx
@@ -62,7 +48,7 @@ export function Overlays({ type, close, commit, reminder }: {
   const yearRow = yearEntry(year)
   const episode = activeEpisode(g)
   const shortfall = me.cash + fx.profit < 0
-  const risk = reminder && reminder !== 'empty' && !Array.isArray(reminder) ? reminder : undefined
+  const risk = typeof reminder === 'object' ? reminder : undefined
 
   switch (type) {
     case 'menu': {
@@ -194,7 +180,13 @@ export function Overlays({ type, close, commit, reminder }: {
                 <b className="mint nowrap push">模型工坊</b>
                 <ChevronRight />
               </button>
-            ) : Array.isArray(reminder) ? <LossReminder losses={reminder} /> : risk && (
+            ) : reminder === 'loss' && ctx.lossAlert ? (
+              <button className="tile-btn loss-reminder" onClick={() => go('market', 'losses')}>
+                <span>{ctx.lossAlert.summary}<small>{ctx.lossAlert.sectors}</small></span>
+                <b className="mint nowrap push">查看亏损产品</b>
+                <ChevronRight />
+              </button>
+            ) : risk && (
               <button className="tile-btn review-risk" onClick={() => shortfall
                 ? open('finance') : go('victory', 'paths', ROUTE_KEYS.indexOf(risk.path))}>
                 <span>

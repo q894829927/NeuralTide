@@ -257,6 +257,9 @@ async function run() {
       await step(6)
       await next()
       await l('dialog.training-result').waitFor()
+      assert.match(await l('.training-result').innerText(), /产品贡献[\s\S]*已追踪(商业|生态)胜利/)
+      assert.doesNotMatch(await l('.training-result').innerText(), /下一轮练习|下一步|预计份额/)
+      assert.equal(await l('.training-result .modal-actions button').count(), 2)
       await shot('result')
       if (style === 'open') {
         await p.evaluate(() => localStorage.setItem('neural-tide:v1:stars', JSON.stringify({ 0: 3, 3: 1 })))

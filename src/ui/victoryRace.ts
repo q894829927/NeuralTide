@@ -12,7 +12,7 @@ import { activeEpisode } from './Episodes'
 import type { GameUI } from './game'
 
 // 只比较结算前后的实际立项资格。读档没有上轮快照时，只认可成绩表能证实的跨线。
-export function newProject({ g, original: c, previous, focusPath, adviceTurns }: GameUI) {
+export function victoryMilestone({ g, original: c, previous, focusPath, adviceTurns }: GameUI) {
   if (g.finish || activeEpisode(g) || g.turn + 1 >= lengthOf(g)) return
   const before = previous?.turn === g.reports[c.id]?.turn ? previous : undefined
   const past = c.history.at(-2)
@@ -24,10 +24,23 @@ export function newProject({ g, original: c, previous, focusPath, adviceTurns }:
       : past && past[k] < projectProgress(g, c, k).target
   })
   const path = opened.find(k => k === focusPath) ?? opened[0]
-  if (!path) return
-  const { target } = projectProgress(g, c, path)
-  const route = ROUTES[path].name
-  return { path, route, text: `${route} ${c[path]} / ${target} 分 · 可立项 · ${projectName(c, path)} ${projectFee(g, c, path)}M` }
+  if (path) {
+    const { target } = projectProgress(g, c, path)
+    const route = ROUTES[path].name
+    return { key: 'project:' + path, route, text: `${route} ${c[path]} / ${target} 分 · 可立项 · ${projectName(c, path)} ${projectFee(g, c, path)}M` }
+  }
+  // 前置成就不等于可立项。缺少上轮快照时，不能仅凭分数推断何时达成。
+  if (!before) return
+  const achieved = ROUTE_KEYS.filter(k => {
+    const seen = adviceTurns.get('stage:' + k)
+    return !c.project[k] && (seen === undefined || seen === g.turn) &&
+      finishedStage(c, k) && !finishedStage(before.companies[c.id], k)
+  })
+  const stage = achieved.find(k => k === focusPath) ?? achieved[0]
+  if (!stage) return
+  const route = ROUTES[stage].name
+  const { phase, target } = projectProgress(g, c, stage)
+  return { key: 'stage:' + stage, route, text: `${route}胜利 · 前置成就达成 · ${phase} ${c[stage]} / ${target} 分` }
 }
 
 // 规划和结束确认都只代入公开竞品。未知的售卡、出租与衍生不提前记账。

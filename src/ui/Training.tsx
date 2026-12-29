@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   ArrowRight,
   Check,
-  ChevronRight,
   FlaskConical,
   Boxes,
   ChartNoAxesCombined,
@@ -405,19 +404,15 @@ export function LessonGoal({ initial, close }: { initial: Route; close: () => vo
   )
 }
 export function LessonResult({ close }: { close: () => void }) {
-  const { g, me, original, focusPath, teach, notify, inspect, fx, introChallenge, changePrefs } = useGame()
+  const { g, me, original, focusPath, teach, notify, inspect, introChallenge, changePrefs } = useGame()
   const key = focusPath!
   const route = ROUTES[key]
   const m = me.models.find((m) => original.sales.some((x) => x.id === m.id))!
   const s = original.sales.find((x) => x.id === m.id)!
-  const next = fx.sales.find((x) => x.id === m.id)!
-  const was = original.models.find((x) => x.id === m.id)!
-  const r = g.reports[me.id]
   const finish = () => {
     teach({ state: 'complete', challenge: { turn: g.turn, sector: s.sector, share: s.share } })
     changePrefs({ coach: false })
     close()
-    notify('新手指导完成　·　' + route.name + '胜利已追踪')
   }
   return (
     <Modal
@@ -427,14 +422,13 @@ export function LessonResult({ close }: { close: () => void }) {
       wide="medium training-result"
       footer={
         <>
-          <button className="link" onClick={() => inspect(key)}>
-            更换目标
-            <ChevronRight size={15} />
-          </button>
           <button className="subtle push" onClick={() => { finish(); introChallenge() }}>
             挑战 6 轮入门局
           </button>
-          <button className="primary" onClick={finish} data-focus>
+          <button className="primary" onClick={() => {
+            finish()
+            notify('本轮练习 · 保住 ' + s.share + '% 的份额，产品贡献为正')
+          }} data-focus>
             <Check size={16} />
             继续经营
           </button>
@@ -456,29 +450,14 @@ export function LessonResult({ close }: { close: () => void }) {
             <b>{s.share}%</b>
           </div>
           <div>
-            <small>扣除服务成本后</small>
+            <small>产品贡献</small>
             <b className={contribution(s) < 0 ? 'danger' : ''}>{signed(contribution(s))}M</b>
           </div>
         </div>
-        <p>
-          {contribution(s) >= 0 ? '产品收入已覆盖服务成本。' : '产品收入还不足以覆盖服务成本。'}
-          上轮营业利润 {signed(r.profit)}M，资金净变化 {signed(r.delta)}M。
-        </p>
-        <div className="note">
-          <b className="mint">下一轮练习 · 守住{SECTORS[s.sector].name}市场</b>
-          <p>试着保住 {s.share}% 的份额，同时让产品贡献为正。{m.price === was.price
-            ? '沿用 ¥' + m.price
-            : '从 ¥' + was.price + ' 调至 ¥' + m.price}，预计份额 {next.share}%，贡献 {signed(contribution(next))}M。结算后看结果。</p>
+        <div className="spread" style={mark(route.color)}>
+          <b className="inline color"><Flag size={16} />已追踪{route.name}胜利</b>
+          <button className="link" onClick={() => inspect(key)}>更换目标</button>
         </div>
-        <section className="panel stack tight" style={mark(route.color)}>
-          <div className="spread">
-            <b className="inline color">
-              <Flag size={16} />
-              {route.name}胜利
-            </b>
-          </div>
-          <p>{followUp[key]}</p>
-        </section>
       </div>
     </Modal>
   )

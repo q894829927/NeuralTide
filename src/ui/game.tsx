@@ -64,6 +64,7 @@ export type GameUI = SessionProps & {
   plan: Plan
   orders: Action[]
   fx: ReturnType<typeof forecast>
+  lossAlert?: { summary: string; sectors: string }
   commercial: ReturnType<typeof commercialReview>
   submit: (a: Action) => boolean
   can: (a: Action) => string
