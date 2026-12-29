@@ -7,7 +7,7 @@ import {maxBy,range,round,rng,shuffled,pick,sum} from './math'
 import {weightedAccuracy} from './demand'
 
 export const SERVICES:Record<Service,{title:string;cost:number;description:string}>={
- free:{title:'免费体验',cost:1,description:'为搜索助手或创意内容开通免费版，扩大用户群。每次使用平均收取原价的 55%，服务成本照付。'},
+ free:{title:'免费体验',cost:1,description:'搜索助手和创意内容可以提供免费版，吸引更多用户。'},
  priority:{title:'企业专享',cost:3,description:'为工业、办公或科研客户提供优先服务，单价提高 15%。提高可靠性和通过认证都能增加吸引力。'},
  support:{title:'开源维护',cost:2,description:'提高在售开源产品的吸引力。你在同一领域开放的所有版本都能获得部署支持，社区采用评分提高 6 分，设备上限放宽一档。'}
 }

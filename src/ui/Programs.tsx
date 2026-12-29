@@ -3,7 +3,7 @@ import { MEETUP_SAVING, METRIC, meetupCost } from '../game/plan'
 import { BriefcaseBusiness, Check, ChevronRight, CodeXml, Globe2, Network, Users } from 'lucide-react'
 import { COLORS,FACTIONS,SECTORS,LICENSE } from '../game/catalog'
 import { endpointEligible, endpointUsed } from '../game/pivots'
-import { SCALE, forecast } from '../game/economy'
+import { SCALE, forecast, serviceRate } from '../game/economy'
 import {
   availableProgram,
   programOptions,
@@ -48,7 +48,10 @@ function Option({m,service,endpoint}:{m:Model;service:Service;endpoint?:true}){
  return <div className={'program-option'+(current?' active':'')} data-program={(endpoint?'endpoint':wanted)+'-'+m.sector} style={mark(COLORS[m.sector])}>
    <div className="stack tight">
     <div className="flow"><SectorName i={m.sector} short/><b>{m.name}{endpoint&&' · 高级托管'}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
-    <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*trialRate(me.faction, me.pivot)):service==='priority'?'专享价 ¥'+n1(m.price*(pro?1.25:1.15)):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
+    {service==='free'?<>
+      <small>{LICENSE[m.license].name}　报价 ¥{m.price}</small>
+      <small>每次收 ¥{(m.price*trialRate(me.faction,me.pivot)).toLocaleString('zh-CN')}{m.provider!==undefined&&'（分成前）'}，服务成本 ¥{n1(serviceRate(m,fx))}</small>
+    </>:<small>{LICENSE[m.license].name}　¥{m.price}　{service==='priority'?'专享价 ¥'+n1(m.price*(pro?1.25:1.15)):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>}
     {endpoint&&<small className="mint">剩 {endpointUsed(g,m,g.turn-1)?2:1} 轮 · 预留 2 点算力 · 实收 ¥{n1(m.price*0.82)}（82%）</small>}
     {pro&&<small className="mint"><Term id="proWorkflow" /> · 单价 +25% · 额外留客 15% · 预留 +{me.pivot===1&&m.sector===4?1:2} 点算力</small>}
    </div>
@@ -66,18 +69,21 @@ function Option({m,service,endpoint}:{m:Model;service:Service;endpoint?:true}){
 function ServicePanel({service,fits}:{service:Service;fits:Model[]}){
  const {me,go}=useGame()
  const Icon=icons[service],terms=SERVICES[service]
+ const rate=trialRate(me.faction,me.pivot)
  return <section className="panel stack tight">
    <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
-   <p>{service==='free' ? '平均实收 '+n1(trialRate(me.faction,me.pivot)*100)+'% · 服务成本照付'
+   <p>{service==='free' ? <>按报价的 {n1(rate*100)}% 收费，更容易吸引用户。每次服务的成本不变。</>
      : service==='priority' ? (me.faction===4 ? '单价 +15% · 专业工作流 +25%' : '单价 +15%') : '社区评分 +6 · 设备上限 +1 档'}{' '}
      <Tooltip title={programTitle(me,service)+'规则'}>
        {service==='free' && me.faction===0
          ? '所有领域的商业 API 均可开启。若产品独占本领域销量榜首，你在该领域的品牌值提高 6 点，整个领域下轮的需求增加 15%。每个产业阶段限一次。'
-         : terms.description.replace('55%',n1(trialRate(me.faction,me.pivot)*100)+'%')}
+         : terms.description}
+       {service==='free'&&' 调用次数越多，服务总成本就越高。'}
        {service==='priority'&&me.faction===4&&' 已认证的办公或编程 API 自动升级为专业工作流，单价改为提高 25%。'}
        {service==='support'&&me.faction===15&&me.pivot===1&&' 社区采用你的在售开源模型，或同行用它训练新模型后，接下来两轮可以开启高级托管。每次入选或衍生都能续期，仍只占一个专项名额。到期后恢复普通维护。'}
      </Tooltip>
    </p>
+   {service==='free'&&!fits.length&&<small>例如，报价 ¥10，开启后每次收 ¥{n1(10*rate)}。</small>}
    {service==='support'&&fits.filter(m=>endpointEligible(me,m)).map(m=><Option m={m} service={service} key={'host-'+m.id} endpoint/>)}
    {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
    {service==='support'&&fits.length>0&&<Jump to="business" tab="community">查看社区需求</Jump>}

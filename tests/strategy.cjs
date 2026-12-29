@@ -141,16 +141,20 @@ async function run() {
     await btn('本年纪事').click()
     assert.match(await l('dialog').innerText(), /2020[\s\S]*GPT-3/)
     await p.keyboard.press('Escape')
-    for (const [faction, rate] of [[0, 70], [10, 75]]) {
+    for (const [faction, rate, pivot] of [[0, 70], [10, 75], [19, 55], [0, 80, 1]]) {
       const company = { name: FACTIONS[faction].name, faction, bot: false }
-      await save(newMatch({ ...STANDARD, seed: 'trial-price', seats: 4 }, [company]))
+      const trial = newMatch({ ...STANDARD, seed: 'trial-price', seats: 4 }, [company])
+      if (pivot !== undefined) trial.companies[0].pivot = pivot
+      await save(trial)
       await nav('market')
       assert.equal(await l('.sector-history').count(), 0)
       assert.equal(await l('.tabs .quiet').count(), 1)
       await btn('专项计划').click()
       const description = await l('.program-page section p').first().innerText()
-      assert.ok(description.includes('平均实收 ' + rate + '%'), description)
-      assert.doesNotMatch(description, /每次使用平均|独占本领域/)
+      assert.ok(description.includes('按报价的 ' + rate + '% 收费'), description)
+      assert.match(description, /更容易吸引用户。每次服务的成本不变/)
+      assert.doesNotMatch(description, /平均实收|服务成本照付|每次使用平均|独占本领域/)
+      assert.ok((await l('.program-page section').first().innerText()).includes('报价 ¥10，开启后每次收 ¥' + rate / 10))
       if (faction === 0) await checkHelp('公开体验规则', /品牌值提高 6 点.*下轮的需求增加 15%/)
     }
     // 未开放的页签仍可操作，进入后只给出条件和有效的跳转。
@@ -943,9 +947,14 @@ async function run() {
     assert.equal(reviewCost, 4 + updated.orders[0].design.size + 'M')
     assert.ok((await btn(/申请可靠性认证/).innerText()).includes(reviewCost))
     assert.deepEqual(updated.orders.map(a => a.kind), ['launch'])
-    await save(product(0,3,'api'))
+    const publicTrial = product(0,3,'api')
+    publicTrial.companies[0].models[0].price = 12
+    await save(publicTrial)
     await nav('market')
     await btn('专项计划').click()
+    const details = await l('section:has(> [data-program="free-3"])').innerText()
+    assert.match(details, /报价 ¥12\s+每次收 ¥8\.4，服务成本 ¥[\d.]+/)
+    assert.doesNotMatch(details, /例如/)
     await l('[data-program="free-3"] .act').click()
     assert.equal((await get()).orders.at(-1).service,'free')
     await l('[data-program="priority-3"] .act').click()
