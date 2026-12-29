@@ -84,7 +84,7 @@ export function settleRisk(g: Match) {
       c.brand = c.brand.map((v) => Math.max(0, v - 6))
       c.incidents = (c.incidents ?? 0) + 1
       m.incident = true
-      const text = m.name + ' 出现错误回答，声誉 −5，全领域品牌 −6。'
+      const text = m.name + ' 出现错误回答。公司声誉降低 5 点，各领域的品牌值降低 6 点。'
       g.log.push({ turn: g.turn, title: '模型事故', who: c.id, text: c.name + ' · ' + text })
       g.reports[c.id].lines.push({ kind: 'warn', text })
     }

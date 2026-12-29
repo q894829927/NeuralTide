@@ -242,7 +242,7 @@ function tasks(ctx: GameUI) {
     label: g.companies[o.from].name + ' · ' + PACTS[o.deal].name,
     body: <>
       <p>
-        {PACTS[o.deal].desc}，持续 3 轮。
+        签约后的 3 轮，{PACTS[o.deal].desc}。
         {o.bonus
           ? '签约后你将收到 ' + o.bonus + 'M 签约金。' + (o.deal === 'cloud' ? '对方可优先购买你公开出售的显卡。' : '')
           : ''}
@@ -261,8 +261,8 @@ function tasks(ctx: GameUI) {
       from,
       label: g.companies[from].name + ' · ' + (kind === 'friend' ? '宣布友好' : '和解'),
       detail: kind === 'friend'
-        ? '优先购卡，研究对方已掌握的技术享 15% 折扣，持续 6 轮。降价抢客会破坏友好。'
-        : '下轮起恢复交易与合作。',
+        ? '从下轮起的 6 轮内，双方可优先向对方购卡。研究对方已掌握的技术可享 15% 科研折扣。降价抢客会破坏友好。'
+        : '下轮起双方可重新洽谈合作和交易显卡。已取消的协议不会自动恢复。',
       body: <Act a={{ kind: 'statement', move: 'agree', to: from }}>同意提议</Act>,
     }
   }))

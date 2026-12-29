@@ -222,8 +222,7 @@ export function Origins(props: SessionProps) {
                 </button>
               ))}
               <small>
-                显示的分数已计入优先资助。只有你选的课题 +1 分，超过半数实验室选择的课题
-                −1 分。6 轮后，积累最多的方向将为公司带来永久加成。
+                显示的分数已计入优先资助。若只有你选择这项课题，你会多得 1 分。若超过半数实验室都选了它，选这项课题的实验室各少得 1 分。6 轮后，你积累最多的方向将为公司带来永久加成。
               </small>
               {s?.clock?.late.includes(id) && (
                 <small className="amber">上次超时，电脑代为选题。本轮已恢复手动选择。</small>
@@ -275,7 +274,7 @@ export function Origins(props: SessionProps) {
                     {t.name} · {t.point}
                   </b>
                   <p>
-                    继承这个方向的加成后，{t.bonus}。若全行业在这个方向的积累最多，{SECTORS[t.sector].name}市场需求基数 +12%。
+                    继承这个方向的加成后，{t.bonus}。若全行业在这个方向的积累最多，{SECTORS[t.sector].name}的市场需求基数将提高 12%。
                   </p>
                 </div>
               ))}

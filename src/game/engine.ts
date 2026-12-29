@@ -268,7 +268,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       g.reports[dm.id].science += 2
       dm.rep++
       if (dm.pivot === 0) dm.tech++
-      advantage(g, dm, '「' + TECH[id].name + '」首次被引用，科研 +2、声誉 +1' + (dm.pivot === 0 ? '、技术 +1' : ''))
+      advantage(g, dm, '「' + TECH[id].name + '」首次被同行引用，你获得 2 点科研和 1 点声誉' + (dm.pivot === 0 ? '，另得 1 点技术分' : ''))
       record(g, '论文引用', dm.name + ' 的「' + TECH[id].name + '」被同行采用', dm.id)
     }
   }
@@ -282,7 +282,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
     if (dm && list.length === 1 && list[0] === dm) {
       const published = plans[dm.id].rows.some(r => r.action.kind === 'research' && r.action.tech === id && r.action.publish)
       ;(g.publications ??= {})[id] = published ? 'public' : 'private'
-      advantage(g, dm, title + (published ? ' · 已发表，基础跟进折扣 18%' : ' · 内部保密，无基础跟进折扣'))
+      advantage(g, dm, title + (published ? ' · 已发表，同行可享 18% 的基础跟进折扣' : ' · 已保密，同行没有基础跟进折扣'))
     }
     for (const c of list) {
       c.firsts++
@@ -291,7 +291,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       note(
         g,
         c,
-        (list.length === 1 ? '全球首研 ' : '同期首研 ') + title + '，技术 +' + (list.length === 1 ? 2 : 1),
+        (list.length === 1 ? '全球首研 ' : '同期首研 ') + title + '，额外获得 ' + (list.length === 1 ? 2 : 1) + ' 点技术分。',
         'star'
       )
     }
@@ -327,7 +327,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
         note(
           g,
           c,
-          text + (a.published ? '，技术 +7，生态 +6，声誉 +2' : '，技术 +12，后续训练获得专项能力'),
+          text + (a.published ? '，你获得 7 点技术分、6 点生态分和 2 点声誉。' : '，你获得 12 点技术分，后续训练获得专项能力。'),
           'star'
         )
         record(g, '前沿研究', c.name + ' ' + text, c.id)
@@ -338,12 +338,12 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
         if (c.faction === 4 && c.pivot === 0) {
           advantage(g,c, '评测规范 · 每次认证额外获得 1 点治理分')
         }
-        note(g, c, m.name + ' 获可靠性认证，治理 +' + auditPoints({...was, pivot:c.pivot}, a.sector) + '，声誉 +1', 'good')
+        note(g, c, m.name + ' 通过可靠性认证。你获得 ' + auditPoints({...was, pivot:c.pivot}, a.sector) + ' 点治理分和 1 点声誉。', 'good')
         record(g, '可靠性认证', c.name + ' 的「' + m.name + '」通过独立审查', c.id)
       }
       if (a.kind === 'trial') {
         const proof = c.proofs.at(-1)!
-        note(g, c, '「' + proof.model + '」通过「' + TRIALS[a.test].name + '」试验，技术 +5，治理 +2', 'star')
+        note(g, c, '「' + proof.model + '」通过「' + TRIALS[a.test].name + '」试验。你获得 5 点技术分、2 点治理分和 2 点声誉。', 'star')
         record(
           g,
           'AGI 试验',
@@ -379,7 +379,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
         && !g.flagships?.some(x => x.stage === g.industry.waves.length)) {
         ;(g.flagships ??= []).push({id:m.id, stage:g.industry.waves.length, turn:g.turn, sector:m.sector, quality:m.quality})
         const notice = c.name + ' 开放了「' + m.name + '」的权重。随后 2 轮，' + SECTORS[m.sector].name +
-          '领域的高价 API 面临竞争。每家同行首次基于该版本训练少用 2 点算力。'
+          '领域内，评测不超过这款模型且报价高于参考价的 API 吸引力下降。每家同行首次用该版本训练时，算力需求再减 2 点。'
         record(g, '开放旗舰', notice, c.id)
         for (const rival of cs) if (rival !== c) note(g, rival, notice, 'info')
         advantage(g,c,notice)
@@ -387,15 +387,15 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       if (c.faction === 5 && m.base && m.method === 'lite' && m.size <= 1)
         advantage(g,c,'知识蒸馏 · 微型或标准模型免除衍生能力损失')
       if (c.faction === 20 && m.license === 'private' && cs.some(o => o.opened.some(x => x.id === m.base)))
-        advantage(g,c,'企业治理 · 基于开放权重训练私有部署模型，训练成本 −15%')
+        advantage(g,c,'企业治理 · 用开放权重训练私有部署模型，基础训练成本再降 15%')
       if (c.faction === 23 && m.base && cs.some(o => o !== c && o.opened.some(x => x.id === m.base)))
-        advantage(g,c,'聚合检索 · 基于同行模型训练时少用 1 点算力，并自动启用检索增强')
+        advantage(g,c,'聚合检索 · 使用同行权重时，算力需求再减 1 点。未选检索增强时，语言和可靠性各提高 4 分')
       if (c.faction === 8 && was.sales.some(s => s.sector === 1 && s.units > 0))
         advantage(g,c,'搜索反馈 · 上轮用户提供 1 份额外训练数据')
-      if (longText(c,m)) advantage(g,c,'长文处理 · 语言 +6，服务成本 +10%')
+      if (longText(c,m)) advantage(g,c,'长文处理 · 语言能力提高 6 分，单位服务成本提高 10%')
       if (specialist(c,m)) advantage(g,c,'专业语料 · 推理 +2')
       if (c.faction === 22 && m.method === 'rag' && m.license === 'private') advantage(g,c,'企业知识库 · 免检索增强的 2 点额外算力')
-      if (c.faction === 18 && m.sector === 2 && m.license === 'open') advantage(g,c,'创作社区 · 训练成本 −20%')
+      if (c.faction === 18 && m.sector === 2 && m.license === 'open') advantage(g,c,'创作社区 · 开源创意内容模型的基础训练成本降低 20%')
       const star = m.quality === top && top > previousHigh
       const line = m.name + ' · ' + sector + ' ' + m.quality.toFixed(1) + ' 分'
       if (star) {
@@ -429,7 +429,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
           note(
             g,
             owner,
-            c.name + ' 基于你的开放权重训练了新模型，你的生态分 +' + peer + (peerResearch ? '，科研 +' + peerResearch : '') + '，声誉 +0.5',
+            c.name + ' 用你的权重训练了新模型。你获得 ' + peer + ' 点生态分和 0.5 点声誉' + (peerResearch ? '，另得 ' + peerResearch + ' 点科研' : '') + '。',
             'good'
           )
         }
@@ -448,7 +448,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
     }
     if (plans[c.id].rows.some((r) => r.action.kind === 'meetup')) {
       c.eco += 2.5
-      note(g, c, '开发者日 · 生态 +2.5', 'good')
+      note(g, c, '你举办了开发者日，获得 2.5 点生态分和 2 点声誉。', 'good')
     }
     if (c.cuts > was.cuts) record(g, '降价', c.name + ' 下调了 ' + (c.cuts - was.cuts) + ' 款产品的价格', c.id)
     if (c.sectorsAudited.length >= 3) addMedal(g, c, '可信供应商')
@@ -489,7 +489,7 @@ function auctions(g: Match, plans: Plan[]) {
       if (o !== win) {
         o.c.cash = round(o.c.cash + o.a.amount)
         o.c.science += 2
-        note(g, o.c, message + '。你收回 ' + o.a.amount + 'M，科研 +2。', 'warn')
+        note(g, o.c, message + '。你收回 ' + o.a.amount + 'M，并获得 2 点科研。', 'warn')
       }
     if (gpu) awards.push(() => c.leased.push({ units: g.env.lot, end: g.turn + 1 + LEASE }))
     else awards.push(() => c.team.push({ talent: a.target, end: g.turn + 1 + TENURE }))
@@ -516,7 +516,7 @@ function auctions(g: Match, plans: Plan[]) {
         note(
           g,
           e.c,
-          `${win.c.name} 获准在${CITIES[site.index]}设立分部（对方 ${win.value} 分，你方 ${e.value} 分）。你收回 ${e.cost}M，科研 +2。`,
+          `${win.c.name} 获准在${CITIES[site.index]}设立分部（对方 ${win.value} 分，你方 ${e.value} 分）。你收回 ${e.cost}M，并获得 2 点科研。`,
           'warn'
         )
       }
@@ -563,7 +563,7 @@ function auctions(g: Match, plans: Plan[]) {
     if (win.outsource) advantage(g, c, '委托交付费为 ' + round(win.reward-income) + 'M，下轮可继续投标')
     c.market += 5
     g.reports[c.id].orders += income
-    note(g, c, `拿下${t.client}的订单，实收 ${income}M，商业分 +5。`, 'star')
+    note(g, c, `拿下${t.client}的订单，实收 ${income}M，并获得 5 点商业分。`, 'star')
     record(g, '采购合同', c.name + ' 拿下了' + t.client + '的订单，合同金额为 ' + win.reward + 'M', c.id)
     awards.push(() => {
       if (win.m && panguProject(c,win.m) && !win.m.benchmark) {
@@ -617,14 +617,14 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       if (c.faction === 16 && c.pivot === 0 && m.cacheStreak && s.units > 0)
         advantage(g,c,pivotNote(c,m.name + (m.cacheStreak >= 2 ? ' · 单位服务成本比普通版低 10%' : ' · 免去长文附加成本')))
       if (c.faction === 19 && (m.size === 0 || m.arch === 'edge'))
-        advantage(g,c,'端侧计算 · 服务算力预留 −65%' + (m.license === 'api' ? '，API 收入 +8%' : ''))
+        advantage(g,c,'端侧计算 · 服务算力预留减少 65%' + (m.license === 'api' ? '，商业 API 收入提高 8%' : ''))
       if (old.companies[c.id].sales.some(s => s.sector === m.sector && s.units > 0)) {
         const renewal = panguRenewal(old,c,m)
         if (renewal) advantage(g,c,SECTORS[m.sector].name+' · 盘古标杆额外保留上轮 '+renewal*100+'% 的客户')
         if (c.faction === 13 && m.sector >= 3) advantage(g,c,'套件订阅 · 办公和编程额外保留 12% 客户')
         if (c.faction === 27 && m.sector === 2) advantage(g,c,'短视频社区 · 创意内容额外保留 16% 用户')
       }
-      if (professional(c,m)) advantage(g,c,'专业工作流 · 单价 +25%，额外保留 15% 客户，预留 ' + workflowLoad(c) + ' 点算力')
+      if (professional(c,m)) advantage(g,c,'专业工作流 · 单价提高 25%，额外留住上轮 15% 的客户，多预留 ' + workflowLoad(c) + ' 点算力')
       if (inStudio(g,m)) advantage(g,c,'专业制作 · 高于参考价部分的价格惩罚减半')
       if (m.compact && m.dual) advantage(g,c,'端侧协同 · 双档通用评测和客户匹配仅扣 1 分')
       if (facingMeta(g,m) && m.price > SECTORS[m.sector].price) {
@@ -642,9 +642,9 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       if (units > 0 && sales.every((group, id) => id === c.id || (group.find(s => s.sector === sector)?.units ?? 0) < units)) {
         g.expansion = { stage:g.industry.waves.length, turn:g.turn, sector }
         c.brand[sector] = Math.min(40, c.brand[sector]+6)
-        const text = c.name + ' 在' + SECTORS[sector].name + '领域开展「公开体验」，销量排名第一，该领域下轮需求 +15%'
+        const text = c.name + ' 在' + SECTORS[sector].name + '领域开展「公开体验」，销量排名第一，该领域下轮需求提高 15%'
         record(g, '大众应用热潮', text, c.id)
-        advantage(g, c, text + '，品牌 +6')
+        advantage(g, c, text + '。你在该领域的品牌值提高 6 点。')
         for (const rival of g.companies) if (rival !== c) note(g,rival,text,'info')
       }
     }
@@ -793,7 +793,7 @@ function diplomacy(g: Match, plans: Plan[]) {
         if (p.rows.some((r) => r.action.kind === 'vote' && r.action.value === win)) {
           p.me.votes++
           p.me.civic = round(p.me.civic + 3)
-          note(g, p.me, '你支持的议案已通过，治理 +3', 'good')
+          note(g, p.me, '你支持的议案已通过，你获得 3 点治理分。', 'good')
         }
     g.rule = win
     const next = eraAt(yearOf(g)) + 1
@@ -874,7 +874,7 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
         c,
         '紧急融资补至 22M，出让 ' +
           stake +
-          '% 股权，声誉 −8，综合分 −25。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。',
+          '% 股权。你失去 8 点声誉和 25 点综合分。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。',
         'warn'
       )
       record(g, '紧急融资', c.name + ' 触发紧急融资', c.id)
@@ -949,11 +949,11 @@ export function resolve(old: Match, orders: Action[][]): Match {
         c.opened.some(m => m.id === w.model && m.size === 1))) advantage(g,c,'轻量部署 · 标准模型进入微型社区项目')
     if (c.faction === 15 && ((c.communityForks ?? 0) > (old.companies[c.id].communityForks ?? 0) || c.forks > old.companies[c.id].forks)) {
       if (c.pivot >= 0) c.meetupCredit = true
-      advantage(g, c, '开放社区 · 每次社区采用或同行衍生额外获得 1 点科研' +
+      advantage(g, c, '开放社区 · 社区采用你的模型或同行用它训练新模型时，你每次额外获得 1 点科研' +
         (c.meetupCredit ? '，下次开发者日省 ' + MEETUP_SAVING + 'M，优惠不叠加' : ''))
     }
     if (c.faction===18 && g.community?.some(w=>w.turn===g.turn && w.owner===c.id && w.sector===2))
-      advantage(g,c,'创作社区 · 创意内容模型每被社区采用一次，该领域品牌 +4')
+      advantage(g,c,'创作社区 · 社区每采用一次你的创意内容模型，你在该领域的品牌值就提高 4 点')
   }
   settleRelations(g,old,plans)
   diplomacy(g, plans)

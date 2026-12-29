@@ -45,7 +45,9 @@ test('普通简报显示当前门槛并保留邀约，末轮去掉后续提示�
     { kind: 'good', text: '甲 与 乙 签订了「共享集群」协议，下轮起生效，持续 3 轮，双方各获 1.5 点治理分' },
     { kind: 'info', text: '乙 邀请你联合研究，下轮可答复。' },
     { kind: 'info', text: '乙 为你预留了显卡，每批 20M。下轮到显卡市场下单。' },
-    { kind: 'info', text: '乙 为 专家 报价 15M，下轮可同价续约。' }
+    { kind: 'info', text: '乙 为 专家 报价 15M，下轮可同价续约。' },
+    { kind: 'info', text: '甲 销量排名第一，该领域下轮需求 +15%，品牌 +6' },
+    { kind: 'info', text: '乙 销量排名第一，该领域下轮需求提高 15%。你在该领域的品牌值提高 6 点。' }
   )
   last.reports[0].advantages = ['下轮专属部署需求 4 点', '已预付集群扩建费，下轮交付']
   last.log.push({ turn: last.turn, who: 1, title: '达成和解', text: '甲 与 乙 达成和解，下轮起恢复合作和显卡交易。' })
@@ -57,6 +59,8 @@ test('普通简报显示当前门槛并保留邀约，末轮去掉后续提示�
   assert.ok(facts.lines.some((l) => l.text.includes('联合研究，治理 +1.5')))
   assert.ok(facts.lines.some((l) => l.text === '甲 与 乙 签订了「共享集群」协议，双方各获 1.5 点治理分'))
   assert.ok(facts.news.some((l) => l.text === '甲 与 乙 达成和解。'))
+  assert.ok(facts.lines.some((l) => l.text === '甲 销量排名第一，品牌 +6'))
+  assert.ok(facts.lines.some((l) => l.text === '乙 销量排名第一。你在该领域的品牌值提高 6 点。'))
   assert.deepEqual(facts.advantages, ['已预付集群扩建费。'])
   assert.deepEqual(last, saved)
 })

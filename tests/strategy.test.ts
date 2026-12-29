@@ -881,7 +881,7 @@ test('高价竞聘冻结岗位，原公司可同价续约，放弃后人才只�
   assert.equal(kept.reports[2].transfers, bid + 3)
   const renewal = 'OpenAI 与马库斯同价续约 5 轮。'
   assert.ok(kept.reports[0].lines.some((l) => l.text === renewal))
-  assert.ok(kept.reports[2].lines.some((l) => l.text === renewal + `你收回 ${bid + 3}M 签约金，科研 +2。`))
+  assert.ok(kept.reports[2].lines.some((l) => l.text === renewal + `你收回 ${bid + 3}M 签约金，并获得 2 点科研。`))
   assert.equal(kept.companies[0].team[0].end, kept.turn + 5)
   assert.equal(kept.companies[2].team.length, 0)
   assert.ok(kept.companies[0].team[0].renewed)
@@ -1255,7 +1255,7 @@ test('认证奖励按领域计首发，随后看新版本与实际用户', () =>
     assert.ok(users > 0)
     const coverage = users / (sum(g.env.demand) / g.config.seats)
     assert.equal(round(company.civic - c.civic), round(points + Math.min(4.1, Math.sqrt(coverage) * 3.8)))
-    assert.ok(next.reports[0].lines.some((l) => l.text.includes('获可靠性认证，治理 +' + points)))
+    assert.ok(next.reports[0].lines.some((l) => l.text.includes('通过可靠性认证。你获得 ' + points + ' 点治理分和 1 点声誉。')))
     assert.equal(m.certified ?? false, false)
   }
 })

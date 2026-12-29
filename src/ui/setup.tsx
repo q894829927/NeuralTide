@@ -30,7 +30,7 @@ import { defaultAddress, type Net } from '../network'
 import { Modal, Field, Brand, BonusList, IconButton, mark } from './common'
 export const DIFFICULTY: Record<Difficulty, string> = { easy: '新锐', normal: '标准', hard: '专家' }
 export const SPEED = ['', '快速 · 24 轮', '标准 · 48 轮', '长局 · 72 轮']
-const timeText = (v: number) => (v ? '首位玩家提交后 ' + v / 60 + ' 分钟' : '不限时')
+const timeText = (v: number) => (v ? '首位玩家提交后倒计时 ' + v / 60 + ' 分钟' : '不限时')
 const perPage = 10
 const specialties = ['推荐起步', '全部', '前沿科研', '开源生态', '算力硬件', '商业应用']
 const starters = [0, 1, 2, 3, 4, 5]
@@ -720,7 +720,7 @@ export function Lobby({ net }: { net: Net }) {
                 种子　{s.config.seed}　·　{timeText(s.config.grace || 0)}
               </small>
               {!!s.config.grace && (
-                <small className="amber">超时未提交的玩家将由电脑代行本轮。所有人撤回后计时停止。</small>
+                <small className="amber">倒计时结束时，电脑会替尚未提交的玩家安排本轮行动。若所有人都撤回计划，计时停止。</small>
               )}
               <Chat net={net} />
               {(net.status || net.error) && <p className="danger">{net.error || net.status}</p>}
@@ -760,7 +760,7 @@ export function MatchRoom({ net, close, menu }: { net: Net; close: () => void; m
           {s.members.length} 已提交计划
         </span>
         {s.config.grace && !s.game?.finish ? (
-          <p className="fine">{timeText(s.config.grace)}，无人提交时不计时。超时后由电脑代行本轮。</p>
+          <p className="fine">{timeText(s.config.grace)}。无人提交时不计时。倒计时结束后，电脑只替尚未提交的玩家安排本轮行动。</p>
         ) : null}
         {!!s.clock?.late.length && (
           <p className="amber">上轮超时代行　{s.clock.late.map((id) => s.members[id].name).join('、')}</p>

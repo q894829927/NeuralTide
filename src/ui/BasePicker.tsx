@@ -95,17 +95,17 @@ export function BasePicker({ bases, design, share, select }: {
         <Tooltip title="衍生训练">
           {selected && <><b>{name(selected.base)}</b> · 原评测 {selected.base.quality}<br /></>}
           自有模型和同行模型分别优先展示预算内最符合客户需求的版本。份额按当前报价和公开竞品估算。
-          <br />复用权重，基础训练成本 ×0.76。可弥补部分能力差距，也可能限制新品评测上限。
-          {selected && firstDerivative(g, me, selected.base.id) && <><br />首次基于 Meta 的开放旗舰训练，可再省 2 点算力。</>}
-          {owner && <><br />使用 {owner.name} 的权重训练后，对方的同行衍生次数增加 1 次，并获得生态分和声誉。</>}
-          {pivotal && <><br />对方已完成生态一期。若本轮申请验收且未受有效谴责，这次衍生可让对方满足近期衍生的要求。</>}
+          <br />以已有模型为基础，所需算力减少 3 点（最低 1 点），基础训练成本降低 24%。新模型能继承基础模型的部分优势，个别能力也可能低于从零训练的结果。
+          {selected && firstDerivative(g, me, selected.base.id) && <><br />你首次使用 Meta 的这个版本，所需算力再减 2 点，最低仍为 1 点。</>}
+          {owner && <><br />如果你用 {owner.name} 的权重训练新模型，{owner.name} 会获得生态分和声誉，同行衍生次数也会增加 1 次。</>}
+          {pivotal && <><br />对方已完成生态工程一期。如果对方本轮申请验收且近期未受有效谴责，你的这次训练就能帮对方满足近期衍生条件。</>}
         </Tooltip>
         <small aria-live="polite" className={warn ? 'amber' : ''}>
           {!bases.length && '从零训练'}
           {!selected && bestSaving > 0 && `复用最多省 ${bestSaving} 点算力`}
           {warn ? <><TriangleAlert size={14} />{owner.name} 可能因此通过生态验收</> : selected && <>
             省 {scratch.compute - selected.model.compute} 点算力
-            {borrowed && owner && ` · ${owner.name} 获得 1 次衍生`}
+            {borrowed && owner && ` · ${owner.name} 的同行衍生次数 +1`}
           </>}
         </small>
         <label className="tool-catalog push" hidden={!bases.length}>

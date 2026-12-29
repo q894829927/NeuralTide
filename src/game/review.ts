@@ -19,7 +19,7 @@ function marketReview(rank: string, compact = false, supplier = false) {
 export const REVIEW: Record<Route, string> = {
   tech: '只看非托管的在售模型，最高评测距榜首不超过 3 分',
   market: marketReview('排前二（双人局第一）'),
-  eco: '开源用户数排名第一即可。若近 2 轮有同行衍生或社区采用你的模型，且你未受有效谴责，也可通过',
+  eco: '有开源用户且人数排名第一即可。也可凭近期采用或衍生通过。近 2 轮内须有社区采用你的模型或同行用它训练新模型，且这 2 轮内你未受有效谴责',
   civic: '声誉至少 45，近 3 轮无违约，近 2 轮无有效谴责',
 }
 export const REVIEW_RULE =

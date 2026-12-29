@@ -10,10 +10,10 @@ import {TECH} from '../game/research'
 import {finishedStage,projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
- APPLICATIONS,GPUS,SLOTS,CARD_TARGET,NVIDIA_ORDER_SCORE,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
+ APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
  dgxPower,nextDgxGeneration,installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
  ASCEND,ASCEND_YEAR,ASCEND_FOCUS,LINK_POWER,INDUSTRY_SAVING,ascendFactory,canDesignAtlas,canSupplyAtlas,preferredBrand,dealer,linkPower,hasIndustry,
- sellerName,cardTerms,factory,canSell,supplyTarget,budgetFor,buyersMarket,bounds,recycle,scoreCards,cardInquiries
+ sellerName,cardTerms,factory,canSell,supplyTarget,budgetFor,buyersMarket,bounds,recycle,cardScoreRule,cardInquiries
 } from '../game/gpu'
 
 // 按当代卡的用途和代数绘制不同的板卡、风扇、散热片和供电元件。
@@ -110,10 +110,10 @@ function Shop(){
  {!!delta.dgx&&<small>含 DGX 双卡组合变化 {signed(delta.dgx)} 点算力</small>}
  {!!delta.link&&<small>含集群互联变化 {signed(delta.link)} 点算力</small>}
  {!!delta.industry&&<small>{delta.industry<0?'失去行业适配优惠':me.models.some(industryModel)?'行业适配将生效':'有工业视觉或企业办公私有部署在售时，行业适配生效'}</small>}
- <p>{own?'优先满足其他公司的订单，剩余库存可转为自用。自用不计商业分。':reserved?'对方为你保留了这批显卡，其他公司和外部客户无法购买。':friend?'双方已宣布友好，库存不足时，你比普通买家优先。':'同价下友好公司优先。若库存不足，同等优先级的买家按本局种子抽签。'}</p>
+ <p>{own?'先向同行供货。若还有余货，你可以转为自用，自用不计商业分。':reserved?'对方为你保留了这批显卡，其他公司和外部客户无法购买。':friend?'双方已宣布友好，库存不足时，你比普通买家优先。':'缺货时，支付签约金共享集群的买家优先，其次是友好公司。同等优先级的买家抽签决定。'}</p>
  {old&&<small className="amber">成交后旧卡将被替换，不返还旧卡费用。</small>}
  {pending?<div className="note"><b>已下单 · {sellerName(g,pending.vendor)}</b><p>等待结算。换购前请先撤销本轮购卡计划。</p></div>:<Act className="wide buy-card" primary a={{kind:'buyCard',vendor:chosen,slot}}>{own?'库存转自用':'下单购卡 · '+cost+'M'}</Act>}
- <small>{own ? '转为自用无需付款。若库存售罄，你将获得 2 点科研。' : '下单时预留全款，缺货时全额退回并补偿 2 点科研。'}装机后，显卡从下轮起长期生效。</small>
+ <small>{own ? '转为自用无需付款。若库存售罄，你将获得 2 点科研。' : '你下单时需预留全款。若缺货，你将收回全款并获得 2 点科研。'}装机后，显卡从下轮起长期生效。</small>
  </>}
  </section>
  </div>
@@ -238,11 +238,9 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  </div>}
  <div className="inset external-demand">
  <div className="spread"><b className="inline"><Truck size={16}/> 下轮外部采购 · {forecast.client}</b><b>{budget}M / 批</b></div>
- <small>{APPLICATIONS[forecast.use]}卡优先 · 采购 {forecast.quantity} 批 · {to>=0?'定向供货不参加外部采购':price>budget?'报价超出预算，仅可向同行供货':'优先采购低于预算幅度更大的显卡'}</small>
+ <small>{APPLICATIONS[forecast.use]}卡优先 · 采购 {forecast.quantity} 批 · {to>=0?'定向供货不参加外部采购':price>budget?'报价超出预算，仅可向同行供货':'客户优先选择预算与报价差额最大的显卡'}</small>
  </div>
- {factory(me)?
-  <small>同行每批商业 +{scoreCards(me,1,true)}。外部订单成交前累计售出不足 {CARD_TARGET} 批，每批 +3.3。达到 {CARD_TARGET} 批后每笔外部订单 +{NVIDIA_ORDER_SCORE}，收入和销量照计。自用或回收不计分。</small>:
-  <small>每批商业分 · 同行 +{scoreCards(me,1,true)} 点　外部 +{scoreCards(me,1,false)} 点　自用或回收不计分</small>}
+ <small>{cardScoreRule(me)}自用或回收不计分。</small>
  </section>
  <section className="panel stack">
  {first?<div className="gpu-design" role="group" aria-label="昇腾代际研发">
@@ -361,8 +359,8 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
  {me.faction===3&&me.pivot===0&&<small className={me.dgxRestock?.turn===g.turn?'mint':''}>
    {me.dgxRestock?.turn===g.turn&&'本轮备货省 1 点行动，生产与研发费用照付。'}
    {me.dgxRestock&&!GPUS[nextDgxGeneration(me)]?'本局已无下一次补货优惠。':
-    (me.dgxRestock?'从 '+GPUS[nextDgxGeneration(me)].name+' 起，':'')+'对外售完一笔至少 2 批的库存，下轮备货省 1 点行动。触发后跳过下一代。'}
-   两批 NVIDIA 卡中含增强卡，装机方常驻算力 +2。
+    (me.dgxRestock?'从 '+GPUS[nextDgxGeneration(me)].name+' 起，':'')+'同一笔备货至少 2 批且全部对外售出，下轮备货可省 1 点行动。本代和下一代不能再次享受这项优惠。'}
+   两个机位都装有 NVIDIA 卡且至少一批是增强卡时，装机公司额外获得 2 点常驻算力。
  </small>}
  {me.faction===3&&me.pivot===1&&<small>DGX Cloud · 库存转自用与算力挂牌在同一轮安排，合计只用 1 点行动。</small>}
  <div key={tab}>{tab==='shop'?<Shop/>:tab==='stock'?<Stockbook/>:

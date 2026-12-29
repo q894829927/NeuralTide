@@ -296,17 +296,17 @@ export const CYCLES: Record<
 export const FORMATS: Record<License, { name: string; desc: string; legacy: string }> = {
   api: {
     name: '接口协议',
-    desc: '商业 API 更容易吸引客户。其他成员每轮向发起者支付 1M。',
+    desc: '成员的商业 API 更容易吸引客户。除发起公司外，每家成员公司每轮向发起公司支付 1M。',
     legacy: '商业 API 吸引力 +6%',
   },
   open: {
     name: '权重格式',
-    desc: '开源服务更容易吸引用户。成员每轮科研 +1。其他成员越多，发起者每轮获得的生态分越多。',
+    desc: '成员的开源服务更容易吸引用户，每家成员公司每轮多得 1 点科研。其他成员越多，发起公司每轮获得的生态分越多。',
     legacy: '开源吸引力 +6%',
   },
   private: {
     name: '部署规范',
-    desc: '客户更愿意选择私有部署。成员投标评分 +3。其他成员越多，发起者每轮获得的商业分越多。',
+    desc: '成员的私有部署产品更受客户欢迎，投标评分提高 3 分。其他成员越多，发起公司每轮获得的商业分越多。',
     legacy: '私有部署吸引力 +6%',
   },
 }
@@ -539,7 +539,7 @@ function race(g: Match, plans: Plan[]) {
     const c = g.companies[pioneer]
     c.tech = round(c.tech + 5)
     c.rep = clamp(c.rep + 3, 0, 100)
-    g.reports[c.id].lines.push({ kind: 'good', text: `主导${term('eraShift')}，技术 +5，声誉 +3。` })
+    g.reports[c.id].lines.push({ kind: 'good', text: `你主导了本次${term('eraShift')}，获得 5 点技术分和 3 点声誉。` })
   }
   const ids = standard ? members(g, standard).map((c) => c.id) : []
   if (standard) {
@@ -554,7 +554,7 @@ function race(g: Match, plans: Plan[]) {
       ' 的「' +
       standard.name +
       (retained ? '」延续为行业标准。' : '」成为行业标准。' + FORMATS[standard.family].legacy + '。') +
-      '成员保留，影响力减半。'
+      '现有成员继续沿用该标准，标准的影响力减半。'
     log(g, '标准确立', line, leader.id)
     announce(g, line, 'info')
   }

@@ -163,8 +163,8 @@ test('人才与算力保密竞价，同价可复现，未中标不扣费，租�
   const bought = buyer.name + ' 以 ' + gpu.amount + 'M 拍下 ' + fixed + ' 点算力'
   assert.equal(g.log.find((e) => e.title === '人才签约')?.text, signed)
   assert.equal(g.log.find((e) => e.title === '算力竞拍')?.text, bought)
-  assert.ok(g.reports[1 - signer.id].lines.some((l) => l.text === signed + '。你收回 ' + talent.amount + 'M，科研 +2。'))
-  assert.ok(g.reports[1 - buyer.id].lines.some((l) => l.text === bought + '。你收回 ' + gpu.amount + 'M，科研 +2。'))
+  assert.ok(g.reports[1 - signer.id].lines.some((l) => l.text === signed + '。你收回 ' + talent.amount + 'M，并获得 2 点科研。'))
+  assert.ok(g.reports[1 - buyer.id].lines.some((l) => l.text === bought + '。你收回 ' + gpu.amount + 'M，并获得 2 点科研。'))
   assert.equal(g.reports[0].bids + g.reports[1].bids, gpu.amount + talent.amount)
   for (const r of g.reports) assert.equal(r.delta, r.profit - r.bids)
   assert.equal(g.env.talent.includes(t), false)

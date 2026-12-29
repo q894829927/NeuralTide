@@ -110,9 +110,9 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
             <b>可训练 {left} 点</b>
             <b>{current ? '已挂牌 ' + current.units : '自有可挂牌 ' + cap} 点</b>
             <Tooltip title="算力挂牌与补租" label="交易规则">
-              只可挂牌自有闲置算力，每轮最多 {CLOUD_LIMIT} 点。挂牌后不能补租、短租或回售集群。
-              训练算力不足时按{term('spotPrice')}预留资金，优先向低价同行补租，差价退回。同价抽签，卖家支付成交额的 20% 作为电费。
-              每售出 1 点获得 {cloudScore(me, 1)} 点商业分，每轮最多 {cloudScore(me, CLOUD_LIMIT)} 分。未成交也不返还已用的行动点。
+              <b>出租</b>　每轮最多挂牌 {CLOUD_LIMIT} 点自有闲置算力。挂牌后，本轮不能补租、短租或回售集群。即使没有成交，也不退还行动点。
+              <br />每租出 1 点算力，你获得 {cloudScore(me, 1)} 点商业分，每轮最多 {cloudScore(me, CLOUD_LIMIT)} 点。电费按成交额的 20% 收取。
+              <br /><b>补租</b>　训练算力不足时，系统按{term('spotPrice')}预留资金，优先向报价低的同行补租。同价时抽签，差价退给买家。
             </Tooltip>
           </div>
           <div className="flow fine">
@@ -130,7 +130,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
           <p>
             {contract.units
               ? '先满足同行补租，再按报价由低到高供给外部机构。全行业共同竞标。'
-              : '本轮只有同行训练超额时才能成交。'}
+              : '本轮没有外部采购，只有训练算力不足的同行会向你补租。'}
           </p>
         </div>
         {!!contract.units && <span className="pill">上限　租价 {contract.ceiling}%</span>}
@@ -143,7 +143,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
           </div>
           {me.faction === 6 && (me.openCount > 0 || me.models.some((m) => m.license === 'private')) && (
             <small className="mint">阿里巴巴 · 挂牌超过 {FREE_HOST_LIMIT} 点需 1 点行动。
-              {me.deployment ? `本轮专属订单 ${me.deployment} 点，报价不超过${term('spotPrice')}的 75% 可优先成交。` : '同行衍生或社区采用可带来下轮专属订单。'}
+              {me.deployment ? `本轮专属订单 ${me.deployment} 点，报价不超过${term('spotPrice')}的 75% 可优先成交。` : '社区采用你的模型，或同行用它训练新模型，你就能在下轮获得专属订单。'}
             </small>
           )}
           {current ? (
@@ -196,7 +196,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
               {me.faction === 3 && me.pivot === 1 && <small className="mint">
                 {me.cloudRenewal === g.turn && me.cards?.some(card => card.brand !== 'ascend') ?
                   '上轮实际出租至少 6 点，已装 NVIDIA 卡，本轮挂牌免行动。' :
-                  '同轮将库存转自用与挂牌合办，只需 1 点行动。'}每轮最多省 1 点。
+                  '同轮将库存转为自用并挂牌出租算力，只需 1 点行动。'}每轮最多省 1 点。
               </small>}
               <Act primary a={{ kind: 'host', units, rate }}>
                 挂牌出售 {units} 点算力
@@ -387,7 +387,7 @@ export function Resources() {
               }
               extra={<strong className="mint">+{g.env.lot}</strong>}
             >
-              <p>保密出价争夺一组闲置芯片。从下一轮起可用 {LEASE} 轮，落标全额退款并获得 2 点科研。</p>
+              <p>各家公司秘密出价。竞拍成功后，你从下轮起可使用这批算力 {LEASE} 轮。若未拍到，你将收回全部出价并获得 2 点科研。</p>
               <Auction key={g.turn} />
             </Section>
           </div>
@@ -425,8 +425,8 @@ export function Resources() {
                 <strong className="amber">薪资 {fx.salary}M / 轮</strong>
               </div>
               <p>
-                每轮可参与一次竞聘。出价与{term('bidBonus')}之和最高者签约，从下轮起服务 {TENURE}{' '}
-                轮。未签约时退回全部签约金并获得 2 点科研。
+                每轮可竞聘一名专家。出价与{term('bidBonus')}之和最高的公司赢得合约。专家从下轮起为该公司工作 {TENURE} 轮。
+                若你落选，将收回全部签约金并获得 2 点科研。
               </p>
               <div className="flow">
                 {me.team.map((x) => (
@@ -614,7 +614,7 @@ function PricingPolicy({ m }: { m: Model }) {
               <span>通用评测 {ratedQuality(m)}</span>
             </div>
             <Tooltip title="蒸馏双档" label="成本 −30%">
-              由小模型接手简单任务，服务成本 −30%，通用评测与客户匹配各 −{m.compact || (m.size === 1 && smallPartner(me)) ? 1 : 3} 分。
+              让小模型处理简单任务，按量服务成本降低 30%，通用评测和客户匹配各降低 {m.compact || (m.size === 1 && smallPartner(me)) ? 1 : 3} 分。
             </Tooltip>
             {switchRoute >= 0 ? (
               <button className="minor" disabled={locked} onClick={() => undo(switchRoute)}>
@@ -667,7 +667,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           <div className="flow tight">
             <small>{LICENSE[m.license].name} · {ARCH.find((a) => a.id === m.arch)?.name}</small>
             <Tooltip title="开放权重" label="开源规则">
-              开源后客户可下载权重，普通托管收入为报价的 62%。发布后不能撤回已开放的权重。
+              开放后，客户可下载模型权重，你仍可按报价的 62% 收取普通托管费。即使下架产品，也无法收回已开放的权重。
             </Tooltip>
           </div>
           <h3>{m.name}</h3>
@@ -1115,7 +1115,7 @@ function Contract({ t }: { t: Tender }) {
           {me.faction === 26 && (
             <label className="bid-option">
               <input type="checkbox" checked={outsource} onChange={e => delegate(e.target.checked)}/>
-              <span>委托交付<small>中标后分出 25% 合同款，下轮可继续投标。</small></span>
+              <span>委托交付<small>中标后，你将支付合同款的 25% 作为交付费，下轮仍可投标。</small></span>
             </label>
           )}
           <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}), ...(showcase && {showcase:true}), ...(swarm && {swarm:true}) }}>
@@ -1156,10 +1156,10 @@ function Partner({ c }: { c: Company }) {
           <h4>
             {PACTS[current.deal].name} · 剩余 {current.end - g.turn} 轮
           </h4>
-          <p>{PACTS[current.deal].desc}</p>
+          <p>{PACTS[current.deal].desc}。</p>
           {!!current.bonus && (
             <small>
-              签约金 {current.bonus}M
+              {g.companies[current.from].name} 向 {g.companies[current.to].name} 支付了 {current.bonus}M 签约金
               {current.deal === 'cloud' ? ' · ' + g.companies[current.from].name + ' 优先购卡' : ''}
             </small>
           )}
@@ -1172,7 +1172,7 @@ function Partner({ c }: { c: Company }) {
                 <h4>
                   {c.name} 邀你{PACTS[offer.deal].name}
                 </h4>
-                <p>{PACTS[offer.deal].desc}</p>
+                <p>签约后的 3 轮，{PACTS[offer.deal].desc}。</p>
                 {!!offer.bonus && (
                   <b className="mint">
                     签约后你将收到 {offer.bonus}M 签约金{offer.deal === 'cloud' ? '，对方可优先购买你公开出售的显卡' : ''}
@@ -1197,7 +1197,7 @@ function Partner({ c }: { c: Company }) {
                 set={set}
                 options={Object.entries(PACTS).map(([k, x]) => [k as PactKind, x.name])}
               />
-              <p>{PACTS[deal].desc}，为期 3 轮。</p>
+              <p>{PACTS[deal].desc}，为期 3 轮。{deal === 'cloud' && '若你支付签约金，合作期间可优先购买对方公开出售的显卡，优先级高于友好公司。'}</p>
               <Field
                 label="附带签约金"
                 value={bonus}
@@ -1210,8 +1210,7 @@ function Partner({ c }: { c: Company }) {
               />
               {!!bonus && (
                 <small>
-                  本轮预留签约金，签约后支付给对方，未签约则退回。
-                  {deal === 'cloud' ? '共享期间，购买对方公开出售的显卡时，你比友好公司优先。' : ''}
+                  你发出邀请时需要预留签约金。双方签约后，对方收到这笔钱。若未签约，签约金会退给你。
                 </small>
               )}
               {orders.some((x) => x.kind === 'propose' && x.to === c.id) ? (
@@ -1240,15 +1239,15 @@ function Meetup() {
   const cost = row ? -row.cash : meetupCost(me)
   const recommend = pending?.kind === 'meetup' ? pending.recommend : options.find(x => x.id === choice)?.id
   return <>
-    <p>集中维护开源文档并举行技术分享。花费 {cost}M，获得 2.5 点生态分和 2 点声誉。本轮开发者项目选用评分 +3，下轮为筹备期。</p>
+    <p>举办开发者日花费 {cost}M，可获得 2.5 点生态分和 2 点声誉。你的模型在本轮社区评选中加 3 分。下轮为筹备期，不能再次举办。</p>
     {me.faction === 15 && me.pivot >= 0 && (
       <small className={cost < METRIC.meetup ? 'mint' : ''}>
         {cost < METRIC.meetup ? '本次已抵扣 ' + (METRIC.meetup - cost) + 'M。' : ''}
-        自家权重被社区采用或同行衍生，下次开发者日省 {MEETUP_SAVING}M，优惠不叠加。
+        社区采用你的模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。优惠不叠加。
       </small>
     )}
     {hub && <>
-      <small>推荐一个已开放版本，社区评选时年龄扣分减半，设备上限放宽一档。推荐同行入选可获 2 点科研和 1 点生态分，采用归原作者。</small>
+      <small>你可推荐一个已开放权重的版本。评选时，该版本因发布较早所扣的分数减半，设备上限放宽一档。若你推荐的同行模型入选，你获得 2 点科研和 1 点生态分，采用次数计入原作者名下。</small>
       <select style={{minWidth:0,maxWidth:'100%'}} aria-label="开发者日推荐模型" value={recommend ?? ''} disabled={!!pending || !options.length}
         onChange={e => setChoice(e.target.value)}>
         <option value="">{options.length ? '本次不推荐' : '暂无符合项目要求的版本'}</option>
@@ -1302,7 +1301,7 @@ export function Business() {
           <div className="flow tender-guide">
             {me.nextBid > g.turn ? <b role="status" className="amber">正在交付上轮订单，本轮暂停投标</b> : <>
               {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，{term('tenderScore')} −6。</p>}
-              <p>每轮限投一份合同。中标后获得合同收入，商业分 +5。自行交付时，下轮暂停投标。落标获得 2 点科研。</p>
+              <p>每轮限投一份合同。中标后，你获得合同收入和 5 点商业分。若自行交付，下轮不能投标。若未中标，你获得 2 点科研。</p>
             </>}
             <Tooltip title="投标评分公式" label="计分规则">
               {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} + 投标加成。
@@ -1325,7 +1324,7 @@ export function Business() {
             <h3>战略伙伴　{activePacts(g, me.id).length} / 2</h3>
             <span className="fine">最多两项并行合作</span>
           </div>
-          <p>每轮可发出一份邀请，也可接受一份邀请。签约后，双方从下轮起共享增益。邀请只在送达当轮有效。</p>
+          <p>每轮可发出一份邀请，也可接受一份邀请。对方在下一轮答复，逾期邀请失效。合作从签约后的下一轮起生效，持续 3 轮。</p>
           <div className="cols two">
             {g.companies
               .filter((c) => c.id !== me.id)
@@ -1368,7 +1367,7 @@ export function Business() {
             <Section title="开源竞争">
               <div className="stack">
                 <p>
-                  开放权重后，同行下轮起可复用。同行每衍生一款模型，你获得 {openRewards(me).peer} 点生态分、0.5 点声誉
+                  你开放权重后，同行从下一轮起就能用它训练新模型。他们每发布一款基于这些权重的衍生模型，你就获得 {openRewards(me).peer} 点生态分、0.5 点声誉
                   {openRewards(me).peerResearch > 0 && '、1 点科研'}。你的开源模型仍可收取托管费用。
                 </p>
                 <Jump to="market" tab="projects">

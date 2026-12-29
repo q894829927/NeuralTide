@@ -64,8 +64,8 @@ export function Programs(){
      const fits=me.models.filter(m=>programOptions(me,m.sector).includes(service))
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
-       <p>{service === 'free' ? (me.faction===0 ? '所有领域的商业 API 均可开启，用来吸引更多用户，平均按原价的 '+Math.round(trialRate(0,me.pivot)*100)+'% 收费（服务成本照付）。若该产品独自拿到该领域销量第一，该领域品牌 +6，下轮需求 +15%（每阶段限 1 次）。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
-       {service==='support'&&me.faction===15&&me.pivot===1&&<small>在售开源版被社区采用或同行衍生后，接下来两轮可用高级托管。再次被使用可续期，仍占用同一个专项名额。</small>}
+       <p>{service === 'free' ? (me.faction===0 ? '所有领域的商业 API 均可开启，用来吸引更多用户，平均按原价的 '+Math.round(trialRate(0,me.pivot)*100)+'% 收费（服务成本照付）。若该产品独占本领域销量榜首，你在该领域的品牌值提高 6 点，整个领域下轮的需求增加 15%。每个产业阶段限一次。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
+       {service==='support'&&me.faction===15&&me.pivot===1&&<small>社区采用你的在售开源模型，或同行用它训练新模型后，你可在接下来两轮为该版本开启高级托管。每次入选或衍生都能续期，仍只占一个专项名额。</small>}
        {service==='support'&&fits.filter(m=>endpointEligible(me,m)).map(m=><Option m={m} service={service} key={'host-'+m.id} endpoint/>)}
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
@@ -78,7 +78,7 @@ export function Programs(){
       {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service,active.endpoint)}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区采用评分 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
       {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
       <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
-      <small>同一时间限一项，当轮生效，费用计入<Term id="upkeep" />。换代沿用原许可时计划延续，更换许可或下架后停止。</small>
+      <small>每家公司同时只能执行一项专项计划。计划当轮生效，费用计入<Term id="upkeep" />。换代时沿用原许可，计划就会延续。更换许可或下架产品会终止计划。</small>
     </section>
     <Section title="同行动向" extra={<small>{rivals.length} 家执行中</small>}>
       {rivals.length?rivals.map(c=><button className="program-rival" key={c.id} onClick={()=>go('market','sales',c.program!.sector)}>
@@ -126,7 +126,7 @@ export function Projects(){
    <div className="stack">
     <section className="panel stack tight">
       <div className="spread"><h3 className="inline"><Globe2 className="mint" size={19}/> 开发者项目</h3><span className="pill mint">科研 +{research} · 生态 +{community}</span></div>
-      <p>开发小组每轮各选一个开源模型。优先考虑任务表现、效率和版本新旧，同分抽签。新开放的权重从下轮起参选。每 4 次社区采用折算 1 次衍生成就，累计 12 次获得「开发者之选」。</p>
+      <p>开发小组每轮各选一个开源模型。优先考虑任务表现、效率和版本新旧，同分抽签。模型开放权重后从下轮起参选。你的模型每被社区采用 4 次，就计入 1 次衍生成就。累计获选 12 次，你将获得「开发者之选」。</p>
       <div className="spread">
        <Jump to="market" tab="programs">开源维护 +6 分</Jump><Jump to="business" tab="community">开发者日 +3 分</Jump>
       </div>

@@ -48,7 +48,7 @@ export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: num
       ? `${next.name} 与${name}同价续约 ${term} 轮。`
       : `${name}转投 ${next.name}，新合约为期 ${term} 轮。`
     announce(o.owner, msg)
-    announce(o.bidder, msg + (stay ? `你收回 ${o.amount}M 签约金，科研 +2。` : ''))
+    announce(o.bidder, msg + (stay ? `你收回 ${o.amount}M 签约金，并获得 2 点科研。` : ''))
     g.log.push({ turn: g.turn, who: next.id, title: stay ? '专家续约' : '专家跳槽', text: msg })
   }
   const offers = plans.flatMap((p) =>
@@ -77,7 +77,7 @@ export function settleRecruitment(g: Match, old: Match, plans: Plan[], term: num
     for (const b of bids)
       if (b !== win) {
         refund(b.bidder, b.amount)
-        announce(b.bidder, `你在${n}的竞聘中落选，收回 ${b.amount}M 签约金，科研 +2。`)
+        announce(b.bidder, `你在${n}的竞聘中落选，收回 ${b.amount}M 签约金，并获得 2 点科研。`)
       }
     pending.push(win)
     const current = g.companies[win.owner]

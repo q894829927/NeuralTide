@@ -551,7 +551,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
   if (!onMap && g.env.decision >= 0 && !has('choice'))
     add(DECISIONS[g.env.decision].title, '董事会 · 仅限本轮', () => open('choice'), true)
   if (!onMap && g.env.ballot.length && !has('vote'))
-    add('产业议会正在投票', '投票决定下一阶段的行业规则。', () => open('congress'), true)
+    add('产业议会正在投票', '得票最多的议案从下轮起生效，影响所有公司。', () => open('congress'), true)
   if (rival?.started || pendingProject || (focusPath && me.project[focusPath])) return out
   const invitation = invites.proposals
   if (!onMap && invitation.length)
@@ -571,7 +571,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       true
     )
   if (!here('business', 'partners') && invites.deals.some(o => !can({ kind: 'accept', from: o.from })))
-    add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
+    add('收到合作邀请', '若本轮签约，双方从下轮起合作 3 轮。', () => go('business', 'partners'), true)
   if (out.length >= 2) return out
   if (me.faction === 3 && !here('resources', 'cards') && !me.stock && !has('supply') && plan.ap && !finishing && g.turn + 1 < lengthOf(g)) {
     const supply = (develop = false) => !can({
@@ -629,7 +629,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
   const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn === firstTurnOf(g, yearOf(g))
   if (!here('business', 'cities') && !has('city') && (fresh || me.cash > 120) && g.cities.some(s =>
     !cityOffer(g, me, s, 0).reason && !can({ kind: 'city', index: s.index, tier: 0 })))
-    add('可设立城市分部', '用在售产品竞标，连接自有分部或伙伴。', () => go('business', 'cities'))
+    add('可设立城市分部', '用在售产品竞标。选址靠近自己或合作伙伴的分部，可增强分部专长。', () => go('business', 'cities'))
   const { start, standards } = g.industry
   if (!here('industry', 'standards') && me.models.length && me.standard < 0 && era(g) < AGI_STAGE &&
     (start === g.turn || standards.some(s => s.established === g.turn - 1))) {
@@ -639,7 +639,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       add('争夺行业标准', join && create ? '可发起或加入标准。' : join ? '可加入同行制定的标准。' : '可发起新标准。', () => go('industry', 'standards'))
   }
   if (!here('resources', 'team') && !me.team.length && g.env.talent.some(target => !can({ kind: 'bid', which: 'talent', target, amount: TALENTS[target].base })))
-    add('招募科研伙伴', '保密出价，竞聘失败则全额退回出价。', () => go('resources', 'team'))
+    add('招募科研伙伴', '各家公司秘密出价。若落选，你将收回签约金并获得 2 点科研。', () => go('resources', 'team'))
   if (!here('market', 'losses') && !here('market', 'portfolio') && fx.sales.some(s => contribution(s) < 0))
     add('查看亏损产品', '检查报价与服务成本。', () => go('market', 'losses'))
   return out
@@ -677,7 +677,7 @@ function Coach() {
     }
     if (!me.techs.length && !me.models.length && plan.ap >= 2) {
       if (here('research') && (!view.tab || view.tab === 'tree'))
-        return { hint: '任选一项亮起的技术，点「研究技术」。科研点会扣除，新技术本轮就能用。' }
+        return { hint: '任选一项亮起的技术，点「研究技术」。研究会消耗科研，新技术本轮就能用。' }
       return {
         hint: '每轮有 3 点行动。先花 1 点行动研究基础技术，再把研究成果用于训练。',
         label: '挑选技术',

@@ -9,7 +9,7 @@ import {weightedAccuracy} from './demand'
 export const SERVICES:Record<Service,{title:string;cost:number;description:string}>={
  free:{title:'免费体验',cost:1,description:'为搜索助手或创意内容开通免费版，扩大用户群。每次使用平均收取原价的 55%，服务成本照付。'},
  priority:{title:'企业专享',cost:3,description:'为工业、办公或科研客户提供优先服务，单价提高 15%。提高可靠性和通过认证都能增加吸引力。'},
- support:{title:'开源维护',cost:2,description:'提升在售开源产品的吸引力，为同领域的开放版本提供部署支持。社区采用评分 +6，设备上限放宽一档。'}
+ support:{title:'开源维护',cost:2,description:'提高在售开源产品的吸引力。你在同一领域开放的所有版本都能获得部署支持，社区采用评分提高 6 分，设备上限放宽一档。'}
 }
 export const serviceKeys=Object.keys(SERVICES) as Service[]
 export function availableProgram(c:Company,sector:number):Service|undefined{
@@ -120,7 +120,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
     host.eco=round(host.eco+1)
    }
    report.lines.push({kind:'good',text:'开发者日推荐的「'+model.name+'」入选'+job.name+'。'+
-    (host.id===c.id?'按原作者结算。':'采用归'+c.name+'，推荐获得 2 点科研和 1 点生态分。')})
+    (host.id===c.id?'推荐自家模型没有额外奖励。':'采用次数计入 '+c.name+' 名下。你因推荐获得 2 点科研和 1 点生态分。')})
   }
   if (c.faction === 18 && model.sector === 2) c.brand[2] = Math.min(40, c.brand[2] + 4)
   c.communityForks=(c.communityForks||0)+1
@@ -136,7 +136,7 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   r.lines.push({
     kind: 'good',
     text:
-      job.name + '项目采用了「' + model.name + '」，社区采用次数 +1，生态 +' + community + '，科研 +' + research + '。',
+      job.name + '项目采用了「' + model.name + '」。你的社区采用次数增加 1 次，并获得 ' + community + ' 点生态分和 ' + research + ' 点科研。',
   })
  }
  if(current.length)g.community=[...(old.community||[]),...current].slice(-40)

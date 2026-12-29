@@ -169,7 +169,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
         id,
         rival.id,
         '友好破裂',
-        p.me.name + ' 在' + reason + '，与 ' + rival.name + ' 结束友好与合作，声誉 −4。',
+        p.me.name + ' 在' + reason + '，与 ' + rival.name + ' 结束友好与合作。' + p.me.name + ' 失去 4 点声誉。',
         false
       )
     }
@@ -187,7 +187,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
    r.grievance = { by: i, turn: t, kind: 'sever', reason: MOVES.sever }
    c.rep-=4
    c.lastBreach = t
-   broadcast(i,j,MOVES.sever,c.name+' 提前终止与 '+other.name+' 的协议，自身声誉 −4。',false)
+   broadcast(i,j,MOVES.sever,c.name+' 提前终止与 '+other.name+' 的协议，失去 4 点声誉。',false)
   }
   if(a.move!=='denounce')continue
   const reason=dispute(old,i,j)
@@ -200,11 +200,11 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
     other.rep-=2
     other.lastPenalty=t
     if (covered) other.lastAppealable = t
-    result = other.name + ' 声誉 −2，接下来 3 轮投标评分 −6。'
+    result = other.name + ' 失去 2 点声誉，接下来 3 轮投标评分降低 6 分。'
    }else result=other.name+' 近期已受谴责，本次不再扣减声誉。'
   }else{
    c.rep-=3
-   result=c.name+' 发起的谴责缺乏依据，声誉 −3。'
+   result=c.name+' 发起的谴责缺乏依据，因此失去 3 点声誉。'
   }
   r.status='conflict'
   r.until=t+1+CONFLICT_TURNS
@@ -236,7 +236,7 @@ export function settleRelations(g:Match,old:Match,plans:Plan[]){
    r.until=friend?t+1+FRIEND_TURNS:0
    delete r.condemned
    delete r.grievance
-   const result=friend?'宣布友好，接下来 6 轮共享研究折扣，公开出售显卡时优先向对方供货。':'达成和解，下轮起恢复合作和显卡交易。'
+   const result=friend?'宣布友好，接下来 6 轮双方可优先向对方购买公开出售的显卡，研究对方已掌握的技术可享 15% 科研折扣。':'达成和解，下轮起双方可重新洽谈合作和交易显卡。'
    broadcast(i,j,friend?'宣布友好':'达成和解',c.name+' 与 '+other.name+' '+result,true)
   }else if(request==='peace'&&r.until<=t+1){
    message(i,'争端期已满，双方将自然恢复往来。')

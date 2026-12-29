@@ -305,9 +305,9 @@ function ResearchOrder({ tech, cost }: { tech: string; cost?: number }) {
   const [publish, setPublish] = useState(false)
   const first = me.faction === 1 && !Object.hasOwn(g.founders,tech)
   return <>
-    {first && <label className="research-publish" title="并列首研时按常规规则结算。保密取消基础跟进折扣。发表使基础跟进折扣升至 18%，首次引用获 2 点科研、1 点声誉，每轮限 2 次。">
+    {first && <label className="research-publish" title="只有你独自率先完成研究时，这项选择才生效。保密时，同行没有基础跟进折扣。发表后，同行享有 18% 的基础跟进折扣。每项技术首次被同行采用时，你获得 2 点科研和 1 点声誉，每轮最多获奖 2 次。">
       <input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} />
-      {publish ? '首研即发表 · 首次被引用时科研 +2、声誉 +1' : '首研即发表 · 未勾选则保密'}
+      {publish ? '独立首研时发表 · 首次被引用可得 2 点科研和 1 点声誉' : '独立首研时发表 · 未勾选则保密'}
     </label>}
     <Act primary a={{kind:'research', tech, ...(first && publish ? { publish: true } : {})}}>
       研究技术{cost !== undefined && ' · ' + cost + ' 点科研'}
@@ -833,7 +833,7 @@ export function Research() {
                     </b>
                   </div>
                   {conditions}
-                  {!!cur.bridge.length && <small>选第二组前置可跳过部分技术，科研消耗增加 12%。</small>}
+                  {!!cur.bridge.length && <small>满足第二组前置条件就能跳过部分技术。{me.faction === 11 ? '智谱 AI 无需额外消耗科研。' : '走这条路线要多消耗 12% 科研。'}</small>}
                 </section>
                 {!!cur.tests.length && (
                   <section className="stack tight">
@@ -910,7 +910,7 @@ export function Research() {
                   </div>
                   <p>
                     启发 · {BOOST[t.boost][0]}，科研消耗减少 28%。
-                    {cur.cross && (me.faction === 11 ? '智谱 AI · 已免除交叉研究的额外消耗。' : '当前采用交叉研究，费用已加收 12%。')}
+                    {cur.cross && (me.faction === 11 ? '智谱 AI · 已免除交叉研究的额外消耗。' : '当前采用交叉研究，已计入额外的 12% 科研消耗。')}
                   </p>
                   {!!discounts.length && (
                     <small>
@@ -932,7 +932,7 @@ export function Research() {
       ) : tab === 'papers' ? (
         <>
           <div className="spread">
-            <p>每通过一项 AGI 试验，便能投资一次前沿研究。保留技术优势，或公开成果获得生态支持。</p>
+            <p>通过对应的 AGI 试验，并掌握任一相关分支第 8 阶或更高阶的技术后，即可研究该课题。每项课题只能选择内部应用或公开成果。</p>
             <Jump to="industry" tab="trials">
               AGI 试验 {me.proofs.length} / 3
             </Jump>
@@ -955,7 +955,7 @@ export function Research() {
                         <b className="mint">{data.science} 点科研</b>
                         <b>{data.cash}M · 1 点行动</b>
                       </div>
-                      {data.resource && <small>{data.resource.name} 已公开材料，消耗减少 12 点科研。</small>}
+                      {data.resource && <small>{data.resource.name} 已公开研究材料，你研究这项课题可少用 12 点科研。</small>}
                       <div className="inset stack tight">
                         <b>内部应用 · 技术 +12</b>
                         <p>{topic.detail}</p>
@@ -965,7 +965,7 @@ export function Research() {
                       </div>
                       <div className="inset stack tight">
                         <b>同行评审 · 技术 +7，生态 +6，声誉 +2</b>
-                        <p>公开研究材料，下轮起其他公司跟进时少花 12 点科研。</p>
+                        <p>你公开研究材料后，其他公司从下轮起研究同一课题可少用 12 点科研。</p>
                         <Act a={{ kind: 'paper', topic: i, published: true }}>公开成果</Act>
                       </div>
                     </>
@@ -975,7 +975,7 @@ export function Research() {
                         {data.existing.published ? '已发表 · 开放复现' : '已应用 · 内部技术'}
                       </h3>
                       <p>
-                        {data.existing.published ? '材料已公开，同行下轮起可降低研究成本。' : topic.detail}
+                        {data.existing.published ? '你已公开研究材料。其他公司从公开后的下一轮起就能享受科研折扣。' : topic.detail}
                       </p>
                     </div>
                   )}
@@ -983,7 +983,7 @@ export function Research() {
               )
             })}
           </div>
-          <small>每轮可完成一项前沿研究。同一课题的两种处理方式互斥。</small>
+          <small>每轮最多完成一项前沿研究。</small>
         </>
       ) : (
         <div className="cols two lab-grid">

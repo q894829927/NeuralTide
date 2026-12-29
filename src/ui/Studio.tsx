@@ -628,13 +628,13 @@ export function Studio() {
                 </div>
               </div>
               {me.faction === 16 && <small className={longText(me,d) ? 'mint' : ''}>
-                {longText(me,d) ? '长文处理已启用' : '文本达到 6 份可启用长文处理'} · 语言 +6，搜索和办公吸引力提高，服务成本 +10%
+                {longText(me,d) ? '长文处理已启用' : '文本达到 6 份可启用长文处理'}。语言能力提高 6 分，更受搜索和办公客户欢迎，单位服务成本提高 10%。
               </small>}
               {me.faction === 29 && <small className={specialist(me,d) ? 'mint' : ''}>
-                {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'} · 推理额外 +2
+                {specialist(me,d) ? '专业语料已启用' : '审校达到 3 份可启用专业语料'}。模型的推理能力额外提高 2 分。
               </small>}
-              {me.faction === 18 && d.sector === 2 && <small>开源创意模型训练成本 −20%，创意内容模型每被社区采用一次，该领域品牌 +4</small>}
-              {me.faction === 22 && d.license === 'private' && <small>私有部署可靠性 +4，检索增强免 2 点额外算力，发布后的下一轮起可更新一次知识库</small>}
+              {me.faction === 18 && d.sector === 2 && <small>开源创意内容模型的基础训练成本降低 20%。社区每采用一次你的创意内容模型，你在该领域的品牌值就提高 4 点。</small>}
+              {me.faction === 22 && d.license === 'private' && <small>私有部署模型的可靠性提高 4 分，使用检索增强时可免去 2 点额外算力。发布后的下一轮起，可更新一次知识库。</small>}
               <BasePicker key={d.sector} bases={bases} design={d} share={one.share} select={(base) => change({ base })} />
               </>}
             </div>
@@ -715,18 +715,18 @@ export function Studio() {
                   </span>
                 </label>
               ) : <small>{me.operationBonus ? '操作训练仅限本轮首款办公或编程模型。' :
-                '研究语言或推理技术，下轮可做操作训练。交叉研究可提升训练效果。'}</small>)}
+                '本轮研究语言或推理技术，或完成任一交叉研究，下轮就能做操作训练。'}</small>)}
               {me.faction === 11 && me.pivot === 1 && old?.license === 'private' && (
                 <small className={migrationSource(me, d) ? 'mint' : ''}>
-                  {migrationSource(me, d) ? 'GLM 迁移 · 训练成本 −15%' + (model.migrated ? '，额外留住 16% 老客户' : '') + '。' :
-                    '在专家微调中选当前私有部署版作基础模型，再切换为商业 API，可节省 15% 训练成本。'}
+                  {migrationSource(me, d) ? 'GLM 迁移使基础训练成本再降 15%' + (model.migrated ? '，还能额外留住上轮 16% 的客户' : '') + '。' :
+                    '在专家微调中选本领域在售的私有部署版作基础模型，再切换为商业 API，基础训练成本可再降 15%。'}
                 </small>
               )}
               {me.faction === 19 && me.pivot === 0 && localDevice(d) && (
                 <small className={model.adapted ? 'mint' : ''}>{model.adapted ?
-                  '设备智能生态 · 省 1 点行动，免去 2 点可靠性扣减。该适配版再用于训练时按普通规则结算。' :
-                  adaptedBase ? '所选基座是免费适配版，可用于普通训练，不能再次免费适配。' :
-                  '选择自研微型或端侧基座跨领域适配可省 1 点行动。每轮、每个基座各一次，免费适配版不能继续带来优惠。'}</small>
+                  '本次适配可省 1 点行动，还能免去 2 分的可靠性扣减。再用这个版本训练时，按普通规则结算。' :
+                  adaptedBase ? '所选基础模型是免费适配版，可用于普通训练，不能再次免费适配。' :
+                  '用其他领域的自研微型或端侧模型作基础模型，可省 1 点行动。每轮和每个基础模型各限一次。免费适配版不再享受优惠。'}</small>
               )}
               {me.faction === 19 && me.pivot === 1 && old && cloudServer(old) && me.privateCloud !== undefined &&
                 !me.models.some(m => m.id !== old.id && cloudServer(m)) &&
@@ -741,7 +741,7 @@ export function Studio() {
                   {me.faction === 4 && ' 私有部署免事故。'}
                   {g.industry.phase === 'bubble' && ' 泡沫期基础风险增加 5 个百分点。'}
                   {me.center === 'review' && ' 评测中心使事故率减半。'}
-                  发生事故时，声誉 −5，全领域品牌 −6。
+                  发生事故时，你会失去 5 点声誉，各领域的品牌值都会降低 6 点。
                   {surcharge && ' 前沿审查已计入 12M 附加费。'}
                   {me.faction === 4 && old?.certified && ' 换代复审费减半。'}
                 </Tooltip>
@@ -887,8 +887,12 @@ function ModelArchive({
       <div className="spread">
         <p className="fine">
           {publicOnly
-            ? <><Term id="openWeights" />后，下一轮可训练<Term id="derivative" />。复用可节省 3 点训练算力，基础训练成本 −24%，复用同行的权重还会给原作者带来生态分和声誉。</>
-            : '在售与历代版本均保留。选择基础模型或衍生品追溯技术来源，旧版本下架后仍可复用。'}
+            ? <>
+                <b>训练<Term id="derivative" /></b>　选用自研模型（无需开放权重）或同行开放的模型，基础训练成本降低 24%，所需算力减少 3 点（最低 1 点）。
+                <br />
+                <b><Term id="openWeights" /></b>　从下一轮起，同行就能用你的权重训练新模型。他们每发布一款基于这些权重的衍生模型，你就能获得生态分和声誉。
+              </>
+            : '自研模型从发布后的下一轮起就能用作基础模型，无需开放权重，下架后也能继续使用。选择基础模型或衍生模型可追溯版本来源。'}
         </p>
         <button className="link nowrap" onClick={() => go('model', publicOnly ? 'versions' : 'library')}>
           {publicOnly ? '模型谱系' : '开放权重'} <ArrowRight size={14} />
@@ -1016,7 +1020,7 @@ function ModelArchive({
               {me.faction === 21 && !own && accessible.has(focused.id) && !locked && (
                 <div className="inset stack tight">
                   <b><Term id="modelHosting" /></b>
-                  <small>免训练，按商业 API 上架，预留 {focused.size + 2} 点算力，最多同时托管 2 个领域。原作者获得 20% 的收入分成，服务成本由你承担。无法认证或计入自研成果。</small>
+                  <small>你可以直接以商业 API 上架这款模型，需预留 {focused.size + 2} 点算力，最多同时托管 2 个领域。你要承担服务成本，并将收入的 20% 分给原作者。托管模型不能申请认证，也不计入自研成果。</small>
                   {me.models.some(m => m.sector === focused.sector) && <small className="amber">上架将替换同领域的在售产品</small>}
                   <Act a={{kind:'listModel',source:focused.id,price:SECTORS[focused.sector].price+2}}>
                     托管上架 {platformFee(me)}M · 报价 ¥{SECTORS[focused.sector].price + 2}
@@ -1050,7 +1054,7 @@ function ModelArchive({
                 </div>
               )}
               {own && focused.provider === undefined && focused.retired !== undefined && focused.license !== 'open' && (
-                <small>旧版权重开放后无法收回，同行下轮可复用。在售版本的许可不变。</small>
+                <small>开放后，同行从下轮起就能使用旧版的权重。你无法收回这些权重，在售版本的许可不变。</small>
               )}
             </section>
             <section className="panel stack tight">
@@ -1082,7 +1086,7 @@ function ModelArchive({
             title={publicOnly ? '没有可复用的开放权重' : '尚未找到版本'}
             detail={
               publicOnly
-                ? '发布开源模型或等待同行分享，下一轮可在此查看。'
+                ? '你或同行开放模型权重后，从下一轮起就能在这里找到该模型。'
                 : '先设计 1 款模型，或切换到其他公司查看。'
             }
           >

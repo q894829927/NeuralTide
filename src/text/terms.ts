@@ -33,7 +33,7 @@ export const TERMS = {
   generalScore: { zh: '通用评测', en: 'General score', unit: '分', tip: '按领域固定权重计算的综合评分，用于招标门槛、部分研究指标和行业纪录。' },
   clientFit: { zh: '客户匹配', en: 'Customer fit', unit: '分', tip: '按当前买方的偏好计算的匹配分，直接影响市场份额。' },
   serviceReserve: { zh: '服务算力预留', en: 'Service compute reserve', unit: '点', tip: '按上轮调用量和单位服务成本预留，基础预留最多 13 点。模型托管和专业工作流另占算力。' },
-  derivative: { zh: '衍生模型', en: 'Derivative model', tip: '基于自有模型或同行的开放权重继续训练的新模型，可降低训练成本和算力需求。' },
+  derivative: { zh: '衍生模型', en: 'Derivative model', tip: '在已有模型的基础上继续训练得到的新模型。你可以使用自研模型或同行开放的权重。' },
   productBalance: { zh: '产品结余', en: 'Product surplus', unit: 'M', tip: '产品收入扣除服务成本、工资和设施维护费后的余额。' },
   operatingProfit: {
     zh: '营业利润', en: 'Operating profit', unit: 'M',
@@ -57,7 +57,7 @@ export const TERMS = {
   civic: { zh: '治理', en: 'Governance', unit: '点', tip: '通过认证、合作和参与议会等方式积累的胜利路线分。' },
   agiTrial: { zh: 'AGI 试验', en: 'AGI trial', tip: '检验模型能力、推进通用人工智能研究的公开试验。', forbidden: ['通用试验'] },
   certification: { zh: '可靠性认证', en: 'Reliability certification', tip: '为符合可靠性要求的在售模型版本申请的认证。', forbidden: ['自研认证'] },
-  openWeights: { zh: '开放权重', en: 'Open weights', tip: '公开模型权重，供其他团队训练衍生模型。' },
+  openWeights: { zh: '开放权重', en: 'Open weights', tip: '公开模型权重，让其他公司从下一轮起也能用它训练衍生模型。自用无需公开。' },
   openHosting: { zh: '开源托管', en: 'Open-source hosting', tip: '开放模型权重并向用户收取托管费的许可方式。' },
   modelHosting: { zh: '模型托管', en: 'Model hosting', tip: '托管同行的开放模型，按约定与原作者分成。' },
   proWorkflow: { zh: '专业工作流', en: 'Professional workflow', tip: 'Anthropic 为已认证的办公或编程 API 提供的企业专享服务。' },

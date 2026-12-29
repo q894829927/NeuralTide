@@ -136,7 +136,7 @@ function designError(g: Match, c: Company, d: Design): string {
   )
     return '需要先研究该架构或方法'
   if (d.operation !== undefined && (d.operation !== true || !operationReady(g,c,d) || d.data[2] < 2))
-    return '操作训练需要上轮研究成果、本轮首款办公或编程模型及至少 2 份逻辑数据'
+    return '上轮须研究语言或推理技术，或完成交叉研究。本轮仅首款办公或编程模型可做操作训练，需至少 2 份逻辑数据'
   if (d.base !== undefined && !openBases(g, c).some((x) => x.id === d.base)) return '此基础模型不可用'
   return ''
 }
@@ -215,7 +215,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'refresh': {
       const m = c.models.find(m => m.sector === a.sector)
       if (c.faction !== 22 || !m || m.license !== 'private') return '仅 Cohere 的私有部署模型可更新知识库'
-      if (m.released >= g.turn) return '本轮发布的新版本无需更新知识库'
+      if (m.released >= g.turn) return '本轮发布的版本要到下轮才能更新知识库'
       if (m.refreshed !== undefined) return '该版本已更新过知识库'
       cost = 4
       m.refreshed = g.turn
@@ -284,7 +284,7 @@ function apply(g: Match, p: Plan, a: Action) {
       p.overflow += extra
       if (m.adapted) advantage = pivotNote(c,'跨领域适配省 1 点行动，免去可靠性扣减')
       if (m.operation) advantage = pivotNote(c, '操作训练 · 推理 +' + c.operationBonus + (m.data[3] < 2 ? '，可靠性 −4' : ''))
-      if (migrationSource(c,d)) advantage = pivotNote(c,'训练成本 −15%' + (m.migrated ? '，迁移额外留住 16% 老客户' : ''))
+      if (migrationSource(c,d)) advantage = pivotNote(c,'基础训练成本再降 15%' + (m.migrated ? '，额外留住上轮 16% 的客户' : ''))
       const previous = c.models.find((x) => x.sector === m.sector)
       if (previous?.benchmark && m.license === 'private') m.benchmark = previous.benchmark
       if (previous) c.retired.push({ ...previous, retired: g.turn })
@@ -596,7 +596,7 @@ function apply(g: Match, p: Plan, a: Action) {
     case 'meetup': {
       if (c.nextMeet > g.turn) return '还需 ' + (c.nextMeet - g.turn) + ' 轮筹备'
       c.nextMeet = g.turn + 2
-      if (!c.openCount) return '需要先发布开源模型'
+      if (!c.openCount) return '需要先开放一款模型的权重'
       cost = meetupCost(c)
       if (cost < METRIC.meetup) delete c.meetupCredit
       c.meetups++
@@ -606,7 +606,7 @@ function apply(g: Match, p: Plan, a: Action) {
         const model = recommendedModel(g,a.recommend)
         if (!model || !communityJobs(g).some(j => j.sector === model.sector)) return '请选择本轮有社区项目的已开放版本'
         label += ' · 推荐「' + model.name + '」'
-        advantage = pivotNote(c, '推荐「' + model.name + '」，年龄扣分减半，设备上限放宽一档')
+        advantage = pivotNote(c, '推荐「' + model.name + '」，因版本较早而扣的分数减半，设备上限放宽一档')
       }
       c.rep = clamp(c.rep + 2, 0, 100)
       break

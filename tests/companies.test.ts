@@ -312,7 +312,7 @@ test('文本、审校、视觉开源和私有检索按各自的配置生效', ()
   )
   const product = launch(g, 3, 3, 'private')
   const refresh: Action = { kind: 'refresh', sector: 3 }
-  assert.equal(preview(g, 3, [product, refresh]).error, '本轮发布的新版本无需更新知识库')
+  assert.equal(preview(g, 3, [product, refresh]).error, '本轮发布的版本要到下轮才能更新知识库')
   const a = next(g, [], [], [], [product])
   a.companies[3].models[0].certified = true
   const b = next(a, [], [], [], [refresh])

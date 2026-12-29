@@ -126,9 +126,9 @@ function Fronts() {
               <div className="flow">
                 <h3>{eraName(g)} · 下一次变革</h3>
                 <Tooltip title="计算规则" label="计算公式">
-                  各公司贡献取平均，再加公共研究进度，每轮 +1.25。参考年为 {base}，领先方向优先突破。
+                  每个方向的进度等于各家公司的平均贡献加上公共研究进度。公共研究每轮增加 1.25 点。参考年为 {base}，进度领先的方向优先突破。
                   {normal > earliest && <>常规目标为 {normalTarget} 点。以 {normal} 年为基准，每提前一年多需 22% 的进度。</>}
-                  <br />研究相关技术 +4，向受益市场发布模型 +4，匹配许可再 +2。客户使用与标准贡献可持续积累。
+                  <br />每研究一项相关技术或在受益领域发布一款模型，你的贡献增加 4 点。模型许可与该方向匹配时再加 2 点。市场份额与匹配的行业标准也会带来持续贡献。
                 </Tooltip>
               </div>
               <p className="fine">
@@ -226,7 +226,7 @@ function Fronts() {
             <div className="stack tight">
               <h2>世界进入 {eraName(g)} 时代</h2>
               <p>{FRONTS[g.industry.waves.at(-1)!.id].tail}</p>
-              <p>三项试验全部通过，达到各路线门槛的公司可以建设胜利工程。</p>
+              <p>全行业已通过全部三项 AGI 试验。只要满足所选路线的分数和成就要求，就能按常规费用立项。</p>
               <div>
                 <Jump to="victory" primary>
                   查看胜利条件
@@ -263,7 +263,7 @@ function StandardBoard() {
           <h3>{own ? '已接入 · ' + own.name : '行业标准竞赛'}</h3>
           <Tooltip title="计算规则" label="计算公式">
             本轮影响力 = 上轮影响力 × 52% + 当前兼容订单占比 × 48%。其他许可订单按四分之一计算。
-            标准首次胜出时，发起者声誉 +3、对应路线分 +5、治理 +2。连任时依次改为 +1、+2、+1，同一标准带来的 6% 吸引力加成只计一次。
+            <br />标准首次胜出时，发起公司获得 3 点声誉、5 点对应路线分和 2 点治理分。再次胜出时，发起公司获得 1 点声誉、2 点对应路线分和 1 点治理分。产品吸引力只提高一次，幅度为 6%。
           </Tooltip>
         </div>
         <em className="pill">{eraName(g)}</em>
@@ -453,8 +453,7 @@ export function Treasury() {
         </div>
         {ready ? (
           <p>
-            出让 {offer.share}% 股权，综合分 −{+(offer.share * 0.72).toFixed(2)}。盈利时，投资人分得{' '}
-            {me.equity + offer.share}% 的营业利润。
+            出让 {offer.share}% 股权，扣 {+(offer.share * 0.72).toFixed(2)} 点综合分。投资人合计分得利润的 {me.equity + offer.share}%。
           </p>
         ) : (
           <p>
@@ -491,7 +490,7 @@ export function Treasury() {
             <small className={isLoss ? 'danger' : ''}>
               {frozen(g, me)
                 ? '紧急融资期 · 本轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'
-                : '期末资金为负时补至 22M，出让最多 10% 股权，声誉 −8，综合分 −25。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'}
+                : '期末资金为负时补至 22M，最多出让 10% 股权，扣 8 点声誉和 25 点综合分。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'}
             </small>
           </>
         )}

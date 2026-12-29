@@ -564,8 +564,8 @@ function App() {
                             <small className="amber">
                               第 {resume.count + 1} 步 · {resume.reason}。
                               {resume.count
-                                ? '再次点击从前 ' + resume.count + ' 步继续。'
-                                : '再次点击从本轮开始时继续。'}
+                                ? '再次点击可保留前 ' + resume.count + ' 步，从这里继续。'
+                                : '再次点击可从本轮开始时重新安排计划。'}
                             </small>
                           )}
                         </div>

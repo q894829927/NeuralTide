@@ -139,6 +139,11 @@ export function scoreCards(seller:Company,quantity:number,peer:boolean){
  if(factory(seller)&&metCardTarget(seller))return NVIDIA_ORDER_SCORE
  return round(quantity*3.3)
 }
+export function cardScoreRule(seller:Company){
+ const peer = `每向同行售出 1 批显卡，你获得 ${scoreCards(seller,1,true)} 点商业分。`
+ if(!factory(seller))return peer+`卖给外部客户时，每批获得 ${scoreCards(seller,1,false)} 点。`
+ return peer+`外部订单按成交前的累计销量计分。未满 ${CARD_TARGET} 批时，每批得 3.3 点。满 ${CARD_TARGET} 批后，每笔订单得 ${NVIDIA_ORDER_SCORE} 点，不再按批计分。`
+}
 export const nextDgxGeneration=(c:Company)=>c.dgxRestock?c.dgxRestock.generation+2:0
 export const recycle=(o:CardOffer)=>Math.floor(o.cost*0.55)
 
@@ -278,7 +283,7 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
    if(!lot.quantity){
     c.cash=round(c.cash+due)
     c.science+=2
-    report(buyer,sellerName(g,vendor)+' 的 '+cardName(lot)+' 已售罄。'+(due?'退回 '+due+'M，':'')+'科研 +2。','warn')
+    report(buyer,sellerName(g,vendor)+' 的 '+cardName(lot)+' 已售罄。'+(due?'已退回 '+due+'M。':'')+'你获得 2 点科研。','warn')
     continue
    }
    fill(vendor,buyer,1)

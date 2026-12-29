@@ -18,7 +18,7 @@ export function Certificate({ m }: { m: Model }) {
         <ShieldCheck size={17} />
         <Tooltip title="可靠性认证规则"
           label={'可靠性认证' + (!m.certified && renewal ? ' · 复审半价' : !m.certified && privateAudit ? ' · 私有部署半价' : '')}>
-          {!m.certified && '治理 +' + points + '，声誉 +1。'}可靠性达标后可申请认证。通过认证后，该版本不会发生发布事故，投标评分 +3。认证产品的用户每轮贡献治理分。
+          可靠性达标后即可申请认证。{!m.certified && `通过认证时，你获得 ${points} 点治理分和 1 点声誉。`}已认证的版本不会发生发布事故，投标评分提高 3 分。使用该版本的客户每轮都会为你带来治理分。
         </Tooltip>
         {m.certified ? (
           <span className="mint inline">
@@ -104,7 +104,7 @@ export function FrontierGate({ papers = false }: { papers?: boolean }) {
   return (
     <Empty title={frontierUnlock} detail={papers
       ? '通过对应的 AGI 试验，掌握相关分支第 8 阶技术后，可选择内部应用或公开成果。'
-      : '用在售模型参加 AGI 试验。全行业共同通过 3 项试验，推进下一次变革。'}>
+      : '用自研的在售模型参加 AGI 试验。全行业合计通过 3 项试验，就能满足下一次变革的试验要求。'}>
       <Jump to="industry" tab="race">时代变革 {era(g)} / {AGI_STAGE - 1}</Jump>
     </Empty>
   )
@@ -122,7 +122,7 @@ export function Trials() {
           <h3>{stage === AGI_STAGE ? 'AGI 时代已开启' : '通往通用人工智能'}</h3>
           <Tooltip title="AGI 试验规则" label="试验规则">
             每家公司每轮可用一款自有在售模型参加一项试验。标准随世界种子和前 6 次变革而变化。
-            每通过一项，技术 +5、治理 +2、声誉 +2。进入 AGI 时代前，对应研究方向再加 18 点进度。
+            你每通过一项试验，就能获得 5 点技术分、2 点治理分和 2 点声誉。进入 AGI 时代前，你对相应研究方向的贡献还会增加 18 点。
             {stage === AGI_STAGE - 1 && <>全行业合计通过 3 项试验，且至少一个研究方向达标后，最早可在 {earliest} 年进入 AGI 时代。</>}
           </Tooltip>
         </div>

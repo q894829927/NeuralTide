@@ -201,7 +201,7 @@ export function Spotlight({ story: x, open, children }: { story: MarketStory; op
             {x.model.name} · {x.sale.units} 万用户，扣除服务成本后，产品贡献为 {money(contribution(x.sale))}。
           </p>
         )}
-        {x.model.incident && x.launched && <p className="danger">模型出现错误回答，声誉 −5，全领域品牌 −6。</p>}
+        {x.model.incident && x.launched && <p className="danger">模型出现错误回答。你的公司失去 5 点声誉，各领域的品牌值降低 6 点。</p>}
         <ShareBar board={x.board} label={SECTORS[x.sale.sector].name + ' · 结算份额'} />
         <ShareComparison story={x} />
         <p>{competitorLine(x, turn)}</p>

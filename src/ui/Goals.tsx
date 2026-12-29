@@ -1,6 +1,6 @@
 import { openRewards } from '../game/programs'
 import { OPENING_ECO } from '../game/origins'
-import { CARD_TARGET, metCardTarget } from '../game/gpu'
+import { CARD_TARGET, cardScoreRule, metCardTarget } from '../game/gpu'
 import { CLOUD_TARGET } from '../game/cloud'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Flag, Server } from 'lucide-react'
@@ -48,10 +48,10 @@ export function commercialGoal(c: Company) {
 const sources: Record<Route, string> = {
   tech: '研究技术可得 5 分以上，全球首研再加 2 分，同期首研再加 1 分。刷新行业评测纪录加 2.5 分，主导变革或通过一项 AGI 试验加 5 分。试验后还可开展前沿研究。',
   market:
-    '客户份额、营业利润、用户领先和出租算力逐轮计分。采购中标 +5，推广 +1.7。',
-  eco: '开源用户规模每轮贡献分数。开放权重最多得 2 分。每 4 次社区采用折算 1 次衍生成就。举办开发者日可得 2.5 分，公开前沿课题可得 6 分。',
+    '客户份额、营业利润、用户数领先和出租算力逐轮计分。每次中标可得 5 点商业分，当轮做过推广可得 1.7 点。',
+  eco: '每轮按开源用户规模计算生态分。每开放一款模型的权重最多得 2 点，举办开发者日得 2.5 点，公开前沿研究成果得 6 点。',
   civic:
-    '每个领域首次认证 +4，后续版本复审 +3。已认证产品的用户每轮最多贡献 4.1 分。支持的议案通过可得 3 分，合作签约可得 1.5 分。持续合作、提升可靠性的技术与 AGI 试验也有贡献。',
+    '每个领域首次通过认证得 4 点治理分，后续版本复审得 3 点。已认证产品的用户每轮最多贡献 4.1 点。你支持的议案通过时，你得 3 点。每签订一份合作协议，双方各得 1.5 点。持续合作、提升可靠性的技术与 AGI 试验也有贡献。',
 }
 export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
   const { g, me, fx, orders, inspect, focusPath } = useGame()
@@ -241,8 +241,8 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   const achieved = finishedStage(me, key)
   const explainScore = !achieved || me[key] < target
   const rewards = key === 'eco' ? openRewards(me) : null
-  const scoring = sources[key] + (rewards ? `每次同行衍生 +${rewards.peer}，每次社区采用 +${rewards.community}。` : '')
-  const cardScoring = '显卡成交按批计分，同行采购 +4.5，外部采购 +3.3。'
+  const scoring = sources[key] + (rewards ? `同行每用你的权重训练一款新模型，你得 ${rewards.peer} 点。社区每采用一次你的模型，你得 ${rewards.community} 点。每 4 次社区采用折算 1 次衍生成就。` : '')
+  const cardScoring = cardScoreRule(me)
   const supplier = key === 'market' && metCardTarget(me)
   const showCards = key === 'market' && cardsFirst(me, tasks)
   const completed = !showCards && tasks.slice(1).find((t) => t.current >= t.goal)
