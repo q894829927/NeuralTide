@@ -201,7 +201,7 @@ async function run() {
       await l('.contract').nth(1).getByRole('button', { name: /前往设计/ }).click()
       return l('.tender-target').innerText()
     }
-    assert.match(await fromSecond(), /发布后可投标/)
+    assert.match(await fromSecond(), /暂无已知对手/)
     await shot('tender-design')
     await l('button.launch').click()
     await l('.contract[aria-current]:focus').waitFor()
@@ -212,6 +212,21 @@ async function run() {
     await shot('tender-return')
     await l('.contract[aria-current] .act').click()
     assert.equal((await get()).orders.at(-1).id, 1)
+    // 以实际排入的版本作基准。持平不算反超，预演也不能替玩家选让价。
+    const proposed = preview(procurement, 0, [(await get()).orders[0]]).me
+    const quoteScore = c => tenderScore(procurement, c, procurement.env.tenders[1], 0).value
+    const peer = procurement.companies[1]
+    peer.models = [buildModel(procurement, peer, template(procurement, peer, 1), 0)]
+    for (const [lead, message] of [[1, '预计领先 1 分'], [0, '预计持平'], [-4.2, '让价 20% 可反超'],
+      [-12.6, '让价 30% 持平'], [-16, '让价 30% 仍落后 3.4 分']]) {
+      peer.models[0].quality += quoteScore(proposed) - quoteScore(peer) - lead
+      assert.ok((await fromSecond()).includes(message), message)
+    }
+    await l('button.launch').click()
+    assert.equal(await l('.contract[aria-current] .discount .on').innerText(), '0%')
+    await l('.contract[aria-current] .discount button').last().click()
+    assert.equal(await l('.contract[aria-current] .tender-outlook b').innerText(), '落后 3.4 分')
+    assert.deepEqual((await get()).orders.map(a => a.kind), ['launch'])
     assert.match(await fromSecond([{ kind: 'study' }, { kind: 'consult' }]), /本轮行动不足/)
     procurement.companies[0].nextBid = procurement.turn + 1
     assert.match(await fromSecond(), /交付中，暂停投标/)
@@ -672,6 +687,22 @@ async function run() {
     assert.doesNotMatch(await changeLabel.innerText(), /停止/)
     assert.deepEqual((await get()).orders, [])
     assert.equal((await get()).game.companies[0].program.service, 'free')
+    const audited = product(4, 3, 'api')
+    audited.companies[0].models[0].certified = true
+    await save(audited)
+    await nav('model')
+    await l('.studio .sector-rail button').nth(3).click()
+    const renewal = l('.studio-summary .renewal')
+    const reviewCost = (await renewal.innerText()).match(/重新认证 (\d+M)/)[1]
+    assert.equal(await renewal.locator('.ap-cost').getAttribute('aria-label'), '1 点行动')
+    assert.deepEqual((await get()).orders, [])
+    assert.ok((await get()).game.companies[0].models[0].certified)
+    await shot('renewal-cost')
+    await l('button.launch').click()
+    const updated = await get()
+    assert.equal(reviewCost, 4 + updated.orders[0].design.size + 'M')
+    assert.ok((await btn(/申请可靠性认证/).innerText()).includes(reviewCost))
+    assert.deepEqual(updated.orders.map(a => a.kind), ['launch'])
     await save(product(0,3,'api'))
     await nav('market')
     await btn('专项计划').click()
@@ -686,6 +717,9 @@ async function run() {
     delivering.env.decision = -1
     await save(delivering, [{ kind: 'price', sector: 3, value: 14 }])
     assert.equal(await btn('查找采购合同').count(), 0)
+    await nav('business')
+    assert.match(await l('.tender-guide').innerText(), /正在交付上轮订单，本轮暂停投标/)
+    assert.equal(await l('.contract .discount').count(), 0)
     const offers = skip(skip(contract))
     offers.env.decision = -1
     offers.env.ballot = []

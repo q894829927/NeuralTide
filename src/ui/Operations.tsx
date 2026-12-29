@@ -1,7 +1,7 @@
 import { CLOUD_LIMIT, CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
 import { term } from '../text/terms'
 import { PriceRuler, ShareBar } from './MarketTools'
-import { tenderOutlook } from './tenders'
+import { discounts, tenderOutlook } from './tenders'
 import { contribution } from '../game/brief'
 import { AdvancedCenters, TalentMoves } from './Facilities'
 import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from '../game/products'
@@ -1077,14 +1077,14 @@ function Contract({ t }: { t: Tender }) {
         {!!count && eligible &&
           <small>按对手未让价估算 · 最高 {bestRival} 分</small>}
       </div>
-      {!result.reason ? (
+      {!result.reason && me.nextBid <= g.turn ? (
         <>
           <div className="spread">
             <span>让价 {off}%</span>
             <span className="mint">{term('tenderScore')} {result.value}</span>
           </div>
           <div className="segments discount">
-            {[0, 10, 20, 30].map((x) => (
+            {discounts.map((x) => (
               <button key={x} className={x === off ? 'on' : ''} onClick={() => setOff(x)}>
                 {x}%
               </button>
@@ -1122,7 +1122,7 @@ function Contract({ t }: { t: Tender }) {
             投标 {deliveryIncome(result.reward,outsource)}M
           </Act>
         </>
-      ) : (
+      ) : result.reason && (
         <button className="subtle" onClick={() => go('model', 'tender', t.id)}>
           {result.reason} · 前往设计 <ArrowRight size={15} />
         </button>
@@ -1300,8 +1300,10 @@ export function Business() {
       ) : tab === 'tenders' ? (
         <>
           <div className="flow tender-guide">
-            {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，{term('tenderScore')} −6。</p>}
-            <p>每轮限投一份合同。中标后获得合同收入，商业分 +5。自行交付时，下轮暂停投标。落标获得 2 点科研。</p>
+            {me.nextBid > g.turn ? <b role="status" className="amber">正在交付上轮订单，本轮暂停投标</b> : <>
+              {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，{term('tenderScore')} −6。</p>}
+              <p>每轮限投一份合同。中标后获得合同收入，商业分 +5。自行交付时，下轮暂停投标。落标获得 2 点科研。</p>
+            </>}
             <Tooltip title="投标评分公式" label="计分规则">
               {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} + 投标加成。
               谴责期间扣 6 分。最高分中标，同分按本局种子抽签。评测未达标时，不能靠让价取得投标资格。
@@ -1311,11 +1313,6 @@ export function Business() {
               技术咨询 <ArrowRight size={14} />
             </button>
           </div>
-          {me.nextBid > g.turn && (
-            <div className="note">
-              <h4>正在交付上轮订单，本轮暂不能投标。</h4>
-            </div>
-          )}
           <div className={'cols ' + (g.env.tenders.length === 3 ? 'three' : 'two')}>
             {g.env.tenders.map((t) => (
               <Contract key={g.turn+'-'+t.id} t={t} />

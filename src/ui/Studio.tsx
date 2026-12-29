@@ -18,7 +18,8 @@ import {
   GitFork,
 } from 'lucide-react'
 import { Act, ActionCost, Jump, useBlockReason, useGame } from './game'
-import { actionCost } from '../game/plan'
+import { actionCost, preview, queue } from '../game/plan'
+import { auditInfo } from '../game/future'
 import { programTitle } from '../game/programs'
 import { migrationSource, operationReady, cloudServer, localDevice } from '../game/pivots'
 import { bidAfterLaunch } from './tenders'
@@ -401,12 +402,18 @@ export function Studio() {
     match = customerMatch(g, model),
     offer = flagshipOffer(buyer),
     premium = flagshipPrice(g, model, match)
-  const bidBlock = tender && bidAfterLaunch(ctx, tender, a)
+  // 用排入发布后的副本读取新版本的投标分和复审待遇，保留玩家的实际计划。
+  const after = !blocked.disabled && (tender || old?.certified)
+    ? preview(g, me.id, queue(ctx.orders, a)) : undefined
+  const bid = tender && after && bidAfterLaunch(g, tender, after)
   const { sale: one, profit, program } = launchForecast(g, me, model)
   const active = me.program?.sector === d.sector ? me.program : undefined
   const serviceChange = active && !program ? '停止' + programTitle(me, active.service, active.endpoint) :
     active?.endpoint && !program?.endpoint ? '转为开源维护' : ''
-  const renewal = old?.certified && !model.certified ? '需重新认证' : ''
+  const needsAudit = old?.certified && !model.certified
+  const renewal = needsAudit && after ? auditInfo(g, after.me, model) : undefined
+  const reviewLabel = needsAudit && (renewal && after ? <>重新认证 {money(renewal.cost)}
+    <ActionCost ap={actionCost({ kind: 'audit', sector: d.sector }, g, after.me, after.rows)} /></> : '需重新认证')
   const diff = round(profit - fx.profit),
     pool = feedback(g, me),
     allocated = sum(d.data),
@@ -638,15 +645,15 @@ export function Studio() {
                   title={tender ? tender.client + ' · 采购要求' : buyer.buyer.name + ' · 客户需求'}
                   label={<><Target size={15} />{tender ? tender.client + ' · 偏好' + LICENSE[tender.bonus].name : buyer.buyer.name}</>}
                 >
-                  {tender && <>最低评测 {tender.threshold} 分，偏好{LICENSE[tender.bonus].name}。市场预演按当前竞品估算。<br />{buyer.buyer.name} · </>}
+                  {tender && <>最低评测 {tender.threshold} 分，偏好{LICENSE[tender.bonus].name}。投标分差按已知对手未让价估算。同分抽签。<br />{buyer.buyer.name} · </>}
                   {buyer.buyer.info}
                   {offer && <>旗舰的客户匹配达到行业基线，可加价至 ¥{offer}。</>}
                   <br />{STATS.map((x, i) => x + ' ' + buyer.weights[i] + '%').join(' · ')}
                   <br />琥珀虚线按客户权重绘制，权重最高的一项延伸至外圈。模型能力满刻度为 120。
                 </Tooltip>
                 {old ? (
-                  <em className="pill amber" title={['替换 ' + old.name, serviceChange, renewal].filter(Boolean).join(' · ')}>
-                    {serviceChange || renewal ? '换代 · ' + (serviceChange || renewal) : <>换代<span> · {old.name}</span></>}
+                  <em className={'pill amber' + (reviewLabel && !serviceChange ? ' renewal' : '')} title={['替换 ' + old.name, serviceChange, renewal?.reason].filter(Boolean).join(' · ')}>
+                    {serviceChange || reviewLabel ? <>换代 · {serviceChange || reviewLabel}</> : <>换代<span> · {old.name}</span></>}
                   </em>
                 ) : (
                   <em className="pill mint">新领域</em>
@@ -672,8 +679,7 @@ export function Studio() {
                     <div className="tender-target" aria-live="polite">
                       <small>采购要求 {tender.threshold}</small>
                       <b className={gap > 0 ? 'amber' : 'mint'}>{gap > 0 ? '还差 ' + n1(gap) + ' 分' : '评测达标'}</b>
-                      {bidBlock ? <small className="amber">{bidBlock}</small>
-                        : gap <= 0 && !blocked.disabled && <small className="mint">发布后可投标</small>}
+                      {bid && <small className={bid.tone}>{bid.text}</small>}
                     </div>
                   ) : (
                     <div>
@@ -712,7 +718,7 @@ export function Studio() {
                 '研究语言或推理技术，下轮可做操作训练。交叉研究可提升训练效果。'}</small>)}
               {me.faction === 11 && me.pivot === 1 && old?.license === 'private' && (
                 <small className={migrationSource(me, d) ? 'mint' : ''}>
-                  {migrationSource(me, d) ? 'GLM 迁移 · 训练成本 −15%' + (model.migrated ? '，额外留住 16% 老客户' : '') + '。新版需要重新认证。' :
+                  {migrationSource(me, d) ? 'GLM 迁移 · 训练成本 −15%' + (model.migrated ? '，额外留住 16% 老客户' : '') + '。' :
                     '在专家微调中选当前私有部署版作基础模型，再切换为商业 API，可节省 15% 训练成本。'}
                 </small>
               )}
@@ -779,9 +785,13 @@ export function Studio() {
                 ) : separateProfit ? (
                   <span>预计<Term id="contribution" />{gain < 0 && '为负'} <b>{gain ? signed(gain) + 'M / 轮' : '收支持平'}</b></span>
                 ) : gain <= 0 ? <span>{gain < 0 ? '预计产品贡献为负' : '收支持平'}</span> : null}
-                {payback > remaining ? (
-                  <Tooltip inline title="回本估算" label={episode ? '仅靠产品收益，挑战内难回本' : '仅靠产品收益，本季难回本'}>
+                {serviceChange && reviewLabel && <span className="inline amber">{reviewLabel}</span>}
+                {gain > 0 && (payback > remaining || renewal) ? (
+                  <Tooltip inline title="回本估算" label={payback <= remaining ? '约 ' + payback + ' 轮回本' :
+                    episode ? '仅靠产品收益，挑战内难回本' : '仅靠产品收益，本季难回本'}>
                     含本轮还剩 {remaining} 轮。按{old ? '换代后新增营业利润' : '产品贡献'}估算，约 {payback} 轮收回训练成本，未计入中标收入。
+                    {renewal && (renewal.reason ? renewal.reason + '。' :
+                      <>若同时重新认证，合计 {money(model.cost + renewal.cost)}，按相同增收约 {Math.ceil((model.cost + renewal.cost) / gain)} 轮回本。</>)}
                   </Tooltip>
                 ) : gain > 0 ? <span>约 {payback} 轮回本</span>
                   : !old && <span>{gain < 0 ? '建议调整报价或参数规模' : '尚无法收回训练成本'}</span>}

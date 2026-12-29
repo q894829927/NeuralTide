@@ -1,7 +1,7 @@
 import { round } from '../game/math'
-import { actionCost, MAX_ORDERS, tenderScore } from '../game/plan'
+import { actionCost, MAX_ORDERS, preview, tenderScore } from '../game/plan'
 import { frozen } from '../game/review'
-import type { Action, Company, Match, Tender } from '../game/types'
+import type { Company, Match, Plan, Tender } from '../game/types'
 import type { GameUI } from './game'
 
 // 只比较已公开的在售产品，同行按未让价估算。
@@ -34,11 +34,30 @@ export function suggestedTender({ g, me, can }: GameUI) {
     .sort((a, b) => b.rank - a.rank || b.t.reward - a.t.reward)[0]
 }
 
-export function bidAfterLaunch({ g, me, plan, orders }: GameUI, t: Tender, launch: Action) {
-  if (me.nextBid > g.turn) return '交付中，暂停投标'
-  if (orders.some(a => a.kind === 'tender')) return '本轮已投标'
-  if (frozen(g, me)) return '融资后暂停投标'
-  if (orders.length + 2 > MAX_ORDERS) return '计划余位不足'
+export const discounts = [0, 10, 20, 30]
+
+// 在发布后的计划副本上试算。让价只作比较，不代填下一步的投标。
+export function bidAfterLaunch(g: Match, t: Tender, { me, rows, ap }: Plan) {
+  const note = (text: string, tone = 'amber') => ({ text, tone })
+  if (me.nextBid > g.turn) return note('交付中，暂停投标')
+  if (rows.some(r => r.action.kind === 'tender')) return note('本轮已投标')
+  if (frozen(g, me)) return note('融资后暂停投标')
+  if (rows.length >= MAX_ORDERS) return note('计划余位不足')
   const bid = { kind: 'tender', id: t.id, discount: 0 } as const
-  if (plan.ap < actionCost(launch, g, me) + actionCost(bid, g, me)) return '本轮行动不足'
+  if (ap < actionCost(bid, g, me, rows)) return note('本轮行动不足')
+  const score = tenderScore(g, me, t, 0)
+  if (score.reason) return
+  const { count, bestRival, comparison, tone } = tenderOutlook(g, me, t, score.value)
+  if (!count) return note(comparison, '')
+  if (score.value >= bestRival) return note('预计' + comparison, tone)
+  const gap = (discount: number, swarm = false) =>
+    round(tenderScore(g, me, t, discount, false, swarm).value - bestRival)
+  const pass = discounts.find(d => gap(d) > 0)
+  if (pass) return note('让价 ' + pass + '% 可反超')
+  if (me.faction === 16 && !preview(g, me.id, [...rows.map(r => r.action), { ...bid, swarm: true }]).error) {
+    const withSwarm = discounts.find(d => gap(d, true) > 0)
+    if (withSwarm !== undefined) return note('攻关' + (withSwarm ? '并让价 ' + withSwarm + '%' : '') + '可反超')
+  }
+  const last = gap(30)
+  return last ? note('让价 30% 仍落后 ' + -last + ' 分', 'danger') : note('让价 30% 持平')
 }
