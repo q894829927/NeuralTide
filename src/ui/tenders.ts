@@ -41,8 +41,8 @@ export function bidAfterLaunch(g: Match, t: Tender, { me, rows, ap }: Plan) {
   const note = (text: string, tone = 'amber') => ({ text, tone })
   if (me.nextBid > g.turn) return note('交付中，暂停投标')
   if (rows.some(r => r.action.kind === 'tender')) return note('本轮已投标')
-  if (frozen(g, me)) return note('融资后暂停投标')
-  if (rows.length >= MAX_ORDERS) return note('计划余位不足')
+  if (frozen(g, me)) return note('紧急融资后，本轮无法投标')
+  if (rows.length >= MAX_ORDERS) return note('计划已满')
   const bid = { kind: 'tender', id: t.id, discount: 0 } as const
   if (ap < actionCost(bid, g, me, rows)) return note('本轮行动不足')
   const score = tenderScore(g, me, t, 0)

@@ -112,7 +112,7 @@ async function run() {
       await next()
       await l('.launch.lesson-target').waitFor()
       assert.match(await l('.quick-plan[aria-pressed="true"]').innerText(), /精简上线/)
-      assert.equal(await l('.lesson-next').innerText(), '定位发布按钮')
+      assert.equal(await l('.lesson-next').innerText(), '查看位置')
       assert.equal(await l('.quick-plan').count(), 3)
       const rivals = new Set((await data()).game.companies.slice(1).flatMap((c) => c.models.map((m) => m.sector)))
       const labels = await l('.sector-rail button').evaluateAll((buttons) => buttons.map((button) => button.textContent))
@@ -230,7 +230,7 @@ async function run() {
       } else await c('dialog .modal-actions .primary')
       await step(5)
       if (style === 'normal') {
-        assert.match(await l('.lesson-text').innerText(), /当前试算 ¥8/)
+        assert.match(await l('.lesson-text').innerText(), /试算价 ¥8（未调价）/)
         assert.doesNotMatch(await l('.quote-guide').innerText(), /试试.*¥8/)
       } else await next()
       await next()

@@ -115,7 +115,8 @@ export function proposal(g:Match,c:Company,job:CommunityJob,meet=false,recommend
 // 每个领域只保留一个在售版本。入选触发奖励，档位看本轮计划执行后的全部在售自研商业 API。
 const API_DAY_BONUSES = [0, 6, 8, 10, 11, 11]
 export const apiDayBonus = (c: Company) => API_DAY_BONUSES[c.models.filter(developerApi).length]
-export const API_DAY_RULE = '有 API 入选时，按在售自研商业 API 的领域数（1 至 5 个）另得 ' + API_DAY_BONUSES.slice(1).join('、') + ' 点生态分，每场只计一次。'
+export const API_DAY_RULE = 'API 入选后，按在售自研商业 API 覆盖的领域数奖励生态分，每场一次。' +
+  API_DAY_BONUSES.slice(1).map((points, i) => (i + 1) + ' 个 +' + points).join('，') + '。'
 export const PROJECT_REWARD = { community: 0.5, research: 1 }
 export const openRewards = (c: Company) =>
   c.faction === 15

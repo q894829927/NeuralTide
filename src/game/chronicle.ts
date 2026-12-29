@@ -343,7 +343,7 @@ function record(old: Match, next: Match, plans: Action[][], book: Notebook) {
       case 'research':
         prior = before.techs.includes(t.tech)
         success = c.techs.includes(t.tech)
-        reason = old.available.includes(t.tech) ? '前置、研究指标或科研预算不足' : '该节点被其他技术替换'
+        reason = old.available.includes(t.tech) ? '前置、研究指标或科研预算不足' : '本局已替换该技术'
         break
       case 'choice':
         success =
@@ -354,7 +354,7 @@ function record(old: Match, next: Match, plans: Action[][], book: Notebook) {
       case 'pact':
         prior = booked(old, id, seat(t.other), t.deal)
         success = prior || booked(next, id, seat(t.other), t.deal)
-        reason = '合作席位或双方关系限制'
+        reason = '合作名额已满或双方关系受限'
         break
       case 'model':
         success = c.models.some(
@@ -373,7 +373,7 @@ function record(old: Match, next: Match, plans: Action[][], book: Notebook) {
           c.stock.turn === old.turn &&
           GPUS[c.stock.generation].name === name &&
           c.stock.to === -1
-        reason = before.stock ? '前代库存占用' : '未能支付当代备货款'
+        reason = before.stock ? '上代显卡仍有库存' : '未能支付当代备货款'
         break
     }
     if (success || old.turn % 2 === 1 || t.type === 'choice')

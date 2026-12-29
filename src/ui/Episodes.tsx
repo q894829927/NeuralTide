@@ -201,7 +201,7 @@ export function EpisodePicker({
               .join('、')}
           </small>
           <p className="fine">
-            电脑从 2012 年起代为经营公司。接手时，先查看收支和在售产品。6 轮挑战结束后，你还可以继续经营，争取获胜。
+            公司自 2012 年起运营。先看收支和在售产品。6 轮挑战结束后，你还可以继续经营，争取获胜。
           </p>
           {error && (
             <p role="alert" className="danger">
@@ -354,7 +354,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
           </b>
           <p>
             {done
-              ? '挑战结束后，路线分和产业记录都会保留。回到园区后，可以在「胜局」中追踪一项胜利工程。'
+              ? '挑战结束，路线分和产业记录保留。可在「胜局」继续追踪目标。'
               : hint ?? (score === 3 ? '剩余 ' + (WINDOW - e.elapsed) + ' 轮可自由经营，已获得的星级会保留。' : '本轮结算后确认星级。')}
           </p>
         </div>

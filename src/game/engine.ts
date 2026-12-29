@@ -28,6 +28,7 @@ import {
   ranking,
   score,
   clearMarkets,
+  priceRate,
   goals,
   isComputeGrid,
   projectName,
@@ -283,7 +284,7 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
     if (dm && list.length === 1 && list[0] === dm) {
       const published = plans[dm.id].rows.some(r => r.action.kind === 'research' && r.action.tech === id && r.action.publish)
       ;(g.publications ??= {})[id] = published ? 'public' : 'private'
-      advantage(g, dm, title + (published ? ' · 已发表，同行可享 18% 的基础跟进折扣' : ' · 已保密，同行没有基础跟进折扣'))
+      advantage(g, dm, title + (published ? ' · 已发表，同行研究该技术的基础科研消耗降低 18%。' : ' · 已保密，同行没有基础跟进折扣'))
     }
     for (const c of list) {
       c.firsts++
@@ -564,7 +565,7 @@ function auctions(g: Match, plans: Plan[]) {
     if (win.outsource) advantage(g, c, '委托交付费为 ' + round(win.reward-income) + 'M，下轮可继续投标')
     c.market += 5
     g.reports[c.id].orders += income
-    note(g, c, `拿下${t.client}的订单，实收 ${income}M，并获得 5 点商业分。`, 'star')
+    note(g, c, `中标「${t.client}」　+${income}M　商业分 +5`, 'star')
     record(g, '采购合同', c.name + ' 拿下了' + t.client + '的订单，合同金额为 ' + win.reward + 'M', c.id)
     awards.push(() => {
       if (win.m && panguProject(c,win.m) && !win.m.benchmark) {
@@ -601,15 +602,19 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     c.sales = sales[c.id]
     const local = cloudClient(c)
     if (local) advantage(g,c,pivotNote(c,local.name + ' · 预留 ' + serviceLoad(c) + ' 点算力，额外留住上轮 15% 的客户'))
-    if (c.program?.endpoint) advantage(g,c,pivotNote(c,SECTORS[c.program.sector].name + ' · 预留 2 点算力，实收 82%'))
+    const program = c.program
+    const product = program && c.models.find(m => m.sector === program.sector)
+    if (program?.endpoint && product)
+      advantage(g, c, pivotNote(c, SECTORS[program.sector].name + ' · 预留 2 点算力　收入 ¥' + priceRate(product, b).toLocaleString('zh-CN') + '/次'))
     if (c.faction === 14 && c.cluster) advantage(g,c,'集群研究 · 额外科研 +1，研究消耗 −' + (c.cluster >= 3 ? 12 : 8) + '%')
     if (c.faction === 17) {
       const n = Number(c.models.some(m => m.sector === 2)) + Number(c.models.some(m => m.sector === 1 || m.sector === 3))
       if (n) advantage(g,c,'多领域研究 · 科研 +' + n)
     }
-    if (c.faction === 0 && c.program?.service === 'free')
-      advantage(g,c,'公开体验 · 实收原价的 ' + (c.pivot === 1 ? 80 : 70) + '%')
-    if (c.faction === 10 && c.program?.service === 'free') advantage(g,c,'广告收入 · 免费体验实收原价的 75%')
+    if (c.faction === 0 && program?.service === 'free' && product)
+      advantage(g, c, '公开体验　收入 ¥' + priceRate(product, b).toLocaleString('zh-CN') + '/次')
+    if (c.faction === 10 && program?.service === 'free' && product)
+      advantage(g, c, '免费体验　收入 ¥' + priceRate(product, b).toLocaleString('zh-CN') + '/次（含广告补贴）')
     if (c.faction === 21 && r.hosting > 0) advantage(g,c,'云基础设施 · 算力成交获得 2.5 倍商业分')
     if (c.center && industrialVision(c))
       advantage(g,c,'工业视觉 · 专项中心免维护费 4M')
@@ -801,7 +806,7 @@ function diplomacy(g: Match, old: Match, plans: Plan[]) {
           )
         } else {
           if (a.bonus) release(c.id, a.bonus, '合作未成立，退回签约金')
-          note(g, c, prior ? '原协议中止，续约邀请未生效。' : estranged(g, c.id, a.to) ? '争端期间暂停合作。' : '合作席位已满，邀请未生效。', 'warn')
+          note(g, c, prior ? '原协议中止，续约邀请未生效。' : estranged(g, c.id, a.to) ? '争端期间暂停合作。' : '合作名额已满，邀请失败。', 'warn')
         }
       }
   g.offers = offers
@@ -848,7 +853,7 @@ function settleProjects(g: Match, old: Match, plans: Plan[]) {
           c.cash < 0
             ? '期末资金为负'
             : !finishedStage(c, k)
-              ? '前置成就已失效'
+              ? '立项成就已失效'
               : !check.met
                 ? check.detail
                 : ''

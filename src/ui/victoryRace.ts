@@ -77,7 +77,7 @@ export function reviewRisk(g: Match, me: Company, fx: GameUI['fx'], orders: Acti
   if (!action || me.project[action.path] !== 2 || g.finish) return
   const { path, hearing } = action
   if (me.cash + fx.profit < 0) return { path, detail: '预计期末资金为负，可能触发紧急融资' }
-  if (!finishedStage(me, path)) return { path, detail: '按当前计划，前置成就已失效' }
+  if (!finishedStage(me, path)) return { path, detail: '按当前计划，立项成就将失效' }
 
   const state = path === 'market' && commercial.estimate ? commercial.estimate : projectedReview(g, me, fx, path, hearing)
   if (state.met) return

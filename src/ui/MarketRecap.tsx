@@ -240,7 +240,7 @@ function PricingTrial({ story: x, frame, price, set }: {
         <div className="spread">
           <b className="inline">
             <ChartNoAxesCombined size={17} /> 报价回放
-            <Tooltip title="报价回放试算">试算沿用成交时的市场条件。产品贡献的变化计入分红前营业利润。</Tooltip>
+            <Tooltip title="报价回放试算">按当时行情试算，不影响结算。产品贡献的变化计入分红前营业利润。</Tooltip>
           </b>
           <button className="link" disabled={!changed} onClick={() => set(model.price)}>
             还原 ¥{model.price}

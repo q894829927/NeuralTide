@@ -49,7 +49,7 @@ const steps: Record<Metric, [string, Page, string?, number?]> = {
   logic: ['增加逻辑数据，训练推理能力更强的模型。', 'model', 'editor', 4],
   efficiency: ['选择精简的规模，试试高效率的架构。', 'model', 'editor', 0],
   trust: ['增加审校数据，提高新版本的可靠性。', 'model', 'editor', 3],
-  quality: ['按目标领域的能力权重设计模型，提升通用评测。', 'model', 'editor'],
+  quality: ['优先提升评测权重高的能力。', 'model', 'editor'],
   lab: ['扩建研究所，提高每轮的科研产出。', 'research', 'lab'],
   cluster: ['扩建自有集群，增加每轮可用算力。', 'resources', 'compute'],
   models: ['发布新模型，已有产品换代也计入。', 'model', 'editor'],
@@ -105,7 +105,7 @@ export function ResearchWatch() {
   const note = q.learned
     ? '本轮已安排'
     : q.prior
-      ? '前置技术未满足'
+      ? '缺少前置技术'
       : !q.qualified
         ? '研究指标未达标'
         : q.reason || (!plan.ap ? '本轮行动已用完' : '可研究')
@@ -301,9 +301,11 @@ function ResearchOrder({ tech, cost }: { tech: string; cost?: number }) {
   const [publish, setPublish] = useState(false)
   const first = me.faction === 1 && !Object.hasOwn(g.founders,tech)
   return <>
-    {first && <label className="research-publish" title="只有你独自率先完成研究时，这项选择才生效。保密时，同行没有基础跟进折扣。发表后，同行享有 18% 的基础跟进折扣。每项技术首次被同行采用时，你获得 2 点科研和 1 点声誉，每轮最多获奖 2 次。">
+    {first && <label className="research-publish" title="同轮有多家公司率先完成时不生效。发表后，同行研究该技术的基础科研消耗降低 18%。每项技术首次被同行采用时，你获得 2 点科研和 1 点声誉，每轮最多获奖 2 次。">
       <input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} />
-      {publish ? '独立首研时发表 · 首次被引用可得 2 点科研和 1 点声誉' : '独立首研时发表 · 未勾选则保密'}
+      <span>首家完成研究时发表{publish
+        ? <><br />首次被引用　科研 +2　声誉 +1</>
+        : '（不勾选则保密）'}</span>
     </label>}
     <Act primary a={{kind:'research', tech, ...(first && publish ? { publish: true } : {})}}>
       研究技术{cost !== undefined && ' · ' + cost + ' 点科研'}
@@ -521,7 +523,7 @@ export function Research() {
               </span>
             </div>
             <button className="spotlight-toggle" aria-pressed={spotlight} onClick={() => highlight(!spotlight)}>
-              <Focus size={15} />{spotlight ? '聚焦 · ' + t.name : '聚焦前置路线'}
+              <Focus size={15} />{spotlight ? '聚焦 · ' + t.name : '突出显示前置技术'}
             </button>
             <div className="segments tree-switch" aria-label="研究阶段">
               {(
@@ -812,7 +814,7 @@ export function Research() {
                   <div className="spread">
                     <div className="inline">
                       <h3>前置技术</h3>
-                      {!!cur.bridge.length && <Tooltip title="交叉研究条件">满足第二组前置条件就能跳过部分技术。{me.faction === 11 ? '智谱 AI 无需额外消耗科研。' : '走这条路线要多消耗 12% 科研。'}研究指标仍需达标。</Tooltip>}
+                      {!!cur.bridge.length && <Tooltip title="交叉研究条件">满足第二组条件可跳过部分技术。{me.faction === 11 ? '智谱 AI 无需额外消耗科研。' : '走这条路线要多消耗 12% 科研。'}研究指标仍需达标。</Tooltip>}
                       {t.level >= 2 && !cur.learned && (
                         <button
                           className="link compare-paths"
@@ -942,12 +944,12 @@ export function Research() {
                         <b className="mint">{data.science} 点科研</b>
                         <b>{data.cash}M</b>
                       </div>
-                      {data.resource && <small>{data.resource.name} 公开材料 · 科研 −12</small>}
+                      {data.resource && <small>{data.resource.name} 公开资料可省 12 点科研</small>}
                       <div className="inset stack tight">
                         <b>内部应用 · 技术 +12</b>
                         <p>{topic.detail}</p>
                         <Act a={{ kind: 'paper', topic: i, published: false }} primary>
-                          自主攻克
+                          内部应用
                         </Act>
                       </div>
                       <div className="inset stack tight">
@@ -959,7 +961,7 @@ export function Research() {
                   ) : (
                     <div className="inset stack tight">
                       <h3 className="mint">
-                        {data.existing.published ? '已发表 · 开放复现' : '已应用 · 内部技术'}
+                        {data.existing.published ? '已发表' : '已应用 · 内部技术'}
                       </h3>
                       <p>
                         {data.existing.published ? '你已公开研究材料。其他公司从公开后的下一轮起就能享受科研折扣。' : topic.detail}

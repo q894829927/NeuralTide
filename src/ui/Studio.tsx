@@ -255,7 +255,7 @@ function QuickRecipes({ options, design, pick }: {
           </button>
         )
       })}
-      {!options.length && <p className="note">当前预算不足。可先承接咨询，或用专家微调选择基础模型。</p>}
+      {!options.length && <p className="note">训练费不足。可接技术咨询，或在「专家微调」中选择基础模型。</p>}
     </div>
   )
 }
@@ -300,10 +300,8 @@ function RecipePicker({
                 </div>
                 <div className="stack tight">
                   <div className="spread">
-                    <span>评测 / 客户匹配</span>
-                    <b>
-                      {m.quality} / {fit}
-                    </b>
+                    <span>评测 <b>{m.quality}</b></span>
+                    <span>匹配 <b>{fit}</b></span>
                   </div>
                   <div className="spread">
                     <span>训练消耗</span>
@@ -424,6 +422,7 @@ export function Studio() {
     line = auditLine(g),
     surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
+  const listedShortfall = extra > 0 && ctx.orders.some(o => o.kind === 'host')
   // 同时试算短租和发布，避免短租花掉发布所需的最后一点行动或现金。
   const leased = extra && tab === 'editor' && valid && !ctx.locked
     ? preview(g, me.id, [...ctx.orders, { kind: 'lease' }, a]) : undefined
@@ -592,7 +591,7 @@ export function Studio() {
                         ? '请减去 ' + -free + ' 份'
                         : free
                           ? '可再加 ' + free + ' 份 · 也可留给其他模型'
-                          : '已分配 ' + allocated + ' 份 · 先减后加'}
+                          : allocated + ' 份已分完，先减再加'}
                   </small>
                 </div>
                 {!!(pool.lab || pool.shared || pool.search || pool.spent) && (
@@ -656,11 +655,11 @@ export function Studio() {
                   title={tender ? tender.client + ' · 采购要求' : buyer.buyer.name + ' · 客户需求'}
                   label={<><Target size={15} />{tender ? tender.client + ' · 偏好' + LICENSE[tender.bonus].name : buyer.buyer.name}</>}
                 >
-                  {tender && <>最低评测 {tender.threshold} 分，偏好{LICENSE[tender.bonus].name}。投标分差按已知对手未让价估算。同分抽签。<br />{buyer.buyer.name} · </>}
+                  {tender && <>通用评测 ≥ {tender.threshold}，偏好{LICENSE[tender.bonus].name}。投标分差按已知对手未让价估算。同分抽签。<br />{buyer.buyer.name} · </>}
                   {buyer.buyer.info}
-                  {offer && <>旗舰的客户匹配达到行业基线，可加价至 ¥{offer}。</>}
+                  {offer && <>匹配达标，旗舰可加价至 ¥{offer}。</>}
                   <br />{STATS.map((x, i) => x + ' ' + buyer.weights[i] + '%').join(' · ')}
-                  <br />琥珀虚线按客户权重绘制，权重最高的一项延伸至外圈。模型能力满刻度为 120。
+                  <br />虚线越靠外，客户越看重这项能力。模型能力满刻度为 120。
                 </Tooltip>
                 {old ? (
                   <em className={'pill amber' + (reviewLabel && !serviceChange ? ' renewal' : '')} title={['替换 ' + old.name, serviceChange, renewal?.reason].filter(Boolean).join(' · ')}>
@@ -735,7 +734,7 @@ export function Studio() {
               {me.faction === 19 && me.pivot === 0 && localDevice(d) && (
                 <small className={model.adapted ? 'mint' : ''}>
                   {model.adapted ? '跨领域适配 · 省 1 点行动 · 可靠性免扣 2 分' :
-                    adaptedBase ? '免费适配版仅可用于普通训练' : '跨领域适配可省 1 点行动'}{' '}
+                    adaptedBase ? '可继续训练，无法再省行动点' : '跨领域适配可省 1 点行动'}{' '}
                   <Tooltip title="跨领域适配">用其他领域的自研微型或端侧模型作基础模型，可省 1 点行动，并免去 2 分的可靠性扣减。每轮和每个基础模型各限一次。免费适配版不能再次享受优惠。</Tooltip>
                 </small>
               )}
@@ -755,7 +754,7 @@ export function Studio() {
                       可靠性再提高 {line - model.stat[4]} 分就能避免事故。增加审校数据可以提高可靠性。
                       {g.industry.phase === 'bubble' && ' 泡沫期的基础风险增加 5 个百分点。'}
                       {me.center === 'review' && ' 评测中心使事故率减半。'}
-                    </> : '可靠性已达到认证线，发布时不会出事故。'}
+                    </> : '可靠性达标，发布不会出事故。认证需另行申请。'}
                   {surcharge && ' 前沿审查已计入 12M 附加费。'}
                   {me.faction === 4 && old?.certified && ' 换代复审费减半。'}
                 </Tooltip>
@@ -777,13 +776,12 @@ export function Studio() {
                 </QuoteWarning>
                 <Tooltip title={LICENSE[d.license].name + ' · 收入与成本'} label="许可">
                   {LICENSE[d.license].note}
-                  <br />单价净额 ¥{n1(priceRate(model, fx))}，服务成本 ¥{n1(serviceRate(model, fx))}。
+                  <br />收入 ¥{priceRate(model, fx).toLocaleString('zh-CN')}/次　成本 ¥{n1(serviceRate(model, fx))}/次
                 </Tooltip>
               </div>
               <div className="estimate">
                 <div>
-                  <small>{extra ? ctx.orders.some(o => o.kind === 'host')
-                    ? '挂牌中，缺 ' + extra + ' 点' : '含补租 ' + money(Math.ceil(extra * g.env.spot)) : '训练算力'}</small>
+                  <small>{extra && !listedShortfall ? '含补租 ' + money(Math.ceil(extra * g.env.spot)) : '训练算力'}</small>
                   <b className={extra ? 'amber' : ''}>{model.compute} 点</b>
                 </div>
                 <div><small>预计份额</small><b>{one.share}%</b></div>
@@ -799,8 +797,8 @@ export function Studio() {
                 {serviceChange && reviewLabel && <span className="inline amber">{reviewLabel}</span>}
                 <Tooltip title="回本估算" label={gain > 0
                   ? <>约 {payback} 轮回本{payback > remaining && <span className="amber"> · {episode ? '挑战' : '本季'}剩 {remaining} 轮</span>}</>
-                  : <span className={gain < 0 ? 'danger' : ''}>回本期 —</span>}>
-                  {old ? '换代时只计算比保留旧版多出的营业利润。' : '新领域按每轮预计产品贡献计算。'}中标收入另计。
+                  : <span className={gain < 0 ? 'danger' : ''}>预计无法回本</span>}>
+                  {old ? '按换代后每轮新增的利润计算。' : '新领域按每轮预计产品贡献计算。'}中标收入另计。
                   {gain > 0 ? <>
                     含本轮还剩 {remaining} 轮。按当前收益估算，约 {payback} 轮收回训练成本。
                     {payback > remaining && (episode ? '仅靠产品收益，挑战内难回本。' : '仅靠产品收益，本季难回本。')}
@@ -809,6 +807,7 @@ export function Studio() {
                   </> : <>{old ? '换代后营业利润没有增加' : gain < 0 ? '预计产品贡献为负' : '预计收支持平'}，按当前收益无法收回训练成本。可调整报价或模型规模。</>}
                 </Tooltip>
               </div>
+              {listedShortfall && <small className="amber">缺 {extra} 点算力，挂牌后无法补租。</small>}
               {leased && !leased.error && (
                 <div className="spread lease-choice">
                   <small>缺 {extra} 点 · 短租加发布共 {money(round(me.cash - leased.me.cash))}</small>
@@ -1051,7 +1050,7 @@ function ModelArchive({
                 <div className="flow">
                   {accessible.has(focused.id) && (
                     <button className="primary derive" onClick={() => derive(focused)}>
-                      基于此模型衍生 <GitFork size={16} />
+                      选作基础模型 <GitFork size={16} />
                     </button>
                   )}
                   {own && focused.provider === undefined && focused.released < g.turn && (
@@ -1073,7 +1072,7 @@ function ModelArchive({
                 </div>
               )}
               {own && focused.provider === undefined && focused.retired !== undefined && focused.license !== 'open' && (
-                <small>开放后，同行从下轮起就能使用旧版的权重。你无法收回这些权重，在售版本的许可不变。</small>
+                <small>旧版权重一经开放，无法收回。同行下轮起可用，在售版不受影响。</small>
               )}
             </section>
             <section className="panel stack tight">
@@ -1090,7 +1089,7 @@ function ModelArchive({
                   {trace(parent)}
                 </>
               ) : (
-                <p className="fine">独立训练，未复用既有权重。</p>
+                <p className="fine">从头训练。</p>
               )}
               {!!descendants.length && (
                 <>

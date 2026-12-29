@@ -142,7 +142,7 @@ function tasks(ctx: GameUI) {
       'frozen',
       '紧急融资 · 整顿期',
       AlertTriangle,
-      <p>本轮暂停竞拍、提前竞聘、投标、分部申请与工程建设，下轮恢复。</p>,
+      <p>本轮暂停竞拍、竞聘、投标、申请分部和工程建设。下轮恢复。</p>,
       { urgent: true, notice: true }
     )
   const hearing = canHear(g, me) && !frozen(g, me)

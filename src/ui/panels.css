@@ -818,7 +818,7 @@
 @media (max-height: 660px) {
   .contract.panel { gap: 6px; padding-block: 9px }
 }
-.contract .act,
+.contract .tender-submit,
 .contract > .subtle {
   margin-top: auto;
 }
@@ -2722,7 +2722,7 @@ button.receipt:hover {
 .tree-page .node-flags:empty { display: none }
 .tree-page .requirement .bar { display: none }
 .tree-page .tech-actions > .inline { flex-wrap: wrap; justify-content: flex-end }
-.research-publish { display: flex; align-items: center; gap: 7px; min-height: 36px; cursor: pointer; font-size: 13px }
+.research-publish { display: flex; align-items: center; gap: 7px; min-height: 36px; max-width: 100%; white-space: normal; cursor: pointer; font-size: 13px }
 .research-publish input { flex: none; width: 17px; height: 17px; min-height: 0; margin: 0; padding: 0; accent-color: var(--mint) }
 .tree-page .tech-actions .hint-trigger { padding: 2px 4px; font-size: 12px; min-height: 22px }
 .discount-item { display: block; color: var(--mint) }

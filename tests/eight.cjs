@@ -367,7 +367,7 @@ async function run() {
       }
       await p.locator('.end-turn').press('Enter')
       await p.getByRole('button', { name: '确认提交' }).press('Enter')
-      if (i < 7) await h.getByRole('button', { name: new RegExp('撤回.*' + (i + 1) + '/8') }).waitFor()
+      if (i < 7) await h.getByRole('button', { name: new RegExp((i + 1) + '/8 已提交.*撤回') }).waitFor()
       if (i === 0) {
         const time = pages[7].locator('.world-strip .turn-clock')
         await time.waitFor()

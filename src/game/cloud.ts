@@ -116,7 +116,7 @@ export function clearCloud(g: Match, plans: Plan[]) {
           'M，商业 +' +
           cloudScore(c, units),
       })
-    } else r.lines.push({ kind: 'warn', text: '本轮挂牌的算力未售出。报价低的卖家优先成交，未售出的额度本轮到期。' })
+    } else r.lines.push({ kind: 'warn', text: '本轮算力未租出，额度已失效。低价优先成交。' })
   }
   for (const c of g.companies) {
     const r = g.reports[c.id]

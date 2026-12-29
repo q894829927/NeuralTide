@@ -54,7 +54,7 @@ export function QuoteWarning({ sector, value, limit, children }: {
   return (
     <small className="danger quote-warning">
       <Tooltip inline title="友好降价争议"
-        label={children ? '≥ ¥' + safe + ' 避免争议' : '报价至少 ¥' + safe + ' 可避免友好争议'}>
+        label={children ? '≥ ¥' + safe + ' 避免争议' : '报价不低于 ¥' + safe + ' 可避免降价争议'}>
         {children && <>{children}<br /></>}
         {warning}
       </Tooltip>

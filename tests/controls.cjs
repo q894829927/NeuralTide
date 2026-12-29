@@ -153,7 +153,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await btn('租价 ' + a.rate + '%')
         const val = Number(await l('.resources-page .numeric strong').innerText())
         for (let j = val; j > a.units; j--) await btn('减少挂牌量')
-        await btn(/挂牌出售 .* 点算力/)
+        await btn(/挂牌出租 .* 点算力/)
         break
       }
       case 'listModel':
@@ -296,7 +296,7 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await nav(6, 2)
         await l('.market-grid input').fill(a.name)
         await select('.market-grid select', a.family)
-        await btn(/发起协议/)
+        await btn(/提议制定标准/)
         break
       case 'join': {
         await nav(6, 2)

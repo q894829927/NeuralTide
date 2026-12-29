@@ -337,7 +337,7 @@ function Header({ debit }: { debit?: Debit }) {
       `可用${term('cash')}`,
       money(me.cash),
       () => open('finance'),
-      '已扣除计划支出与竞拍预留款。M 为百万资金。',
+      '已扣计划支出和竞拍预留款。1M = 100 万。',
       g.finish ? undefined : signed(fx.profit),
     ],
     [
@@ -353,7 +353,7 @@ function Header({ debit }: { debit?: Debit }) {
       term('compute'),
       Math.max(0, fx.supply - plan.used) + ' / ' + fx.supply,
       () => go('resources', 'compute'),
-      '每轮刷新的训练额度，超出部分自动付费补租。',
+      '每轮恢复。训练时算力不足，自动付费补租。本轮已挂牌则无法补租。',
     ],
     [
       Users,
@@ -523,7 +523,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
   const planning = here('victory', 'paths', true)
   if (race && !planning) {
     const options = race.project.path === 'market' ? commercialOptions(ctx, race.project) : ''
-    const status = has('project') ? '已申请验收' : race.project.hearing ? '可听证并验收' : '可申请验收'
+    const status = has('project') ? '已申请验收' : race.project.hearing ? '可申请听证和验收' : '可申请验收'
     add(
       status + ' · ' + race.lead,
       race.comparison + '。' + (options || '同轮通过先比达成率。'),
@@ -605,7 +605,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
   )
     add(
       '可参加 AGI 试验',
-      '我方已通过 ' + me.proofs.length + ' / 3 项试验，行业已通过 ' + testsComplete(g) + ' / 3 项。',
+      '试验通过数　本公司 ' + me.proofs.length + '/3　全行业 ' + testsComplete(g) + '/3',
       () => go('industry', 'trials'), focusPath === 'tech'
     )
   if (!plan.ap || finishing) return out
@@ -728,13 +728,13 @@ function Coach() {
       const product = me.models[0]
       if (fx.profit < 0 && me.cash < 20)
         return {
-          hint: '本轮预计亏损。可先接单或融资，避免期末资金为负触发紧急融资。',
+          hint: '预计亏损，可接单或融资。结算时余额为负，会触发紧急融资。',
           label: '筹措资金',
           click: () => open('finance'),
         }
       if (!ordered('price') && !ordered('promote') && !ordered('audit') && !ordered('launch')) {
         if (here('market') && view.tab !== 'portfolio' && view.tab !== 'losses')
-          return { hint: '拖动报价，比较不同价格下的份额与利润。' }
+          return { hint: '拖动报价，查看预计份额和收益。' }
         return {
           hint: '首轮已结算。查看「' + product.name + '」的客户与竞争者，试试调整价格。',
           label: '查看定价',
@@ -751,7 +751,7 @@ function Coach() {
     }
     if (here('victory'))
       return {
-        hint: '路线可以随时换。先积累路线分、完成成就，后期再用 2 轮建成胜利工程。',
+        hint: '目标可随时更换。路线分与成就达标后可开工，最快 2 轮建成。',
         label: '看产业走向',
         click: path('industry'),
       }
@@ -1012,7 +1012,8 @@ function Navigation({ mobile }: { mobile: () => void }) {
         ) : locked ? (
           <>
             <Undo2 size={19} />
-            撤回 · {pending}/{net?.room?.state.members.length}
+            <span>{pending}/{net?.room?.state.members.length} 已提交</span>
+            撤回
           </>
         ) : (
           <>
@@ -1238,7 +1239,7 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
         : orders.filter((_, k) => k !== (i ?? orders.length - 1))
     const error = preview(g, id, next).error
     if (error) {
-      notify('后续行动依赖这一步，请先撤销相关行动')
+      notify('请先撤销后续相关行动')
       play('warn')
       return
     }

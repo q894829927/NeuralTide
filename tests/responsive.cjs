@@ -63,6 +63,10 @@ const [W = '1280', H = '720', prefix = 'desk', set = 'all'] = process.argv.slice
     await p.locator('.setup-heritage input').check()
     await p.locator('.setup-scroll').evaluate((el) => (el.scrollTop = 0))
     await shot('setup')
+    assert.ok(await p.locator('.setup-quick').evaluate(el =>
+      el.scrollWidth <= el.clientWidth + 1 &&
+      el.querySelector('.minor').getBoundingClientRect().right <= el.nextElementSibling.getBoundingClientRect().left
+    ), '新手推荐和创立公司不能重叠')
     await p.locator('.setup-body .mono').last().fill('HARBOR')
     await p.locator('.setup-footer .primary').click()
     for (let i = 0; i < 6; i++) {

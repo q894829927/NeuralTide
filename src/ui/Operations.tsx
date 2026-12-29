@@ -108,7 +108,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
           </div>
           <div className="flow compute-available">
             <b>可训练 {left} 点</b>
-            <b>{current ? '已挂牌 ' + current.units : '自有可挂牌 ' + cap} 点</b>
+            <b>{current ? '已挂牌 ' + current.units : '可出租 ' + cap} 点</b>
             <Tooltip title="算力挂牌与补租" label="交易规则">
               <b>出租</b>　每轮最多挂牌 {CLOUD_LIMIT} 点自有闲置算力。挂牌后，本轮不能补租、短租或回售集群。即使没有成交，也不退还行动点。
               <br />每租出 1 点算力，你获得 {cloudScore(me, 1)} 点商业分，每轮最多 {cloudScore(me, CLOUD_LIMIT)} 点。电费按成交额的 20% 收取。
@@ -129,12 +129,12 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
             {contract.units ? contract.client + ' · 采购 ' + contract.units + ' 点' : '外部采购 0 点 · 仅限同行补租'}
           </h4>
         </div>
-        {!!contract.units && <span className="pill">上限　租价 {contract.ceiling}%</span>}
+        {!!contract.units && <span className="pill">最高出价　租价的 {contract.ceiling}%</span>}
       </div>
       <div className="cols two">
         <section className="panel stack">
           <div className="spread">
-            <h3>挂牌出售闲置算力</h3>
+            <h3>挂牌出租</h3>
             <em className="pill">本轮有效</em>
           </div>
           {me.faction === 6 && (me.openCount > 0 || me.models.some((m) => m.license === 'private')) && (
@@ -181,7 +181,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
                   <b>{money(price.net)}</b>
                 </div>
                 <div className="spread">
-                  <span>全部售出可获</span>
+                  <span>全部租出可得</span>
                   <strong className="mint">{money(round(price.net * units))}</strong>
                 </div>
               </div>
@@ -194,7 +194,7 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
                   '同轮将库存转为自用并挂牌出租算力，只需 1 点行动。'}每轮最多省 1 点。
               </small>}
               <Act primary a={{ kind: 'host', units, rate }}>
-                挂牌出售 {units} 点算力
+                挂牌出租 {units} 点算力
               </Act>
             </>
           )}
@@ -289,7 +289,7 @@ export function Resources() {
                 <h3>自建集群 {me.cluster + 1} 级</h3>
                 <b>可训练 {left} / {fx.supply} 点</b>
                 <button className="link" onClick={() => go('resources', 'cloud')}>
-                  {current ? '已挂牌 ' + current.units : '自有可挂牌 ' + cap} 点 <ArrowRight size={14} />
+                  {current ? '已挂牌 ' + current.units : '可出租 ' + cap} 点 <ArrowRight size={14} />
                 </button>
               </div>
               <div className="server-blips">
@@ -348,7 +348,7 @@ export function Resources() {
               }
               extra={<strong className="mint">+{g.env.lot} 点算力</strong>}
             >
-              <p>下轮起连续 {LEASE} 轮 <Tooltip title="算力竞拍">各家公司秘密出价。若未拍到，你会收回全部出价并获得 2 点科研。</Tooltip></p>
+              <p>下轮起连续 {LEASE} 轮 <Tooltip title="算力竞拍">出价保密。未拍到则全额退款，科研 +2。</Tooltip></p>
               <Jump to="business" tab="sharing">洽谈共享集群</Jump>
               <Auction key={g.turn} />
             </Section>
@@ -432,7 +432,7 @@ export function Resources() {
           </div>
           <div className="spread">
             <h3>本期候选人</h3>
-            <small>所有公司共享候选池 · 本轮结束后刷新</small>
+            <small>各公司共同竞聘，下轮更新名单</small>
           </div>
           {g.env.talent.length ? (
             <div className={'cols ' + (g.env.talent.length === 3 ? 'three' : 'two') + ' talent-cards'}>
@@ -518,7 +518,7 @@ function SectorHistory({ sector }: { sector: number }) {
             {metric === 'contribution'
               ? `${term('contribution')}为收入减去${term('serviceCost')}（含版本维护费），尚未扣除训练支出、工资和${term('upkeep')}。`
               : metric === 'share'
-                ? '各公司在该领域的用户占比，余下的客户由场外产品服务。'
+                ? '剩余份额归其他产品。'
                 : '每轮同时公布报价。将指针移到折线查看历史数据。'}
             空白表示该轮未营业。
           </Tooltip>
@@ -607,7 +607,7 @@ function PricingPolicy({ m }: { m: Model }) {
               <span>通用评测 {ratedQuality(m)}</span>
             </div>
             <Tooltip title="蒸馏双档" label="成本 −30%">
-              让小模型处理简单任务，按量服务成本降低 30%，通用评测和客户匹配各降低 {m.compact || (m.size === 1 && smallPartner(me)) ? 1 : 3} 分。
+              单次成本 −30%　评测、匹配各 −{m.compact || (m.size === 1 && smallPartner(me)) ? 1 : 3} 分。简单任务由小模型处理。
             </Tooltip>
             {switchRoute >= 0 ? (
               <button className="minor" disabled={locked} onClick={() => undo(switchRoute)}>
@@ -714,7 +714,8 @@ function PriceEditor({ m, rival, children }: { m: Model; rival?: { c: Company; m
         </div>
       </div>
       <div className="flow quote-costs fine">
-        <span>单位净收入 / 成本　<b>¥{n1(priceRate(copy, pred))} / ¥{n1(serviceRate(copy, pred))}</b></span>
+        <span>收入 <b>¥{priceRate(copy, pred).toLocaleString('zh-CN')}/次</b></span>
+        <span>成本 <b>¥{n1(serviceRate(copy, pred))}/次</b></span>
         <span>维护费 {money(operatingFee(g, m))}</span>
         <Tooltip title="试算口径" label="计算说明">
           {term('contribution')}为收入减去{term('serviceCost')}（含版本维护费），计算{term('operatingProfit')}时还要扣除工资和{term('upkeep')}。
@@ -775,8 +776,8 @@ function ProductRow({ c, m, s, explain }: { c: Company; m: Model; s?: Sale; expl
         <small>报价</small>¥{m.price}
       </span>
       <span>
-        <small>{explain ? <><Term id="clientFit" label="匹配" /> / <Term id="generalScore" label="评测" /></> : '匹配 / 评测'}</small>
-        {customerMatch(g, m)} / {ratedQuality(m)}
+        <small>{explain ? <Term id="generalScore" label="评测" /> : '评测'} {ratedQuality(m)}</small>
+        {explain ? <Term id="clientFit" label="匹配" /> : '匹配'} {customerMatch(g, m)}
         {m.dual ? ' 双档' : ''}
       </span>
       <span className="mint">
@@ -798,7 +799,7 @@ function PivotService({ m }: { m: Model }) {
         <small className={cloudClient(me)?.id === m.id ? 'mint' : ''}>
           {server ? '由「' + server.name + '」协同，预留 ' + PRIVATE_CLOUD_LOAD + ' 点算力，额外留住上轮 15% 的客户。' +
             (deviceRetention(g.companies[me.id], m) ? '替代端侧续约的 10%。' : '')
-            : (selected ? '端云协同暂停。' : '') + '需要已认证的非端侧大型或旗舰商业 API。'}
+            : (selected ? '端云协同暂停。' : '') + '需已认证的大型或旗舰商业 API，端侧模型除外。'}
         </small>
         {selected && pending >= 0 ? <button className="minor" onClick={() => undo(pending)}>撤销端云协同</button> :
           (server || selected) && <Act small a={{ kind: 'privateCloud', sector: selected ? -1 : m.sector }}>
@@ -810,7 +811,7 @@ function PivotService({ m }: { m: Model }) {
   if (me.faction !== 16) return null
   if (me.pivot === 0 && longText(me, m))
     return <small className="mint">长文缓存 · {m.cacheStreak === 2 ? '单位服务成本比普通版低 10%' :
-      m.cacheStreak ? '本轮免长文附加成本，再有销量可再降 10%' : '单位服务成本 +10%，本轮有销量后开始缓存'}</small>
+      m.cacheStreak ? '本轮免长文附加费。若仍有销量，下轮单次成本比普通版低 10%。' : '单位服务成本 +10%，本轮有销量后开始缓存'}</small>
   if (me.pivot !== 1 || m.sector < 3) return null
   const reason = swarmReason(me, m.sector)
   const pending = orders.findIndex(a => a.kind === 'swarm' && a.sector === m.sector)
@@ -898,11 +899,11 @@ export function Market() {
                   <h3><SectorName i={sector} /></h3>
                   <Tooltip title={clients.buyer.name + ' · 客户偏好'} label={clients.buyer.name}>
                     {clients.info} {clients.buyer.info}
-                    {offer && <>旗舰的客户匹配达到行业基线，可加价至 ¥{offer}。</>}
+                    {offer && <>匹配达标，旗舰可加价至 ¥{offer}。</>}
                     <span className="flow">
                       {clients.weights.map((v, j) => <b key={j} style={{ color: COLORS[j] }}>{STATS[j]} {v}%</b>)}
                     </span>
-                    客户对许可的选择会随时代改变，集中在同一渠道的供应商会互相分流。
+                    许可偏好随时代变化，同类许可的产品会分流客源。
                   </Tooltip>
                   <span className="pill">{LICENSE[clients.buyer.license].name} 优先</span>
                   <span className="fine">价格敏感度 {clients.sensitivity > 1.7 ? '高' : clients.sensitivity > 1.2 ? '中' : '低'}</span>
@@ -924,7 +925,7 @@ export function Market() {
                   </div>
                 ) : (
                   <Empty
-                    title="尚无玩家进入"
+                    title="暂无在售产品"
                     detail="抢先发布产品，争取第一批客户。"
                     icon={BriefcaseBusiness}
                   />
@@ -1072,7 +1073,7 @@ function Contract({ t }: { t: Tender }) {
       <div>
         <h3>{t.client}</h3>
         <p>
-          {t.description} · 最低评测 {t.threshold}
+          {t.description} · 通用评测 ≥ {t.threshold}
         </p>
       </div>
       <div className="spread">
@@ -1100,7 +1101,7 @@ function Contract({ t }: { t: Tender }) {
         </div>
         {!!count && eligible && (
           <div className="spread tender-outlook">
-            <small>按对手未让价估算 · 最高 {bestRival} 分</small>
+            <small>对手最高约 {bestRival} 分（未让价）</small>
             {improve && <button className="link" onClick={design}>改进模型 <ArrowRight size={14} /></button>}
           </div>
         )}
@@ -1121,8 +1122,8 @@ function Contract({ t }: { t: Tender }) {
           {kimi && (
             <label className="bid-option">
               <input type="checkbox" checked={swarm} disabled={!!reason} onChange={e => setAssist(e.target.checked)} />
-              <span>项目攻关 <b>+{PROJECT_BONUS} 分</b>
-                <small>{reason || '消耗 ' + SWARM_COST + ' 点算力，实收不变。本轮不能再做深度研究，落标也会消耗算力。'}</small>
+              <span>项目攻关 <b>投标评分 +{PROJECT_BONUS} 分</b>
+                <small>{reason || '消耗 ' + SWARM_COST + ' 点算力，合同款不变。落标不退算力，本轮无法深度研究。'}</small>
               </span>
             </label>
           )}
@@ -1131,7 +1132,7 @@ function Contract({ t }: { t: Tender }) {
               <input type="checkbox" checked={showcase} disabled={!result.casePoints} onChange={e=>setCite(e.target.checked)}/>
               <span>带「{result.client}」案例投标{!!result.casePoints&&<b className="nowrap">+{result.casePoints} 分</b>}
                 <small>{!result.casePoints?'让价已达上限，保留额外续约。':
-                  showcase?'按让价 '+result.scoredDiscount+'% 计分，实收不变。无论中标与否，本轮均无额外续约。':
+                  showcase ? '让价 ' + off + '%，按 ' + result.scoredDiscount + '% 评分。' + (off ? '合同款只减 ' + off + '%。' : '合同款不变。') + '即使落标，本轮也无额外续约。' :
                   '不使用案例时，额外保留该领域上轮 '+PANGU_KEEP*100+'% 的客户。'}</small>
               </span>
             </label>
@@ -1143,12 +1144,15 @@ function Contract({ t }: { t: Tender }) {
           {me.faction === 26 && (
             <label className="bid-option">
               <input type="checkbox" checked={outsource} onChange={e => delegate(e.target.checked)}/>
-              <span>委托交付<small>中标后，你将支付合同款的 25% 作为交付费，下轮仍可投标。</small></span>
+              <span>委托交付<small>交付费为合同款的 25%，下轮仍可投标。</small></span>
             </label>
           )}
-          <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}), ...(showcase && {showcase:true}), ...(swarm && {swarm:true}) }}>
-            投标 {deliveryIncome(result.reward,outsource)}M
-          </Act>
+          <div className="spread tender-submit">
+            <span>中标可得 <b>{deliveryIncome(result.reward, outsource)}M</b></span>
+            <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}), ...(showcase && {showcase:true}), ...(swarm && {swarm:true}) }}>
+              投标
+            </Act>
+          </div>
         </>
       ) : result.reason && (
         <button className="subtle" onClick={design}>
@@ -1194,7 +1198,7 @@ export function Business() {
           <div className="flow tender-guide">
             {me.nextBid > g.turn ? <b role="status" className="amber">正在交付上轮订单，本轮暂停投标</b> : <>
               {g.turn - (me.lastPenalty ?? -10) <= 3 && <p className="danger">谴责处罚期间，{term('tenderScore')} −6。</p>}
-              <p>每轮限投 1 份 · 中标商业分 +5 · 落标科研 +2 · 自行交付下轮停投</p>
+              <p>每轮限投 1 份 · 中标商业分 +5 · 落标科研 +2。中标后，下轮自动交付订单，不能投标{me.faction === 26 && '（委托交付除外）'}。</p>
             </>}
             <Tooltip title="投标评分公式" label="计分规则">
               {term('tenderScore')} = 通用评测 + 许可匹配 6 分 + 认证 3 分 + 声誉 × 0.095 + 让价百分数 × {TENDER_RATE} + 投标加成。

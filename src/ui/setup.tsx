@@ -299,7 +299,7 @@ export function Setup({
                   {strengths[index]}
                 </div>
                 <details className="firm-details">
-                  <summary>数值特长、经营难点与战略转型</summary>
+                  <summary>特长、难点与转型</summary>
                   <BonusList text={f.bonus} compact />
                   <small><b className="amber">经营难点　</b>{desc.risk}</small>
                   <small>
@@ -382,7 +382,7 @@ export function Setup({
               <p className="setting-caption">{SCENARIOS[config.scenario].desc}</p>
               <label className="field">
                 <span>
-                  世界种子 <small>相同种子可复现开局</small>
+                  世界种子 <small>设置和种子相同，开局相同</small>
                 </span>
                 <div className="inline stretch">
                   <input
@@ -410,7 +410,7 @@ export function Setup({
             {!online && (
               <button className="minor" onClick={() => setConfig({ ...config,golden:false, speed: 1, difficulty: 'easy' })}>
                 <BookOpen size={16} />
-                新手推荐 · 快速新锐
+                新手推荐 <small>24 轮 · 新锐难度</small>
               </button>
             )}
             <span className="subtle-text">
@@ -458,7 +458,7 @@ export function OnlineMenu({ net, host, close }: { net: Net; host: () => void; c
           <button className="tile-btn" onClick={() => void net.resume(last)} disabled={net.busy}>
             <RefreshCw />
             <span>
-              <b>恢复上次席位</b>
+              <b>重返房间</b>
               <small>
                 {last.name} · {last.code}　{last.progress}
               </small>
@@ -483,7 +483,7 @@ export function OnlineMenu({ net, host, close }: { net: Net; host: () => void; c
                   <ArrowRight size={17} />
                 </button>
               ))}
-              <small>这台设备保留最近 10 个席位。已开局的对战需要原主机在线。</small>
+              <small>本机保留最近 10 条记录。重连时原主机须在线。</small>
             </div>
           </details>
         )}
@@ -491,7 +491,7 @@ export function OnlineMenu({ net, host, close }: { net: Net; host: () => void; c
           <RadioTower size={24} />
           <span>
             <b>创建房间</b>
-            <small>本机作为主机，为局域网好友提供游戏页面</small>
+            <small>创建局域网房间</small>
           </span>
           <ArrowRight size={19} />
         </button>
@@ -516,7 +516,7 @@ export function OnlineMenu({ net, host, close }: { net: Net; host: () => void; c
               maxLength={6}
             />
           </label>
-          <Field label="首选原型" value={index} set={setIndex} options={FACTIONS.map((x, i) => [i, x.name])} />
+          <Field label="首选公司" value={index} set={setIndex} options={FACTIONS.map((x, i) => [i, x.name])} />
           <label className="field">
             <span>公司名称</span>
             <input
@@ -766,7 +766,7 @@ export function MatchRoom({ net, close, menu }: { net: Net; close: () => void; m
           <p className="fine"><TimeLimit seconds={s.config.grace} /></p>
         ) : null}
         {!!s.clock?.late.length && (
-          <p className="amber">上轮超时代行　{s.clock.late.map((id) => s.members[id].name).join('、')}</p>
+          <p className="amber">上轮超时，电脑代管　{s.clock.late.map((id) => s.members[id].name).join('、')}</p>
         )}
         {net.status && (
           <div className="note">

@@ -50,15 +50,15 @@ function Option({m,service,endpoint}:{m:Model;service:Service;endpoint?:true}){
     <div className="flow"><SectorName i={m.sector} short/><b>{m.name}{endpoint&&' · 高级托管'}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
     {service==='free'?<>
       <small>{LICENSE[m.license].name}　报价 ¥{m.price}</small>
-      <small>每次收 ¥{(m.price*trialRate(me.faction,me.pivot)).toLocaleString('zh-CN')}{m.provider!==undefined&&'（分成前）'}，服务成本 ¥{n1(serviceRate(m,fx))}</small>
+      <small>收入 ¥{(m.price*trialRate(me.faction,me.pivot)).toLocaleString('zh-CN')}/次{m.provider!==undefined&&'（分成前）'}　成本 ¥{n1(serviceRate(m,fx))}/次</small>
     </>:<small>{LICENSE[m.license].name}　¥{m.price}　{service==='priority'?'专享价 ¥'+n1(m.price*(pro?1.25:1.15)):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>}
-    {endpoint&&<small className="mint">剩 {endpointUsed(g,m,g.turn-1)?2:1} 轮 · 预留 2 点算力 · 实收 ¥{n1(m.price*0.82)}（82%）</small>}
-    {pro&&<small className="mint"><Term id="proWorkflow" /> · 单价 +25% · 额外留客 15% · 预留 +{me.pivot===1&&m.sector===4?1:2} 点算力</small>}
+    {endpoint&&<small className="mint">剩 {endpointUsed(g,m,g.turn-1)?2:1} 轮　收入 ¥{(m.price*0.82).toLocaleString('zh-CN')}/次　预留 2 点算力</small>}
+    {pro&&<small className="mint"><Term id="proWorkflow" />　单价 +25%<br />额外预留 {me.pivot===1&&m.sector===4?1:2} 点算力<br />多留住上轮 15% 的客户</small>}
    </div>
    {!g.finish&&<>
-    <div className="program-impact">
-      <small>{current?'停止后':me.program?'改选后':'开启后'} · 用户 / 公司利润</small>
-      <div>{n1(sold)} → {n1(next)} 万　<b className={change<0?'danger':'mint'}>{signed(change)}M</b></div>
+    <div className="program-impact flow">
+      <div><small>{current?'停止后':me.program?'改选后':'开启后'}用户数</small><div>{n1(sold)} → {n1(next)} 万</div></div>
+      <div><small>营业利润变化</small><div><b className={change<0?'danger':'mint'}>{signed(change)}M</b></div></div>
     </div>
     {current&&pending>=0?<button className="minor" onClick={()=>undo(pending)}>撤销</button>:
     <Act a={{kind:'program',service:wanted,sector:m.sector,...(!current&&extra)}} small>{current?'停止':me.program?'改选':'开启'}{!current&&' · '+terms.cost+'M'}</Act>}
@@ -73,7 +73,7 @@ function ServicePanel({service,fits}:{service:Service;fits:Model[]}){
  return <section className="panel stack tight">
    <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
    <p>{service==='free' ? <>按报价的 {n1(rate*100)}% 收费，更容易吸引用户。每次服务的成本不变。</>
-     : service==='priority' ? (me.faction===4 ? '单价 +15% · 专业工作流 +25%' : '单价 +15%') : '社区评分 +6 · 设备上限 +1 档'}{' '}
+     : service==='priority' ? (me.faction===4 ? '单价 +15%，专业工作流改为 +25%' : '单价 +15%') : '社区评分 +6 · 设备上限 +1 档'}{' '}
      <Tooltip title={programTitle(me,service)+'规则'}>
        {service==='free' && me.faction===0
          ? '所有领域的商业 API 均可开启。若产品独占本领域销量榜首，你在该领域的品牌值提高 6 点，整个领域下轮的需求增加 15%。每个产业阶段限一次。'
@@ -116,9 +116,9 @@ export function ProductPrograms({m}:{m:Model}){
  if(!options.length)return <small>这款产品没有可用的专项计划。</small>
  return <>
    <small className={replacing?'amber':''}>
-     全公司仅可执行一项专项计划{replacing&&'，改选会停止'+SECTORS[active.sector].short+'的「'+programTitle(me,active.service,active.endpoint)+'」'}
+     {replacing && '改选后将停止' + SECTORS[active.sector].name + '的「' + programTitle(me,active.service,active.endpoint) + '」。'}全公司限一项。
    </small>
-   {stopped>=0&&<button className="minor" onClick={()=>undo(stopped)}>撤销停止专项</button>}
+   {stopped>=0&&<button className="minor" onClick={()=>undo(stopped)}>恢复计划</button>}
    {options.map(service=><ServicePanel key={service} service={service} fits={[m]}/>)}
  </>
 }
@@ -166,9 +166,9 @@ function Job({job}:{job:CommunityJob}){
      <span className="color">{x.value} 分</span>
     </div>)}
    </div>:<p>暂无符合设备要求的参选版本。</p>}
-   {invite && invite.model===api && <small className="mint">{api.name} · {me.nextMeet>g.turn?'开发者日冷却中':'本轮举办开发者日可参选，预计 '+invite.value+' 分'}</small>}
+   {invite && invite.model===api && <small className="mint">{api.name} · {me.nextMeet>g.turn?'开发者日还需筹备 ' + (me.nextMeet - g.turn) + ' 轮':'本轮举办开发者日可参选，预计 '+invite.value+' 分'}</small>}
    <div className="spread">
-    <small className={own&&own.value===top.value?'mint':''}>{own?own.value===top.value?'你的版本暂列第一':'距离首位 '+n1(top.value-own.value)+' 分':invite && invite.model===api?'商业 API 待参选':count?'模型超出设备上限':'你的公司尚无可用版本'}</small>
+    <small className={own&&own.value===top.value?'mint':''}>{own?own.value===top.value?'你的版本暂列第一':'距离首位 '+n1(top.value-own.value)+' 分':invite && invite.model===api?'商业 API 待参选':count?'模型过大，设备无法运行':'你的公司尚无可用版本'}</small>
     {ready?<Jump to="market" tab="portfolio" index={job.sector}>开源维护</Jump>:<button className="link" onClick={()=>go('model','editor',job.sector)}>设计新模型 <ChevronRight size={15}/></button>}
    </div>
  </section>
@@ -192,10 +192,10 @@ function Meetup() {
   })
   return <>
     <p>花费 {cost}M · 生态分 +2.5 · 声誉 +2 · 社区评分 +3 · 下轮不能举办{' '}
-      <Tooltip title="开发者日规则">开源模型从开放权重的下一轮起自动参选。自研商业 API 仅在活动当轮参选，入选后该版本的用户计入生态。换代后须重新接入。{API_DAY_RULE}</Tooltip>
+      <Tooltip title="开发者日规则">开源模型从开放权重的下一轮起自动参选。自研商业 API 仅在活动当轮参选，入选后该版本的用户计入生态。新版 API 须重新接入。{API_DAY_RULE}</Tooltip>
     </p>
     {me.models.some(developerApi) && <small>
-      {entrants.length ? `本轮可送选 API · ${entrants.join('、')}。有 API 入选，本场另获 ${apiDayBonus(me)} 点生态分，只计一次。` : '本轮暂无可入围的自研 API'}
+      {entrants.length ? `本轮可送选 API · ${entrants.join('、')}。API 入选，生态分 +${apiDayBonus(me)}（每场限一次）。` : '本轮暂无可入围的自研 API'}
     </small>}
     {me.faction === 15 && me.pivot >= 0 && (
       <small className={cost < METRIC.meetup ? 'mint' : ''}>
@@ -237,7 +237,7 @@ export function Community(){
           每个项目每家公司只取评分最高的版本。按任务表现、效率和版本新旧评选，每轮选一个模型，同分抽签。私有部署和代为托管的产品不参选。
           <br />开发者中心让设备上限放宽一档，开源维护仅给开源版本再放宽一档。版本按发布时间每年扣 2.4 分，最多扣 20 分。结算时计入本轮开发者日的加分。
           <br />开源入选获 {research} 科研和 {community} 生态分。自研 API 每次接入获 {PROJECT_REWARD.research} 科研和 {PROJECT_REWARD.community} 生态分，该版本用户计入生态。{API_DAY_RULE}
-          <br />开源采用与 API 接入合计每 4 次折算为 1 次衍生成就。累计获选 12 次可获得「开发者之选」。
+          <br />开源采用和 API 接入每满 4 次，计 1 次衍生成就。累计获选 12 次可获得「开发者之选」。
         </Tooltip>
       </h3>
       <Jump to="market" tab="programs">开源维护 +6 分</Jump></div>
@@ -282,7 +282,7 @@ export function Community(){
       </div>
       <p className="fine">
         每次同行衍生 · 生态分 +{peer} · 声誉 +0.5{peerResearch > 0 && ' · 科研 +1'}{' '}
-        <Tooltip title="同行衍生奖励">你开放权重后，同行从下一轮起就能用它训练新模型。每当同行发布一款基于这些权重的衍生模型，你都会获得奖励。你的开源模型仍可收取托管费用。</Tooltip>
+        <Tooltip title="同行衍生奖励">你开放权重后，同行从下一轮起就能用它训练新模型。同行每发布一款基于这些权重的衍生模型，你就能获得奖励。你的开源模型仍可收取托管费用。</Tooltip>
       </p>
       <div className="spread">
         <Jump to="model" tab="library">浏览开放权重</Jump>

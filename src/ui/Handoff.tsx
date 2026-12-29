@@ -128,7 +128,7 @@ export function HandoffPicker({close,play,initial}:{close:()=>void;play:(g:Match
         </div>
       </div>
    </div>:<div className="handoff-wait" role="status">
-    <CircuitBoard size={34}/><h3>{!safe?'请输入世界种子':error?error:yearOf({turn:status,config:{speed:2}})+' 年 · 各家公司正在经营'}</h3>
+    <CircuitBoard size={34}/><h3>{!safe?'请输入世界种子':error?error:'正在推演 '+yearOf({turn:status,config:{speed:2}})+' 年…'}</h3>
     <Bar value={status} max={limit}/>
    </div>}
   </div>

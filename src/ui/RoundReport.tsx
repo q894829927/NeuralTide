@@ -53,7 +53,7 @@ function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']
     const cloud = text.match(/^本轮挂牌 (\d+) 点云算力，成交 (\d+) 点，其中外部客户租用 (\d+) 点。扣除电费后收入 (.+)$/)
     if (phase) {
       const milestone = text.split('。')[0] + '。'
-      const rule = phase === 'market' ? commercialRule.replace('本轮售卡', '验收当轮售卡') : focusedReview(g, phase)
+      const rule = phase === 'market' ? commercialRule.replace('本轮售出显卡', '验收当轮售出显卡') : focusedReview(g, phase)
       milestones.unshift({ ...line, text: milestone + (g.finish ? '' : '二期验收 · ' + rule + '。') })
     } else if (/^「[^」]+」验收未通过。/.test(text)) {
       milestones.unshift(line)
@@ -62,7 +62,7 @@ function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']
     } else if (firstPaper && line.kind === 'star' && text.startsWith(firstPaper)) {
       milestones.push({ ...line, text: '首项前沿研究 · ' + text })
     } else if (cloud) {
-      results.push({ ...line, text: `算力成交 ${cloud[2]} / ${cloud[1]} 点（外部客户 ${cloud[3]} 点），净收入 ${cloud[4]}。` })
+      results.push({ ...line, text: `租出 ${cloud[2]}/${cloud[1]} 点算力，其中外部客户 ${cloud[3]} 点。净收入 ${cloud[4]}。` })
     } else if (text.startsWith('本轮挂牌的算力未售出。')) {
       results.push({ ...line, text: '挂牌算力未成交。' })
     } else if (/^你向 .+ 售出 \d+ 批 /.test(text)) {
@@ -70,7 +70,7 @@ function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']
     } else if (/ 剩余 \d+ 批。现价 /.test(text)) {
       stock = line
     } else if (
-      /^拿下.+的订单，实收 |将订单交给了 | 获批，预算 |获准在.+设立分部/.test(text) ||
+      /^本轮算力未租出，|^中标「|^拿下.+的订单，实收 |将订单交给了 | 获批，预算 |获准在.+设立分部/.test(text) ||
       /^(签下|拍下 |你在.+的竞聘中)| 以 \d+M (签下|拍下 )|同价续约 \d+ 轮|转投 .+，新合约|合约期满，已离职。$/.test(text) ||
       /^(从 .+ 购入 |从库存中调取 |回收剩余 |本轮挂牌 )| 已售罄。|备货 \d+ 批/.test(text)
     ) results.push(line)
@@ -123,17 +123,17 @@ function MoneyReport() {
     ['服务成本', -r.service],
     ['固定收入与补贴', r.grant],
     ['工资与维护', -r.salary - r.upkeep],
-    ['标准授权与股息', r.royalty - r.dividends],
-    ['算力供货净收入', r.hosting],
+    ['标准授权收支减去分红', r.royalty - r.dividends],
+    ['出租算力净收入', r.hosting],
   ]
   if (r.authorIncome) operating.push(['托管分成收入', r.authorIncome])
   const oneOff: [string, number][] = [
-    ['行动净额', -r.spend],
+    ['行动收支', -r.spend],
     ['签约金预留与收回', r.transfers ?? 0],
-    ['招标入账', r.orders],
+    ['中标收入', r.orders],
     ['显卡销售与回收', r.hardware ?? 0],
-    ['训练补租返还', r.discount],
-    ['中标和购卡支出', -r.bids],
+    ['退还补租差价', r.discount],
+    ['竞拍、竞聘、分部及购卡支出', -r.bids],
     ['紧急融资', r.emergency ?? 0],
   ]
   return (
@@ -155,7 +155,7 @@ function MoneyReport() {
         </div>
       </div>
       {r.estimate && (
-        <p>提交时预计营业利润 {signed(r.estimate.profit)}M · 实际与预计差额 {signed(round(r.profit - r.estimate.profit))}M</p>
+        <p>营业利润　预计 {money(r.estimate.profit)}　实际 {money(r.profit)}</p>
       )}
       <div className="cash-breakdown">
         {[operating, oneOff].map((group, i) => (
@@ -233,8 +233,8 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
   const result = c.sales.find((s) => s.sector === task?.sector)
   const finances = (
     <section className="report-economy">
-      <h3>{g.finish ? '我方末轮财务与路线进展' : '本轮财务与路线进展'}{' '}
-        <Tooltip title="资金净变化与用户份额">资金净变化包括营业利润和训练、咨询等其他收支。全公司用户份额按所有参赛公司在各领域的用户总数计算。</Tooltip>
+      <h3>{g.finish ? '末轮收支与胜利进度' : '本轮财务与路线进展'}{' '}
+        <Tooltip title="资金净变化与用户份额">资金净变化包括营业利润和训练、咨询等其他收支。用户份额 = 本公司用户数 ÷ 全部参赛公司用户数。</Tooltip>
       </h3>
       <button className="report-kpis" onClick={() => select('money')} title="查看经营明细">
         {[
@@ -260,7 +260,7 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
     </section>
   )
   const headline = continuing && tab === 'summary' && current?.launched
-    ? current.model.incident ? '新品发布 · 事故预警'
+    ? current.model.incident ? '发布事故'
       : current.record ? '新品发布 · 刷新行业纪录'
       : current.qualityRank === 1 ? '新品发布 · 评测第一' : '新品发布'
     : undefined
@@ -329,7 +329,7 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
               </button>
             )}
             {!g.finish && net?.room?.state.clock?.late.includes(c.id) && (
-              <p className="note amber">上轮倒计时结束时尚未提交，电脑代行了这一轮。你现在已恢复手动经营。</p>
+              <p className="note amber">上轮超时，电脑已代管。本轮由你操作。</p>
             )}
             {wave && (
               <div className="wave-row report-wave">
@@ -355,7 +355,7 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
                       'M。' +
                       (result.share >= task.share && contribution(result) > 0
                         ? '你守住了市场，产品收入也超过了服务成本。'
-                        : '目标是保住份额且贡献为正。可以在领域复盘里试试其他报价。')
+                        : '守住份额，收入高于服务成本。可在「领域复盘」试算。')
                     : '本轮没有在售产品。你可以换个领域继续经营。'}
                 </p>
               </div>

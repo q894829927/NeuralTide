@@ -129,7 +129,7 @@ export class Rooms {
       } catch (err) {
         console.error('联机存档无法写入', err)
         for (const s of r.seats)
-          send(s.socket, { type: 'error', message: '主机存档写入失败，本局仍在内存中运行' })
+          send(s.socket, { type: 'error', message: '主机存档失败。退出可能丢失进度。' })
       }
     const members = r.seats.map(({ name, faction, auto, ready, socket }, id): Member => ({
       id,
@@ -227,7 +227,7 @@ export class Rooms {
         if (a.type === 'resume') {
           const room = this.lookup(a.code, true)
           const seat = room.seats.find((s) => s.key === a.token)
-          check(seat, '此设备没有该席位的恢复凭据')
+          check(seat, '请用上次的设备和浏览器重连')
           this.link(socket, room, seat)
           return
         }
@@ -290,7 +290,7 @@ export class Rooms {
             '只能为自己启用电脑代管，房主也可为离线玩家启用代管'
           )
           if (!r.game) {
-            check(host && !other.socket, '仅能移出已离线玩家')
+            check(host && !other.socket, '只能移出离线玩家')
             r.seats.splice(a.id, 1)
             r.host = r.seats.indexOf(s)
             break
@@ -299,7 +299,7 @@ export class Rooms {
           other.auto = !!a.enabled
           if (r.seats.every((z) => z.auto)) {
             other.auto = false
-            throw Error('至少留一位手动玩家')
+            throw Error('至少 1 人自行操作')
           }
           if (other.auto) other.plan = undefined
           this.advance(r)
@@ -307,7 +307,7 @@ export class Rooms {
         }
         case 'submit':
         case 'withdraw': {
-          check(r.game && !r.game.finish && a.turn === r.game.turn, '轮次已变更，请刷新计划')
+          check(r.game && !r.game.finish && a.turn === r.game.turn, '回合已结束，操作未生效')
           check(!s.auto, '请先取消代管')
           if (a.type === 'withdraw') {
             s.plan = undefined

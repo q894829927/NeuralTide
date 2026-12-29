@@ -119,7 +119,7 @@ for(const golden of [false,true])test((golden?'黄金时代':'快速局')+' · �
     one.send({ type: 'submit', turn: 0, orders: [] })
     await one.room((s) => s.state.game?.turn === 1)
     one.send({ type: 'submit', turn: 0, orders: [] })
-    assert.match((await one.next('error')).message, /变更/)
+    assert.match((await one.next('error')).message, /回合已结束，操作未生效/)
     const tx = await client(h.url)
     tx.send({ type: 'resume', code, token: 'bad' })
     await tx.next('error')
@@ -261,7 +261,9 @@ test('苹果端云协同与 Hugging Face 高级托管由主机按席位和最近
     await advance([], [])
     assert.deepEqual(g.companies[1].endpointOffers, [base])
     await advance([], [endpoint, { kind: 'meetup' }])
-    assert.ok(g.reports[1].advantages?.some(line => line.includes('实收 82%')))
+    const hosted = g.companies[1].models.find(m => m.sector === endpoint.sector)!
+    const income = (hosted.price * 0.82).toLocaleString('zh-CN')
+    assert.ok(g.reports[1].advantages?.some(line => line.includes('预留 2 点算力　收入 ¥' + income + '/次')))
     assert.ok(g.reports[1].lines.some(line => line.text.includes('企业办公「高级托管」本轮维护费为 2M')))
     const invite: Action = { kind: 'propose', to: 1, deal: 'research' }
     const accept: Action = { kind: 'accept', from: 0 }

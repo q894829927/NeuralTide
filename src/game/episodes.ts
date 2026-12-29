@@ -67,7 +67,7 @@ export const EPISODES: EpisodeSpec[] = [
     question: '芯片供应充足，客户也能自建机房。你会把闲置算力租给同行，还是留给自己训练模型？',
     objectives: [
       { title: '自有算力集群达到', tip: '在算力中心扩建自有集群，短租不会提高集群等级。', target: 4, unit: '级', value: (p) => p.now.cluster + 1 },
-      { title: '实际售出算力', tip: '对照外部采购的出价上限，将闲置的自有算力挂牌出售。', target: 20, unit: '点', accumulate: true, value: sum('hosted') },
+      { title: '累计租出算力', tip: '对照外部采购的出价上限，将闲置的自有算力挂牌出租。', target: 20, unit: '点', accumulate: true, value: sum('hosted') },
       { title: '营业利润为正', tip: '在资金页核对营业利润，优先调整亏损产品的报价。', target: 5, unit: '轮', accumulate: true, value: (p) => Number(p.profit > 0) },
     ],
   },
@@ -204,7 +204,7 @@ export const EPISODES: EpisodeSpec[] = [
     objectives: [
       {
         title: '新科研编程模型的推理能力',
-        tip: '先发布推理能力强的科研编程模型，低价份额可以留到下一轮争取。',
+        tip: '先发布擅长推理的编程模型，下轮再降价争取份额。',
         target: 110,
         value: (p) => Math.max(0, ...p.newModels.filter((m) => m.sector === 4).map((m) => m.stat[2])),
       },

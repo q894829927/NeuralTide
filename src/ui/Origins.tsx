@@ -222,8 +222,8 @@ export function Origins(props: SessionProps) {
                 </button>
               ))}
               <small>
-                仅你选择 +1 分 · 超半数选择各 −1 分{' '}
-                <Tooltip title="科研序章计分">选项分数已计入优先资助。每轮按选择同一课题的实验室数量加减分。6 轮后，积累最多的方向会给公司带来永久加成。</Tooltip>
+                只有你选 +1 分　超过半数选择同一项，各 −1 分{' '}
+                <Tooltip title="科研序章计分">已含资助加分。每轮按选择同一课题的实验室数量加减分。6 轮后，积累最多的方向会给公司带来永久加成。</Tooltip>
               </small>
               {s?.clock?.late.includes(id) && (
                 <small className="amber">上次超时，电脑代为选题。本轮已恢复手动选择。</small>

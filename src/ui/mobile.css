@@ -1331,6 +1331,8 @@
     display: none;
   }
   .setup-quick .minor {
+    flex-wrap: wrap;
+    justify-content: center;
     font-size: 12px;
     padding: 7px;
     gap: 6px;

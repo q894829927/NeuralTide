@@ -130,7 +130,7 @@ function Fronts() {
                   每个方向的进度等于各家公司的平均贡献加上公共研究进度。公共研究每轮增加 1.25 点。参考年为 {base}，进度领先的方向优先突破。
                   {normal > earliest && <>常规目标为 {normalTarget} 点。以 {normal} 年为基准，每提前一年多需 22% 的进度。</>}
                   <br />每研究一项相关技术或在受益领域发布一款模型，你的贡献增加 4 点。模型许可与该方向匹配时再加 2 点。市场份额与匹配的行业标准也会带来持续贡献。
-                  {i === AGI_STAGE - 1 && <><br />进入 AGI 时代需要全行业合计通过三项公开试验，且至少一个研究方向达到目标。</>}
+                  {i === AGI_STAGE - 1 && <><br />全行业通过 3 项公开试验，且至少 1 个研究方向达标后，进入 AGI 时代。</>}
                 </Tooltip>
               </div>
               <p className="fine">
@@ -268,7 +268,7 @@ function StandardBoard() {
         </div>
         <em className="pill">{eraName(g)}</em>
       </div>
-      {!endEra && <p>延续至下个时代 · 影响力排名第 1 且 ≥ 18 · 保留 50% 影响力</p>}
+      {!endEra && <p>影响力第一且达到 18 点，标准延续至下个时代。保留一半影响力。</p>}
       <div className="market-grid">
         <div className="stack">
           {ordered.length ? (
@@ -351,7 +351,7 @@ function StandardBoard() {
                 。发起者不能退出自己制定的标准。
               </small>
               <Act a={{ kind: 'createStandard', family, name: safeName(name, 26) }} primary>
-                发起协议　6M
+                提议制定标准　6M
               </Act>
             </section>
           ) : (
@@ -384,7 +384,7 @@ export function Treasury() {
     ['投资人分红', -fx.dividends],
   ]
   if (fx.authorIncome) charges.push(['托管分成收入', fx.authorIncome])
-  if (g.finish) charges.push(['算力供货净收入', g.reports[me.id].hosting])
+  if (g.finish) charges.push(['出租算力净收入', g.reports[me.id].hosting])
   const financing = plan.rows.findIndex((r) => r.action.kind === 'finance')
   const consulting = plan.rows.findIndex((r) => r.action.kind === 'consult')
   const ready = !g.finish && financing < 0 && !offer.reason
@@ -392,7 +392,7 @@ export function Treasury() {
   const share = 100 - me.equity
   const projected = me.cash + fx.profit
   const isLoss = projected < 0
-  const emergency = '期末资金为负时自动补至 22M，最多出让 10% 股权，扣 8 点声誉和 25 点综合分。下轮暂停竞拍、竞聘、投标、分部申请和胜利工程。'
+  const emergency = '期末余额为负时补至 22M。最多出让 10% 股权，声誉 −8，综合分 −25。下轮暂停竞拍、竞聘、投标、申请分部和工程建设。'
   return (
     <div className="cols two treasury">
       <section className="panel account-sheet">
@@ -445,7 +445,7 @@ export function Treasury() {
         <p>
           {ready ? <>出让股权 {offer.share}% · 综合分 −{+(offer.share * 0.72).toFixed(2)} · 分红比例 {me.equity + offer.share}%</>
             : <>投资人持股 {me.equity}% · 综合分 {+(-me.equity * 0.72).toFixed(2)}</>}{' '}
-          <Tooltip title="股权与分红">盈利时，投资人按持股比例分红。每出让 1% 股权，综合分扣 0.72 分。</Tooltip>
+          <Tooltip title="股权与分红">每出让 1% 股权，综合分 −0.72。盈利时按股分红。</Tooltip>
         </p>
         {!g.finish && (
           <>
@@ -920,7 +920,7 @@ function VictoryPaths() {
               <div className="stack tight path-tasks">
                 <div className={achieved ? 'met' : ''}>
                   {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
-                  {!achieved ? (k === 'market' ? commercialGoal(me) : r.need) : k !== 'market' || g.finish ? '前置成就已完成'
+                  {!achieved ? (k === 'market' ? commercialGoal(me) : r.need) : k !== 'market' || g.finish ? '立项成就已完成'
                     : ctx.commercial.achievement}
                 </div>
                 {early && !g.finish && <small>{alternative}</small>}
@@ -965,7 +965,7 @@ function VictoryPaths() {
             查看排名 <ArrowRight size={16} />
           </button>
         </div>
-        <p>2035 年末无人完工时，依次比较综合分、声誉和资金。</p>
+        <p>2035 年末无人完工，依次比综合分、声誉、资金。</p>
       </section>}
     </>
   )

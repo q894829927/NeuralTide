@@ -223,7 +223,7 @@ test('商业验收简述与详述共用同一条排名或结余条件，双人�
     const c = g.companies[0]
     assert.equal(reviewText(g, 'market', true, { ...c, sold: 9 }), short)
     const supplier = reviewText(g, 'market', true, { ...c, sold: 10 })
-    assert.match(supplier, /^本轮售卡且营业利润不为负即可/)
+    assert.match(supplier, /^本轮售出显卡，营业利润 ≥ 0。/)
     assert.ok(supplier.includes(short.split('即可')[0]))
   }
 })
@@ -910,7 +910,7 @@ test('蒸馏双档降本与评测同步，私有部署和同标准的续约份�
   assert.ok(sum(next.map((s) => s.share)) <= 100)
   assert.ok(sum(next.map((s) => s.units)) <= w.env.demand[3] + 0.1)
   const t = { ...w.env.tenders[0], sector: 3, threshold: m.quality - 1 }
-  assert.equal(tenderScore(w, current, t, 0).reason, '模型评测未达标')
+  assert.equal(tenderScore(w, current, t, 0).reason, '通用评测不足')
 })
 
 test('历史用户、联合研究和实验室分享三份额外数据，两款新品不能重复消费', () => {

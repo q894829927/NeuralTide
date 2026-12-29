@@ -141,7 +141,7 @@ export function useNetwork() {
         clearTimeout(timeout)
         setBusy(false)
         if (e.code === 4001) {
-          setStatus('席位已在其他窗口恢复')
+          setStatus('已在其他窗口重连')
           return
         }
         const data = info.current

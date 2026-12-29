@@ -72,14 +72,14 @@ function Partner({ c }: { c: Company }) {
   const accepted = answer?.from === c.id
   const reply = accepted ? <span className="mint">已接受 · 待结算</span> : (
     <>
-      {answer && <small className="amber">接受后将替换对 {g.companies[answer.from].name} 的答复。</small>}
+      {answer && <small className="amber">将撤销对 {g.companies[answer.from].name} 的答复</small>}
       <Act a={{ kind: 'accept', from: c.id }} primary>{current ? '同意续约' : '接受邀请'}</Act>
     </>
   )
   return (
     <div className="partnership stack tight">
       <h4>战略伙伴　{activePacts(g, me.id).length} / 2{' '}
-        <Tooltip title="合作期限与名额">每轮可邀请和接受各 1 次，下一轮答复。最多同时签订两份协议。剩余 2 轮时任一方可邀请续约，沿用原席位和购卡优先权，不再收付签约金，不增加新合作次数或签约治理分。</Tooltip>
+        <Tooltip title="合作期限与名额">每轮可邀请 1 家，接受 1 份邀请。下轮答复。最多同时签订两份协议。剩余 2 轮时任一方可邀请续约，沿用原席位和购卡优先权，不再收付签约金，不增加新合作次数或签约治理分。</Tooltip>
       </h4>
       {invitation && !proposed && !accepted && (!current || canRenewPact(g, current)) &&
         <small className="amber">另发邀请将替换发给 {g.companies[invitation.to].name} 的邀请。</small>}
@@ -176,9 +176,9 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  }
  const time=r&&r.until>g.turn?r.until-g.turn:0
  const benefits=<>
-  优先购卡 · 共享科研折扣 15%{' '}
+  优先购卡　研究伙伴已有技术省 15% 科研{' '}
   <Tooltip title="友好权益与违约">双方可优先购买对方公开出售的显卡。研究对方已掌握的技术时，可获得 15% 的科研折扣。
-    <br />若你降价至少 ¥2 且低于伙伴上轮的报价，结算时会比较双方在该领域的份额。若你的份额上升、伙伴的份额下降至少 4 个百分点，你会失去 4 点声誉，双方结束友好关系并终止合作。
+    <br />降价至少 ¥2 且低于伙伴上轮报价，若你的份额上升，伙伴份额下降至少 4 个百分点，即属违约。声誉 −4，解除友好关系，终止合作。
   </Tooltip>
  </>
  return <div className="panel stack contact">
@@ -195,7 +195,7 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  {c.bot?<div>
   <b>对方态度 · {other.name}</b>
   <p className="fine">{other.reasons.map(x=>x.label+' '+signed(x.amount)).join('　')||'暂无直接利益往来。'}</p>
- </div>:<p className="fine">由玩家决策。可以在对战房间里商量条件。</p>}
+ </div>:<p className="fine">可在对战房间协商。</p>}
  {!conflict&&<Partner key={id} c={c}/>}
  {!conflict&&canSell(me,g)&&<button className="link" onClick={()=>go('resources','cards',id)}>定向供货</button>}
  {ours&&lastOrder?<div className="note"><h4 className="mint inline"><CircleCheck size={16}/>{MOVES[lastOrder.move]}已加入计划</h4><p>每轮限一项声明。</p></div>:<>
@@ -218,11 +218,11 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  </div>:!request&&<div className="stack tight">
  <p>同意后 6 轮 · {benefits}</p>
  <small>降价抢客违约 · 声誉 −4</small>
- {act('friend','提议宣布友好',true)}
+ {act('friend','提议建立友好关系',true)}
  </div>}
  <div className="boundary stack tight">
  <h4 className="inline"><AlertTriangle size={15}/> 公开谴责</h4>
- <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方近期已受谴责，本轮不重复扣分。':'对方声誉 −2 · 随后 3 轮投标评分 −6。本轮和下轮治理工程验收受限。'):'缺少依据 · 你的声誉 −3，对方不扣分。'}</p>
+ <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方近期已受谴责，本轮不重复扣分。':'对方声誉 −2 · 随后 3 轮投标评分 −6。本轮和下轮治理工程验收受限。'):'依据不足。你的声誉 −3，对方不扣分。'}</p>
  <small>谴责后，双方暂停合作和显卡交易 4 轮。{promise?'此举还会撕毁现有协议，你将额外失去 4 点声誉。':''}本轮已下的显卡订单照常履行。</small>
  <div className="flow">
  {censureWait(g,me)?<small>还有 {censureWait(g,me)} 轮才能再次谴责。</small>:act('denounce','公开谴责')}

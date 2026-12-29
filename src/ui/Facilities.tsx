@@ -114,7 +114,7 @@ export function TalentMoves() {
     <section className="panel stack talent-moves">
       <div className="spread">
         <h3>提前竞聘 <Tooltip title="提前竞聘规则">
-          专家合约剩余 1 至 2 轮时，你可以提前报价，与公开竞聘共用名额。原公司下轮可同价续约一次。若原公司放弃续约，专家从答复后的下一轮起为你工作 5 轮。
+          合约剩 1 至 2 轮可提前竞聘。与公开竞聘共用 1 个名额。原公司下轮可同价续约一次。若原公司放弃续约，专家从答复后的下一轮起为你工作 5 轮。
           <br />若原公司续约，专家在续约期满后重回公开人才池。未签下专家时，你会收回全部签约金并获得 2 点科研。
         </Tooltip></h3>
         <small>空缺 {openSeats(g, me)} 席</small>

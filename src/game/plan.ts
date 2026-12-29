@@ -108,7 +108,7 @@ export function tenderScore(g: Match, c: Company, o: Tender, discount: number, s
     reason: !m
       ? '需有在售的' + SECTORS[o.sector].name + '模型'
       : ratedQuality(m) < o.threshold
-        ? '模型评测未达标'
+        ? '通用评测不足'
         : '',
   }
 }
@@ -575,7 +575,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!legalInt(a.units, 1, idleCompute(c, p.used, b.supply))) return '闲置自有算力不足'
       if (!CLOUD_RATES.includes(a.rate)) return '请选择有效的报价档位'
       p.used += a.units
-      label = `挂牌出售 ${a.units} 点${term('compute')} · 租价 ${a.rate}%`
+      label = `挂牌出租 ${a.units} 点${term('compute')} · 租价 ${a.rate}%`
       break
     }
     case 'lease':
@@ -686,7 +686,7 @@ function apply(g: Match, p: Plan, a: Action) {
         label = '邀请 ' + g.companies[a.to].name + ' 续约「' + PACTS[pact.deal].name + '」3 轮'
         break
       }
-      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.to).length >= 2) return '合作席位已满'
+      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.to).length >= 2) return '合作名额已满'
       cost = a.bonus ?? 0
       label =
         '邀请 ' +
@@ -707,7 +707,7 @@ function apply(g: Match, p: Plan, a: Action) {
         label = '与 ' + g.companies[a.from].name + ' 续约「' + PACTS[pact.deal].name + '」3 轮'
         break
       }
-      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.from).length >= 2) return '合作席位已满'
+      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.from).length >= 2) return '合作名额已满'
       label = '接受 ' + g.companies[a.from].name + ' 的「' + PACTS[offer.deal].name + '」邀请'
       break
     }

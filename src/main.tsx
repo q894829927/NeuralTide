@@ -176,7 +176,7 @@ function Title({
             <button aria-label="年代开局" onClick={() => dispatch('handoff')}>
               <span><CalendarRange size={20} /><em>2015–{LAST_REAL}</em></span>
               <b>年代开局</b>
-              <small>年末接手在营公司</small>
+              <small>从次年开始经营</small>
             </button>
             <button aria-label="多人联机" onClick={() => dispatch('multi')}>
               <span><Users size={20} /><em>2–8 人</em></span>
@@ -502,7 +502,7 @@ function App() {
                 set={(hints) => settings({ hints })}
               />
               <Toggle
-                label="模型工坊专家微调"
+                label="默认展开「专家微调」"
                 hint="直接调整架构、训练方法、规模、数据与基础模型"
                 value={prefs.expertStudio}
                 set={(expertStudio) => settings({ expertStudio })}
@@ -565,7 +565,7 @@ function App() {
                               第 {resume.count + 1} 步 · {resume.reason}。
                               {resume.count
                                 ? '再次点击可保留前 ' + resume.count + ' 步，从这里继续。'
-                                : '再次点击可从本轮开始时重新安排计划。'}
+                                : '再次点击，从本轮开头重新安排计划。'}
                             </small>
                           )}
                         </div>
@@ -581,7 +581,7 @@ function App() {
                 )
               )}
             </div>
-            <p className="fine">遇到关键决策前可以手动存档。自动栏会在新开单人局或读取进度时更新。</p>
+            <p className="fine">新开单人局或读档会覆盖自动存档。建议先手动存档。</p>
           </Modal>
         )}
         {overlay === 'exit' && (
@@ -601,7 +601,7 @@ function App() {
           >
             <p>
               {online
-                ? '已提交的计划保留在房间，离开后可在联机菜单重连。房主可在你离线时启用代管。'
+                ? '离开后，已提交的计划仍有效。可从联机菜单重连。离线期间，房主可启用电脑代管。'
                 : lesson
                   ? '从主菜单的「新手指导」可继续本局。'
                   : '本局与尚未提交的计划已经自动保存。'}
@@ -623,7 +623,7 @@ function App() {
               </>
             }
           >
-            <p>再次启动后可在主菜单读取进度。如果正在主持对战，主机也将关闭。</p>
+            <p>房主退出后，全员断线。下次启动可在主菜单读档。</p>
           </Modal>
         )}
         {notice && (
@@ -650,7 +650,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
     return this.state.failed ? (
       <div id="boot">
         <h2>界面发生错误</h2>
-        <p>可从最近的本地存档或联机席位恢复。</p>
+        <p>单人游戏可读档，联机对战可重连。</p>
         <button className="primary" onClick={() => location.reload()}>
           回到主菜单
         </button>

@@ -8,30 +8,30 @@ import { censureCases } from './relations'
 import { CLOUD_TARGET } from './cloud'
 
 const modelRule = (rank: string) => `有用户时，用户数${rank}或${term('productBalance')}为正`
-export const SUPPLY_RULE = '本轮售卡且营业利润不为负'
+export const SUPPLY_RULE = '本轮售出显卡，营业利润 ≥ 0'
 function marketReview(rank: string, compact = false, supplier = false) {
   const model = modelRule(rank)
   const rule = supplier
-    ? SUPPLY_RULE + '即可。' + model + '也可通过'
+    ? SUPPLY_RULE + '。' + model + '也可通过'
     : model + '即可。累计售卡满 ' + CARD_TARGET + ' 批，本轮售卡且营业不亏也可通过'
   if (compact) return rule
   return `${rule}。售卡收入不计入${term('operatingProfit')}。${term('productBalance')}为产品收入减去${term('serviceCost')}、工资和${term('upkeep')}。累计出租满 ${CLOUD_TARGET} 点算力后，验收时还可计入本轮出租净收入`
 }
 export const REVIEW: Record<Route, string> = {
-  tech: '只看非托管的在售模型，最高评测距榜首不超过 3 分',
+  tech: '在售模型最高评测与榜首相差不超过 3 分。代为托管的同行模型不计',
   market: marketReview('排前二（双人局第一）'),
-  eco: '有生态用户且人数排名第一即可。也可在近 2 轮内获得开源采用、接口接入或同行衍生，且这 2 轮内未受有效谴责',
+  eco: '有生态用户且人数第一即可。近 2 轮有开源采用、API 接入或同行衍生且同期无有效谴责，也可通过',
   civic: '声誉至少 45，近 3 轮无违约，近 2 轮无有效谴责',
 }
 export const REVIEW_RULE =
-  '二期按本轮结算结果验收。须保有前置成就，期末资金不能为负。未通过则保留一期，退回二期费用的 80%（向下取整）。'
+  '二期按本轮结算结果验收。须保留立项成就，期末资金不能为负。验收失败保留一期，退还二期费用的 80%。不足 1M 的零头舍去。'
 export const TIE_RULE =
-  '同轮通过先比完工路线得分占常规门槛的百分比，再比综合分、声誉、资金。2035 年末无人完工，从综合分开始比较。'
+  '同轮通过验收，依次比路线分达标比例、综合分、声誉、资金。达标比例按常规分数要求计算。2035 年末无人完工，从综合分开始比较。'
 export const frozen = (g: Match, c: Company) => (c.freezeUntil ?? 0) > g.turn
 export const sanctioned = (g: Match, c: Company) => g.turn - (c.lastPenalty ?? -10) < 2
 const appealable = (c: Company) => c.lastPenalty !== undefined && c.lastAppealable === c.lastPenalty
 export const HEARING_RULE =
-  '降价时产品已获认证且收入覆盖服务成本，可多用 1 点行动公开听证。听证只解除这次降价谴责对治理验收的限制。'
+  '降价时产品已获认证且收入覆盖服务成本，可多用 1 点行动公开听证。听证只免除本次降价谴责对治理验收的影响。'
 export function canHear(g: Match, c: Company) {
   if (c.project.civic !== 1 || g.turn - (c.lastBreach ?? -10) < 3) return false
   if (sanctioned(g, c)) return appealable(c)

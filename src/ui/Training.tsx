@@ -182,7 +182,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         step: 1,
         title: '研究起步技术',
         text: '选 1 项技术，看看它适合哪类客户。点「研究技术」后，本轮训练就能用。',
-        label: '定位研究按钮',
+        label: '查看位置',
         next: () =>
           locate(
             '.tech-actions .act.primary:enabled, .tech-row.picked-branch .tech-node.chosen.ready, .tech-row.picked-branch .tech-node.ready, .tree-switch button:first-child'
@@ -221,7 +221,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         step: 2,
         title: '查看发布预演',
         text: '看看训练成本和预计份额。可以直接发布，也可以换一套方案。',
-        label: '定位发布按钮',
+        label: '查看位置',
         next: () => locate('.launch:enabled, ' + recipe),
         target: '.launch',
       }
@@ -259,7 +259,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         ' 点算力和 ' +
         money(built.cost) +
         '。点「训练并发布」加入计划。',
-      label: '定位发布按钮',
+      label: '查看位置',
       next: () => locate('.launch'),
       target: '.launch',
     }
@@ -268,7 +268,7 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
     if (lesson.reviewed !== model.id && !orders.some((o) => o.kind === 'finance' || o.kind === 'consult'))
       return funds(
         3,
-        '训练成本已经扣除。预计期末有 ' +
+        '训练费已扣　预计余额 ' +
           money(me.cash + fx.profit) +
           '。' +
           (plan.ap ? '打开资金页，试试花 1 点行动承接技术咨询。' : '打开资金页，核对本轮营业利润。')
@@ -300,8 +300,8 @@ function instruction(ctx: GameUI, lesson: Lesson): Instruction {
         step: 5,
         title: '确认本轮报价',
         text: keep ? '已恢复原价。可以沿用原价，也可以继续试算。'
-          : '当前试算 ¥' + view.quote + '。看看份额和产品贡献，再决定调价或沿用原价。',
-        label: keep ? '定位原价按钮' : '定位调价按钮',
+          : '试算价 ¥' + view.quote + '（未调价）',
+        label: '查看位置',
         next: () => locate(target),
         target,
       }
@@ -382,7 +382,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
 const followUp = {
   tech: '在研究院追踪 1 项技术，根据尚未达标的指标设计下一款模型。',
   market: '去商务会馆看招标要求，再为客户准备下一款模型。',
-  eco: '开放模型权重，或举办开发者日让项目接入商业 API。',
+  eco: '开放权重，或通过开发者日争取 API 接入。',
   civic: '在交易市场为一款产品申请可靠性认证，提高投标评分。',
 }
 export function LessonGoal({ initial, close }: { initial: Route; close: () => void }) {
@@ -427,7 +427,7 @@ export function LessonResult({ close }: { close: () => void }) {
           </button>
           <button className="primary" onClick={() => {
             finish()
-            notify('本轮练习 · 保住 ' + s.share + '% 的份额，产品贡献为正')
+            notify('份额 ≥ ' + s.share + '%，产品收入高于服务成本')
           }} data-focus>
             <Check size={16} />
             继续经营

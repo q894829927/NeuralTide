@@ -172,7 +172,7 @@ export function Overlays({ type, close, commit, reminder }: {
                   <Zap size={18} />
                   还剩 {plan.ap} 点行动
                 </h4>
-                <p>未使用的行动不会累积到下一轮。</p>
+                <p>行动点不能留到下轮。</p>
               </div>
             )}
             {reminder === 'empty' ? (
@@ -291,7 +291,7 @@ export function Overlays({ type, close, commit, reminder }: {
                   <b className={ready ? 'mint' : 'amber'}>{ready ? '已达标' : '未达标'}　</b>
                   {file.trigger}。
                 </p>
-                <small>回合结算后，本局不能改选。</small>
+                <small>本轮结算后不可改选。</small>
               </div>
             ) : (
               <p>{pending ? '转型已加入本轮计划。' : '本局已转型，不能改选。'}</p>

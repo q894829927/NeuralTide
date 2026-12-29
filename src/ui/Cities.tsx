@@ -44,7 +44,7 @@ function CityArt({ index }: { index: number }) {
 export function NetworkGuide() {
   return (
     <div className="stack">
-      <h3>第一处选领域，第二处看邻居</h3>
+      <h3>分部选址</h3>
       <p>
         2016、2021 和 2026 年分别开放一个名额。选中一座无人入驻的城市，准备对应领域的在售模型，花 1 点行动申请设立分部。每家公司在每个领域最多设一处分部，合约生效后不影响产品换代或下架。
       </p>
@@ -211,7 +211,7 @@ export function Cities() {
               <Link2 size={15} />
               已连通
             </small>
-            <small>相邻的自有分部或合作伙伴可连通</small>
+            <small>与自家或伙伴的分部上下左右相邻即可连通</small>
           </div>
         </div>
         <section className="panel stack city-inspector" style={mark(COLORS[site.type])}>
