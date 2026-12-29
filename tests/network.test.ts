@@ -9,6 +9,8 @@ import { STANDARD, FACTIONS } from '../src/game/catalog'
 import { mergePresence } from '../src/protocol'
 import { lengthOf } from '../src/game/history'
 import { botOrders } from '../src/game/bot'
+import { template } from '../src/game/economy'
+import type { Action } from '../src/game/types'
 
 async function client(url: string) {
   const socket = new WebSocket(url.replace('http', 'ws') + '/match')
@@ -208,6 +210,57 @@ test('黄金时代两席同轮转型后定向供货，主机拒绝经销商研�
     assert.equal(sold.companies[0].sold,1)
     hw.socket.close()
     buyer.socket.close()
+  } finally {
+    await host.close()
+  }
+})
+test('苹果端云协同与 Hugging Face 高级托管由主机按席位和上轮实际衍生校验', async () => {
+  const host = await serve({ root: resolve('dist/site'), port: 0 })
+  try {
+    const apple = await client(host.url), hub = await client(host.url)
+    apple.send({ type: 'create', name: '甲', faction: 19, config: { ...STANDARD, seed: 'pivots-room', seats: 2 } })
+    const { code } = await apple.next('token')
+    hub.send({ type: 'enter', code, name: '乙', faction: 15 })
+    await hub.next('token')
+    hub.send({ type: 'set', name: '乙', faction: 15, ready: true })
+    await apple.room(s => !!s.state.members[1]?.ready)
+    apple.send({ type: 'start' })
+    let g = (await hub.room(s => !!s.state.game)).state.game!
+    const advance = async (phone: Action[], repository: Action[]) => {
+      const turn = g.turn
+      apple.send({ type: 'submit', turn, orders: phone })
+      hub.send({ type: 'submit', turn, orders: repository })
+      g = (await apple.room(s => s.state.game?.turn === turn + 1)).state.game!
+      assert.deepEqual((await hub.room(s => s.state.game?.turn === turn + 1)).state.game, g)
+    }
+    const [a, h] = g.companies
+    await advance([
+      { kind: 'launch', design: template(g, a, 0, 0, 0, 'api') },
+      { kind: 'launch', design: { ...template(g, a, 4, 2, 0, 'api'), data: [0, 0, 0, 8] } },
+      { kind: 'audit', sector: 4 },
+    ], [
+      { kind: 'launch', design: template(g, h, 3, 0, 0, 'open') },
+      { kind: 'meetup' }, { kind: 'pivot', index: 1 },
+    ])
+    const endpoint: Action = { kind: 'program', service: 'support', sector: 3, endpoint: true }
+    const connect: Action = { kind: 'privateCloud', sector: 0 }
+    hub.send({ type: 'submit', turn: g.turn, orders: [endpoint] })
+    assert.match((await hub.next('error')).message, /上轮/)
+    hub.send({ type: 'submit', turn: g.turn, orders: [connect] })
+    assert.match((await hub.next('error')).message, /私密云计算/)
+    const base = g.companies[1].opened[0].id
+    await advance([
+      { kind: 'pivot', index: 1 }, connect,
+      { kind: 'launch', design: { ...template(g, g.companies[0], 2, 0, 0, 'api'), base } },
+    ], [])
+    assert.equal(g.companies[0].privateCloud, 0)
+    assert.equal(g.companies[1].forks, 1)
+    assert.deepEqual(g.companies[1].endpointOffers, [base])
+    await advance([], [endpoint])
+    assert.ok(g.reports[1].advantages?.some(line => line.includes('实收 82%')))
+    assert.ok(g.reports[1].lines.some(line => line.text.includes('企业办公「高级托管」本轮维护费为 2M')))
+    apple.socket.close()
+    hub.socket.close()
   } finally {
     await host.close()
   }

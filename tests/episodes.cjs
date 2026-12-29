@@ -135,7 +135,7 @@ async function play() {
           j === 0
             ? [
                 { kind: 'retire', sector: 2 },
-                { kind: 'expand' },
+                { kind: 'consult' },
                 launch(0, 0, { name: '通义视觉 · 工业', price: 10 }),
                 launch(4, 2, { name: '通义千问 · 科研', arch: 'moe', method: 'lite', price: 14 }),
               ]

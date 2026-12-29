@@ -195,14 +195,25 @@ module.exports = function controls(p, id, shot = async () => {}) {
                 .click()
         if (d.base) await select(l('.studio-editor select').nth(2), d.base)
         await l('.licensing button').nth(['api', 'open', 'private'].indexOf(d.license)).click()
+        if (d.operation) await l('.studio-summary .bid-option input').check()
         await setPrice('input[aria-label="发布报价"]', d.price)
         await c('button.launch')
         break
       }
-      case 'program':
+      case 'program': {
         await nav(4, 2)
-        await c('[data-program="' + a.service + '-' + a.sector + '"] .act')
+        const endpoint = a.endpoint || (a.service === 'off' && me.program?.endpoint)
+        await c('[data-program="' + (endpoint ? 'endpoint' : a.service) + '-' + a.sector + '"] .act')
         break
+      }
+      case 'swarm':
+      case 'privateCloud': {
+        await nav(4, 1)
+        const sector = a.sector === -1 ? me.privateCloud : a.sector
+        const row = l('.portfolio-product[data-sector="' + sector + '"]')
+        await btn(a.kind === 'swarm' ? /深度研究/ : /端云协同|改选该产品/, row)
+        break
+      }
       case 'price':
       case 'release':
       case 'promote':
@@ -264,13 +275,14 @@ module.exports = function controls(p, id, shot = async () => {}) {
         break
       case 'meetup':
         await nav(5, 2)
+        if (a.recommend) await select('[aria-label="开发者日推荐模型"]', a.recommend)
         await btn(/举办活动/)
         break
       case 'tender': {
         await nav(5)
         const el = l('.contract').nth(a.id)
         await btn(a.discount + '%', el)
-        if (a.outsource || a.showcase) await el.locator('input[type=checkbox]').check()
+        if (a.outsource || a.showcase || a.swarm) await el.locator('input[type=checkbox]').check()
         await el.locator('.act').click()
         break
       }

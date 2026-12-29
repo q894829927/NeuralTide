@@ -109,7 +109,8 @@ function play(g: Match) {
       break
     case 6:
       if (t === 0) {
-        tryActions({ kind: 'choice', index: 0 }, { kind: 'retire', sector: 2 }, { kind: 'expand' })
+        // 先用咨询费补足双旗舰的启动资金，第二轮再扩建挂牌。
+        tryActions({ kind: 'choice', index: 0 }, { kind: 'retire', sector: 2 }, { kind: 'consult' })
         tryActions(launch(0, 3, 'private', { base: base(0), price: 10 }))
         tryActions(launch(4, 3, 'private', { base: base(2), arch: 'moe', method: 'lite', price: 14 }))
       }

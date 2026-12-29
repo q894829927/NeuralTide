@@ -1,3 +1,4 @@
+import { endpointEligible } from './pivots'
 import { inStudio } from './traits'
 import type { Action, Company, CommunityJob, CommunityWin, Match, Model, Plan, Program, Route, Service } from './types'
 import {FACTIONS,SECTORS} from './catalog'
@@ -16,23 +17,28 @@ export function availableProgram(c:Company,sector:number):Service|undefined{
  if(m?.license==='api')return sector===1||sector===2?'free':'priority'
  if(m?.license==='open')return 'support'
 }
-export const programTitle = (c: Company, service: Service) =>
-  service === 'free' && c.faction === 0 ? '公开体验' : SERVICES[service].title
+export const programTitle = (c: Company, service: Service, endpoint?: true) =>
+  endpoint ? '高级托管' : service === 'free' && c.faction === 0 ? '公开体验' : SERVICES[service].title
 export function programOptions(c: Company, sector: number): Service[] {
   const mode = availableProgram(c, sector)
   return mode === 'priority' && c.faction === 0 ? ['priority', 'free'] : mode ? [mode] : []
 }
-export function programReason(c:Company,sector:number,service:Service|'off'){
+export function programReason(c:Company,sector:number,service:Service|'off',endpoint?:true){
+ if(endpoint!==undefined&&(endpoint!==true||service!=='support'||!c.models.some(m=>m.sector===sector&&endpointEligible(c,m))))
+  return '高级托管需要上轮被社区采用或同行衍生的在售开源版'
  if(!Number.isInteger(sector)||!SECTORS[sector])return '请选择领域'
  if(service==='off')return c.program?.sector===sector?'':'本领域还没有专项计划'
  if(!serviceKeys.includes(service))return '请选择有效方案'
- if(service===c.program?.service&&sector===c.program.sector)return '正在执行'
+ if(service===c.program?.service&&sector===c.program.sector&&endpoint===c.program.endpoint)return '正在执行'
  if(service==='free' && c.models.some(m=>m.sector===sector && m.pricing==='studio'))return '专业制作锁价期间不能开启免费体验'
  if(!programOptions(c,sector).includes(service))return service==='support'?'需要在售的开源模型':'请选择对应的商业 API'
  return ''
 }
 export function reconcile(c:Company){
- if(c.program&&!programOptions(c,c.program.sector).includes(c.program.service))delete c.program
+ const p=c.program
+ if(p&&!programOptions(c,p.sector).includes(p.service))delete c.program
+ else if(p?.endpoint&&!c.models.some(m=>m.sector===p.sector&&endpointEligible(c,m)))
+  c.program={service:'support',sector:p.sector,start:p.start}
 }
 export function programFee(c:Company){return c.program?SERVICES[c.program.service].cost:0}
 export function applies(o:Program|undefined,m:Model){
@@ -68,17 +74,21 @@ export function communityJobs(g:Match):CommunityJob[]{
   sector,name:pick(PROJECTS[sector],roll),limit:Math.floor(roll()*4),weight:pick([0.15,0.3,0.45],roll)
  }))
 }
-export function fitProject(g:Match,c:Company,m:Model,job:CommunityJob,meet:boolean){
+export function recommendedModel(g:Match,id:string) {
+ return g.companies.flatMap(c=>c.opened).find(m=>m.id===id)
+}
+export function fitProject(g:Match,c:Company,m:Model,job:CommunityJob,meet:boolean,recommend?:string){
  if(m.sector!==job.sector)return
  const supported=c.program?.service==='support'&&c.program.sector===job.sector
- if (m.size > job.limit + Number(supported) + Number(c.center === 'hub') + Number(c.faction === 7 && m.size === 1)) return
+ const featured = recommend===m.id
+ if (m.size > job.limit + Number(featured) + Number(supported) + Number(c.center === 'hub') + Number(c.faction === 7 && m.size === 1)) return
  const age = yearsSince(g, m.released)
  const usefulness=weightedAccuracy(g,job.sector,m.stat)*(1-job.weight)+m.stat[3]*job.weight
- const value=round(usefulness-Math.min(20,age*2.4)+Number(supported)*6+Number(meet)*3)
+ const value=round(usefulness-Math.min(20,age*2.4)*(featured?0.5:1)+Number(supported)*6+Number(meet)*3)
  return {value,model:m,supported}
 }
-export function proposal(g:Match,c:Company,job:CommunityJob,meet=false){
- const choices=g.companies[c.id].opened.flatMap(m=>fitProject(g,c,m,job,meet)??[])
+export function proposal(g:Match,c:Company,job:CommunityJob,meet=false,recommend?:string){
+ const choices=g.companies[c.id].opened.flatMap(m=>fitProject(g,c,m,job,meet,recommend)??[])
  return maxBy(choices,x=>x.value)
 }
 export const openRewards = (c: Company) =>
@@ -91,14 +101,27 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
  if(!jobs.length)return
  const rngTie=rng(g.config.seed+'/project/'+g.turn)
  const current:CommunityWin[]=[]
+ const hub=plans.find(p=>p.me.faction===15&&p.me.pivot===0)
+ const event=hub?.rows.find(r=>r.action.kind==='meetup')?.action
+ const recommend=event?.kind==='meetup'?event.recommend:undefined
  const entrants=plans.filter(p=>old.companies[p.me.id].opened.length).map(p=>({c:p.me,meet:p.rows.some(r=>r.action.kind==='meetup')}))
  for(const job of jobs){
-  const proposals=entrants.flatMap(({c,meet})=>proposal(old,c,job,meet)??[])
+  const proposals=entrants.flatMap(({c,meet})=>proposal(old,c,job,meet,recommend)??[])
   const best=maxBy(shuffled(proposals,rngTie),x=>x.value)
   if(!best)continue
   const {model,value}=best
   const c=g.companies[model.owner]
   current.push({...job,turn:g.turn,model:model.id,owner:c.id,value})
+  if(hub&&recommend===model.id){
+   const host=hub.me, report=g.reports[host.id]
+   if(host.id!==c.id){
+    host.science+=2
+    report.science+=2
+    host.eco=round(host.eco+1)
+   }
+   report.lines.push({kind:'good',text:'开发者日推荐的「'+model.name+'」入选'+job.name+'。'+
+    (host.id===c.id?'按原作者结算。':'采用归'+c.name+'，推荐获得 2 点科研和 1 点生态分。')})
+  }
   if (c.faction === 18 && model.sector === 2) c.brand[2] = Math.min(40, c.brand[2] + 4)
   c.communityForks=(c.communityForks||0)+1
   const { community, research } = openRewards(c)
@@ -122,6 +145,14 @@ export function recommendProgram(g:Match,c:Company,route:Route):Action|undefined
  if(yearOf(g)<2016 && ![0,4,10].includes(c.faction))return
  const active=c.program
  if(c.cash<18)return active?{kind:'program',service:'off',sector:active.sector}:undefined
+ if(c.faction===15 && c.pivot===1){
+   const host=maxBy(c.models.filter(m=>endpointEligible(c,m)),m=>
+     (c.sales.find(s=>s.id===m.id)?.units ?? 0) * m.price)
+   if(host){
+     if(active?.endpoint && active.sector===host.sector)return
+     return {kind:'program',sector:host.sector,service:'support',endpoint:true}
+   }
+ }
  if (active && yearsSince(g, active.start) < 1) return
  const pickOne = rng(g.config.seed + '/product/' + (yearOf(g) - 2012) + '/' + c.id)
  const opportunities=communityJobs(g)

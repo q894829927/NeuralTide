@@ -91,10 +91,15 @@ export type Design = {
   license: License
   price: number
   base?: string
+  operation?: true
 }
 export type Pricing = 'manual' | 'median' | 'premium' | 'margin' | 'undercut' | 'studio'
 export type Center = 'lab' | 'grid' | 'review' | 'hub'
 export type Model = Design & {
+  adapted?: true
+  migrated?: true
+  cacheStreak?: number
+  swarmTurn?: number
   benchmark?: string
   caseBidTurn?: number
   pricing?: Pricing
@@ -207,16 +212,16 @@ export type Industry = {
   diagram: { heat: number; risk: number; phase: Cycle; volume: number; investment: number; cuts: number }[]
 }
 export type Service = 'free'|'priority'|'support'
-export type Program = {service:Service;sector:number;start:number}
+export type Program = {service:Service;sector:number;start:number;endpoint?:true}
 export type CommunityJob = {name:string;sector:number;limit:number;weight:number}
 export type CommunityWin = CommunityJob & {turn:number;owner:number;model:string;value:number}
 export type CardUse = 'training' | 'service'
 export type AscendDesign = 'link' | 'industry'
 // 原有批次均为 NVIDIA。品牌随设备流转，不能根据经销商反推。
 export type CardBuild = { brand?: 'nvidia' | 'ascend'; design?: AscendDesign }
-export type Card = CardBuild & { generation: number; use: CardUse; enhanced?: true }
+export type Card = CardBuild & { generation: number; use: CardUse; enhanced?: true; dgx?: true }
 export type InstalledCard = Card & { vendor: number; turn: number }
-export type CardOffer = Card & { quantity: number; cost: number; price: number; to: number; turn: number }
+export type CardOffer = Card & { quantity: number; cost: number; price: number; to: number; turn: number; soldFromLot?: number | 'self' }
 export type CardTrade = Card & { vendor: number; buyer: number; quantity: number; price: number; turn: number; customer?: string }
 export type Position = 'friend' | 'peace' | 'agree' | 'sever' | 'denounce'
 export type Statement = { kind: 'statement'; to: number; move: Position }
@@ -261,6 +266,11 @@ export type Company = Player & {
   meetups: number
   proofs: { test: number; model: string; turn: number; value: number }[]
   program?:Program
+  privateCloud?: number
+  endpointOffers?: string[]
+  operationBonus?: 3 | 6
+  dgxRestock?: { generation: number; turn: number }
+  cloudRenewal?: number
   communityForks?:number
   deployment?: number
   fundingBoost?: boolean
@@ -333,7 +343,9 @@ export type Action =
   | { kind: 'host'; units: number; rate: 60 | 75 | 90 }
   | { kind: 'paper'; topic: number; published: boolean }
   | { kind: 'trial'; test: number; sector: number }
-  | {kind:'program';sector:number;service:Service|'off'}
+  | {kind:'program';sector:number;service:Service|'off';endpoint?:true}
+  | { kind: 'privateCloud'; sector: number }
+  | { kind: 'swarm'; sector: number }
   | { kind: 'price'; sector: number; value: number }
   | { kind: 'pricing'; sector: number; policy: Pricing }
   | { kind: 'routing'; sector: number; dual: boolean }
@@ -344,8 +356,9 @@ export type Action =
   | { kind: 'publishArchive'; model: string }
   | { kind: 'promote'; sector: number }
   | { kind: 'policy'; value: Policy }
-  | { kind: 'expand' | 'lab' | 'study' | 'consult' | 'meetup' | 'lease' }
-  | { kind: 'tender'; id: number; discount: number; outsource?: boolean; showcase?: true }
+  | { kind: 'expand' | 'lab' | 'study' | 'consult' | 'lease' }
+  | { kind: 'meetup'; recommend?: string }
+  | { kind: 'tender'; id: number; discount: number; outsource?: boolean; showcase?: true; swarm?: true }
   | { kind: 'propose'; to: number; deal: PactKind; bonus?: number }
   | { kind: 'accept'; from: number }
   | { kind: 'vote'; value: string }
@@ -463,6 +476,7 @@ export type Match = {
 }
 export type Plan = {
   me: Company
+  nextOperation?: 3 | 6
   production?: CardOffer
   ap: number
   rows: { action: Action; label: string; cash: number; science: number; ap: number; advantage?: string }[]

@@ -39,7 +39,9 @@ export const cardSaving=(x:Card)=>x.use==='service'?10+x.generation*2+(x.enhance
 export const cardSummary=(x:Card)=>'常驻算力 +'+cardPower(x)+(cardSaving(x)?' · 服务成本 −'+cardSaving(x)+'%':'')
 export const linkPower=(cards:Card[])=>cards.length===SLOTS&&cards.every(x=>x.brand==='ascend')&&cards.some(x=>x.design==='link')?LINK_POWER:0
 export const hasIndustry=(cards:Card[])=>cards.some(x=>x.design==='industry')
-const totalPower=(cards:Card[])=>sum(cards.map(cardPower))+linkPower(cards)
+export const DGX_POWER=2
+export const dgxPower=(cards:Card[])=>cards.length===SLOTS&&cards.every(x=>x.brand!=='ascend')&&cards.some(x=>x.dgx&&x.enhanced)?DGX_POWER:0
+const totalPower=(cards:Card[])=>sum(cards.map(cardPower))+linkPower(cards)+dgxPower(cards)
 export const installed=(c:Company)=>totalPower(c.cards||[])
 export const dataPower=(c:Company)=>c.capacityInvestment==='dataCenter'?DATA_POWER:0
 export const owned=(c:Company)=>7+c.cluster*4+installed(c)+dataPower(c)+(FACTIONS[c.faction].perk.extraGpu||0)
@@ -81,9 +83,10 @@ export function cardTerms(g:Match,c:Company,use:CardUse,develop=false,build:Card
  return {generation:k,use,reference:reference+(enhanced?GPU_PREMIUM:0),cost,limit:factory(c)?3:2,
   ...(atlas?{brand:'ascend' as const}:{}),
   ...(focus==='link'||focus==='industry'?{design:focus}:{}),
-  ...(enhanced?{enhanced:true as const}:{})}
+  ...(enhanced?{enhanced:true as const}:{}),
+  ...(enhanced&&c.pivot===0?{dgx:true as const}:{})}
 }
-export const specs=({generation,use,enhanced,brand,design}:Card):Card=>({generation,use,
+export const specs=({generation,use,enhanced,brand,design,dgx}:Card):Card=>({generation,use,...(dgx?{dgx}:{}),
  ...(brand?{brand}:{}),...(design?{design}:{}),...(enhanced?{enhanced}:{})})
 export const bounds=(stock:Pick<CardOffer,'cost'|'generation'>)=>({
  min:Math.max(4,Math.ceil(stock.cost*0.76)),
@@ -139,7 +142,7 @@ export function cardChange(c:Company,card:Card,slot:number){
  const power=totalPower(after)-totalPower(before)
  const saving=cardSaving(card)-(before[slot]?cardSaving(before[slot]):0)
  const industry=(Number(hasIndustry(after))-Number(hasIndustry(before)))*INDUSTRY_SAVING
- return {power,saving,industry,link:linkPower(after)-linkPower(before)}
+ return {power,saving,industry,link:linkPower(after)-linkPower(before),dgx:dgxPower(after)-dgxPower(before)}
 }
 function installation(c:Company) {
  const cards=c.cards||[]
@@ -231,6 +234,8 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
   const name=cardName(lot)
   const target=customer||g.companies[buyer].name
   const own=buyer===vendor
+  if(vendor>=0&&factory(g.companies[vendor]))
+   lot.soldFromLot=own||lot.soldFromLot==='self'?'self':(lot.soldFromLot??0)+qty
   const price=own?0:lot.price
   const cash=price*qty
   if(vendor>=0&&!own){
@@ -295,6 +300,12 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
   const c=p.me
   const stock=inventory.get(c.id)
   if(stock){
+   // 在回收余货之前判定，避免把自用、回收或两笔不同订单合并为售罄。
+   if(factory(c)&&c.pivot===0&&!stock.quantity&&typeof stock.soldFromLot==='number'&&stock.soldFromLot>=2&&
+      c.dgxRestock?.generation!==stock.generation){
+    c.dgxRestock={generation:stock.generation,turn:g.turn+1}
+    report(c.id,'DGX 整机平台 · 本单全部售出，下轮备货省 1 点行动。','good')
+   }
    const edit=p.rows.map(r=>r.action).find(a=>a.kind==='withdraw'||a.kind==='quote')
    if(stock.quantity&&edit?.kind==='withdraw'){
     const refund=recycle(stock)*stock.quantity
@@ -322,6 +333,16 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
    if(a.to>=0)report(a.to,c.name+' 为你预留了 '+cardName(c.stock)+'，每批 '+a.price+'M。下轮到显卡市场下单。')
   }
  }
+ // 整机平台覆盖既有增强卡。转型与装机都在本轮经营结算后才改变下一轮的可用容量。
+ if(g.companies.some(c=>factory(c)&&c.pivot===0))arrivals.push(()=>{
+  for(const c of g.companies){
+   if(c.stock?.enhanced&&!c.stock.dgx)c.stock={...c.stock,dgx:true}
+   if(c.cards?.some(x=>x.enhanced&&!x.dgx))
+    c.cards=c.cards.map(x=>x.enhanced?{...x,dgx:true}:x)
+   if(dgxPower(c.cards??[])&&!dgxPower(old.companies[c.id].cards??[]))
+    report(c.id,'DGX 整机平台 · 双卡组合下轮起常驻算力 +2。','good')
+  }
+ })
  g.trades=trades.slice(-40)
  return arrivals
 }

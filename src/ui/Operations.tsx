@@ -46,8 +46,9 @@ import {
   Trend,
 } from './common'
 import { Programs, Projects } from './Programs'
-import { challengeFor, deliveryIncome, inStudio, industryModel, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
-import { availableProgram, programTitle, openRewards } from '../game/programs'
+import { challengeFor, deliveryIncome, inStudio, industryModel, longText, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
+import { cloudClient, cloudServer, localDevice, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from '../game/pivots'
+import { availableProgram, programTitle, openRewards, communityJobs, fitProject } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
@@ -192,6 +193,11 @@ function CloudExchange({ left, cap, blocked }: { left: number; cap: number; bloc
               {contract.units > 0 && contract.ceiling < rate && (
                 <small className="amber">报价高于外部订单限价，仅可向同行出租。</small>
               )}
+              {me.faction === 3 && me.pivot === 1 && <small className="mint">
+                {me.cloudRenewal === g.turn && me.cards?.some(card => card.brand !== 'ascend') ?
+                  '上轮实际出租至少 6 点，已装 NVIDIA 卡，本轮挂牌免行动。' :
+                  '同轮将库存转自用与挂牌合办，只需 1 点行动。'}每轮最多省 1 点。
+              </small>}
               <Act primary a={{ kind: 'host', units, rate }}>
                 挂牌出售 {units} 点算力
               </Act>
@@ -313,10 +319,11 @@ export function Resources() {
                 )}
                 {extra !== 0 && <span>其他加成 {extra}</span>}
                 <span><Term id="serviceReserve" /> {fx.reserved ? '−' + fx.reserved : 0}</span>
-                {plan.used > 0 && <span>{current ? '已用及挂牌' : '训练已用'} {plan.used}</span>}
+                {plan.used > 0 && <span>{current ? '已用及挂牌' : swarmUsed(plan.rows) ? '训练与协作' : '训练已用'} {plan.used}</span>}
               </div>
               <p>
                 {!!platformLoad(me) && <b className="mint">含<Term id="modelHosting" />预留 {platformLoad(me)} 点。 </b>}
+                {!!serviceLoad(me) && <b className="mint">含{me.program?.endpoint ? '高级托管' : '端云协同'}预留 {serviceLoad(me)} 点。 </b>}
                 {!!workflowLoad(me) && <b className="mint">含<Term id="proWorkflow" />预留 {workflowLoad(me)} 点。 </b>}
                 {current ? '已挂牌，本轮不能补租。' : '训练超额自动补租。'}当前{term('spotPrice')}{' '}
                 <b className="amber">{g.env.spot}M / 点</b>。
@@ -660,7 +667,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
           <div className="flow tight">
             <small>{LICENSE[m.license].name} · {ARCH.find((a) => a.id === m.arch)?.name}</small>
             <Tooltip title="开放权重" label="开源规则">
-              开源后客户可下载权重，托管收入为报价的 62%。发布后不能撤回已开放的权重。
+              开源后客户可下载权重，普通托管收入为报价的 62%。发布后不能撤回已开放的权重。
             </Tooltip>
           </div>
           <h3>{m.name}</h3>
@@ -775,6 +782,44 @@ function ProductRow({ c, m, s, explain }: { c: Company; m: Model; s?: Sale; expl
     </div>
   )
 }
+function PivotService({ m }: { m: Model }) {
+  const { g, me, plan, orders, undo } = useGame()
+  if (g.finish || me.pivot < 0) return null
+  if (me.faction === 19 && me.pivot === 1 && localDevice(m)) {
+    const selected = me.privateCloud === m.sector
+    const server = me.models.find(cloudServer)
+    const pending = orders.findIndex(a => a.kind === 'privateCloud')
+    return (
+      <div className="spread">
+        <small className={cloudClient(me)?.id === m.id ? 'mint' : ''}>
+          {server ? '由「' + server.name + '」协同，预留 3 点算力，额外留住上轮 15% 的客户。'
+            : (selected ? '端云协同暂停。' : '') + '需要已认证的非端侧大型或旗舰商业 API。'}
+        </small>
+        {selected && pending >= 0 ? <button className="minor" onClick={() => undo(pending)}>撤销端云协同</button> :
+          (server || selected) && <Act small a={{ kind: 'privateCloud', sector: selected ? -1 : m.sector }}>
+            {selected ? '关闭端云协同' : me.privateCloud === undefined ? '开启端云协同' : '改选该产品'}
+          </Act>}
+      </div>
+    )
+  }
+  if (me.faction !== 16) return null
+  if (me.pivot === 0 && longText(me, m))
+    return <small className="mint">长文缓存 · {m.cacheStreak === 2 ? '单位服务成本比普通版低 10%' :
+      m.cacheStreak ? '本轮免长文附加成本，再有销量可再降 10%' : '单位服务成本 +10%，本轮有销量后开始缓存'}</small>
+  if (me.pivot !== 1 || m.sector < 3) return null
+  const reason = swarmReason(me, m.sector)
+  const pending = orders.findIndex(a => a.kind === 'swarm' && a.sector === m.sector)
+  const used = swarmUsed(plan.rows)
+  return (
+    <div className="spread">
+      <small className={pending >= 0 ? 'mint' : ''}>{reason || (used && pending < 0 ? '本轮多智能体协作已安排' :
+        '深度研究消耗 ' + SWARM_COST + ' 点算力，本轮客户匹配 +' + RESEARCH_MATCH + '。与投标的项目攻关二选一。')}</small>
+      {pending >= 0 ? <button className="minor" onClick={() => undo(pending)}>撤销深度研究</button> :
+        !reason && !used && <Act small a={{ kind: 'swarm', sector: m.sector }}>深度研究</Act>}
+    </div>
+  )
+}
+
 export function Market() {
   const { g, me, fx, go, view } = useGame()
   const [allProducts, expandProducts] = useState(false)
@@ -924,7 +969,7 @@ export function Market() {
           </div>
           <section className="panel stack">
             {portfolio.map(({ m, sale }) => (
-                <div className="stack tight portfolio-product" key={m.id}>
+                <div className="stack tight portfolio-product" data-sector={m.sector} key={m.id}>
                   <div className="spread">
                     <SectorName i={m.sector} />
                     <small>
@@ -932,6 +977,7 @@ export function Market() {
                     </small>
                   </div>
                   <ProductRow m={m} c={me} s={me.sales.find((x) => x.id === m.id)} />
+                  <PivotService m={m} />
                   <div className="spread portfolio-actions">
                     <div className="flow fine">
                       <span>
@@ -952,7 +998,7 @@ export function Market() {
                       )}
                       {availableProgram(me, m.sector) && (
                         <Jump to="market" tab="programs" index={m.sector}>
-                          {me.program?.sector === m.sector ? programTitle(me,me.program.service) : '专项计划'}
+                          {me.program?.sector === m.sector ? programTitle(me,me.program.service,me.program.endpoint) : '专项计划'}
                         </Jump>
                       )}
                       <button className="link" onClick={() => go('market', 'sales', m.sector)}>
@@ -978,12 +1024,17 @@ export function Market() {
   )
 }
 function Contract({ t }: { t: Tender }) {
-  const { g, me, go, view, can } = useGame()
+  const { g, me, go, plan, fx, view, can } = useGame()
   const [off, setOff] = useState(0)
   const [outsourced, delegate] = useState(false)
   const outsource = me.faction === 26 && outsourced
   const [cite, setCite] = useState(false)
-  const result = tenderScore(g, me, t, off, cite)
+  const [assist, setAssist] = useState(false)
+  const kimi = me.faction === 16 && me.pivot === 1 && t.sector >= 3
+  const reason = kimi && (swarmReason(me, t.sector) || (swarmUsed(plan.rows) ? '本轮多智能体协作已安排' :
+    fx.supply - plan.used < SWARM_COST ? '还需 ' + SWARM_COST + ' 点可用算力' : ''))
+  const swarm = kimi && assist && !reason
+  const result = tenderScore(g, me, t, off, cite, swarm)
   const showcase = !!result.casePoints && cite
   const { count, bestRival, chance, tone } = tenderOutlook(g, me, t, result.value)
   const eligible = !result.reason && !can({ kind: 'tender', id: t.id, discount: off })
@@ -1039,6 +1090,14 @@ function Contract({ t }: { t: Tender }) {
               </button>
             ))}
           </div>
+          {kimi && (
+            <label className="bid-option">
+              <input type="checkbox" checked={swarm} disabled={!!reason} onChange={e => setAssist(e.target.checked)} />
+              <span>项目攻关 <b>+{PROJECT_BONUS} 分</b>
+                <small>{reason || '消耗 ' + SWARM_COST + ' 点算力，实收不变。本轮不能再做深度研究，落标也会消耗算力。'}</small>
+              </span>
+            </label>
+          )}
           {result.client ? (
             <label className="bid-option">
               <input type="checkbox" checked={showcase} disabled={!result.casePoints} onChange={e=>setCite(e.target.checked)}/>
@@ -1059,7 +1118,7 @@ function Contract({ t }: { t: Tender }) {
               <span>委托交付<small>中标后分出 25% 合同款，下轮可继续投标。</small></span>
             </label>
           )}
-          <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}), ...(showcase && {showcase:true}) }}>
+          <Act primary a={{ kind: 'tender', id: t.id, discount: off, ...(outsource && {outsource:true}), ...(showcase && {showcase:true}), ...(swarm && {swarm:true}) }}>
             投标 {deliveryIncome(result.reward,outsource)}M
           </Act>
         </>
@@ -1167,6 +1226,30 @@ function Partner({ c }: { c: Company }) {
     </div>
   )
 }
+function Meetup() {
+  const { g, me, plan } = useGame()
+  const [choice, setChoice] = useState('')
+  const hub = me.faction === 15 && me.pivot === 0
+  const options = hub ? communityJobs(g).flatMap(job => g.companies.flatMap(c =>
+    c.opened.flatMap(m => {
+      const score = fitProject(g, c.id === me.id ? me : c, m, job, c.id === me.id, m.id)
+      return score ? [{ id: m.id, title: SECTORS[m.sector].short + ' · ' + c.name + ' / ' + m.name + ' · ' + score.value + ' 分' }] : []
+    }))) : []
+  const pending = plan.rows.find(r => r.action.kind === 'meetup')?.action
+  const recommend = pending?.kind === 'meetup' ? pending.recommend : options.find(x => x.id === choice)?.id
+  return <>
+    {hub && <>
+      <small>推荐一个已开放版本，社区评选时年龄扣分减半，设备上限放宽一档。推荐同行入选可获 2 点科研和 1 点生态分，采用归原作者。</small>
+      <select style={{minWidth:0,maxWidth:'100%'}} aria-label="开发者日推荐模型" value={recommend ?? ''} disabled={!!pending || !options.length}
+        onChange={e => setChoice(e.target.value)}>
+        <option value="">{options.length ? '本次不推荐' : '暂无符合项目要求的版本'}</option>
+        {options.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}
+      </select>
+    </>}
+    <Act primary a={{ kind: 'meetup', ...(recommend && { recommend }) }}>举办活动</Act>
+  </>
+}
+
 export function Business() {
   const { g, me, go, view, open, invites } = useGame()
   const cityUnlock = cityLimit(g) ? undefined : CITIES_OPEN[0] + ' 年开放'
@@ -1255,9 +1338,7 @@ export function Business() {
               集中维护开源文档并举行技术分享。花费 9M，获得 2.5 点生态分和 2 点声誉。本轮开发者项目选用评分
               +3，下轮为筹备期。
             </p>
-            <Act primary a={{ kind: 'meetup' }}>
-              举办活动
-            </Act>
+            <Meetup />
           </div>
           <div className="stack">
             <Section title="社区足迹">

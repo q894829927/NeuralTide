@@ -2,7 +2,8 @@ import { feedback, centerReady, promotionPartner, CENTER_PRICE, riskFor, ratedQu
 import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
 import { availableHosts, facingMeta, inStudio, signatureData } from './traits'
-import { recommendProgram } from './programs'
+import { communityJobs, fitProject, recommendProgram, proposal } from './programs'
+import { cloudServer, deviceAdaptation, localDevice, operationReady, SWARM_COST, swarmReason, swarmUsed } from './pivots'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, Model, PactKind, Plan, Policy, Route, Style } from './types'
 import { dealerPlan, hardwarePlans, factory, metCardTarget, FOUNDRY_SAVING, DATA_POWER } from './gpu'
@@ -101,6 +102,39 @@ export function focus(g: Match, c: Company) {
     return opportunity + preference + progress + (c.project[k] ? 0.85 : 0) + (projectReason(g, c, k) ? 0 : 1)
   })!
 }
+// 用公开需求、既有产品和可用资源比较经营路线，仍保留原来的种子扰动。
+function pivotBias(g: Match, c: Company, route: Route) {
+  switch (c.faction) {
+    case 3: return (g.env.infrastructure.units >= 6 || c.cloudRenewal === g.turn ? 0.24 : -0.14) -
+      ((c.sold ?? 0) >= 2 ? 0.13 : 0)
+    case 19: return c.models.some(cloudServer) ? 0.34 : route === 'civic' ? 0.18 : -0.2
+    case 16: return (route === 'civic' || g.env.tenders.some(t => t.sector >= 3) ? 0.25 : -0.12)
+      - (c.sales.some(s => s.service > 8) ? 0.2 : 0)
+    case 11: return (c.models.some(m => m.license === 'private') ? 0.22 : -0.08)
+      - (route === 'tech' || c.operationBonus ? 0.32 : 0)
+    case 15: return (c.endpointOffers?.length ? 0.22 : -0.17) - (route === 'eco' ? 0.28 : 0)
+    default: return 0
+  }
+}
+
+// 只用公开的上轮权重估算项目。优先争取原本拿不到的采用，不为已稳居第一的版本反复花钱办活动。
+function meetupPick(g: Match, c: Company) {
+  if (c.faction !== 15 || c.pivot !== 0) return
+  const candidates = communityJobs(g).flatMap(job => {
+    const own = proposal(g, c, job)
+    const rivals = g.companies.filter(o => o.id !== c.id)
+    const best = Math.max(0, ...rivals.map(o => proposal(g, o, job)?.value ?? 0))
+    return g.companies.flatMap(author => author.opened.flatMap(m => {
+      const home = author.id === c.id
+      const boosted = fitProject(g, home ? c : author, m, job, home, m.id)
+      if (!boosted || boosted.value < best || (own && own.value > best)) return []
+      if (!home && (own || author.project.eco > 0)) return []
+      return [{ id: m.id, weight: home ? 10 : 8 }]
+    }))
+  })
+  return maxBy(candidates, x => x.weight)
+}
+
 // 保留低价抢客的意图，也不为提价主动撞上开放旗舰冲击。
 function offerPrice(g: Match, m: Model, price = m.price) {
   const reference = SECTORS[m.sector].price
@@ -133,6 +167,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
       (c.faction === 9 && !own && (i === 2 || i === 3) ? 0.8 : 0) +
       (c.faction === 22 && (i === 0 || i === 3) ? 0.7 : 0) +
       (c.faction === 16 && (i === 1 || i === 3) ? 0.65 : 0) +
+      (c.faction === 11 && c.pivot === 0 && c.operationBonus && i >= 3 ? 1.25 : 0) +
       ((c.faction === 18 || c.faction === 24) && i === 2 ? 1.5 : 0) +
       random() * (aggressive ? 0.2 : 0.66)
     )
@@ -162,7 +197,17 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
         : c.cash >= 15
           ? 1
           : 0
-  const d = template(g, c, sector, scale, p.used, license)
+  const localBase = c.faction === 19 && c.pivot === 0 && !c.models.some(m => m.sector === sector)
+    ? [...c.models, ...c.retired].find(m => deviceAdaptation(g,c,{...m, sector, size:0, base:m.id})) : undefined
+  const oldLocal = c.faction === 11 && c.pivot === 1 && !open
+    ? c.models.find(m => m.sector === sector && m.license === 'private' && m.released < g.turn) : undefined
+  if (oldLocal && (oldLocal.certified || customers(g)[sector].buyer.license !== 'private')) license = 'api'
+  const appleCloud = c.faction === 19 && c.pivot === 1
+  const keepDevice = appleCloud && !c.models.some(m => m.sector !== sector && localDevice(m)) &&
+    c.models.some(m => m.sector !== sector && cloudServer(m))
+  if (appleCloud && scale >= 2 && !c.models.some(cloudServer) &&
+      c.models.some(m => m.sector !== sector && localDevice(m))) license = 'api'
+  const d = template(g, c, sector, localBase || keepDevice ? 0 : scale, p.used, license)
   const data = feedback(g, c).available
   if (data > 0) {
     const priority = customers(g)[sector].buyer.priority
@@ -176,6 +221,14 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   }
   if (c.faction === 22 && license === 'private' && knows(c, '4.4')) d.method = 'rag'
   if (c.faction === 29 || (c.faction === 16 && [1,3].includes(sector))) d.data = signatureData(c, d.data).at(-1)!
+  if (operationReady(g,c,d)) {
+    if (d.data[2] < 2) {
+      const transfer = Math.min(2 - d.data[2], Math.max(0, d.data[3]-2))
+      d.data[3] -= transfer
+      d.data[2] += transfer
+    }
+    if (d.data[2] >= 2 && d.data[3] >= 2) d.operation = true
+  }
   const bases = openBases(g, c)
   const base = maxBy(bases, (x) => sum(x.stat.map((v, i) => v * SECTORS[sector].weights[i])) + Number(c.faction === 20 && x.license === 'open') * 8)
   if (c.faction === 5 && base && d.size <= 1 && knows(c,'3.2')) d.method = 'lite'
@@ -185,6 +238,8 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
     if (derived.quality - derived.cost * 0.25 > baseModel.quality - baseModel.cost * 0.25 + 0.2)
       d.base = base.id
   }
+  if (localBase) d.base = localBase.id
+  if (oldLocal && license === 'api') d.base = oldLocal.id
   while (d.size > 0 && buildModel(g, c, d, p.used, b).cost > c.cash) d.size--
   if (d.size !== scale) d.name = suggestedName(g, c, d)
   if (buildModel(g, c, d, p.used, b).cost > c.cash) d.method = 'basic'
@@ -389,7 +444,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     const c = p.me,
       b = effects(g, c)
     const option = (a: Action, weight: number, noise = 1) => {
-      const free = actionCost(a, g, c) === 0
+      const free = actionCost(a, g, c, p.rows) === 0
       if (extra && !free) return
       const bonus = free && a.kind !== 'host' ? 2 : 0
       choices.push({ a, weight: weight + bonus + random() * (hard ? 0.85 : easy ? 3.4 : 1.83) * noise })
@@ -497,6 +552,12 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
             (partner !== undefined && c.campaigns[partner] <= g.turn ? 2 : 0)
         )
       }
+    if (extra && c.faction === 3 && left >= 3)
+      for (const h of hardwarePlans(g,p,route,b.supply,reserve)) option(h.action,h.weight)
+    if (extra && c.faction === 19 && c.pivot === 0 && !used('launch') && c.cash >= reserve + 8) {
+      const design = selectLaunch(g,p,route,random)
+      if (design && deviceAdaptation(g,c,design)) option({kind:'launch',design},9)
+    }
     if (extra) {
       if (!choose()) break
       continue
@@ -590,7 +651,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         const expertise = (e.stat?.[sectorBranch[FACTIONS[c.faction].sector]] || 0) * 0.09
         return (
           random() * 0.85 +
-          production + Number(i === preferred) * 1.25 +
+          production + Number(i === preferred) * 1.25 + i * pivotBias(g,c,route) +
           expertise +
           (tech
             ? (e.lab || 0) * 0.6 + (e.research || 0) * 15
@@ -614,9 +675,11 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       for (const m of c.models) {
         if (!auditInfo(g, c, m).reason) {
           const novel = !c.sectorsAudited.includes(m.sector)
+          const server = c.faction === 19 && c.pivot === 1 && cloudServer({ ...m, certified: true }) &&
+            c.models.some(localDevice) && !c.models.some(cloudServer)
           option(
             { kind: 'audit', sector: m.sector },
-            (guard || m.benchmark ? 10.2 : 6.1) +
+            (guard || m.benchmark || server ? 10.2 : 6.1) +
               (m.released === g.turn && riskFor(g, c, m) > 0 ? 4 : 0) +
               (novel ? 0.9 : 0) +
               (customers(g)[m.sector].buyer.priority === 4 ? 0.75 : 0)
@@ -720,10 +783,12 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       for (const t of g.env.tenders) {
         if (orders.some((o) => o.kind === 'tender' && o.id === t.id)) continue
         const discount = hard && c.cash > 30 ? 20 : random() > 0.52 ? 10 : 0
-        const info = tenderScore(g, c, t, discount)
+        const swarm = c.faction === 16 && c.pivot === 1 && b.supply - p.used >= SWARM_COST &&
+          !swarmReason(c,t.sector) && g.companies.some(r=>r.id!==id&&!tenderScore(g,r,t,0).reason)
+        const info = tenderScore(g, c, t, discount, false, swarm)
         if (!info.reason)
           option(
-            { kind: 'tender', id: t.id, discount, ...(c.faction === 26 && left > 1 && !need ? {outsource:true} : {}),
+            { kind: 'tender', id: t.id, discount, ...(swarm ? {swarm:true} : {}), ...(c.faction === 26 && left > 1 && !need ? {outsource:true} : {}),
               ...(info.client && g.companies.some(r=>r.id!==id && !tenderScore(g,r,t,0).reason) ? {showcase:true} : {}) },
             (need ? 18 : catchingUp ? 10.1 : sales ? 11 : 7.9) + (info.m!.license === t.bonus ? 1 : 0)
           )
@@ -762,8 +827,10 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         }
       }
     }
-    if (!used('meetup') && c.nextMeet <= g.turn && c.openCount && c.cash >= 9)
-      option({ kind: 'meetup' }, eco ? 9.2 : 3.2)
+    if (!used('meetup') && c.nextMeet <= g.turn && c.openCount && c.cash >= 9) {
+      const pick = meetupPick(g, c)
+      option({ kind: 'meetup', ...(pick && { recommend: pick.id }) }, Math.max(pick?.weight ?? 0, eco ? 9.2 : 3.2))
+    }
     if (
       c.team.length < 3 &&
       left >= 3 &&
@@ -872,6 +939,14 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       if (m.compact || recent && recent.service > 4 && recent.service > recent.revenue * 0.32)
         submit({ kind: 'routing', sector: m.sector, dual: true })
     }
+  if (p.me.faction === 16 && p.me.pivot === 1 && !swarmUsed(p.rows)) {
+    const best = maxBy(p.me.models.filter(m=>!swarmReason(p.me,m.sector)),m=>g.env.demand[m.sector])
+    if (best) submit({kind:'swarm',sector:best.sector})
+  }
+  if (p.me.faction === 19 && p.me.pivot === 1 && p.me.models.some(cloudServer)) {
+    const best = maxBy(p.me.models.filter(localDevice),m=>p.me.sales.find(s=>s.sector===m.sector)?.units ?? 0)
+    if (best && best.sector !== p.me.privateCloud) submit({kind:'privateCloud',sector:best.sector})
+  }
   const ops = recommendProgram(g, p.me, route)
   if (ops) submit(ops)
   if (!easy && p.me.project.eco === 2 && !review(g, start, 'eco').met) {

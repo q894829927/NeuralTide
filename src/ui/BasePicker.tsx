@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronDown, TriangleAlert } from 'lucide-react'
 import { weightedAccuracy } from '../game/demand'
 import { buildModel, forecast, projectReason } from '../game/economy'
+import { reconcile } from '../game/programs'
 import { review, sanctioned } from '../game/review'
 import { firstDerivative } from '../game/traits'
 import type { Company, Design, Match, Model } from '../game/types'
@@ -10,7 +11,9 @@ import { useGame } from './game'
 
 export function launchForecast(g: Match, me: Company, model: Model) {
   const models = [...me.models.filter((m) => m.sector !== model.sector), model]
-  const { sales, profit } = forecast(g, { ...me, models })
+  const company = { ...me, models }
+  if (me.program?.endpoint) reconcile(company)
+  const { sales, profit } = forecast(g, company)
   return { sale: sales.find((s) => s.sector === model.sector)!, profit }
 }
 

@@ -93,6 +93,7 @@ function Reserved({ seller }: { seller: Company }) {
           ]}
         />
       )}
+      {!!delta.dgx && <small>DGX 双卡组合算力 {delta.dgx > 0 ? '+' : ''}{delta.dgx}</small>}
       {!!delta.link && <small>{delta.link>0?'组成昇腾集群，额外增加':'解除昇腾互联，减少'} {Math.abs(delta.link)} 点算力</small>}
       {!!delta.industry && <small>{delta.industry>0?'启用':'失去'}行业适配 · 工业视觉和企业办公私有部署的单位服务成本优惠 {Math.abs(delta.industry)}%</small>}
       <Act a={{ kind: 'buyCard', vendor: seller.id, slot }}>购入一批　{lot.price}M</Act>

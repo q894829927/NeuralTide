@@ -1,3 +1,4 @@
+import { deviceAdaptation, migrationSource, operationReady, RESEARCH_MATCH, serviceLoad } from './pivots'
 import { dualLoss, facingMeta, firstDerivative, inStudio, longText, platformLoad, smallPartner, specialist, workflowLoad } from './traits'
 import { frozen, civicWait, canHear } from './review'
 import { centerUpkeep, auditLine, unitRate, invoiceRate, retainedShare } from './products'
@@ -71,7 +72,8 @@ export function effects(g: Match, c: Company) {
   const add = (key: Exclude<keyof Effect, 'stat'>) => sum(bonuses.map((e) => e[key] || 0))
   const infrastructure =
     7 + c.cluster * 4 + installed(c) + dataPower(c) + add('extraGpu') + sum(c.leased.map((x) => x.units))
-  const reserved = Math.min(infrastructure - 2, g.env.inference[c.id] + workflowLoad(c) + platformLoad(c))
+  const reserved = Math.min(infrastructure, Math.min(infrastructure - 2,
+    g.env.inference[c.id] + workflowLoad(c) + platformLoad(c)) + serviceLoad(c))
   const supply = infrastructure - reserved
   const upkeep =
     5 + c.cluster * 2 + c.labLevel * 2 + cardUpkeep(c) + programFee(c) + (c.center ? centerUpkeep(c) : 0)
@@ -290,12 +292,15 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
   const load = a.load + (rag ? 0 : method.load)
   const derivative = base && firstDerivative(g, c, base.id)
   const compute = Math.max(1, NEED[d.size] + load - (base ? 3 : 0) - (search ? 1 : 0) - (derivative ? 2 : 0))
+  const adapted = deviceAdaptation(g, c, d)
+  const operation = d.operation && operationReady(g,c,d) && d.data[2] >= 2 ? c.operationBonus! : 0
+  const migration = base && migrationSource(c, d)
   const ownOpen = base?.owner === c.id && base.license === 'open'
   const transfer = c.faction === 1 && c.pivot === 1 && [a.tech, method.tech].some(k =>
     k && c.techs.some(id => slotId(id) === k && g.founders[id]?.includes(c.id)))
   const saving = c.faction === 18 && d.license === 'open' && d.sector === 2 ? 0.8 :
     c.faction === 6 && c.pivot === 1 && ownOpen && d.license === 'private' ? 0.8 :
-    c.faction === 20 && base?.license === 'open' && d.license === 'private' ? 0.85 : transfer ? 0.85 : 1
+    c.faction === 20 && base?.license === 'open' && d.license === 'private' ? 0.85 : transfer || migration ? 0.85 : 1
   const extra = Math.max(0, compute - Math.max(0, fx.supply - used))
   const cost =
     Math.max(
@@ -311,9 +316,11 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     const corpus = i === 3 ? 0 : Math.sqrt(data[i]) * 6
     let value = n + expertise + corpus
     // 衍生权重可以弥合一部分能力差距，代价是难以超越原作的技术上限。
-    if (base) value += Math.max(0, base.stat[i] - value) * 0.44 - (i === 3 || distill ? 0 : 2)
+    if (base) value += Math.max(0, base.stat[i] - value) * 0.44 - (i === 3 || distill || (i === 4 && adapted) ? 0 : 2)
     if (search && d.method !== 'rag' && (i === 1 || i === 4)) value += 4
     if (longText(c, d) && i === 1) value += 6
+    if (operation && i === 2) value += operation
+    if (operation && i === 4 && d.data[3] < 2) value -= 4
     if (specialist(c, d) && i === 2) value += 2
     if (c.faction === 22 && d.license === 'private' && i === 4) value += 4
     // 视觉、语言和推理只在高分段拉开差距。效率和可靠性仍能靠技术、审校追平。
@@ -341,6 +348,9 @@ export function buildModel(g: Match, c: Company, d: Design, used = 0, fx = effec
     license: d.license,
     price: d.price,
     ...(base ? { base: base.id } : {}),
+    ...(adapted && { adapted: true }),
+    ...(operation > 0 && { operation: true }),
+    ...(migration?.certified && !c.retired.some(m => m.sector === d.sector && m.migrated) && { migrated: true }),
     ...(d.size === 1 && smallPartner(c) ? { compact: true } : {}),
     id: c.id + '-' + (c.count + 1),
     owner: c.id,
@@ -390,7 +400,7 @@ export function template(
     }
   return best!
 }
-export const customerMatch = (g: Match, m: Model) => round(weightedAccuracy(g, m.sector, m.stat) - dualLoss(m))
+export const customerMatch = (g: Match, m: Model) => round(weightedAccuracy(g, m.sector, m.stat) - dualLoss(m) + (m.swarmTurn === g.turn ? RESEARCH_MATCH : 0))
 export const marketBaseline = (g: Match) => round(barAt(yearOf(g)))
 export const FLAGSHIP_RATE = 1.2
 export const flagshipOffer = (sector: Customer) =>

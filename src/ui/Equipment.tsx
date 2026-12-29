@@ -11,7 +11,7 @@ import {projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
  APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
- installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
+ dgxPower,installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
  ASCEND,ASCEND_YEAR,ASCEND_FOCUS,LINK_POWER,INDUSTRY_SAVING,ascendFactory,canDesignAtlas,canSupplyAtlas,preferredBrand,dealer,linkPower,hasIndustry,
  sellerName,cardTerms,factory,canSell,supplyTarget,budgetFor,buyersMarket,bounds,recycle,scoreCards,cardInquiries
 } from '../game/gpu'
@@ -107,6 +107,7 @@ function Shop(){
  <div className="spread fine">
  <span>算力变化 <b className="mint">{signed(delta.power)}</b></span><span>通用服务成本变化 <b>{signed(-delta.saving)}%</b></span>
  </div>
+ {!!delta.dgx&&<small>含 DGX 双卡组合变化 {signed(delta.dgx)} 点算力</small>}
  {!!delta.link&&<small>含集群互联变化 {signed(delta.link)} 点算力</small>}
  {!!delta.industry&&<small>{delta.industry<0?'失去行业适配优惠':me.models.some(industryModel)?'行业适配将生效':'有工业视觉或企业办公私有部署在售时，行业适配生效'}</small>}
  <p>{own?'优先满足其他公司的订单，剩余库存可转为自用。自用不计商业分。':reserved?'对方为你保留了这批显卡，其他公司和外部客户无法购买。':friend?'双方已宣布友好，库存不足时，你比普通买家优先。':'同价下友好公司优先。若库存不足，同等优先级的买家按本局种子抽签。'}</p>
@@ -350,9 +351,15 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
  {tab!=='supply'&&opportunity&&
   <button className="link" onClick={()=>set('supply')}>{opportunity} <ArrowRight size={14}/></button>}
  <span className="inline"><Cpu size={16}/> 显卡算力 +{installed(me)}</span>
+ {!!dgxPower(me.cards??[])&&<span className="mint">含 DGX 组合 +{dgxPower(me.cards??[])}</span>}
  <span className="inline"><Package size={16}/> 已售 {me.sold||0} / {CARD_TARGET} 批</span>
  </div>
  </div>
+ {me.faction===3&&me.pivot===0&&<small className={me.dgxRestock?.turn===g.turn?'mint':''}>
+   {me.dgxRestock?.turn===g.turn?'本轮备货省 1 点行动，生产与研发费用照付。':
+    '每代首次对外售完一笔至少 2 批的库存，下轮备货省 1 点行动。'}两批 NVIDIA 卡中含增强卡，装机方常驻算力 +2。
+ </small>}
+ {me.faction===3&&me.pivot===1&&<small>DGX Cloud · 库存转自用与算力挂牌在同一轮安排，合计只用 1 点行动。</small>}
  <div key={tab}>{tab==='shop'?<Shop/>:tab==='stock'?<Stockbook/>:
   !canSell(me,g)&&!me.stock?<DealerProgress/>:<Supply inquiries={inquiries}/>}</div>
  <div className="flow fine">

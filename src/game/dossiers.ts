@@ -1,5 +1,4 @@
 import type { Company, Decision, Effect } from './types'
-import { term } from '../text/terms'
 import { HISTORY } from './history'
 export const source = {
   api: 'https://openai.com/index/openai-api/',
@@ -88,11 +87,11 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '每代显卡首次备货前，先看同行询价和外部采购需求，再决定选训练增强还是推理增强。销量难估时可选标准量产。',
     risk: '显卡能帮对手节省算力租金。供货前，先考虑这笔利润是否值得让对手提前完成模型换代。',
-    trigger: '自建集群达到 2 级，且有大型或旗舰模型在售',
-    ready: (c) => c.cluster >= 1 && c.models.some((m) => m.size >= 2),
+    trigger: '累计售出 2 批显卡，或自建集群达到 2 级且有大型或旗舰模型在售',
+    ready: (c) => (c.sold ?? 0) >= 2 || (c.cluster >= 1 && c.models.some(m => m.size >= 2)),
     choices: [
-      { name: '整机平台', benefit: '常驻算力 +5，效率 +4', effect: { extraGpu: 5, stat: [0, 0, 0, 4, 0] } },
-      { name: '弹性云', benefit: `每轮固定收入 +4M，${term('bidBonus')} +3`, effect: { grant: 4, bid: 3 } },
+      { name: 'DGX 整机平台', benefit: '每代首次将一笔至少 2 批的备货全部对外售完，下轮备货省 1 点行动。两批 NVIDIA 卡中含增强卡，装机方常驻算力 +2。', effect: {} },
+      { name: 'DGX Cloud 算力云', benefit: '库存转自用和挂牌合办只用 1 点行动。已装 NVIDIA 卡且上轮出租至少 6 点算力，本轮挂牌省 1 点行动。合计每轮最多省 1 点。', effect: {} },
     ],
   },
   {
@@ -229,11 +228,11 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '科研编程看重推理，搜索问答看重语言。两类产品可以共用基础模型，再针对各自的任务微调。',
     risk: '同时研究多个方向会拖慢高阶技术进度。善用启发和交叉研究，争取在关键技术上拿到首研。',
-    trigger: '「语言建模」和「推理决策」各掌握至少 2 项技术',
-    ready: (c) => ['1', '2'].every((i) => c.techs.filter((k) => k[0] === i).length >= 2),
+    trigger: '掌握至少 4 项技术，其中「语言建模」与「推理决策」合计至少 2 项',
+    ready: (c) => c.techs.length >= 4 && c.techs.filter(k => k[0] === '1' || k[0] === '2').length >= 2,
     choices: [
-      { name: '智能体研究', benefit: '推理 +6，科研 +2', effect: { stat: [0, 0, 6, 0, 0], lab: 2 } },
-      { name: '开发平台', benefit: '训练成本 −10%，开源吸引力 +14%', effect: { train: 0.1, open: 0.14 } },
+      { name: 'AutoGLM 自主智能体', benefit: '研究语言或推理后，下轮首款办公或编程模型可做操作训练。投入至少 2 份逻辑，推理 +3。交叉研究后改为 +6。审校少于 2 份，可靠性 −4。', effect: {} },
+      { name: 'GLM 开发平台', benefit: '用在售私有部署版作基座，同领域换代为商业 API，训练成本 −15%。旧版已认证，迁移当轮额外留住 16% 老客户，每领域限一次。', effect: {} },
     ],
   },
   {
@@ -305,11 +304,11 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '在线演示方便开发者试用模型。开放旧版后，无论是社区采用，还是同行用它训练衍生模型，你都能获得科研。',
     risk: '开源服务每位用户带来的收入较低。维护多个版本前，先看商业产品的收入能否负担开销。',
-    trigger: '举办 1 场开发者日',
-    ready: (c) => c.meetups > 0,
+    trigger: '举办 1 场开发者日，或开放至少 2 个版本且已有同行衍生或社区采用',
+    ready: (c) => c.meetups > 0 || (c.openCount >= 2 && (c.forks > 0 || !!c.communityForks)),
     choices: [
-      { name: '模型仓库', benefit: '研究消耗 −7%，开源吸引力 +12%', effect: { research: 0.07, open: 0.12 } },
-      { name: '托管推理', benefit: '服务成本 −16%，每轮固定收入 +2M', effect: { serve: 0.16, grant: 2 } },
+      { name: '全球模型仓库', benefit: '开发者日可推荐一款已开放的模型。社区评选时版本年龄扣分减半，设备上限放宽一档。推荐同行模型入选，另得 2 点科研和 1 点生态分。', effect: {} },
+      { name: '托管推理服务', benefit: '在售开源版被社区采用或同行衍生后，下轮可在开源维护时预留 2 点算力做高级托管。实收从报价的 62% 提升至 82%，持续 1 轮。', effect: {} },
     ],
   },
   {
@@ -323,8 +322,8 @@ export const DOSSIERS: Dossier[] = [
     trigger: '曾发布评测达到 50 分的模型，下架后仍计入',
     ready: (c) => c.best >= 50,
     choices: [
-      { name: '长文助手', benefit: '语言 +7，服务成本 −12%', effect: { stat: [0, 7, 0, 0, 0], serve: 0.12 } },
-      { name: '工具编排', benefit: '推理 +7，效率 +5', effect: { stat: [0, 0, 7, 5, 0] } },
+      { name: 'Mooncake 长文缓存', benefit: '长文版上轮有用户，取消额外的 10% 单位服务成本。连续两轮有用户后，比普通模型低 10%。换代或断销后重算。', effect: {} },
+      { name: 'Kimi 多智能体', benefit: '每轮可让另一领域的长文模型协助一款办公或编程产品。主模型至少有 2 份逻辑，投入 3 点算力，当轮客户匹配 +4 或投标评分 +5。', effect: {} },
     ],
   },
   {
@@ -382,11 +381,11 @@ export const DOSSIERS: Dossier[] = [
     ],
     lesson: '在设备上处理常用任务可以缩短响应时间，减少数据外传。可以先推出轻量模型，再申请可靠性认证。',
     risk: '小模型不易刷新通用评测纪录。根据目标客户的需求微调模型、补充审校数据，有助于提升匹配度。',
-    trigger: '通过 1 次可靠性认证，或同时有至少 2 款微型模型在售',
-    ready: (c) => c.audits > 0 || c.models.filter((m) => m.size === 0).length >= 2,
+    trigger: '通过 1 次可靠性认证，或同时在售两个领域的产品且至少一款是微型或端侧模型',
+    ready: (c) => c.audits > 0 || (c.models.length >= 2 && c.models.some(m => m.size === 0 || m.arch === 'edge')),
     choices: [
-      { name: '端侧框架', benefit: '效率 +7，服务成本 −12%', effect: { stat: [0, 0, 0, 7, 0], serve: 0.12 } },
-      { name: '私密计算', benefit: '可靠性 +7，私有部署收入 +9%', effect: { stat: [0, 0, 0, 0, 7], license: 0.09 } },
+      { name: '设备智能生态', benefit: '自研微型或端侧基座首次跨领域适配微型或端侧产品，省 1 点行动，免去 2 点可靠性扣减。每个基座限一次，每轮限一次。', effect: {} },
+      { name: '私密云计算', benefit: '用已认证的大型或旗舰商业 API 支持一款端侧或微型产品。每轮预留 3 点算力，额外留住该产品上轮 15% 的客户。云端换代后须重新认证。', effect: {} },
     ],
   },
   {

@@ -1,5 +1,6 @@
 import { BriefcaseBusiness, Check, ChevronRight, CodeXml, Globe2, Network, Users } from 'lucide-react'
 import { COLORS,FACTIONS,SECTORS,LICENSE } from '../game/catalog'
+import { endpointEligible } from '../game/pivots'
 import { SCALE, forecast } from '../game/economy'
 import {
   availableProgram,
@@ -20,22 +21,24 @@ import './programs.css'
 
 const icons={free:Users,priority:BriefcaseBusiness,support:CodeXml}
 const audience={free:'搜索、创意 · 商业 API',priority:'工业、企业、科研 · 商业 API',support:'所有领域 · 开源托管'}
-function Option({m,service}:{m:Model;service:Service}){
+function Option({m,service,endpoint}:{m:Model;service:Service;endpoint?:true}){
  const {g,me,fx,undo,orders}=useGame()
- const current=me.program?.sector===m.sector && me.program.service===service
+ const current=me.program?.sector===m.sector && me.program.service===service && me.program.endpoint===endpoint
  const pending=orders.findIndex(a=>a.kind==='program')
  const terms=SERVICES[service]
  const pro=service==='priority'&&me.faction===4&&m.certified&&m.sector>=3
- const variant:Company={...me,program:current?undefined:{sector:m.sector,service,start:g.turn}}
+ const extra=endpoint?{endpoint:true as const}:{}
+ const variant:Company={...me,program:current?undefined:{sector:m.sector,service,start:g.turn,...extra}}
  const alt=g.finish?fx:forecast(g,variant)
  const change=alt.profit-fx.profit
  const sold=fx.sales.find(s=>s.id===m.id)!.units
  const next=alt.sales.find(s=>s.id===m.id)!.units
  const wanted=current?'off':service
- return <div className={'program-option'+(current?' active':'')} data-program={wanted+'-'+m.sector} style={mark(COLORS[m.sector])}>
+ return <div className={'program-option'+(current?' active':'')} data-program={(endpoint?'endpoint':wanted)+'-'+m.sector} style={mark(COLORS[m.sector])}>
    <div className="stack tight">
-    <div className="flow"><SectorName i={m.sector} short/><b>{m.name}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
+    <div className="flow"><SectorName i={m.sector} short/><b>{m.name}{endpoint&&' · 高级托管'}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
     <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*trialRate(me.faction, me.pivot)):service==='priority'?'专享价 ¥'+n1(m.price*(pro?1.25:1.15)):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
+    {endpoint&&<small className="mint">本轮预留 2 点算力，实收 ¥{n1(m.price*0.82)}（82%）。到期后恢复普通维护。</small>}
     {pro&&<small className="mint"><Term id="proWorkflow" /> · 单价 +25%，额外保留 15% 客户，多预留 {me.pivot===1&&m.sector===4?1:2} 点算力</small>}
    </div>
    {!g.finish&&<>
@@ -44,7 +47,7 @@ function Option({m,service}:{m:Model;service:Service}){
       <div>{n1(sold)} → {n1(next)} 万　<b className={change<0?'danger':'mint'}>{signed(change)}M</b></div>
     </div>
     {current&&pending>=0?<button className="minor" onClick={()=>undo(pending)}>撤销</button>:
-    <Act a={{kind:'program',service:wanted,sector:m.sector}} small>{current?'停止':me.program?'改选':'开启'}{!current&&' · '+terms.cost+'M'}</Act>}
+    <Act a={{kind:'program',service:wanted,sector:m.sector,...(!current&&extra)}} small>{current?'停止':me.program?'改选':'开启'}{!current&&' · '+terms.cost+'M'}</Act>}
    </>}
  </div>
 }
@@ -62,6 +65,8 @@ export function Programs(){
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
        <p>{service === 'free' ? (me.faction===0 ? '所有领域的商业 API 均可开启，用来吸引更多用户，平均按原价的 '+Math.round(trialRate(0,me.pivot)*100)+'% 收费（服务成本照付）。若该产品独自拿到该领域销量第一，该领域品牌 +6，下轮需求 +15%（每阶段限 1 次）。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
+       {service==='support'&&me.faction===15&&me.pivot===1&&<small>上轮被社区采用或同行衍生的在售开源版，可以改用高级托管。连续入选可自动续期，仍占用同一个专项名额。</small>}
+       {service==='support'&&fits.filter(m=>endpointEligible(me,m)).map(m=><Option m={m} service={service} key={'host-'+m.id} endpoint/>)}
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
      </section>
@@ -70,14 +75,14 @@ export function Programs(){
   <div className="stack">
     <section className="panel stack">
       <div className="spread"><h3>本轮计划</h3><strong className="mint">{active?money(SERVICES[active.service].cost):'0M'} / 轮</strong></div>
-      {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service)}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区采用评分 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
+      {active?<div className="inset stack tight"><b><SectorName i={active.sector} short/> · {programTitle(me,active.service,active.endpoint)}</b><small>始于 {turnLabel(g,active.start)}　{active.service==='support'?'社区采用评分 +6':yearsSince(g,active.start)>=1?'已连续服务一年':'连续服务一年可吸引更多客户'}</small></div>:<p>选择一款在售产品，把运营团队派到最需要的地方。</p>}
       {pending>=0&&<button className="minor" onClick={()=>undo(pending)}>撤销本轮变更</button>}
       <div className="spread"><span>{g.finish?'末轮利润':'预计公司利润'}</span><b className={fx.profit<0?'danger':'mint'}>{signed(fx.profit)}M</b></div>
       <small>同一时间限一项，当轮生效，费用计入<Term id="upkeep" />。换代沿用原许可时计划延续，更换许可或下架后停止。</small>
     </section>
     <Section title="同行动向" extra={<small>{rivals.length} 家执行中</small>}>
       {rivals.length?rivals.map(c=><button className="program-rival" key={c.id} onClick={()=>go('market','sales',c.program!.sector)}>
-        <CompanyLabel c={c} size={24}/><small>{SECTORS[c.program!.sector].short} · {programTitle(c,c.program!.service)}</small>
+        <CompanyLabel c={c} size={24}/><small>{SECTORS[c.program!.sector].short} · {programTitle(c,c.program!.service,c.program!.endpoint)}</small>
       </button>):<p>还没有同行公布专项计划。</p>}
     </Section>
   </div>
@@ -85,9 +90,11 @@ export function Programs(){
 }
 function Job({job}:{job:CommunityJob}){
  const {g,me,plan,go}=useGame()
- const meet=plan.rows.some(x=>x.action.kind==='meetup')
+ const event=plan.rows.find(x=>x.action.kind==='meetup')?.action
+ const meet=event?.kind==='meetup'
+ const recommend=meet?event.recommend:undefined
  const proposals=g.companies.flatMap(c=>{
-    const pick=proposal(g,c.id===me.id?me:c,job,c.id===me.id&&meet)
+    const pick=proposal(g,c.id===me.id?me:c,job,c.id===me.id&&meet,recommend)
     return pick?[{...pick,c:c.id===me.id?me:c}]:[]
  }).sort((a,b)=>b.value-a.value)
  const own=proposals.find(x=>x.c.id===me.id)
@@ -98,9 +105,9 @@ function Job({job}:{job:CommunityJob}){
    <div className="spread"><h3>{job.name}</h3><SectorName i={job.sector}/></div>
    <small>设备上限 {SCALE[job.limit]}　·　效率权重 {Math.round(job.weight*100)}%　·　{proposals.length} 家入围</small>
    {top?<div className="inset stack tight">
-    {proposals.filter((x,i)=>i<2||x===own).map(x=><div className="project-score" key={x.c.id} style={mark(FACTIONS[x.c.faction].color)}>
+    {proposals.filter((x,i)=>i<2||x===own||x.model.id===recommend).map(x=><div className="project-score" key={x.c.id} style={mark(FACTIONS[x.c.faction].color)}>
      <Brand f={x.c.faction} size={24}/><div><b>{x.model.name} {x===own&&' · 我'}</b>
-     <small>{x.c.name}　{SCALE[x.model.size]}{x.supported&&' · 已维护'}{x.c.center==='hub'&&' · 开发者中心'}{x===own&&meet&&' · 开发者日'}</small></div>
+     <small>{x.c.name}　{SCALE[x.model.size]}{x.supported&&' · 已维护'}{x.c.center==='hub'&&' · 开发者中心'}{x===own&&meet&&' · 开发者日'}{x.model.id===recommend&&' · 已推荐'}</small></div>
      <span className="color">{x.value} 分</span>
     </div>)}
    </div>:<p>暂无满足设备要求的开放版本。</p>}

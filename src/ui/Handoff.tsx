@@ -123,7 +123,7 @@ export function HandoffPicker({close,play,initial}:{close:()=>void;play:(g:Match
           <small>{SECTORS[m.sector].short}</small><b>{m.name}</b><small>{LICENSE[m.license].name}</small>
          </div>)}
          {!selected.models.length&&<p>尚未发布产品。</p>}
-         {selected.program&&<small className="mint">{SECTORS[selected.program.sector].name} · {SERVICES[selected.program.service].title}</small>}
+         {selected.program&&<small className="mint">{SECTORS[selected.program.sector].name} · {selected.program.endpoint ? '高级托管' : SERVICES[selected.program.service].title}</small>}
          <small>已研究 {selected.techs.length} 项技术 · 已开源 {selected.opened.length} 款模型</small>
         </div>
       </div>

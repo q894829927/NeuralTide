@@ -365,6 +365,84 @@ async function run() {
       const design = template(base,base.companies[id],sector,1,0,license)
       return resolve(base, base.companies.map(c => c.id === id ? [{kind:'launch',design}] : []))
     }
+    // 从实际存档进入，用与完整对局相同的控件下单，再核对写入的计划。
+    {
+      const { act } = require('./controls.cjs')(p, 0)
+      const { communityJobs } = require('../src/game/programs.ts')
+      async function place(game, a) {
+        const { orders } = await get()
+        const expected = await act(a, game, orders)
+        assert.deepEqual((await get()).orders, expected, a.kind)
+        assert.equal(preview(game, 0, expected).error, undefined)
+      }
+      const nvidia = companyGame(3)
+      const stock = resolve(nvidia, [[{kind:'supply',use:'training',to:-1,quantity:2,price:18}], []])
+      stock.companies[0].pivot = 1
+      await save(stock, [{kind:'host',units:1,rate:60}])
+      await nav('resources')
+      await l('.page-head .tabs button').nth(3).click()
+      await l('[data-vendor="0"]').click()
+      assert.equal(await l('.buy-card .ap-cost').count(), 0)
+      await l('.buy-card').click()
+      assert.equal(preview(stock, 0, (await get()).orders).ap, 2)
+
+      const apple = product(19, 1, 'api')
+      const phone = apple.companies[0]
+      phone.pivot = 1
+      phone.models[0].size = 0
+      const server = buildModel(apple, phone, template(apple, phone, 3, 2, 0, 'api'))
+      phone.models.push({ ...server, certified: true })
+      phone.count++
+      await save(apple)
+      await place(apple, {kind:'privateCloud',sector:1})
+      await btn(/撤销端云协同/).click()
+      assert.deepEqual((await get()).orders, [])
+      phone.pivot = 0
+      await save(apple)
+      await place(apple, {kind:'launch',design:{
+        ...template(apple, phone, 2, 0, 0, 'api'),base:phone.models[0].id}})
+      assert.equal(preview(apple, 0, (await get()).orders).ap, 3)
+
+      const kimi = product(16, 4, 'api')
+      const moon = kimi.companies[0]
+      moon.pivot = 1
+      moon.models[0].data = [0,1,5,2]
+      moon.models.push(buildModel(kimi, moon, { ...template(kimi, moon, 1, 0, 0, 'api'),data:[0,6,2,0] }))
+      moon.count++
+      Object.assign(kimi.env.tenders[0], {sector:4,threshold:1})
+      await save(kimi)
+      await place(kimi, {kind:'swarm',sector:4})
+      await nav('business')
+      assert.ok(await l('.contract').first().locator('.bid-option input').isDisabled())
+      await p.keyboard.press('Control+z')
+      await place(kimi, {kind:'tender',id:0,discount:10,swarm:true})
+      assert.equal(preview(kimi, 0, (await get()).orders).used, 3)
+
+      const glm = companyGame(11)
+      const z = glm.companies[0]
+      z.pivot = 0
+      z.operationBonus = 6
+      await save(glm)
+      await place(glm, {kind:'launch',design:{ ...template(glm, z, 4, 0, 0, 'api'),data:[0,4,2,2],operation:true }})
+      assert.ok(preview(glm, 0, (await get()).orders).me.models[0].operation)
+
+      const sector = communityJobs(apple)[0].sector
+      const hub = product(15, sector, 'open')
+      const hf = hub.companies[0]
+      hf.pivot = 0
+      hf.opened[0].size = 0
+      await p.setViewportSize({width:390,height:844})
+      await save(hub)
+      await place(hub, {kind:'meetup',recommend:hf.opened[0].id})
+      await fit('.panel:has([aria-label="开发者日推荐模型"])', '开发者日推荐')
+      hf.pivot = 1
+      hf.endpointOffers = [hf.models[0].id]
+      await save(hub)
+      await place(hub, {kind:'program',service:'support',sector,endpoint:true})
+      await fit('.program-page', '高级托管')
+      assert.match(await l('.program-page').innerText(), /82%/)
+      await p.setViewportSize({width:1280,height:692})
+    }
     // 集群页与交易页共用自有额度。长期租约可训练但不能转售，短租和补租都会阻止挂牌。
     const rented = companyGame(0)
     const tenant = rented.companies[0]
@@ -1347,7 +1425,7 @@ async function run() {
     await btn('经营明细').click()
     await l('.cash-breakdown').waitFor()
     assert.deepEqual(errors, [])
-    console.log('黄金开局、免费体验比例、待办、董事会投资与改选、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、显卡代际研发、商业胜利双路径、全球算力网络、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
+    console.log('五家转型控件、黄金开局、免费体验比例、待办、董事会投资与改选、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、显卡代际研发、商业胜利双路径、全球算力网络、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
   } finally {
     await browser.close()
   }

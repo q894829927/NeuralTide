@@ -115,9 +115,9 @@ export function Act({
   small?: boolean
   className?: string
 }) {
-  const { can, submit, g, me } = useGame(),
+  const { can, submit, g, me, plan } = useGame(),
     blocked = useBlockReason(can(a)),
-    ap = actionCost(a, g, me)
+    ap = actionCost(a, g, me, plan.rows)
   return (
     <button
       className={(primary ? 'primary' : small ? 'minor' : 'subtle') + ' act ' + className}

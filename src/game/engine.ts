@@ -1,6 +1,7 @@
 import type { Action, Bid, Company, Config, Match, Player, Ledger, Plan, Pact, SectorSnapshot } from './types'
 import { term } from '../text/terms'
 import { rng, shuffled, range, round, sum, clamp, maxBy, safeName } from './math'
+import { cloudClient, nextPivotBenefits, pivotNote } from './pivots'
 import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, longText, panguProject, panguRenewal, professional, specialist, workflowLoad } from './traits'
 import { settleCommunity, openRewards, SERVICES, programTitle } from './programs'
 import {clearCards} from './gpu'
@@ -368,7 +369,8 @@ function innovations(g: Match, old: Match, plans: Plan[]) {
       if (a.kind === 'supply' && c.faction === 3) advantage(g,c,'显卡生产 · 已备货 ' + a.quantity + ' 批，可向同行或外部客户供货')
       if (a.kind === 'refresh') advantage(g, c, '更新知识库，保留原有客户和认证')
       if (a.kind === 'finance' && was.fundingBoost) advantage(g,c,'开发者平台 · 融资额提高 20%')
-      if (ap === 0 && ['trial','center','host','publishArchive','promote','release','audit'].includes(a.kind))
+      if (ap === 0 && !(a.kind === 'host' && c.faction === 3 && perk) &&
+          ['trial','center','host','publishArchive','promote','release','audit'].includes(a.kind))
         advantage(g,c, ({trial:'首项 AGI 试验',center:'建设专项中心',host:'挂牌算力',publishArchive:'开放旧版',promote:'新品推广',release:'开放权重',audit:'同系列复审'} as Record<string,string>)[a.kind] + '免 1 点行动')
     }
     for (const m of newProducts) {
@@ -535,7 +537,7 @@ function auctions(g: Match, plans: Plan[]) {
     const entries = plans.flatMap((p) =>
       p.rows.flatMap((r) =>
         r.action.kind === 'tender' && r.action.id === t.id
-          ? [{ c: p.me, outsource:r.action.outsource, ...tenderScore(g, p.me, t, r.action.discount, r.action.showcase) }]
+          ? [{ c: p.me, outsource:r.action.outsource, ...tenderScore(g, p.me, t, r.action.discount, r.action.showcase, r.action.swarm) }]
           : []
       )
     )
@@ -594,6 +596,9 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     const r = g.reports[c.id],
       b = effects(g.rule === 'balance' ? old : g, c)
     c.sales = sales[c.id]
+    const local = cloudClient(c)
+    if (local) advantage(g,c,pivotNote(c,local.name + ' · 预留 3 点算力，额外留住上轮 15% 的客户'))
+    if (c.program?.endpoint) advantage(g,c,pivotNote(c,SECTORS[c.program.sector].name + ' · 预留 2 点算力，实收 82%'))
     if (c.faction === 14 && c.cluster) advantage(g,c,'集群研究 · 额外科研 +1，研究消耗 −' + (c.cluster >= 3 ? 12 : 8) + '%')
     if (c.faction === 17) {
       const n = Number(c.models.some(m => m.sector === 2)) + Number(c.models.some(m => m.sector === 1 || m.sector === 3))
@@ -609,6 +614,8 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       const m = c.models.find((m) => m.id === s.id)!
       if (c.faction === 4 && m.license === 'private' && m.size >= 2 && !m.certified && m.released === g.turn)
         advantage(g,c,'安全部署 · 私有部署免发布事故')
+      if (c.faction === 16 && c.pivot === 0 && m.cacheStreak && s.units > 0)
+        advantage(g,c,pivotNote(c,m.name + (m.cacheStreak >= 2 ? ' · 单位服务成本比普通版低 10%' : ' · 免去长文附加成本')))
       if (c.faction === 19 && (m.size === 0 || m.arch === 'edge'))
         advantage(g,c,'端侧计算 · 服务算力预留 −65%' + (m.license === 'api' ? '，API 收入 +8%' : ''))
       if (old.companies[c.id].sales.some(s => s.sector === m.sector && s.units > 0)) {
@@ -650,7 +657,7 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     if (c.program) {
       const { sector, service, start } = c.program
       const field = SECTORS[sector].name
-      const title = '「' + programTitle(c, service) + '」'
+      const title = '「' + programTitle(c, service, c.program.endpoint) + '」'
       if (start === g.turn) record(g, '专项计划', c.name + ' 为' + field + '启动' + title, c.id)
       note(g, c, field + title + '本轮维护费为 ' + SERVICES[service].cost + 'M。', 'info')
     } else if (old.companies[c.id].program) note(g, c, '专项计划已结束，不再收取维护费。')
@@ -963,6 +970,7 @@ export function resolve(old: Match, orders: Action[][]): Match {
   }
   advanceEpisode(old, g)
   if (endMatch(g)) return g
+  for (const p of plans) nextPivotBenefits(g,old,p)
   g.turn++
   for (const c of g.companies) {
     if (plans[c.id].rows.some(r=>r.action.kind==='reserveCluster')) c.cluster++

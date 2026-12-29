@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Act, ActionCost, Jump, useBlockReason, useGame } from './game'
 import { actionCost } from '../game/plan'
+import { migrationSource, operationReady, cloudServer, localDevice } from '../game/pivots'
 import { bidAfterLaunch } from './tenders'
 import { BasePicker, launchForecast } from './BasePicker'
 import { activeEpisode } from './Episodes'
@@ -360,8 +361,10 @@ export function Studio() {
   const initial = draft ?? fresh(defaultSector)
   const options = tab === 'editor' && (!expert || showPicker) ? plans(initial) : []
   const first = !expert && options[0]?.d
-  const d = draft ?? (first ? { ...first, name: suggestedName(g, me, first) } : initial),
-    sector = SECTORS[d.sector]
+  const d: Design = { ...(draft ?? (first ? { ...first, name: suggestedName(g, me, first) } : initial)) }
+  const operation = operationReady(g, me, d)
+  if (!operation || d.data[2] < 2) delete d.operation
+  const sector = SECTORS[d.sector]
   const buyer = customersBy[d.sector],
     old = me.models.find((o) => o.sector === d.sector)
   const valid =
@@ -687,6 +690,31 @@ export function Studio() {
                   )
                 })}
               </div>
+              {me.faction === 11 && me.pivot === 0 && (operation ? (
+                <label className="bid-option">
+                  <input type="checkbox" checked={!!d.operation} disabled={d.data[2] < 2}
+                    onChange={e => change({ operation: e.target.checked ? true : undefined })} />
+                  <span>操作训练 · 推理 +{me.operationBonus}
+                    <small>{d.data[2] < 2 ? '需要 2 份逻辑，可在专家微调中分配。' :
+                      d.data[3] < 2 ? '审校不足 2 份，可靠性 −4。' : '审校充足，无额外可靠性损失。'}仅限本轮首款办公或编程模型。</small>
+                  </span>
+                </label>
+              ) : <small>{me.operationBonus ? '操作训练仅限本轮首款办公或编程模型。' :
+                '研究语言或推理技术，下轮可做操作训练。交叉研究可提升训练效果。'}</small>)}
+              {me.faction === 11 && me.pivot === 1 && old?.license === 'private' && (
+                <small className={migrationSource(me, d) ? 'mint' : ''}>
+                  {migrationSource(me, d) ? 'GLM 迁移 · 训练成本 −15%' + (model.migrated ? '，额外留住 16% 老客户' : '') + '。新版需要重新认证。' :
+                    '在专家微调中选当前私有部署版作基础模型，再切换为商业 API，可节省 15% 训练成本。'}
+                </small>
+              )}
+              {me.faction === 19 && me.pivot === 0 && localDevice(d) && (
+                <small className={model.adapted ? 'mint' : ''}>{model.adapted ?
+                  '设备智能生态 · 适配省 1 点行动，免去 2 点可靠性扣减。' :
+                  '自有微型或端侧基础模型跨领域适配，每个基础版本和每轮各限一次。可在专家微调中选择。'}</small>
+              )}
+              {me.faction === 19 && me.pivot === 1 && old && cloudServer(old) && me.privateCloud !== undefined &&
+                !me.models.some(m => m.id !== old.id && cloudServer(m)) &&
+                <small className="amber">换代后端云协同暂停，需有已认证的大型或旗舰商业 API 才能恢复。</small>}
               <div className={'launch-risk' + (risk ? ' at-risk' : '')}>
                 {risk ? <TriangleAlert size={16} /> : <ShieldCheck size={16} />}
                 <b>事故率 {risk}% · {risk ? '还差 ' + (line - model.stat[4]) + ' 分' : model.stat[4] >= line
@@ -751,7 +779,7 @@ export function Studio() {
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" {...blocked} onClick={launch}>
                 <span>训练并发布</span>
-                <b className="inline">{money(model.cost)}<ActionCost ap={actionCost(a, g, me)} /></b>
+                <b className="inline">{money(model.cost)}<ActionCost ap={actionCost(a, g, me, plan.rows)} /></b>
               </button>
             </div>
           </div>

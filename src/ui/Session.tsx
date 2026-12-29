@@ -116,7 +116,7 @@ const workplaces: Partial<Record<Action['kind'], string>> = {
   consult: 'business', finance: 'business', meetup: 'business', policy: 'business', pivot: 'business',
   join: 'business', createStandard: 'business', project: 'business',
   price: 'market', pricing: 'market', routing: 'market', audit: 'market', retire: 'market',
-  promote: 'market', release: 'market', program: 'market',
+  promote: 'market', release: 'market', program: 'market', swarm: 'market', privateCloud: 'market',
 }
 function workplace(a: Action) {
   if (a.kind === 'bid') return a.which === 'talent' ? 'team' : 'compute'

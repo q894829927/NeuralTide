@@ -3,7 +3,9 @@ import { availableHosts, deliveryIncome, inStudio, panguProject, platformFee, pl
 import { industrialVision,promotionPartner,applyPricing,CENTERS,CENTER_PRICE,centerReason,feedback,PRICING,ratedQuality } from './products'
 import {openSeats,recruitReason} from './recruitment'
 import { frozen } from './review'
-import {programTitle,programReason,reconcile} from './programs'
+import {programTitle,programReason,reconcile,recommendedModel,communityJobs} from './programs'
+import { cloudServer, deviceAdaptation, dgxFree, localDevice, migrationSource, operationReady, pivotNote,
+  PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from './pivots'
 import { ORIGINS, originStep } from './origins'
 import { cardReason, canSupplyAtlas, canDesignAtlas, ascendFactory, canSell, cardTerms, cardUses, factory, researchGeneration, GPU_RESEARCH, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, specs } from './gpu'
 import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
@@ -27,6 +29,8 @@ export const LEASE = 3
 export const METRIC = { consult: 13, study: 10, studyCost: 7, meetup: 9, promo: 7 }
 const FREE = new Set([
   'pricing',
+  'privateCloud',
+  'swarm',
   'routing',
   'retain',
   'program',
@@ -39,11 +43,12 @@ const FREE = new Set([
   'vote',
   'choice',
 ])
-export function actionCost(a: Action, g?: Match, c?: Company) {
+export function actionCost(a: Action, g?: Match, c?: Company, rows: Plan['rows'] = []) {
   if (a.kind === 'project' && a.hearing) return 2
   if (FREE.has(a.kind) || (g && transitionalFree(g, a))) return 0
   if (a.kind === 'statement' && (a.move !== 'denounce' || (g && c && dispute(g, c.id, a.to)))) return 0
   if (c && g) {
+    if (dgxFree(g,c,a,rows) || (a.kind === 'launch' && deviceAdaptation(g, c, a.design))) return 0
     if (
       a.kind === 'promote' &&
       c.faction === 0 &&
@@ -72,11 +77,12 @@ const legalInt = (i: number, min: number, max: number) => Number.isInteger(i) &&
 const validKey = (s: string, o: object) => typeof s === 'string' && Object.hasOwn(o, s)
 export const activePacts = (g: Match, id: number) => g.pacts.filter((p) => p.from === id || p.to === id)
 export const TENDER_RATE = 0.42
-export function tenderScore(g: Match, c: Company, o: Tender, discount: number, showcase = false) {
+export function tenderScore(g: Match, c: Company, o: Tender, discount: number, showcase = false, swarm = false) {
   const m = c.models.find((m) => m.sector === o.sector)
   const client = m && panguProject(c,m) ? m.benchmark : undefined
   const caseBonus = client && discount < 30 ? 10 : 0
   const scoredDiscount = discount + (showcase ? caseBonus : 0)
+  const projectBonus = swarm && !swarmReason(c, o.sector) ? PROJECT_BONUS : 0
   const value = m
     ? round(
         ratedQuality(m) -
@@ -84,7 +90,7 @@ export function tenderScore(g: Match, c: Company, o: Tender, discount: number, s
           (m.license === o.bonus ? 6 : 0) +
           (m.certified ? 3 : 0) +
           c.rep * 0.095 +
-          scoredDiscount * TENDER_RATE +
+          scoredDiscount * TENDER_RATE + projectBonus +
           effects(g, c).tender
       )
     : 0
@@ -126,6 +132,8 @@ function designError(g: Match, c: Company, d: Design): string {
     !METHODS.some((x) => x.id === d.method && toolOk(x, c))
   )
     return '需要先研究该架构或方法'
+  if (d.operation !== undefined && (d.operation !== true || !operationReady(g,c,d) || d.data[2] < 2))
+    return '操作训练需要上轮研究成果、本轮首款办公或编程模型及至少 2 份逻辑数据'
   if (d.base !== undefined && !openBases(g, c).some((x) => x.id === d.base)) return '此基础模型不可用'
   return ''
 }
@@ -134,7 +142,7 @@ function apply(g: Match, p: Plan, a: Action) {
   const c = p.me,
     cash = c.cash,
     science = c.science,
-    ap = actionCost(a, g, c)
+    ap = actionCost(a, g, c, p.rows)
   const done = p.rows.map((r) => r.action)
   const has = (key: Action['kind']) => done.some((o) => o.kind === key)
   if (p.rows.length >= MAX_ORDERS) return '计划已满'
@@ -148,6 +156,15 @@ function apply(g: Match, p: Plan, a: Action) {
   const b = effects(g, c)
   // 同轮后续操作可能补齐常规前置或再上架产品，按行动发生时的条件记录特长。
   let advantage: string | undefined
+  if (dgxFree(g,c,a,p.rows)) advantage = pivotNote(c, (a.kind === 'supply' ? '本次备货' : '自用与出租') + '省 1 点行动')
+  const useSwarm = (sector: number) => {
+    if (swarmUsed(p.rows)) return '每轮只能安排一次多智能体协作'
+    const reason = swarmReason(c, sector)
+    if (reason) return reason
+    if (b.supply - p.used < SWARM_COST) return '协作还需 ' + SWARM_COST + ' 点可用算力'
+    p.used += SWARM_COST
+    return ''
+  }
   let label = '',
     cost = 0
   if (
@@ -175,7 +192,11 @@ function apply(g: Match, p: Plan, a: Action) {
       if (a.publish !== undefined && (c.faction !== 1 || typeof a.publish !== 'boolean' || g.founders[a.tech]))
         return '只有谷歌 DeepMind 可为尚未首研的技术安排发表'
       label = '研究 ' + tech.name + (a.publish ? ' · 独立首研即发表' : '')
-      if (c.faction === 11 && q.cross) advantage = '交叉研究「' + tech.name + '」免除 12% 额外消耗'
+      if (c.faction === 11) {
+        if (q.cross) advantage = '交叉研究「' + tech.name + '」免除 12% 额外消耗'
+        if (q.cross) p.nextOperation = 6
+        else if (tech.branch === 1 || tech.branch === 2) p.nextOperation ??= 3
+      }
       c.science -= q.cost
       c.techs.push(tech.id)
       break
@@ -258,6 +279,9 @@ function apply(g: Match, p: Plan, a: Action) {
       const extra = Math.max(0, m.compute - Math.max(0, b.supply - p.used))
       if (extra && has('host')) return '已挂牌闲置算力，本轮不能同时补租'
       p.overflow += extra
+      if (m.adapted) advantage = pivotNote(c,'跨领域适配省 1 点行动，免去可靠性扣减')
+      if (m.operation) advantage = pivotNote(c, '操作训练 · 推理 +' + c.operationBonus + (m.data[3] < 2 ? '，可靠性 −4' : ''))
+      if (migrationSource(c,d)) advantage = pivotNote(c,'训练成本 −15%' + (m.migrated ? '，迁移额外留住 16% 老客户' : ''))
       const previous = c.models.find((x) => x.sector === m.sector)
       if (previous?.benchmark && m.license === 'private') m.benchmark = previous.benchmark
       if (previous) c.retired.push({ ...previous, retired: g.turn })
@@ -449,15 +473,38 @@ function apply(g: Match, p: Plan, a: Action) {
       c.labLevel++
       label = '研究所升至 ' + (c.labLevel + 1) + ' 级'
       break
+    case 'privateCloud': {
+      if (c.faction !== 19 || c.pivot !== 1) return '需要转型为私密云计算'
+      if (a.sector === -1 && c.privateCloud !== undefined) {
+        delete c.privateCloud
+        label = '关闭端云协同'
+        break
+      }
+      if (!c.models.some(m => m.sector === a.sector && localDevice(m))) return '请选择微型或端侧产品'
+      if (a.sector === c.privateCloud) return '该产品已选端云协同'
+      if (!c.models.some(cloudServer)) return '需要已认证且非端侧的大型或旗舰商业 API'
+      c.privateCloud = a.sector
+      label = '端云协同 · ' + SECTORS[a.sector].short + ' · 预留 3 点算力'
+      break
+    }
+    case 'swarm': {
+      const reason = useSwarm(a.sector)
+      if (reason) return reason
+      c.models.find(m => m.sector === a.sector)!.swarmTurn = g.turn
+      label = '深度研究 · ' + SECTORS[a.sector].short + ' · 算力 −' + SWARM_COST
+      advantage = pivotNote(c, '深度研究 · 客户匹配 +' + RESEARCH_MATCH)
+      break
+    }
     case 'program':{
-      const reason=programReason(c,a.sector,a.service)
+      const reason=programReason(c,a.sector,a.service,a.endpoint)
       if(reason)return reason
       if(a.service==='off'){
         label='结束专项计划 · '+SECTORS[a.sector].short
         delete c.program
       }else{
-        c.program={sector:a.sector,service:a.service,start:g.turn}
-        label=programTitle(c,a.service)+' · '+SECTORS[a.sector].short
+        c.program={sector:a.sector,service:a.service,start:g.turn,...(a.endpoint?{endpoint:true}:{})}
+        label = programTitle(c, a.service, a.endpoint) + ' · ' +
+          (a.endpoint ? SECTORS[a.sector].name + ' · 预留 2 点算力' : SECTORS[a.sector].short)
       }
       break
     }
@@ -543,15 +590,23 @@ function apply(g: Match, p: Plan, a: Action) {
       cost = -METRIC.consult
       label = '承接技术咨询'
       break
-    case 'meetup':
+    case 'meetup': {
       if (c.nextMeet > g.turn) return '还需 ' + (c.nextMeet - g.turn) + ' 轮筹备'
       c.nextMeet = g.turn + 2
       if (!c.openCount) return '需要先发布开源模型'
       cost = METRIC.meetup
       c.meetups++
       label = '举办开发者日'
+      if (a.recommend !== undefined) {
+        if (c.faction !== 15 || c.pivot !== 0) return '仅全球模型仓库可以推荐模型'
+        const model = recommendedModel(g,a.recommend)
+        if (!model || !communityJobs(g).some(j => j.sector === model.sector)) return '请选择本轮有社区项目的已开放版本'
+        label += ' · 推荐「' + model.name + '」'
+        advantage = pivotNote(c, '推荐「' + model.name + '」，年龄扣分减半，设备上限放宽一档')
+      }
       c.rep = clamp(c.rep + 2, 0, 100)
       break
+    }
     case 'recruit':{
       const reason=recruitReason(g,c,a.talent,a.amount)
       if(reason)return reason
@@ -597,15 +652,21 @@ function apply(g: Match, p: Plan, a: Action) {
         return '投标参数不符'
       if (done.some((o) => o.kind === 'tender' && o.id === a.id)) return '已参与该投标'
       const o = g.env.tenders[a.id],
-        q = tenderScore(g, c, o, a.discount, a.showcase)
+        q = tenderScore(g, c, o, a.discount, a.showcase, a.swarm)
       if (q.reason) return q.reason
+      if (a.swarm !== undefined) {
+        if (a.swarm !== true) return '项目攻关选项无效'
+        const reason = useSwarm(o.sector)
+        if (reason) return reason
+        advantage = pivotNote(c,'项目攻关 · 投标评分 +' + PROJECT_BONUS)
+      }
       if (a.outsource !== undefined && (c.faction !== 26 || typeof a.outsource !== 'boolean')) return '委托交付选项无效'
       if (a.showcase !== undefined) {
         if (a.showcase !== true || !q.client) return '需要同领域已认证的盘古标杆项目'
         if (!q.casePoints) return '让价已达上限，无需使用案例'
         q.m!.caseBidTurn = g.turn
       }
-      label = '竞标' + o.client + '的订单 · ' + deliveryIncome(q.reward, a.outsource) + 'M' + (a.outsource ? ' · 委托交付' : a.showcase ? ' · 带案例投标' : '')
+      label = '竞标' + o.client + '的订单 · ' + deliveryIncome(q.reward, a.outsource) + 'M' + (a.outsource ? ' · 委托交付' : a.showcase ? ' · 带案例投标' : a.swarm ? ' · 项目攻关，算力 −' + SWARM_COST : '')
       break
     }
     case 'propose': {
@@ -727,6 +788,17 @@ function apply(g: Match, p: Plan, a: Action) {
     default:
       return '未知行动'
   }
+  if (c.faction === 16 && (a.kind === 'retire' || a.kind === 'launch')) {
+    for (const o of done) {
+      const sector = o.kind === 'swarm' ? o.sector : o.kind === 'tender' && o.swarm ? g.env.tenders[o.id].sector : undefined
+      if (sector !== undefined && (swarmReason(c,sector) || (a.kind === 'launch' && a.design.sector === sector)))
+        return '请先撤销多智能体协作'
+    }
+  }
+  if (c.faction === 19 || c.faction === 15) {
+    if (c.privateCloud !== undefined && !c.models.some(m=>m.sector===c.privateCloud && localDevice(m))) delete c.privateCloud
+    if (serviceLoad(c) && effects(g,c).supply < p.used - p.overflow) return '服务预留算力不足，请调整训练或挂牌计划'
+  }
   if (c.faction === 4 && (a.kind === 'program' || a.kind === 'audit')) {
     const supply = effects(g,c).supply
     if (supply < b.supply && p.used - p.overflow > supply) return '专业工作流需要额外算力，请先调整训练或挂牌计划'
@@ -793,7 +865,7 @@ export function queue(actions: Action[], a: Action) {
     (old) =>
       !(
         ((a.kind === 'price'||a.kind==='pricing'||a.kind==='routing') && old.kind===a.kind && 'sector' in old && a.sector===old.sector) ||
-        (['policy', 'vote', 'choice', 'propose', 'accept','statement','quote','program'].includes(a.kind) && old.kind === a.kind)
+        (['policy', 'vote', 'choice', 'propose', 'accept','statement','quote','program','privateCloud'].includes(a.kind) && old.kind === a.kind)
       )
   )
   if (a.kind === 'policy') return [a, ...keep]
