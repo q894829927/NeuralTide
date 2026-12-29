@@ -20,7 +20,8 @@ import { majorInvestment } from '../game/board'
 import { preview, queue } from '../game/plan'
 import { DOSSIERS } from '../game/dossiers'
 import { priceWarning, censureCases } from '../game/relations'
-import { counterPlay, focusedReview, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
+import { focusedReview, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
+import { reviewRace, rivalAdvice } from './victoryRace'
 import { dataCenterSaving, projectName, projectRivals } from '../game/economy'
 import { cardChange, cardName, cardSummary, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
 import { turnLabel } from '../game/history'
@@ -99,7 +100,8 @@ function Reserved({ seller }: { seller: Company }) {
 }
 type Task = { id: string; title: string; icon: typeof Inbox; body: ReactNode; urgent?: boolean; notice?: boolean }
 const pendingCount = (list: Task[]) => list.filter(t => !t.notice).length
-function tasks({ g, me, original, orders, go, open, invites }: GameUI) {
+function tasks(ctx: GameUI) {
+  const { g, me, original, orders, go, open, invites } = ctx
   const todo: Task[] = []
   const has = (kind: string) => orders.some((a) => a.kind === kind)
   const add = (id: string, title: string, icon: typeof Inbox, body: ReactNode, flags?: Pick<Task, 'urgent' | 'notice'>) =>
@@ -173,16 +175,18 @@ function tasks({ g, me, original, orders, go, open, invites }: GameUI) {
         { urgent: true, notice: true }
       )
   }
-  for (const { c, k, started } of projectRivals(g, me.id))
+  const opponents = projectRivals(g, me.id)
+  const race = reviewRace(ctx, opponents)
+  for (const { c, k, started } of opponents)
     if (started)
       add(
         'rival' + k + c.id,
         c.name + ' · ' + projectName(c, k) + '一期完成',
         Flag,
         <>
-          <p>
-            {focusedReview(g, k, c)}。{counterPlay(k, c)}
-          </p>
+          {race?.rival.c === c && race.rival.k === k ? (
+            <p>{race.comparison}。当前{race.lead}。</p>
+          ) : <p>{focusedReview(g, k, c)}。{!race && rivalAdvice(g, k, c)}</p>}
           <button className="link" onClick={() => go('victory', 'intel', c.id)}>
             查看对手 <ArrowRight size={15} />
           </button>

@@ -86,8 +86,9 @@ import {
 import type { License } from '../game/types'
 import { sum, safeName } from '../game/math'
 import { DOSSIERS } from '../game/dossiers'
-import { ReviewStatus, RouteRace } from './Goals'
-import { canHear, counterPlay, frozen, REVIEW_RULE, TIE_RULE } from '../game/review'
+import { commercialGoal, ReviewStatus, RouteRace } from './Goals'
+import { canHear, frozen, REVIEW_RULE, TIE_RULE } from '../game/review'
+import { reviewRace, rivalAdvice } from './victoryRace'
 
 export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
 function Fronts() {
@@ -872,15 +873,22 @@ function Competitor() {
   )
 }
 function VictoryPaths() {
-  const { g, me, go, focusPath, orders, undo } = useGame()
-  const rivals = g.finish ? [] : projectRivals(g, me.id)
+  const ctx = useGame()
+  const { g, me, go, focusPath, orders, undo } = ctx
+  const rivals = projectRivals(g, me.id)
+  const race = reviewRace(ctx, rivals)
   return (
     <>
       <div className="spread path-overview">
-        <p>
+        {race ? (
+          <p>
+            <b className={race.gap > 0 ? 'mint' : 'amber'}>本轮验收竞争 · {race.lead}</b>　{race.comparison}。
+            同轮通过先比结算时的达成率。
+          </p>
+        ) : <p>
           本局 {g.companies.length} 家公司，{lengthOf(g)} 轮。2028 年起可提前立项，一期加价 50%，
           二期恢复常规分数和费用。先通过验收者胜出。
-        </p>
+        </p>}
         <Jump to="industry" tab="trials">
           AGI 试验 {testsComplete(g)} / 3
         </Jump>
@@ -914,7 +922,7 @@ function VictoryPaths() {
               <div className="stack tight path-tasks">
                 <div className={achieved ? 'met' : ''}>
                   {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
-                  {!achieved ? r.need : k !== 'market' ? '前置成就已完成'
+                  {!achieved ? (k === 'market' ? commercialGoal(me) : r.need) : k !== 'market' ? '前置成就已完成'
                     : metCardTarget(me) ? '显卡供应商已达标，无需额外发布模型' : '模型经营已达标，无需售卡'}
                 </div>
                 {early && !g.finish && <small>{alternative}</small>}
@@ -939,7 +947,7 @@ function VictoryPaths() {
                 </strong>
               )}
               <ReviewStatus path={k} compact />
-              {rival && <small className="amber">{counterPlay(k, rival.c)}</small>}
+              {rival && !race && <small className="amber">{rivalAdvice(g, k, rival.c)}</small>}
               {rivals
                 .filter((x) => x.k === k)
                 .map(({ c, started }) => (

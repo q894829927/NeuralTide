@@ -12,6 +12,7 @@ import { NEWS } from '../game/world'
 import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
+import { reviewRace } from './victoryRace'
 
 function FinalOutcome({ ownReview }: { ownReview?: string }) {
   const { g, original } = useGame()
@@ -118,7 +119,8 @@ function MoneyReport() {
 }
 
 export function RoundReport({ close }: { close: () => void }) {
-  const { g, original: c, net, go, lesson } = useGame()
+  const ctx = useGame()
+  const { g, original: c, net, go, lesson } = ctx
   const [tab, select] = useState('summary')
   const [index, choose] = useState(0)
   const [expanded, expand] = useState(false)
@@ -134,7 +136,9 @@ export function RoundReport({ close }: { close: () => void }) {
   const current = stories.at(index)
   const { lines, ownReview, advantages, news } = reportEvents(g, c)
   const fresh = g.turn === g.industry.start && g.turn > 0 && !g.finish
-  const danger = projectRivals(g, c.id).find((x) => x.started)
+  const rivals = projectRivals(g, c.id)
+  const race = reviewRace(ctx, rivals)
+  const danger = race?.rival ?? rivals.find((x) => x.started)
   const wave = fresh ? g.industry.waves.at(-1) : undefined
   const lead = lines.find((x) => x.kind === 'warn') ?? lines.find((x) => x.kind === 'star')
   const first = current || g.finish ? undefined : lead
@@ -228,13 +232,13 @@ export function RoundReport({ close }: { close: () => void }) {
               </p>
             )}
             {danger && (
-              <button className="tile-btn" onClick={() => go('victory', 'intel', danger.c.id)}>
+              <button className="tile-btn" onClick={() => race ? go('victory') : go('victory', 'intel', danger.c.id)}>
                 <Star size={20} className="amber" />
                 <span>
                   <b className="amber">
-                    {danger.c.name} 距{ROUTES[danger.k].name}胜利只差一期
+                    {race ? '本轮验收竞争 · ' + race.lead : danger.c.name + ' 距' + ROUTES[danger.k].name + '胜利只差一期'}
                   </b>
-                  <small>查看对手的验收条件。同轮完工先比路线得分占常规门槛的百分比。</small>
+                  <small>{race ? race.comparison : '查看对手的验收条件。同轮完工先比路线得分占常规门槛的百分比。'}</small>
                 </span>
                 <ChevronRight size={18} />
               </button>

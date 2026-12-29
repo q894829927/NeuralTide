@@ -62,7 +62,7 @@ import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
 import { InboxButton, InboxPanel, UrgentStack } from './Inbox'
-import { canHear, counterPlay, focusedReview, sanctioned } from '../game/review'
+import { canHear, focusedReview, sanctioned } from '../game/review'
 import { preview, queue, AP, tenderScore } from '../game/plan'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
@@ -80,6 +80,7 @@ import { Resources, Market, Business } from './Operations'
 import { Industry, Victory } from './Strategy'
 import { Origins } from './Origins'
 import { GoalStrip, GoalGuide } from './Goals'
+import { commercialOptions, nextProject, reviewRace, rivalAdvice } from './victoryRace'
 import { load, save } from '../storage'
 import { cityLimit, offices, CITIES_OPEN, cityOffer } from '../game/cities'
 import { Overlays } from './Overlays'
@@ -482,7 +483,8 @@ function Ticker({ expanded }: { expanded: boolean }) {
   )
 }
 type Advice = { title: string; text: string; click: () => void; priority?: boolean }
-function tips({ g, me, fx, orders, plan, go, open, lesson, invites, focusPath }: GameUI, onMap = false): Advice[] {
+function tips(ctx: GameUI, onMap = false): Advice[] {
+  const { g, me, fx, orders, plan, go, open, lesson, invites, focusPath } = ctx
   const out: Advice[] = [],
     add = (title: string, text: string, click: () => void, priority = false) =>
       out.push({ title, text, click, priority })
@@ -497,24 +499,34 @@ function tips({ g, me, fx, orders, plan, go, open, lesson, invites, focusPath }:
       '争取 ' + task.share + '% 的份额，同时让产品贡献为正。试试调价或推广。',
       () => go('market', 'sales', task.sector))
   }
-  const challenge = activeEpisode(g)
-  const rival = !challenge && projectRivals(g, me.id)[0]
-  if (rival)
+  const rivals = activeEpisode(g) ? [] : projectRivals(g, me.id)
+  const rival = rivals[0]
+  const project = nextProject(ctx)
+  const race = project && reviewRace(ctx, rivals, project)
+  if (race) {
+    const options = race.project.path === 'market' ? commercialOptions(ctx, race.project) : ''
+    const status = has('project') ? '已申请验收' : race.project.hearing ? '可听证并验收' : '可申请验收'
     add(
-      rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '冲刺' : '达标'),
+      status + ' · ' + race.lead,
+      race.comparison + '。' + (options || '同轮通过先比达成率。'),
+      () => go('victory'),
+      true
+    )
+  } else if (rival)
+    add(
+      rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '一期完成' : '达标'),
       rival.started
-        ? '距验收还差一期。' + counterPlay(rival.k, rival.c)
+        ? rivalAdvice(g, rival.k, rival.c)
         : '已可筹建「' + projectName(rival.c, rival.k) + '」。',
       () => go('victory'),
       true
     )
-  const buildable = (k: Route) => !projectReason(g, me, k, k === 'civic' && canHear(g, me))
-  const pendingProject = !challenge && (focusPath && buildable(focusPath) ? focusPath : ROUTE_KEYS.find(buildable))
+  const pendingProject = project?.path
   const finishing = pendingProject || has('project') || (focusPath && me.project[focusPath])
-  if (pendingProject && !has('project'))
+  if (pendingProject && !race && !has('project'))
     add(
       (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
-      pendingProject === 'civic' && canHear(g, me)
+      pendingProject === 'civic' && canHear(g, me) && plan.ap >= 2
         ? (sanctioned(g, me) ? '上轮受到谴责。' : '对手有降价抢客记录。') + '花 2 点行动可同时听证和验收。'
         : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + focusedReview(g, pendingProject, me) + '。',
       () => go('victory'),
@@ -554,6 +566,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson, invites, focusPath }:
   }
   if (invites.deals.length)
     add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
+  if (race) return out
   if (
     !finishing && era(g) >= AGI_STAGE - 1 &&
     plan.ap &&

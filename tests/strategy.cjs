@@ -806,6 +806,71 @@ async function run() {
     assert.doesNotMatch(await market.innerText(), /317 分/)
     assert.ok(await market.locator('.project-plain').isEnabled())
 
+    // 两方都能申请二期时才比较达成率。不同路线使用各自的常规门槛。
+    const duel = structuredClone(race)
+    const [mine, challenger] = duel.companies
+    mine.project.market = 1
+    mine.market = 292.7
+    Object.assign(duel.env.tenders[0], { sector: 1, threshold: 30 })
+    Object.assign(challenger, {
+      faction: 11, name: '智谱 AI', cash: 800, tech: 492.4,
+      techs: [duel.available.find(t => t.startsWith('1.7'))],
+      proofs: [0, 1].map(test => ({ test, model: 'prior', turn: duel.turn - 1, value: 111 })),
+      models: [{ ...mine.models[0], quality: 120 }],
+    })
+    challenger.project.tech = 1
+    await save(duel)
+    const comparison = /OpenAI 商业 105\.3% · 智谱 AI 技术 105\.9%/
+    const summary = l('.path-overview')
+    const advisor = l('.agenda .advisor')
+    assert.match(await advisor.innerText(), comparison)
+    assert.match(await advisor.innerText(), /采购中标、推广、出租算力/)
+    await l('.inbox-bell').click()
+    assert.match(await box.innerText(), comparison)
+    await p.keyboard.press('Escape')
+    await nav('victory')
+    assert.match(await summary.innerText(), /落后 0.6 个百分点/)
+    assert.doesNotMatch(await l('.path-cards').innerText(), /超过 3 分的领先/)
+    await market.locator('.project-plain').click()
+    assert.match(await summary.innerText(), comparison)
+    await market.getByRole('button', { name: '撤回验收申请' }).click()
+    assert.deepEqual((await get()).orders, [])
+    await save(duel, [{ kind: 'project', path: 'market' }, { kind: 'promote', sector: 0 }, { kind: 'host', units: 1, rate: 60 }])
+    assert.match(await advisor.innerText(), /已申请验收 · 落后 0.6 个百分点/)
+    assert.doesNotMatch(await advisor.innerText(), /采购中标|推广|出租算力/)
+    challenger.tech = 489.6
+    await save(duel)
+    assert.match(await advisor.innerText(), /达成率持平，再比综合分/)
+    const disputed = structuredClone(duel)
+    const [appealing, , contender] = disputed.companies
+    Object.assign(appealing, { civic: 325, votes: 3, sectorsAudited: [0, 1, 2], lastPenalty: duel.turn - 1, lastAppealable: duel.turn - 1 })
+    Object.assign(appealing.project, { market: 0, civic: 1 })
+    Object.assign(contender, { civic: 319.7, votes: 3, sectorsAudited: [0, 1, 2], cash: 600 })
+    contender.project.civic = 1
+    await save(disputed)
+    assert.match(await advisor.innerText(), /可听证并验收 · 领先 1\.9 个百分点/)
+    assert.match(await advisor.innerText(), /Meta 治理 115%/)
+    challenger.freezeUntil = duel.turn + 1
+    await save(duel)
+    assert.doesNotMatch(await advisor.innerText(), /达成率持平/)
+    assert.match(await advisor.innerText(), /暂停建设/)
+    delete challenger.freezeUntil
+    mine.project.market = 0
+    mine.market = 317
+    await save(duel, [{ kind: 'project', path: 'market' }])
+    assert.match(await advisor.innerText(), /距上限不超过 3 分/)
+    await nav('victory')
+    assert.doesNotMatch(await summary.innerText(), /本轮验收竞争/)
+    mine.tenders = 2
+    await save(duel)
+    await nav('victory')
+    await market.locator('.goal-foot button').click()
+    const modelGuide = l('dialog .goal-details')
+    assert.match(await modelGuide.innerText(), /赢得采购合同\s*2 \/ 3/)
+    assert.doesNotMatch(await modelGuide.innerText(), /显卡供应商/)
+    await modelGuide.locator('.goal-alternative summary').click()
+    assert.match(await modelGuide.innerText(), /显卡供应商/)
+
     // 售卡和模型两条路径互相独立，不能把另一条路径显示为剩余待办。
     const supplier = structuredClone(race)
     const vendor = supplier.companies[0]
@@ -816,6 +881,8 @@ async function run() {
     assert.equal(await market.locator('h3').innerText(), '全球算力网络')
     assert.ok(await market.locator('.project-plain').isDisabled())
     await market.locator('.goal-foot button').click()
+    assert.match(await l('dialog').innerText(), /显卡供应商\s*9 \/ 10 批/)
+    assert.doesNotMatch(await l('dialog').innerText(), /进入新领域|暂无用户/)
     await btn('追踪商业胜利').click()
     await nav('campus')
     assert.match(await strip.innerText(), /商业胜利/)
