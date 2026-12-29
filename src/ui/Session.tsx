@@ -62,7 +62,7 @@ import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
 import { InboxButton, InboxPanel, UrgentStack } from './Inbox'
-import { canHear, focusedReview, sanctioned } from '../game/review'
+import { canHear, focusedReview, productBalance, sanctioned } from '../game/review'
 import { preview, queue, AP, MAX_ORDERS, METRIC } from '../game/plan'
 import { suggestedTender } from './tenders'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
@@ -72,8 +72,8 @@ import { DOSSIERS } from '../game/dossiers'
 import { forecast, goals, projectName, projectProgress, ranking, projectReason } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
 import { TECH, techInfo, researchRecords, PAPERS, paperInfo } from '../game/research'
-import { maxBy, range } from '../game/math'
-import type { Action, Design, Route } from '../game/types'
+import { maxBy, range, round, sum } from '../game/math'
+import type { Action, Design, Match, Route } from '../game/types'
 import { play } from '../sound'
 import { Research, ResearchWatch } from './Research'
 import { Studio } from './Studio'
@@ -1049,11 +1049,15 @@ export function Session(props: SessionProps) {
   const { turn, finish } = props.game
   const [firstTurn] = useState(turn)
   const [adviceTurns] = useState(() => new globalThis.Map<string, number>())
+  // 简报只读结算前的快照。终局结算不增加轮次，重载时也不假设有上轮库存。
+  const [recent, setRecent] = useState<{ current: Match; previous?: Match }>({ current: props.game })
+  if (recent.current.turn !== turn || !!recent.current.finish !== !!finish)
+    setRecent({ current: props.game, previous: recent.current })
   if (turn < 0) return <Origins key={turn} {...props} />
   // 新一轮独立持有计划和弹窗，上一轮提交时排队的关闭操作不能关掉本轮简报。
-  return <Campaign key={turn + ':' + !!finish} {...props} adviceTurns={adviceTurns} advanced={turn > 0 && turn !== firstTurn} />
+  return <Campaign key={turn + ':' + !!finish} {...props} previous={recent.previous} adviceTurns={adviceTurns} advanced={turn > 0 && turn !== firstTurn} />
 }
-function Campaign(props: SessionProps & { advanced: boolean; adviceTurns: GameUI['adviceTurns'] }) {
+function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; adviceTurns: GameUI['adviceTurns'] }) {
   const { myId: id, net, game: g, prefs, notify, lesson, teach } = props
   const tutoring = lesson?.state === 'active' && !g.finish
   const [orders, setOrders] = useState(props.initial)
@@ -1266,7 +1270,10 @@ function Campaign(props: SessionProps & { advanced: boolean; adviceTurns: GameUI
     !orders.some(o => o.kind === 'launch' || o.kind === 'listModel')
   const losses = fx.sales.filter(s => s.revenue < s.service)
     .sort((a, b) => contribution(a) - contribution(b))
-  const reminder = noProduct ? 'empty' : losses.length ? losses : undefined
+  // 只在结束确认里略过零星亏损。市场仍展示每款产品的实际预估。
+  const minorLoss = fx.profit > 0 && productBalance(fx) > 0 && plan.me.cash + fx.profit >= 0 &&
+    round(sum(losses.map(contribution))) > -1
+  const reminder = noProduct ? 'empty' : losses.length && !minorLoss ? losses : undefined
   function end() {
     if (g.finish) return open('result')
     if (net?.status) return open('session')

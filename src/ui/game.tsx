@@ -54,6 +54,7 @@ export type SessionProps = {
 }
 export type GameUI = SessionProps & {
   g: Match
+  previous?: Match
   adviceTurns: Map<string, number>
   me: Company
   invites: { deals: Match['offers']; proposals: NonNullable<Match['relations']>; reserved: Company[] }

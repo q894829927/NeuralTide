@@ -3,6 +3,7 @@ import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronDown, ChevronRight, 
 import { marketStories, contribution, reportEvents } from '../game/brief'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import { projectName } from '../game/economy'
+import { cardName } from '../game/gpu'
 import { turnLabel } from '../game/history'
 import { ending, winningProject } from '../game/legacy'
 import { focusedReview, review } from '../game/review'
@@ -18,21 +19,24 @@ import { reviewRace, rivalBrief, rivalProjects } from './victoryRace'
 type Line = Ledger['lines'][number]
 
 // 同一批库存可能分给多位买家。商业分按各笔回执相加，避免按售后累计销量重算。
-function cardReceipts(sales: Line[]) {
-  if (sales.length < 2) return sales
+function cardReceipts(sales: Line[], lot: Company['stock']) {
+  if (!sales.length) return sales
   const entries = sales.flatMap(({ text }) => {
     const m = text.match(/^你向 (.+) 售出 (\d+) 批 (.+)，收入 \+([\d.]+)M，商业 \+([\d.]+)。$/)
     return m ? [{ buyer: m[1], units: +m[2], model: m[3], cash: +m[4], points: +m[5] }] : []
   })
   if (entries.length !== sales.length || entries.some(x => x.model !== entries[0].model)) return sales
-  const buyers = entries.map(x => x.buyer + ' ' + x.units + ' 批').join('、')
+  const buyers = entries.length === 1 ? entries[0].buyer : entries.map(x => x.buyer + ' ' + x.units + ' 批').join('、')
   const total = sum(entries.map(x => x.units)), income = round(sum(entries.map(x => x.cash)))
   const points = round(sum(entries.map(x => x.points)))
-  return [{ ...sales[0], text: `售出 ${total} 批 ${entries[0].model}（${buyers}），收入 +${income}M，商业 +${points}。` }]
+  const model = entries[0].model
+  const margin = lot && cardName(lot) === model && Number.isFinite(lot.cost)
+    ? '毛利 ' + signed(income - lot.cost * total) + 'M，' : ''
+  return [{ ...sales[0], text: `售出 ${total} 批 ${model}（${buyers}），回款 +${income}M，${margin}商业 +${points}。` }]
 }
 
 // 旧简报只有整句记录。只提取确定的结算结果，未识别的消息原样保留在动态里。
-function splitResults(g: Match, c: Company, lines: Line[]) {
+function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']) {
   const results: Line[] = [], details: Line[] = [], sales: Line[] = []
   let stock: Line | undefined
   for (const line of lines) {
@@ -55,12 +59,12 @@ function splitResults(g: Match, c: Company, lines: Line[]) {
       stock = line
     } else if (
       /^拿下.+的订单，实收 |将订单交给了 | 获批，预算 |获准在.+设立分部/.test(text) ||
-      /^(签下|拍下 |你在.+的竞聘中)| 以 \d+M (签下|拍下 )|同价续约 \d+ 轮|转投 .+，新合约/.test(text) ||
+      /^(签下|拍下 |你在.+的竞聘中)| 以 \d+M (签下|拍下 )|同价续约 \d+ 轮|转投 .+，新合约|合约期满，已离职。$/.test(text) ||
       /^(从 .+ 购入 |从库存中调取 |回收剩余 |本轮挂牌 )| 已售罄。|备货 \d+ 批/.test(text)
     ) results.push(line)
     else details.push(line)
   }
-  const cards = cardReceipts(sales)
+  const cards = cardReceipts(sales, lot)
   if (stock) {
     const balance = stock.text.split('，')[0].replace(/。$/, '')
     const last = cards.at(-1)
@@ -202,7 +206,10 @@ export function RoundReport({ close, challenge = false }: { close: () => void; c
   const race = reviewRace(ctx, rivals)
   const danger = race?.rival ?? rivals.find((x) => x.started)
   const announcement = danger && danger.c.name + ' 开建「' + projectName(danger.c, danger.k) + '」'
-  const { results, details } = splitResults(g, c, announcement ? lines.filter(l => !l.text.startsWith(announcement)) : lines)
+  // 同轮先成交再改价或备货。读档后只有该轮之前备下的余货可以佐证原成本。
+  const lot = ctx.previous?.turn === r.turn ? ctx.previous.companies[c.id].stock :
+    c.stock && c.stock.turn < r.turn ? c.stock : undefined
+  const { results, details } = splitResults(g, c, announcement ? lines.filter(l => !l.text.startsWith(announcement)) : lines, lot)
   const wave = fresh ? g.industry.waves.at(-1) : undefined
   const warning = details.find(x => x.kind === 'warn')
   const first = current || g.finish || results.length ? undefined : warning ?? details.find(x => x.kind === 'star')

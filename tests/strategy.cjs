@@ -7,7 +7,7 @@ const { newMatch, resolve } = require('../src/game/engine.ts')
 const { startEpisode } = require('../src/game/scenarioStart.ts')
 const { WINDOW } = require('../src/game/episodes.ts')
 const { botOrders } = require('../src/game/bot.ts')
-const { cardInquiries, bounds, cardTerms, GPU_PREMIUM, GPU_RESEARCH } = require('../src/game/gpu.ts')
+const { cardInquiries, bounds, cardTerms, buyersMarket, budgetFor, GPU_PREMIUM, GPU_RESEARCH } = require('../src/game/gpu.ts')
 const { createRound, DECISIONS } = require('../src/game/world.ts')
 const { FACTIONS, STANDARD, TALENTS } = require('../src/game/catalog.ts')
 const { fastTarget, projectFee, template, buildModel, forecast } = require('../src/game/economy.ts')
@@ -656,6 +656,20 @@ async function run() {
     })
     const profitable = cheap(runway, 1, 0)
     profitable.design.price = 10
+    // 预计营业利润和产品结余均为正，零星亏损仍可在市场查看。
+    const strongProduct = cheap(runway, 2, 0)
+    strongProduct.design.price = 12
+    const mild = [profitable, cheap(runway, 0, 1)]
+    await save(runway, [...mild, strongProduct])
+    await nav('market')
+    await btn(/我的产品/).click()
+    assert.match(await l('.portfolio-product').filter({ hasText: '工业视觉' }).innerText(), /贡献 -0\.2M/)
+    await l('.end-turn').click()
+    await l('.report-body').waitFor()
+    // 少一款盈利产品时，固定收入仍能覆盖亏损，但扣除工资、设施维护费后产品结余已为负。
+    await save(runway, mild)
+    await l('.end-turn').click()
+    assert.match(await l('.loss-reminder').innerText(), /工业视觉/)
     const lockedGame = resolve(runway, [[profitable, cheap(runway, 2, 3)], []])
     const priceLock = { kind: 'pricing', sector: 2, policy: 'studio' }
     await save(lockedGame, [priceLock])
@@ -669,6 +683,11 @@ async function run() {
     assert.match(await portfolio.first().innerText(), /创意内容[\s\S]*专业制作锁价中/)
     assert.match(await portfolio.nth(1).innerText(), /企业办公[\s\S]*贡献 -/)
     assert.match(await portfolio.last().innerText(), /搜索助手/)
+    await portfolio.nth(1).getByText('调价与推广').click()
+    assert.equal(await l('.sector-rail .on b').innerText(), '企业办公')
+    await btn(/我的产品/).click()
+    assert.match(await portfolio.first().innerText(), /创意内容/)
+    assert.match(await portfolio.nth(1).innerText(), /企业办公/)
     await btn(/我的产品/).click()
     assert.match(await portfolio.first().innerText(), /搜索助手/)
     assert.equal((await get()).orders.length, 2)
@@ -1148,7 +1167,7 @@ async function run() {
     const city = { kind: 'city', index: 0, tier: 0 }
     await readReport(resolve(stockGame, [[city], [{ kind: 'buyCard', vendor: 0, slot: 0 }], [], []]))
     assert.match(await outcomes.innerText(), /获批，预算/)
-    assert.match(await outcomes.innerText(), /售出 1 批.*剩余 1 批/)
+    assert.match(await outcomes.innerText(), /售出 1 批.*回款 \+20M，毛利 \+8M.*剩余 1 批/)
     assert.doesNotMatch(await outcomes.innerText(), /未售出/)
     await readReport(skip(stockGame))
     assert.match(await outcomes.innerText(), /本轮未售出.*剩余 2 批/)
@@ -1160,9 +1179,28 @@ async function run() {
     const split = resolve(lots, [[], [purchase], [purchase], []])
     await readReport(split)
     assert.equal(await outcomes.locator('.brief-line').filter({hasText: '售出'}).count(), 1)
-    assert.match(await outcomes.innerText(), /售出 2 批.*微软 1 批、谷歌 DeepMind 1 批.*收入 \+56M，商业 \+9。剩余 1 批/)
+    assert.match(await outcomes.innerText(), /售出 2 批.*微软 1 批、谷歌 DeepMind 1 批.*回款 \+56M，毛利 \+32M，商业 \+9。剩余 1 批/)
     assert.deepEqual((await get()).game.reports[0].lines, split.reports[0].lines)
     await shot('report-cards')
+    // 成交后没有余货时，仅本次结算能读到原成本。重载简报不能套用当天新卡价格。
+    const lastLot = skip(companyGame(3))
+    const use = buyersMarket(lastLot).use
+    const card = cardTerms(lastLot, lastLot.companies[0], use)
+    const cash = budgetFor(buyersMarket(lastLot), card)
+    lastLot.companies[0].stock = { generation: card.generation, use, cost: card.cost, price: cash, quantity: 1, to: -1, turn: 0 }
+    lastLot.companies[0].team = [{ talent: 0, end: lastLot.turn + 1 }]
+    await save(lastLot)
+    await l('.end-turn').click()
+    await btn('确认结束').click()
+    assert.ok((await outcomes.innerText()).includes('回款 +' + cash + 'M，毛利 +' + (cash - card.cost) + 'M'))
+    assert.match(await outcomes.innerText(), /合约期满，已离职/)
+    assert.doesNotMatch(await l('#report-events').textContent(), /合约期满，已离职/)
+    await shot('report-sold')
+    const soldOut = (await get()).game
+    assert.equal(soldOut.companies[0].stock, undefined)
+    await readReport(soldOut)
+    assert.match(await outcomes.innerText(), /回款/)
+    assert.doesNotMatch(await outcomes.innerText(), /毛利/)
     const hostGame = companyGame(0)
     const rentOut = (game, rate) => resolve(game, [[{ kind: 'host', units: 7, rate }], []])
     await readReport(rentOut(hostGame, 60))
@@ -1476,8 +1514,14 @@ async function run() {
       await btn('显卡市场').click()
       await btn(/家同行询价/).click()
     }
+    const qualifiedVendor = structuredClone(demand)
+    qualifiedVendor.companies[0].sold = 11
+    await openCards(qualifiedVendor)
+    assert.match(await l('.gpu-heading').innerText(), /已售 11 批/)
+    assert.doesNotMatch(await l('.equipment').innerText(), /即可满足/)
     await p.setViewportSize({ width: 1440, height: 900 })
     await openCards(demand)
+    assert.match(await l('.gpu-heading').innerText(), /已售 0 \/ 10 批/)
     await btn('增加备货批数').click()
     const row = l('.inquiry-row[data-buyer="1"]')
     await row.click()

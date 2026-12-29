@@ -857,7 +857,7 @@ export function Market() {
           ]}
           muted={!me.models.length ? ['programs', 'projects'] : undefined}
           value={tab}
-          set={(k) => go('market', k, sector)}
+          set={(k) => go('market', k === 'portfolio' && view.tab === 'loss-prices' ? 'losses' : k, sector)}
         />
       </Head>
       {tab === 'programs' ? (
@@ -1001,7 +1001,7 @@ export function Market() {
                           {me.program?.sector === m.sector ? programTitle(me,me.program.service,me.program.endpoint) : '专项计划'}
                         </Jump>
                       )}
-                      <button className="link" onClick={() => go('market', 'sales', m.sector)}>
+                      <button className="link" onClick={() => go('market', view.tab === 'losses' ? 'loss-prices' : 'sales', m.sector)}>
                         调价与推广 <ChevronRight size={14} />
                       </button>
                       {m.released < g.turn && (

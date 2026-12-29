@@ -7,7 +7,7 @@ import { turnLabel, yearOf } from '../game/history'
 import type {AscendDesign,CardBuild,CardUse,Card,CardOffer} from '../game/types'
 import {industryModel} from '../game/traits'
 import {TECH} from '../game/research'
-import {projectName} from '../game/economy'
+import {finishedStage,projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
  APPLICATIONS,GPUS,SLOTS,CARD_TARGET,NVIDIA_ORDER_SCORE,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
@@ -342,6 +342,7 @@ function Stockbook(){
 export function Equipment({inquiries}:{inquiries:Inquiries}){
  const {g,me,view,orders,invites}=useGame()
  const pending=orders.some(a=>a.kind==='supply')
+ const qualified=finishedStage(me,'market')
  const gen=researchGeneration(g,me)
  const opportunity=pending?'':inquiries.length?inquiries.length+' 家同行询价':gen!==undefined?GPUS[gen].name+' 研发':canDesignAtlas(g,me)?'昇腾首批定型':''
  const initial=view.index!==undefined&&view.index>=0?'supply':'shop'
@@ -354,7 +355,7 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
   <button className="link" onClick={()=>set('supply')}>{opportunity} <ArrowRight size={14}/></button>}
  <span className="inline"><Cpu size={16}/> 显卡算力 +{installed(me)}</span>
  {!!dgxPower(me.cards??[])&&<span className="mint">含 DGX 组合 +{dgxPower(me.cards??[])}</span>}
- <span className="inline"><Package size={16}/> 已售 {me.sold||0} / {CARD_TARGET} 批</span>
+ <span className="inline"><Package size={16}/> 已售 {me.sold||0}{!qualified&&' / '+CARD_TARGET} 批</span>
  </div>
  </div>
  {me.faction===3&&me.pivot===0&&<small className={me.dgxRestock?.turn===g.turn?'mint':''}>
@@ -367,8 +368,9 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
  <div key={tab}>{tab==='shop'?<Shop/>:tab==='stock'?<Stockbook/>:
   !canSell(me,g)&&!me.stock?<DealerProgress/>:<Supply inquiries={inquiries}/>}</div>
  <div className="flow fine">
- <span>累计销售额 {me.cardRevenue||0}M</span><span>累计售出 {CARD_TARGET} 批即可满足「{projectName(me,'market')}」的前置成就，立项仍需达到商业分要求。</span>
- <Jump to="victory">胜利路线</Jump>
+ <span>累计销售额 {me.cardRevenue||0}M</span>
+ {!qualified&&<span>累计售出 {CARD_TARGET} 批即可满足「{projectName(me,'market')}」的前置成就，立项仍需达到商业分要求。</span>}
+ <Jump to="victory">胜利路线{qualified&&' · '+projectName(me,'market')}</Jump>
  </div>
  </div>
 }
