@@ -6,14 +6,13 @@ import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Flag, Server } from 'lucide-react'
 import { useGame, type Page } from './game'
 import { Bar, Brand, Modal, Tabs, Term, Tooltip, mark, money, n1, signed } from './common'
-import { reviewRace } from './victoryRace'
+import { reviewRace, rivalProjects } from './victoryRace'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import {
   COMPUTE_GRID,
   isComputeGrid,
   projectName,
   projectProgress,
-  projectRivals,
   projectCost,
   projectFee,
   prerequisites,
@@ -56,14 +55,20 @@ const sources: Record<Route, string> = {
 }
 export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
   const { g, me, fx, orders, inspect, focusPath } = useGame()
+  if (g.finish) {
+    if (me.project[path] === 2) return <small className="mint">{review(g, me, path).detail}</small>
+    if (!me.project[path]) return null
+    const failure = g.reports[me.id].lines.find(l => l.text.startsWith('「' + projectName(me, path) + '」验收未通过。'))
+    return failure ? <small className="amber">验收未通过 · {failure.text.split('。')[1]}</small> : null
+  }
   const state = review(g, me, path)
   const supplier = path === 'market' && metCardTarget(me)
   const selling = path === 'market' && !supplier && cardsFirst(me)
   const hearing = path === 'civic' && orders.some((a) => a.kind === 'project' && a.hearing)
-  const offer = path === 'civic' && !g.finish && canHear(g, me)
-  const previous = !g.finish && (path === 'market' || path === 'eco')
-  // 一期完成前，上轮销量和采用情况不能用来判断能否开工。
-  const historyOnly = previous && !g.companies[me.id].project[path]
+  const offer = path === 'civic' && canHear(g, me)
+  const previous = path === 'market' || path === 'eco'
+  // 一期完成前，验收指标只供查阅，不给出容易与立项条件混淆的达标结论。
+  const historyOnly = !g.companies[me.id].project[path]
   return (
     <div className="review-status">
       <div className="spread goal-foot">
@@ -71,7 +76,7 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
           {!compact && (
             <Tooltip title={ROUTES[path].name + '胜利验收'} label="完整条件">
               {reviewText(g, path, false, me)}。
-              {historyOnly && !selling && g.reports[me.id] && <><br />上轮 · {state.detail}。</>}
+              {historyOnly && !selling && (!previous || g.reports[me.id]) && <><br />{previous ? '上轮' : '当前'} · {state.detail}。</>}
               {path === 'market' && me.hosted < CLOUD_TARGET && '已出租 ' + me.hosted + ' / ' + CLOUD_TARGET + ' 点。'}
               {path === 'civic' && HEARING_RULE}
               <br />{REVIEW_RULE}
@@ -79,7 +84,7 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
             </Tooltip>
           )}
         </b>
-        {compact && !g.finish && (
+        {compact && (
           <button className="link nowrap" onClick={() => inspect(path)}>
             <Flag size={14} />
             {focusPath === path ? '已追踪' : '规划'}
@@ -97,12 +102,12 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
           {sanctioned(g, me) ? '上轮受谴责' : '有降价争议'}，听证可解除验收限制。
         </small>
       )}
-      {(supplier || selling) && !g.finish ? (
+      {supplier || selling ? (
         <small>
           预计<Term id="operatingProfit" /> <span className={fx.profit >= 0 ? 'mint' : 'amber'}>{signed(fx.profit)}M</span>（不含售卡收入）
           {!compact && !me.stock && g.turn + 1 < lengthOf(g) && '。本轮没有在售库存，新货下轮才能成交。'}
         </small>
-      ) : path === 'market' && !g.finish && (
+      ) : path === 'market' && (
         <small className={productBalance(fx) > 0 ? 'mint' : ''}>
           预计<Term id="productBalance" /> {signed(productBalance(fx))}M
         </small>
@@ -193,7 +198,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   const reason = can({ kind: 'project', path: key })
   const finishable = left >= 2 - g.companies[me.id].project[key]
   const ready = finishable && !reason
-  const race = reviewRace(ctx, projectRivals(g, me.id))
+  const race = reviewRace(ctx, rivalProjects(g, me.id))
   const last = me.history.at(-1),
     old = me.history.at(-2)
   const latest = last

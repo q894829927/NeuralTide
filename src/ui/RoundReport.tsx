@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Star, ArrowRight, CheckCircle2, RadioTower, ChevronDown, ChevronRight, TriangleAlert, Trophy } from 'lucide-react'
 import { marketStories, contribution, reportEvents } from '../game/brief'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
-import { projectName, projectRivals } from '../game/economy'
+import { projectName } from '../game/economy'
 import { turnLabel } from '../game/history'
 import { ending, winningProject } from '../game/legacy'
 import { focusedReview, review } from '../game/review'
@@ -13,7 +13,7 @@ import { NEWS } from '../game/world'
 import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
-import { reviewRace } from './victoryRace'
+import { reviewRace, rivalBrief, rivalProjects } from './victoryRace'
 
 type Line = Ledger['lines'][number]
 
@@ -196,14 +196,15 @@ export function RoundReport({ close, challenge = false }: { close: () => void; c
   const stories = marketStories(g, c)
   const current = stories.at(index)
   const { lines, ownReview, advantages, news } = reportEvents(g, c)
-  const { results, details } = splitResults(g, c, lines)
   const continuing = !g.finish && !challenge
   const fresh = g.turn === g.industry.start && g.turn > 0 && continuing
-  const rivals = challenge ? [] : projectRivals(g, c.id)
+  const rivals = continuing ? rivalProjects(g, c.id, '下轮') : []
   const race = reviewRace(ctx, rivals)
   const danger = race?.rival ?? rivals.find((x) => x.started)
+  const announcement = danger && danger.c.name + ' 开建「' + projectName(danger.c, danger.k) + '」'
+  const { results, details } = splitResults(g, c, announcement ? lines.filter(l => !l.text.startsWith(announcement)) : lines)
   const wave = fresh ? g.industry.waves.at(-1) : undefined
-  const warning = details.find(x => x.kind === 'warn' && !(danger && x.text.startsWith(danger.c.name + ' 开建「')))
+  const warning = details.find(x => x.kind === 'warn')
   const first = current || g.finish || results.length ? undefined : warning ?? details.find(x => x.kind === 'star')
   const condensed = continuing && !warning && (!!results.length || !!current?.launched)
   const amount = round(r.delta - r.profit)
@@ -297,14 +298,14 @@ export function RoundReport({ close, challenge = false }: { close: () => void; c
                 资金不足，紧急融资 {money(r.emergency)} 已计入资金净变化。{continuing && '下轮部分行动暂停。'}
               </p>
             )}
-            {danger && (
+            {danger?.status && (
               <button className="tile-btn" onClick={() => race ? go('victory') : go('victory', 'intel', danger.c.id)}>
                 <Star size={20} className="amber" />
                 <span>
                   <b className="amber">
-                    {race ? '下轮验收竞争 · ' + race.lead : danger.c.name + ' 距' + ROUTES[danger.k].name + '胜利只差一期'}
+                    {race ? '下轮验收竞争 · ' + race.lead : danger.status.title}
                   </b>
-                  <small>{race ? race.comparison : '查看对手的验收条件。同轮完工先比路线得分占常规门槛的百分比。'}</small>
+                  <small>{race ? race.comparison : rivalBrief(ctx, danger.status)}</small>
                 </span>
                 <ChevronRight size={18} />
               </button>

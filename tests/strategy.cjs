@@ -1080,6 +1080,7 @@ async function run() {
     assert.match(await outcomes.innerText(), /全球云平台.*一期完成.*二期验收/)
     assert.doesNotMatch(await outcomes.innerText(), /累计售卡|10 批/)
     assert.match(await l('.report-body').innerText(), /下轮验收竞争/)
+    assert.doesNotMatch(await l('#report-events').textContent(), /智谱 AI 开建/)
     await shot('report-race')
     await p.keyboard.press('Escape')
     await nav('victory')
@@ -1169,6 +1170,17 @@ async function run() {
     await save(disputed)
     assert.match(await advisor.innerText(), /可听证并验收 · 领先 1\.9 个百分点/)
     assert.match(await advisor.innerText(), /Meta 治理 115%/)
+    await l('.inbox-bell').click()
+    assert.match(await box.innerText(), /2 项对手工程一期完成/)
+    assert.equal(await box.getByRole('button', { name: '查看对手' }).count(), 2)
+    await p.keyboard.press('Escape')
+    const hearingRival = structuredClone(disputed)
+    const rivalCivic = hearingRival.companies[2]
+    Object.assign(rivalCivic, { lastPenalty: duel.turn - 1, lastAppealable: duel.turn - 1 })
+    await save(hearingRival)
+    await l('.inbox-bell').click()
+    await box.getByRole('button', { name: /查看对手 · Meta/ }).click()
+    assert.match(await l('.intel-project').innerText(), /需听证后验收[\s\S]*不听证还需等 1 轮/)
     challenger.freezeUntil = duel.turn + 1
     await save(duel)
     assert.doesNotMatch(await advisor.innerText(), /达成率持平/)
@@ -1178,6 +1190,7 @@ async function run() {
     mine.market = 317
     await save(duel, [{ kind: 'project', path: 'market' }])
     assert.match(await advisor.innerText(), /距上限不超过 3 分/)
+    assert.match(await advisor.innerText(), /我方已安排一期，最快下轮验收/)
     await nav('victory')
     assert.doesNotMatch(await summary.innerText(), /本轮验收竞争/)
     mine.tenders = 2
@@ -1189,6 +1202,49 @@ async function run() {
     assert.doesNotMatch(await modelGuide.innerText(), /显卡供应商/)
     await modelGuide.locator('.goal-alternative summary').click()
     assert.match(await modelGuide.innerText(), /显卡供应商/)
+
+    // 先后两轮真实建造。无须猜测对手的计划，上一轮的排名达标也不意味着已经获胜。
+    let late = newMatch({ ...STANDARD, seed: 'JXEDCZAQ' },
+      [0, 9, 2, 4].map((faction, i) => ({ faction, name: FACTIONS[faction].name, bot: !!i })))
+    while (late.turn < 37) late = skip(late)
+    for (const c of late.companies.slice(0, 2)) {
+      Object.assign(c, { cash: 940, tenders: 3, market: c.id ? 322.4 : 290.8 })
+      for (let sector = 0; sector < 4; sector++) {
+        const m = buildModel(late, c, template(late, c, sector, 1, 0, 'api'))
+        m.released = late.turn - 1
+        m.price = c.id ? 10 : 22
+        c.count++
+        c.models.push(m)
+      }
+    }
+    const building = [[], [{ kind: 'project', path: 'market' }], [], []]
+    const ahead = resolve(late, building)
+    await readReport(ahead)
+    assert.match(await l('.report-body').innerText(), /腾讯 · 下轮可能获得商业胜利[\s\S]*本轮用户数第 1 名，排名达标/)
+    assert.doesNotMatch(await l('#report-events').textContent(), /腾讯 开建/)
+    await shot('rival-report')
+    await p.keyboard.press('Escape')
+    assert.match(await advisor.innerText(), /本轮可能获得商业胜利[\s\S]*我方尚未开工，至少还需 2 轮/)
+    assert.doesNotMatch(await advisor.innerText(), /可投标|争取对方的主要客户/)
+    await advisor.getByRole('button', { name: /腾讯/ }).click()
+    const intelProject = l('.intel-project')
+    assert.match(await intelProject.innerText(), /全球云平台 · 一期完成[\s\S]*用户数第 1 名 · 产品结余 -[\d.]+M[\s\S]*用户数排前二或产品结余为正/)
+    assert.equal(await advisor.count(), 0)
+    await shot('rival-intel')
+    await nav('victory')
+    assert.match(await summary.innerText(), /腾讯 · 本轮可能获得商业胜利/)
+    assert.doesNotMatch(await market.innerText(), /腾讯 · 仅差一期/)
+    assert.doesNotMatch(await l('.path-cards').innerText(), /当前达标|当前未达标|上轮达标|上轮未达标/)
+    await shot('rival-timing')
+    const behind = resolve(ahead, building)
+    assert.equal(behind.finish.winner, 1)
+    await save(behind)
+    await btn('查看棋盘').click()
+    await nav('victory')
+    assert.match(await summary.innerText(), /腾讯.*全球云平台.*获胜/)
+    assert.match(await market.innerText(), /还差 [\d.]+ 分[\s\S]*工程 0 \/ 2/)
+    assert.doesNotMatch(await l('.path-cards').innerText(), /当前达标|当前未达标|预计|申请验收|二期验收/)
+    await shot('rival-finished')
 
     // 售卡和模型两条路径互相独立，不能把另一条路径显示为剩余待办。
     const supplier = structuredClone(race)

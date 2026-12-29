@@ -20,10 +20,10 @@ import { majorInvestment } from '../game/board'
 import { preview, queue } from '../game/plan'
 import { DOSSIERS } from '../game/dossiers'
 import { priceWarning, censureCases } from '../game/relations'
-import { focusedReview, frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
-import { reviewRace, rivalAdvice } from './victoryRace'
+import { frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
+import { ourTiming, reviewRace, rivalProjects } from './victoryRace'
 import { QuoteWarning } from './MarketTools'
-import { dataCenterSaving, projectName, projectRivals } from '../game/economy'
+import { dataCenterSaving, projectName } from '../game/economy'
 import { cardChange, cardName, cardSummary, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
 import { turnLabel } from '../game/history'
 import type { Company, Decision } from '../game/types'
@@ -177,24 +177,26 @@ function tasks(ctx: GameUI) {
         { urgent: true, notice: true }
       )
   }
-  const opponents = projectRivals(g, me.id)
+  const opponents = rivalProjects(g, me.id).filter(r => r.started)
   const race = reviewRace(ctx, opponents)
-  for (const { c, k, started } of opponents)
-    if (started)
-      add(
-        'rival' + k + c.id,
-        c.name + ' · ' + projectName(c, k) + '一期完成',
-        Flag,
-        <>
-          {race?.rival.c === c && race.rival.k === k ? (
-            <p>{race.comparison}。当前{race.lead}。</p>
-          ) : <p>{focusedReview(g, k, c)}。{!race && rivalAdvice(g, k, c)}</p>}
-          <button className="link" onClick={() => go('victory', 'intel', c.id)}>
+  if (opponents.length) {
+    const urgent = !opponents[0].status?.blocked
+    const timing = race ? race.comparison + '。当前' + race.lead + '。' : urgent && ourTiming(ctx)
+    add('rivals', opponents.length === 1 ? projectName(opponents[0].c, opponents[0].k) + '一期完成'
+      : opponents.length + ' 项对手工程一期完成', Flag, <>
+      {timing && <p>{timing}</p>}
+      {opponents.map(({ c, k, status }) => status && (
+        <div key={k + c.id} className="stack tight">
+          <b>{status.title}</b>
+          <small>{status.summary}</small>
+          <button className="link" aria-label={opponents.length > 1 ? '查看对手 · ' + c.name + ' · ' + projectName(c, k) : undefined}
+            onClick={() => go('victory', 'intel', c.id)}>
             查看对手 <ArrowRight size={15} />
           </button>
-        </>,
-        { urgent: true, notice: true }
-      )
+        </div>
+      ))}
+    </>, { urgent, notice: true })
+  }
   for (const o of g.recruiting ?? [])
     if (o.owner === me.id && !orders.some((a) => a.kind === 'retain' && a.talent === o.talent)) {
       add(

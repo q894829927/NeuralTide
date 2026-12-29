@@ -57,13 +57,13 @@ import { Heritage } from './Origins'
 import { testsComplete } from '../game/future'
 import { yearEntry } from '../game/future'
 import { ERAS, turnLabel, lengthOf, AGI_STAGE, yearOf } from '../game/history'
+import { ending } from '../game/legacy'
 import {
   isComputeGrid,
   projectName,
   projectProgress,
   score,
   ranking,
-  projectRivals,
   projectReason,
   projectFee,
   finishedStage,
@@ -87,8 +87,8 @@ import type { License } from '../game/types'
 import { sum, safeName } from '../game/math'
 import { DOSSIERS } from '../game/dossiers'
 import { commercialGoal, ReviewStatus, RouteRace } from './Goals'
-import { canHear, frozen, REVIEW_RULE, TIE_RULE } from '../game/review'
-import { reviewRace, rivalAdvice } from './victoryRace'
+import { canHear, focusedReview, frozen, review, reviewText, REVIEW_RULE, TIE_RULE } from '../game/review'
+import { ourTiming, reviewRace, rivalBrief, rivalProjects } from './victoryRace'
 
 export const pathIcons = { tech: FlaskConical, market: ChartNoAxesCombined, eco: GitFork, civic: ShieldCheck }
 function Fronts() {
@@ -743,8 +743,10 @@ export function RankTable() {
   )
 }
 function Competitor() {
-  const { g, view, me, go, archive } = useGame()
+  const ctx = useGame()
+  const { g, view, me, go, archive } = ctx
   const c = g.companies[view.index ?? (me.id === 0 ? 1 : 0)]
+  const projects = rivalProjects(g, me.id).filter(r => r.c.id === c.id && r.started)
   const ft = FACTIONS[c.faction],
     fmt = standardFor(g, c)
   const moves = g.log
@@ -787,6 +789,13 @@ function Competitor() {
             </button>
           </div>
         </div>
+        {projects.map(({ k, status }) => status && (
+          <div className="inset stack tight intel-project" key={k}>
+            <b className="amber">{projectName(c, k)} · 一期完成 · {status.readiness}</b>
+            <p>{status.blocked || status.evidence}。{!status.blocked && ourTiming(ctx)}</p>
+            <small>验收条件 · {k === 'market' && metCardTarget(c) ? reviewText(g, k, true, c) : focusedReview(g, k, c)}。以当轮结算为准。</small>
+          </div>
+        ))}
         <div className="inset stack tight">
           <div className="stack tight"><b className="mint">公司优势</b><BonusList text={ft.bonus} compact /></div>
           {c.pivot >= 0 && <small>{piv}　{DOSSIERS[c.faction].choices[c.pivot].benefit}</small>}
@@ -813,9 +822,9 @@ function Competitor() {
                 </div>
                 <Bar value={c[k]} max={target} />
                 <small>
-                  {phase}
-                  {!g.finish && ' · ' + (c[k] < target ? difference : projectReason(g, c, k) ||
-                    (c.project[k] ? '可申请验收' : '可以开工'))}
+                  {g.finish ? (c.project[k] === 2 ? '已通过验收 · ' + review(g, c, k).detail : '工程 ' + c.project[k] + ' / 2')
+                    : c.project[k] ? projectName(c, k) + ' · 1 / 2'
+                    : phase + ' · ' + (c[k] < target ? difference : projectReason(g, c, k) || '可以开工')}
                 </small>
               </div>
             )
@@ -875,23 +884,29 @@ function Competitor() {
 function VictoryPaths() {
   const ctx = useGame()
   const { g, me, go, focusPath, orders, undo, view } = ctx
-  const rivals = projectRivals(g, me.id)
+  const rivals = rivalProjects(g, me.id)
   const race = reviewRace(ctx, rivals)
+  const primary = race?.rival ?? rivals[0]
+  const danger = primary?.status
   return (
     <>
       <div className="spread path-overview">
-        {race ? (
+        {g.finish ? <p>{ending(g)}</p> : race ? (
           <p>
             <b className={race.gap > 0 ? 'mint' : 'amber'}>本轮验收竞争 · {race.lead}</b>　{race.comparison}。
             同轮通过先比结算时的达成率。
           </p>
+        ) : danger ? (
+          <p><b className="amber">{danger.title}</b>　{rivalBrief(ctx, danger)}</p>
         ) : <p>
           本局 {g.companies.length} 家公司，{lengthOf(g)} 轮。2028 年起可提前立项，一期加价 50%，
           二期恢复常规分数和费用。先通过验收者胜出。
         </p>}
-        <Jump to="industry" tab="trials">
-          AGI 试验 {testsComplete(g)} / 3
-        </Jump>
+        {g.finish ? <Jump to="victory" tab="rank">查看排名</Jump> : danger ? (
+          <button className="link nowrap" onClick={() => go('victory', 'intel', primary.c.id)}>
+            查看对手 <ChevronRight size={14} />
+          </button>
+        ) : <Jump to="industry" tab="trials">AGI 试验 {testsComplete(g)} / 3</Jump>}
       </div>
       <div className="cols four path-cards">
         {ROUTE_KEYS.map((k, i) => {
@@ -901,7 +916,6 @@ function VictoryPaths() {
             achieved = finishedStage(me, k),
             { target, early, phase, difference, alternative } = projectProgress(g, me, k),
             stage = me.project[k],
-            rival = rivals.find((x) => x.k === k && x.started),
             pending = orders.findIndex((a) => a.kind === 'project' && a.path === k)
           return (
             <section key={k} className="panel path-card stack" style={mark(focusPath === k ? 'var(--mint)' : '#acc5d2')}
@@ -909,7 +923,7 @@ function VictoryPaths() {
               <div className="path-banner">
                 <I size={30} />
                 <div>
-                  <small>{k === 'civic' ? <Term id="civic" /> : r.name}胜利 · {phase}</small>
+                  <small>{k === 'civic' ? <Term id="civic" /> : r.name}胜利{!g.finish && ' · ' + phase}</small>
                   <h3>{projectName(me, k)}</h3>
                 </div>
               </div>
@@ -923,7 +937,7 @@ function VictoryPaths() {
               <div className="stack tight path-tasks">
                 <div className={achieved ? 'met' : ''}>
                   {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
-                  {!achieved ? (k === 'market' ? commercialGoal(me) : r.need) : k !== 'market' ? '前置成就已完成'
+                  {!achieved ? (k === 'market' ? commercialGoal(me) : r.need) : k !== 'market' || g.finish ? '前置成就已完成'
                     : metCardTarget(me) ? '显卡供应商已达标，无需额外发布模型' : '模型经营已达标，无需售卡'}
                 </div>
                 {early && !g.finish && <small>{alternative}</small>}
@@ -948,19 +962,18 @@ function VictoryPaths() {
                 </strong>
               )}
               <ReviewStatus path={k} compact />
-              {rival && !race && <small className="amber">{rivalAdvice(g, k, rival.c)}</small>}
               {rivals
-                .filter((x) => x.k === k)
-                .map(({ c, started }) => (
+                .filter((x) => x.k === k && (!danger || x !== primary))
+                .map(({ c, status }) => (
                   <button key={c.id} className="link amber" onClick={() => go('victory', 'intel', c.id)}>
-                    {c.name} · {started ? '仅差一期' : '已达标'} <ChevronRight size={14} />
+                    {c.name} · {status ? (status.blocked ? '暂不能验收' : '一期完成') : '已达标'} <ChevronRight size={14} />
                   </button>
                 ))}
             </section>
           )
         })}
       </div>
-      <section className="panel">
+      {!g.finish && <section className="panel">
         <div className="spread">
           <h3 className="inline">综合胜利
             <Tooltip title="胜利工程与综合胜利" label="验收与决胜规则">{REVIEW_RULE}{TIE_RULE}</Tooltip>
@@ -970,7 +983,7 @@ function VictoryPaths() {
           </button>
         </div>
         <p>2035 年末无人完工时，依次比较综合分、声誉和资金。</p>
-      </section>
+      </section>}
     </>
   )
 }

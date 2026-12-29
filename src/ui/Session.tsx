@@ -69,7 +69,7 @@ import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
-import { forecast, goals, projectName, projectProgress, ranking, projectReason, projectRivals } from '../game/economy'
+import { forecast, goals, projectName, projectProgress, ranking, projectReason } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
 import { TECH, techInfo, researchRecords, PAPERS, paperInfo } from '../game/research'
 import { maxBy, range } from '../game/math'
@@ -81,7 +81,7 @@ import { Resources, Market, Business } from './Operations'
 import { Industry, Victory } from './Strategy'
 import { Origins } from './Origins'
 import { GoalStrip, GoalGuide } from './Goals'
-import { commercialOptions, nextProject, reviewRace, rivalAdvice } from './victoryRace'
+import { commercialOptions, nextProject, reviewRace, rivalBrief, rivalProjects } from './victoryRace'
 import { load, save } from '../storage'
 import { cityLimit, offices, CITIES_OPEN, cityOffer } from '../game/cities'
 import { Overlays } from './Overlays'
@@ -516,7 +516,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       '争取 ' + task.share + '% 的份额，同时让产品贡献为正。试试调价或推广。',
       () => go('market', 'sales', task.sector))
   }
-  const rivals = activeEpisode(g) ? [] : projectRivals(g, me.id)
+  const rivals = rivalProjects(g, me.id)
   const rival = rivals[0]
   const project = nextProject(ctx)
   const race = project && reviewRace(ctx, rivals, project)
@@ -530,15 +530,13 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       () => go('victory'),
       true
     )
-  } else if (rival && !planning)
-    add(
-      rival.c.name + ' · ' + ROUTES[rival.k].name + (rival.started ? '一期完成' : '达标'),
-      rival.started
-        ? rivalAdvice(g, rival.k, rival.c)
-        : '已可筹建「' + projectName(rival.c, rival.k) + '」。',
-      () => go('victory'),
-      true
-    )
+  } else if (rival && !planning && !here('victory', 'intel')) {
+    const { c, k, status } = rival
+    if (status)
+      add(status.title, rivalBrief(ctx, status), () => go('victory', 'intel', c.id), true)
+    else add(c.name + ' · ' + ROUTES[k].name + '达标', '已可筹建「' + projectName(c, k) + '」。',
+      () => go('victory'), true)
+  }
   const pendingProject = project?.path
   const finishing = focusPath && me[focusPath] >= goals(g)[focusPath]
   if (pendingProject && !planning && !race && !has('project'))
