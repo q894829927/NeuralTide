@@ -733,15 +733,21 @@ export function Studio() {
                 <small className="amber">换代后端云协同暂停，需有已认证的大型或旗舰商业 API 才能恢复。</small>}
               <div className={'launch-risk' + (risk ? ' at-risk' : '')}>
                 {risk ? <TriangleAlert size={16} /> : <ShieldCheck size={16} />}
-                <b>事故率 {risk}% · {risk ? '还差 ' + (line - model.stat[4]) + ' 分' : model.stat[4] >= line
-                  ? '可靠性达标' : model.size < 2 ? '规模豁免' : '私有豁免'}</b>
+                <b>{risk ? <>事故率 {risk}%{!surcharge && ` · 距认证线还差 ${line - model.stat[4]} 分`}</>
+                  : model.size < 2 ? `${SCALE[model.size]}模型发布时不会出事故`
+                  : model.stat[4] >= line ? '事故率 0% · 可靠性达标'
+                  : '私有部署版不会出事故'}</b>
                 {surcharge && <span className="danger">审查 +12M</span>}
                 <Tooltip title="可靠性与发布事故" label={<span>可靠性 {model.stat[4]}/{line}</span>}>
-                  可靠性 {model.stat[4]}，认证线 {line}。微型和标准模型免事故。大型和旗舰模型未达标时可能因回答错误引发事故。增加审校数据可提高可靠性。
-                  {me.faction === 4 && ' 私有部署免事故。'}
-                  {g.industry.phase === 'bubble' && ' 泡沫期基础风险增加 5 个百分点。'}
-                  {me.center === 'review' && ' 评测中心使事故率减半。'}
-                  发生事故时，你会失去 5 点声誉，各领域的品牌值都会降低 6 点。
+                  这款模型的可靠性为 {model.stat[4]} 分，今年的认证线为 {line} 分。
+                  {model.size < 2 ? '微型和标准模型即使没达到认证线，发布时也不会出事故。'
+                    : me.faction === 4 && model.license === 'private' ? 'Anthropic 的私有部署模型即使没达到认证线，发布时也不会出事故。'
+                    : risk ? <>
+                      发布当轮有 {risk}% 的概率因回答错误引发事故。发生事故时，你会失去 5 点声誉，各领域的品牌值都会降低 6 点。
+                      可靠性再提高 {line - model.stat[4]} 分就能避免事故。增加审校数据可以提高可靠性。
+                      {g.industry.phase === 'bubble' && ' 泡沫期的基础风险增加 5 个百分点。'}
+                      {me.center === 'review' && ' 评测中心使事故率减半。'}
+                    </> : '可靠性已达到认证线，发布时不会出事故。'}
                   {surcharge && ' 前沿审查已计入 12M 附加费。'}
                   {me.faction === 4 && old?.certified && ' 换代复审费减半。'}
                 </Tooltip>
