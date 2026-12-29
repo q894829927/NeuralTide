@@ -1,6 +1,7 @@
 import { CLOUD_LIMIT, CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
 import { term } from '../text/terms'
 import { PriceRuler, ShareBar } from './MarketTools'
+import { tenderOutlook } from './tenders'
 import { contribution } from '../game/brief'
 import { AdvancedCenters, TalentMoves } from './Facilities'
 import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from '../game/products'
@@ -944,6 +945,9 @@ export function Market() {
                       {m.benchmark && <span className="pill mint">{m.benchmark} · {m.certified?'盘古标杆':'标杆待复审'}</span>}
                     </div>
                     <div className="flow">
+                      {view.tab === 'losses' && contribution(sale) < 0 && m.released < g.turn && !inStudio(g, m) && !g.finish && (
+                        <button className="link" onClick={() => design(m.sector)}>换代</button>
+                      )}
                       {availableProgram(me, m.sector) && (
                         <Jump to="market" tab="programs" index={m.sector}>
                           {me.program?.sector === m.sector ? programTitle(me,me.program.service) : '专项计划'}
@@ -972,23 +976,18 @@ export function Market() {
   )
 }
 function Contract({ t }: { t: Tender }) {
-  const { g, me, go } = useGame()
+  const { g, me, go, view, can } = useGame()
   const [off, setOff] = useState(0)
   const [outsourced, delegate] = useState(false)
   const outsource = me.faction === 26 && outsourced
   const [cite, setCite] = useState(false)
   const result = tenderScore(g, me, t, off, cite)
   const showcase = !!result.casePoints && cite
-  const others = g.companies
-    .filter(c => c.id !== me.id && c.nextBid <= g.turn)
-    .map(c => tenderScore(g, c, t, 0))
-    .filter(score => !score.reason)
-  const bestRival = others.length ? Math.max(...others.map(score => score.value)) : 0
-  const lead = round(result.value - bestRival)
-  const [chance, tone] = !others.length || lead >= 6 ? ['胜算较高', 'mint']
-    : lead >= -3 ? ['竞争接近', 'amber'] : ['胜算偏低', 'danger']
+  const { count, bestRival, chance, tone } = tenderOutlook(g, me, t, result.value)
+  const eligible = !result.reason && !can({ kind: 'tender', id: t.id, discount: off })
+  const current = view.tab === 'tenders' && view.index === t.id
   return (
-    <section className="panel contract stack">
+    <section className="panel contract stack" aria-label={t.client} aria-current={current || undefined} tabIndex={-1}>
       <div className="spread">
         <SectorName i={t.sector} />
         <span className="pill">偏好 {LICENSE[t.bonus].name}</span>
@@ -1005,7 +1004,9 @@ function Contract({ t }: { t: Tender }) {
       </div>
       <div className="inset stack tight">
         <div className="spread">
-          <span className="fine">本方模型</span>
+          {result.m?.released === g.turn && !g.finish
+            ? <span className="fine mint" role="status">已安排发布</span>
+            : <span className="fine">本方模型</span>}
           <b>{result.m?.name || '尚未进入'}</b>
         </div>
         <div className="spread">
@@ -1015,12 +1016,12 @@ function Contract({ t }: { t: Tender }) {
           </strong>
         </div>
         <div className="spread tender-outlook">
-          <small>{others.length ? '合格对手 ' + others.length + ' 家' : '暂无合格对手'}</small>
-          {!result.reason && me.nextBid <= g.turn && (
+          <small>{count ? '合格对手 ' + count + ' 家' : '暂无合格对手'}</small>
+          {eligible && (
             <b className={'pill ' + tone} aria-live="polite">{chance}</b>
           )}
         </div>
-        {!!others.length && !result.reason && me.nextBid <= g.turn &&
+        {!!count && eligible &&
           <small>按对手未让价估算 · 最高 {bestRival} 分</small>}
       </div>
       {!result.reason ? (

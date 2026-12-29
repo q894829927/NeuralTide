@@ -215,7 +215,7 @@ export function EpisodePicker({
 }
 export const activeEpisode = (g: Match) => g.episode && g.episode.elapsed < WINDOW ? g.episode : undefined
 // 只代入当前计划已有的变化。上轮销量不能算作本轮份额，订单、利润等仍等结算。
-function challengeProgress({ original, me }: GameUI, e: Episode) {
+function challengeProgress({ original, me, orders, plan }: GameUI, e: Episode) {
   const { objectives } = EPISODES[e.id]
   const point = (c: Company) => ({
     was: original, now: { ...c, sales: [] },
@@ -230,14 +230,19 @@ function challengeProgress({ original, me }: GameUI, e: Episode) {
     const value = round(goal.accumulate ? settled + result : Math.max(settled, result))
     return { value, done, pending: value > settled && result > goal.value(before) }
   })
-  return { planned, next: objectives.find((goal, i) => planned[i].value < goal.target) }
+  const next = objectives.find((goal, i) => planned[i].value < goal.target)
+  // 「棋盘之外」新增技术分要等同行计划一起结算，研究入队只改变提示。
+  const research = next === EPISODES[0].objectives[1] ? orders.filter(a => a.kind === 'research').length : 0
+  const waiting = next && (research > 0 || !plan.ap)
+  const hint = research ? '已安排 ' + research + ' 项研究，技术分待结算。' : waiting ? '本轮结算后更新进度。' : next?.tip
+  return { planned, next, waiting, hint }
 }
 
 export function EpisodeStrip({ episode: e }: { episode: Episode }) {
   const ctx = useGame()
   const { open, prefs } = ctx
   const x = EPISODES[e.id]
-  const { planned, next } = challengeProgress(ctx, e)
+  const { planned, hint } = challengeProgress(ctx, e)
   return (
     <button className="goal-strip episode-goals" style={mark('var(--amber)')} onClick={() => open('episode')}>
       <span className="spread">
@@ -256,7 +261,7 @@ export function EpisodeStrip({ episode: e }: { episode: Episode }) {
           </span>
         )
       })}
-      {prefs.hints && next && <small>{next.tip}</small>}
+      {prefs.hints && hint && <small>{hint}</small>}
     </button>
   )
 }
@@ -280,7 +285,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
   const x = EPISODES[e.id],
     done = e.elapsed >= WINDOW,
     score = stars(e),
-    { planned, next } = challengeProgress(ctx, e)
+    { planned, next, waiting, hint } = challengeProgress(ctx, e)
   const r = g.reports[0]
   return (
     <Modal
@@ -341,12 +346,12 @@ export function EpisodeReport({ close }: { close: () => void }) {
         <div className="note stack tight">
           <b className="mint inline">
             <Flag size={15} />
-            {done ? '接下来的经营' : next ? '下一步 · ' + next.title : score === 3 ? '三星已达成' : '已安排 · 待结算'}
+            {done ? '接下来的经营' : waiting ? '等待结算' : next ? '下一步 · ' + next.title : score === 3 ? '三星已达成' : '已安排 · 待结算'}
           </b>
           <p>
             {done
               ? '挑战结束后，路线分和产业记录都会保留。回到园区后，可以在「胜局」中追踪一项胜利工程。'
-              : next?.tip ?? (score === 3 ? '剩余 ' + (WINDOW - e.elapsed) + ' 轮可自由经营，已获得的星级会保留。' : '本轮结算后确认星级。')}
+              : hint ?? (score === 3 ? '剩余 ' + (WINDOW - e.elapsed) + ' 轮可自由经营，已获得的星级会保留。' : '本轮结算后确认星级。')}
           </p>
         </div>
         <div className="spread">

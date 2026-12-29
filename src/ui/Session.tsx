@@ -54,22 +54,23 @@ import {
   type SessionProps,
 } from './game'
 import { Bar, Brand, Face, IconButton, Modal, mark, money, signed, n1, type Icon } from './common'
-import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS } from '../game/catalog'
+import { FACTIONS, SECTORS, ROUTES, ROUTE_KEYS, TALENTS } from '../game/catalog'
 import { incoming, estranged, priceWarning } from '../game/relations'
 import { contribution } from '../game/brief'
-import { vendors, cardName, cardInquiries, APPLICATIONS, GPUS, researchGeneration, currentGen } from '../game/gpu'
+import { vendors, cardName, cardInquiries, cardTerms, APPLICATIONS, GPUS, researchGeneration, currentGen } from '../game/gpu'
 import { resolve } from '../game/engine'
 import { recommendedSector } from '../game/advisor'
 import { botOrders } from '../game/bot'
 import { InboxButton, InboxPanel, UrgentStack } from './Inbox'
 import { canHear, focusedReview, sanctioned } from '../game/review'
-import { preview, queue, AP, tenderScore } from '../game/plan'
+import { preview, queue, AP, MAX_ORDERS, METRIC } from '../game/plan'
+import { suggestedTender } from './tenders'
 import { yearEntry, testsComplete, TRIALS, trialInfo } from '../game/future'
 import { yearOf, firstTurnOf, turnLabel, lengthOf, campusAt, AGI_STAGE } from '../game/history'
 import { NEWS, DECISIONS } from '../game/world'
 import { DOSSIERS } from '../game/dossiers'
-import { forecast, projectName, projectProgress, ranking, projectReason, projectRivals } from '../game/economy'
-import { era, eraName, phaseInfo, financeOffer } from '../game/industry'
+import { forecast, goals, projectName, projectProgress, ranking, projectReason, projectRivals } from '../game/economy'
+import { era, eraName, phaseInfo } from '../game/industry'
 import { TECH, techInfo, researchRecords, PAPERS, paperInfo } from '../game/research'
 import { maxBy, range } from '../game/math'
 import type { Action, Design, Route } from '../game/types'
@@ -136,6 +137,7 @@ function Map() {
   const ctx = useGame(),
     { g, me, fx, go, open, orders, plan, locked } = ctx
   const [visible, labels] = useState(true)
+  const advice = useAdvice(ctx, true)
   const year = yearOf(g),
     campus = campusAt(year, era(g))
   const decision = g.env.decision >= 0 && !orders.some((a) => a.kind === 'choice'),
@@ -290,17 +292,15 @@ function Map() {
             {g.finish ? '末轮利润' : '预计利润'} {signed(fx.profit)}M <ChevronRight size={14} />
           </button>
         </div>
-        {tips(ctx)
-          .slice(0, 3)
-          .map((a) => (
-            <button key={a.title} className="brief-action" onClick={a.click}>
-              <span>
-                <b className={a.priority ? 'amber' : ''}>{a.title}</b>
-                <small>{a.text}</small>
-              </span>
-              <ChevronRight size={16} />
-            </button>
-          ))}
+        {advice.map((a) => (
+          <button key={a.title} className="brief-action" onClick={a.click}>
+            <span>
+              <b className={a.priority ? 'amber' : ''}>{a.title}</b>
+              <small>{a.text}</small>
+            </span>
+            <ChevronRight size={16} />
+          </button>
+        ))}
       </div>
     </>
   )
@@ -483,16 +483,31 @@ function Ticker({ expanded }: { expanded: boolean }) {
   )
 }
 type Advice = { title: string; text: string; click: () => void; priority?: boolean }
+function useAdvice(ctx: GameUI, onMap: boolean, guiding = false) {
+  const { g, lesson, prefs, adviceTurns } = ctx
+  const ordinary = prefs.hints && !guiding && !activeEpisode(g)
+  const visible = lesson?.state === 'active' ? [] : tips(ctx, onMap).filter(a => {
+    if (a.priority) return true
+    const last = adviceTurns.get(a.title + a.text)
+    return ordinary && (last === undefined || last === g.turn || g.turn - last > 2)
+  }).slice(0, 2)
+  // 仅记住本局实际列出的普通建议。换页、改计划不让当轮建议消失。
+  useEffect(() => {
+    for (const a of visible) if (!a.priority) adviceTurns.set(a.title + a.text, g.turn)
+  }, [visible, adviceTurns, g.turn])
+  return visible
+}
 function tips(ctx: GameUI, onMap = false): Advice[] {
-  const { g, me, fx, orders, plan, go, open, lesson, invites, focusPath } = ctx
+  const { g, me, fx, orders, plan, go, open, lesson, invites, focusPath, can } = ctx
   const out: Advice[] = [],
     add = (title: string, text: string, click: () => void, priority = false) =>
       out.push({ title, text, click, priority })
   if (g.finish) {
-    add('赛季已结束', '展开最终排名与改写的产业史。', () => open('result'))
+    add('赛季已结束', '展开最终排名与改写的产业史。', () => open('result'), true)
     return out
   }
-  const has = (k: string) => orders.some((a) => a.kind === k)
+  if (ctx.locked || ctx.net?.status || orders.length >= MAX_ORDERS) return out
+  const has = (k: Action['kind']) => orders.some((a) => a.kind === k)
   const task = lesson?.challenge
   if (task?.turn === g.turn && !has('price') && !has('launch') && !has('promote')) {
     add('练习 · 守住' + SECTORS[task.sector].name + '市场',
@@ -522,7 +537,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       true
     )
   const pendingProject = project?.path
-  const finishing = pendingProject || has('project') || (focusPath && me.project[focusPath])
+  const finishing = focusPath && me[focusPath] >= goals(g)[focusPath]
   if (pendingProject && !race && !has('project'))
     add(
       (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
@@ -544,19 +559,27 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       () => open('relation'),
       true
     )
-  const reserved = invites.reserved[0]
+  const available = invites.reserved.filter(c => !can({ kind: 'buyCard', vendor: c.id, slot: 0 }))
+  const reserved = available[0]
   if (reserved)
     add(
-      invites.reserved.length > 1 ? invites.reserved.length + ' 家公司为你留货' : reserved.name + ' 为你留货',
-      invites.reserved.length > 1 ? '本轮可选购一批。' : cardName(reserved.stock!) + '，每批 ' + reserved.stock!.price + 'M。',
+      available.length > 1 ? available.length + ' 家公司为你留货' : reserved.name + ' 为你留货',
+      available.length > 1 ? '本轮可选购一批。' : cardName(reserved.stock!) + '，每批 ' + reserved.stock!.price + 'M。',
       () => go('resources', 'cards'),
       true
     )
-  if (me.faction === 3 && !me.stock && !has('supply') && plan.ap && g.turn + 1 < lengthOf(g)) {
+  if (invites.deals.some(o => !can({ kind: 'accept', from: o.from })))
+    add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
+  if (pendingProject || (focusPath && me.project[focusPath]) || out.length >= 2) return out
+  if (me.faction === 3 && !me.stock && !has('supply') && plan.ap && !finishing && g.turn + 1 < lengthOf(g)) {
+    const supply = (develop = false) => !can({
+      kind: 'supply', use: 'training', quantity: 1, to: -1,
+      price: cardTerms(g, me, 'training', develop).reference, ...(develop && { develop }),
+    })
     const gen = researchGeneration(g, me)
-    if (gen !== undefined && gen > currentGen(g)) {
+    if (gen !== undefined && gen > currentGen(g) && supply(true)) {
       add(GPUS[gen].name + ' · 抢先研发', '本轮可提前备好下一代增强卡，下轮上市。也可继续生产本代。', () => go('resources', 'cards', me.id))
-    } else if ((me.sold || 0) < 3) {
+    } else if ((me.sold || 0) < 3 && supply()) {
       const ask = cardInquiries(g, me, orders)[0]
       add('英伟达 · 显卡供应', ask
         ? g.companies[ask.buyer].name + ' 询价 1 批' + APPLICATIONS[ask.use] + '卡，' + (gen !== undefined ? '标准款预算 ' : '预算 ') + ask.budget + 'M。'
@@ -564,76 +587,64 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
         () => go('resources', 'cards', ask?.buyer ?? me.id))
     }
   }
-  if (invites.deals.length)
-    add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
-  if (race) return out
+  const possible = (!finishing || focusPath === 'market') && suggestedTender(ctx)
+  if (possible) {
+    const { t, chance } = possible
+    add('可投标 · ' + t.client, chance + ' · 最高 ' + t.reward + 'M', () =>
+      go('business', 'tenders', t.id), focusPath === 'market')
+  }
+  if (finishing && focusPath !== 'tech') return out
   if (
-    !finishing && era(g) >= AGI_STAGE - 1 &&
-    plan.ap &&
-    !has('trial') &&
-    TRIALS.some((_, test) => me.models.some((m) => !trialInfo(g, me, test, m).reason))
+    era(g) >= AGI_STAGE - 1 && !has('trial') &&
+    TRIALS.some((_, test) => me.models.some(m => !trialInfo(g, me, test, m).reason &&
+      !can({ kind: 'trial', test, sector: m.sector })))
   )
     add(
       '可参加 AGI 试验',
-      '行业已通过 ' + testsComplete(g) + ' / 3 项试验。可选择本公司的在售模型送测。',
-      () => go('industry', 'trials'),
-      true
+      '我方已通过 ' + me.proofs.length + ' / 3 项试验，行业已通过 ' + testsComplete(g) + ' / 3 项。',
+      () => go('industry', 'trials'), focusPath === 'tech'
     )
-  if (!plan.ap) {
-    add('行动点已用完', '查看预计收支，准备迎接下一轮。', () => open('finance'))
-    return out
-  }
-  const paper = PAPERS.find((_, i) => !paperInfo(g, me, i).reason)
-  if (!finishing && paper && !has('paper'))
+  if (!plan.ap || finishing) return out
+  const paper = PAPERS.find((_, i) => !paperInfo(g, me, i).reason && !can({ kind: 'paper', topic: i, published: false }))
+  if (paper)
     add(
       '前沿研究 · ' + paper.name,
       '试验已通过，可选择内部应用或公开成果。',
-      () => go('research', 'papers'),
-      true
+      () => go('research', 'papers')
     )
-  if (me.cash < 12)
+  if (me.cash < 12 && (!can({ kind: 'finance' }) || !can({ kind: 'consult' })))
     add(
       '补充资金',
-      financeOffer(g, me).reason ? '承接技术咨询，立即获得 13M。' : '可融资，也可承接技术咨询获得 13M。',
+      can({ kind: 'consult' }) ? '查看本轮融资条件。' : '承接技术咨询，立即获得 ' + METRIC.consult + 'M。',
       () => open('finance'),
       true
     )
-  if (!me.techs.length && !me.models.length)
+  if (!me.techs.length && !me.models.length && g.available.some(tech => !can({ kind: 'research', tech })))
     add('选定技术方向', '先研究一项基础技术，为首款产品做准备。', () => go('research'))
   if (!me.models.length) add(me.count ? '推出新模型' : '发布首款模型', '选好领域和方案，看看预计能赚多少。', () => go('model'))
-  const company = DOSSIERS[me.faction]
-  if (me.pivot < 0 && company.ready(me))
+  if (me.pivot < 0 && !can({ kind: 'pivot', index: 0 }))
     add('可进行战略转型', '花 1 点行动选择一项专长，结算后不能改选。', () => open('profile'))
-  if (!has('city') && yearOf(g) >= 2016 && g.cities.some((s) => !cityOffer(g, me, s, 0).reason)) {
-    const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn === firstTurnOf(g, yearOf(g))
-    if (fresh || me.cash > 120)
-      add('可设立城市分部', '用在售产品竞标，连接自有分部或伙伴。', () => go('business', 'cities'))
+  const fresh = CITIES_OPEN.includes(yearOf(g)) && g.turn === firstTurnOf(g, yearOf(g))
+  if (!has('city') && (fresh || me.cash > 120) && g.cities.some(s =>
+    !cityOffer(g, me, s, 0).reason && !can({ kind: 'city', index: s.index, tier: 0 })))
+    add('可设立城市分部', '用在售产品竞标，连接自有分部或伙伴。', () => go('business', 'cities'))
+  const { start, standards } = g.industry
+  if (me.models.length && me.standard < 0 && era(g) < AGI_STAGE &&
+    (start === g.turn || standards.some(s => s.established === g.turn - 1))) {
+    const join = standards.some(s => !can({ kind: 'join', founder: s.founder }))
+    const create = !can({ kind: 'createStandard', family: me.models[0].license, name: '行业标准' })
+    if (join || create)
+      add('争夺行业标准', join && create ? '可发起或加入标准。' : join ? '可加入同行制定的标准。' : '可发起新标准。', () => go('industry', 'standards'))
   }
-  const possible = g.env.tenders.find((t) => !tenderScore(g, me, t, 0).reason)
-  if (possible && !has('tender') && me.nextBid <= g.turn)
-    add('可投标 · ' + possible.client, '最高 ' + possible.reward + 'M，按质量与让价竞争。', () =>
-      go('business')
-    )
-  if (me.models.length && me.standard < 0 && era(g) < AGI_STAGE)
-    add('争夺行业标准', '发起新标准，或加入同行制定的标准。', () => go('industry', 'standards'))
-  if (!me.team.length && !has('bid') && g.env.talent.length)
+  if (!me.team.length && g.env.talent.some(target => !can({ kind: 'bid', which: 'talent', target, amount: TALENTS[target].base })))
     add('招募科研伙伴', '保密出价，竞聘失败则全额退回出价。', () => go('resources', 'team'))
-  const available = g.available.filter((k) => !techInfo(g, me, TECH[k], fx.research).reason)
-  if (available.length)
-    add('有 ' + available.length + ' 项技术可研究', '抢先突破能获得声誉和技术分。', () => go('research'))
-  const next = maxBy(
-    range(5).filter((i) => !me.models.some((m) => m.sector === i)),
-    (i) => g.env.demand[i]
-  )
-  if (next !== undefined)
-    add('开拓' + SECTORS[next].name, '当前需求 ' + n1(g.env.demand[next]) + ' 万，看看谁在买单。', () =>
-      go('market', '', next)
-    )
-  add('检查在售模型', '查看各产品的利润和对手定价。', () => go('market'))
+  if (fx.sales.some(s => contribution(s) < 0))
+    add('查看亏损产品', '检查报价与服务成本。', () => go('market', 'losses'))
   return out
 }
 function Coach() {
-  const { g, me, view, plan, orders, fx, go, open, end, changePrefs, net } = useGame()
+  const ctx = useGame()
+  const { g, me, view, plan, orders, fx, go, open, end, changePrefs, net } = ctx
   const ordered = (kind: Action['kind']) => orders.some((a) => a.kind === kind)
   const here = (page: Page, tab = '') => view.page === page && (!tab || view.tab === tab)
   const path =
@@ -726,10 +737,12 @@ function Coach() {
           click: path('market', 'sales', product.sector),
         }
       }
+      const tender = suggestedTender(ctx)
+      if (!tender || (here('business') && (!view.tab || view.tab === 'tenders'))) return
       return {
         hint: '价格策略已调整。符合要求的模型能参与公开招标，赢得额外收入。',
         label: '查找采购合同',
-        click: path('business'),
+        click: path('business', 'tenders', tender.t.id),
       }
     }
     if (here('victory'))
@@ -744,7 +757,9 @@ function Coach() {
       click: path('victory'),
     }
   }
+  if (here('business', 'tenders') && view.index !== undefined && !ordered('tender')) return null
   const guide = lesson()
+  if (!guide) return null
   return (
     <div className="coach">
       <div className="spread">
@@ -772,15 +787,11 @@ function Coach() {
 function Orders({ mobile = false }: { mobile?: boolean }) {
   const ctx = useGame(),
     { g, plan, open, me, fx, undo, prefs, go, locked } = ctx
-  const advice = tips(ctx, !mobile && ctx.view.page === 'campus'),
-    empty = plan.ap
+  const empty = plan.ap
   const place = ranking(g).findIndex((x) => x.id === me.id) + 1
   const guiding = g.turn < 3 && !(g.turn === 2 && ctx.focusPath) && prefs.coach && !locked && !ctx.lesson
   const episode = activeEpisode(g)
-  const visible =
-    ctx.lesson?.state === 'active'
-      ? []
-      : advice.filter((a, i) => a.priority || (!episode && !guiding && prefs.hints && i < 2))
+  const visible = useAdvice(ctx, !mobile && ctx.view.page === 'campus', guiding)
   return (
     <aside className={'agenda' + (mobile ? ' on-mobile' : '')}>
       <div className="agenda-heading">
@@ -895,7 +906,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
 function PlanMenu({ close }: { close: () => void }) {
   const ctx = useGame(),
     { go, open, plan } = ctx
-  const suggestions = tips(ctx).slice(0, 3)
+  const suggestions = tips(ctx).slice(0, 2)
   const shortcuts: [Page, string, string, Icon][] = [
     ['research', '', '研究技术', FlaskConical],
     ['model', '', '设计模型', Boxes],
@@ -1035,11 +1046,12 @@ const home: View = { page: 'campus', tab: '' }
 export function Session(props: SessionProps) {
   const { turn, finish } = props.game
   const [firstTurn] = useState(turn)
+  const [adviceTurns] = useState(() => new globalThis.Map<string, number>())
   if (turn < 0) return <Origins key={turn} {...props} />
   // 新一轮独立持有计划和弹窗，上一轮提交时排队的关闭操作不能关掉本轮简报。
-  return <Campaign key={turn + ':' + !!finish} {...props} advanced={turn > 0 && turn !== firstTurn} />
+  return <Campaign key={turn + ':' + !!finish} {...props} adviceTurns={adviceTurns} advanced={turn > 0 && turn !== firstTurn} />
 }
-function Campaign(props: SessionProps & { advanced: boolean }) {
+function Campaign(props: SessionProps & { advanced: boolean; adviceTurns: GameUI['adviceTurns'] }) {
   const { myId: id, net, game: g, prefs, notify, lesson, teach } = props
   const tutoring = lesson?.state === 'active' && !g.finish
   const [orders, setOrders] = useState(props.initial)
@@ -1161,6 +1173,12 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
   }, [plan, g, id])
   const body = useRef<HTMLElement>(null)
   useEffect(() => {
+    if (view.page === 'business' && view.tab === 'tenders' && view.index !== undefined) {
+      const contract = body.current?.querySelector<HTMLElement>('.contract[aria-current]')
+      contract?.focus({ preventScroll: true })
+      contract?.scrollIntoView({ block: 'nearest' })
+      return
+    }
     body.current?.scrollTo(0, 0)
   }, [view.page, view.tab, view.index])
   const go = (page: Page, tab = '', index?: number, quote?: number) => {
@@ -1197,7 +1215,10 @@ function Campaign(props: SessionProps & { advanced: boolean }) {
     const science = after.me.science - plan.me.science
     if (prefs.motion && (cash < 0 || science < 0) && !matchMedia('(prefers-reduced-motion: reduce)').matches)
       setDebit((prev) => ({ id: (prev?.id ?? 0) + 1, cash, science }))
-    notify((row?.label || '行动') + ' 已加入计划　·　剩余 ' + after.ap + ' 点行动')
+    // 原合同卡会就地确认发布，避免手机上的提示盖住下一步投标。
+    const returning = a.kind === 'launch' && view.tab === 'tender' && view.index !== undefined &&
+      g.env.tenders[view.index]?.sector === a.design.sector
+    if (!returning) notify((row?.label || '行动') + ' 已加入计划　·　剩余 ' + after.ap + ' 点行动')
     return true
   }
   function undo(i?: number) {

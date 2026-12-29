@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Act, ActionCost, Jump, useBlockReason, useGame } from './game'
 import { actionCost } from '../game/plan'
+import { bidAfterLaunch } from './tenders'
 import { BasePicker, launchForecast } from './BasePicker'
 import { activeEpisode } from './Episodes'
 import { WINDOW } from '../game/episodes'
@@ -395,6 +396,7 @@ export function Studio() {
     match = customerMatch(g, model),
     offer = flagshipOffer(buyer),
     premium = flagshipPrice(g, model, match)
+  const bidBlock = tender && bidAfterLaunch(ctx, tender, a)
   const { sale: one, profit } = launchForecast(g, me, model)
   const diff = round(profit - fx.profit),
     pool = feedback(g, me),
@@ -413,7 +415,8 @@ export function Studio() {
   function launch() {
     if (submit(a)) {
       setDraft(undefined)
-      go('market', 'sales', d.sector)
+      if (tender) go('business', 'tenders', tender.id)
+      else go('market', 'sales', d.sector)
     }
   }
   return (
@@ -654,6 +657,8 @@ export function Studio() {
                     <div className="tender-target" aria-live="polite">
                       <small>采购要求 {tender.threshold}</small>
                       <b className={gap > 0 ? 'amber' : 'mint'}>{gap > 0 ? '还差 ' + n1(gap) + ' 分' : '评测达标'}</b>
+                      {bidBlock ? <small className="amber">{bidBlock}</small>
+                        : gap <= 0 && !blocked.disabled && <small className="mint">发布后可投标</small>}
                     </div>
                   ) : (
                     <div>

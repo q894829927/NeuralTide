@@ -181,9 +181,47 @@ async function run() {
     await l('.sector-rail button').first().click()
     assert.match(await l('.score-pair').innerText(), /行业基线/)
     assert.equal((await get()).orders.length, 0)
+    await l('button.launch').click()
+    await l('.market-page').waitFor()
+    // 从第二份合同进入，发布后仍需亲自选择让价和投标。交付期和只剩一点行动时不承诺可投标。
+    const procurement = structuredClone(quick)
+    Object.assign(procurement.env.tenders[1], { sector: 1, threshold: 30, client: '明湖图书馆' })
+    const fromSecond = async (orders = []) => {
+      await save(procurement, orders)
+      await nav('business')
+      await l('.contract').nth(1).getByRole('button', { name: /前往设计/ }).click()
+      return l('.tender-target').innerText()
+    }
+    assert.match(await fromSecond(), /发布后可投标/)
+    await shot('tender-design')
+    await l('button.launch').click()
+    await l('.contract[aria-current]:focus').waitFor()
+    assert.equal(await l('.contract[aria-current]').getAttribute('aria-label'), '明湖图书馆')
+    assert.match(await l('.contract[aria-current]').innerText(), /已安排发布/)
+    assert.equal(await l('.toast:visible').count(), 0)
+    assert.deepEqual((await get()).orders.map(a => a.kind), ['launch'])
+    await shot('tender-return')
+    await l('.contract[aria-current] .act').click()
+    assert.equal((await get()).orders.at(-1).id, 1)
+    assert.match(await fromSecond([{ kind: 'study' }, { kind: 'consult' }]), /本轮行动不足/)
+    procurement.companies[0].nextBid = procurement.turn + 1
+    assert.match(await fromSecond(), /交付中，暂停投标/)
     // 当轮就有收入。正好两轮时保留数字，超出挑战或赛季时才收起回本期。
     const skip = game => resolve(game, game.companies.map(() => []))
     let practice = startEpisode(0)
+    const firstModel = { kind: 'launch', design: template(practice, practice.companies[0], 4, 1, 0, 'api') }
+    await save(practice, [firstModel, { kind: 'research', tech: '0.0' }, { kind: 'research', tech: '1.0' }])
+    const challenge = l('.episode-goals')
+    assert.match(await challenge.innerText(), /0 \/ 32[\s\S]*已安排 2 项研究，技术分待结算/)
+    assert.doesNotMatch(await challenge.innerText(), /去研究院/)
+    await challenge.click()
+    assert.match(await l('dialog').innerText(), /已安排 2 项研究，技术分待结算/)
+    await p.keyboard.press('Escape')
+    await p.keyboard.press('Control+z')
+    assert.match(await challenge.innerText(), /已安排 1 项研究/)
+    await p.keyboard.press('Control+z')
+    assert.match(await challenge.innerText(), /去研究院/)
+    assert.deepEqual((await get()).game.episode.progress, [0, 0, 0])
     while (practice.episode.elapsed < WINDOW - 2) practice = skip(practice)
     const checkPayback = async (game, sector, pattern) => {
       await save(game)
@@ -483,6 +521,32 @@ async function run() {
     assert.equal((await get()).orders.at(-1).service,'priority')
     const contract = product(26,3,'private')
     Object.assign(contract.env.tenders[0],{sector:3,threshold:1})
+    const delivering = structuredClone(contract)
+    delivering.companies[0].nextBid = delivering.turn + 1
+    delivering.env.decision = -1
+    await save(delivering, [{ kind: 'price', sector: 3, value: 14 }])
+    assert.equal(await btn('查找采购合同').count(), 0)
+    const offers = skip(skip(contract))
+    offers.env.decision = -1
+    offers.env.ballot = []
+    const [seller, rivalBidder] = offers.companies
+    const otherModel = buildModel(offers, rivalBidder, template(offers, rivalBidder, 3), 0)
+    otherModel.quality = seller.models[0].quality + 4
+    otherModel.license = 'api'
+    rivalBidder.models = [otherModel]
+    Object.assign(offers.env.tenders[0], { sector: 3, threshold: 1, reward: 35, bonus: 'api', client: '甲方' })
+    Object.assign(offers.env.tenders[1], { sector: 3, threshold: 1, reward: 20, bonus: 'private', client: '乙方' })
+    await save(offers)
+    const tips = l('.agenda .advisor button')
+    assert.ok(await tips.count() <= 2)
+    assert.match(await tips.first().innerText(), /乙方/)
+    await tips.first().click()
+    assert.equal(await l('.contract[aria-current]').getAttribute('aria-label'), '乙方')
+    await l('.contract[aria-current] .act').click()
+    assert.doesNotMatch(await l('.agenda').innerText(), /可投标/)
+    offers.env.tenders[0].bonus = 'private'
+    await save(offers)
+    assert.match(await tips.first().innerText(), /甲方/)
     await save(contract)
     await nav('business')
     assert.match(await l('.tender-outlook').first().innerText(), /胜算较高/)
