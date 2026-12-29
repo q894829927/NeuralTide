@@ -484,6 +484,8 @@ export function Overlays({ type, close, commit, reminder }: {
       )
     case 'report':
       return <RoundReport close={close} />
+    case 'episodeRecap':
+      return <RoundReport challenge close={() => open('episode')} />
     case 'session':
       return net?.room ? <MatchRoom net={net} close={close} menu={menu} /> : null
     case 'result': {

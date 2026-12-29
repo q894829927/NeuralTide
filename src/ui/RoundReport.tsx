@@ -8,7 +8,7 @@ import { ending, winningProject } from '../game/legacy'
 import { focusedReview, review } from '../game/review'
 import type { Company, Ledger, Match } from '../game/types'
 import { era, eraName, FRONTS } from '../game/industry'
-import { round } from '../game/math'
+import { round, sum } from '../game/math'
 import { NEWS } from '../game/world'
 import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
@@ -17,35 +17,57 @@ import { reviewRace } from './victoryRace'
 
 type Line = Ledger['lines'][number]
 
+// 同一批库存可能分给多位买家。商业分按各笔回执相加，避免按售后累计销量重算。
+function cardReceipts(sales: Line[]) {
+  if (sales.length < 2) return sales
+  const entries = sales.flatMap(({ text }) => {
+    const m = text.match(/^你向 (.+) 售出 (\d+) 批 (.+)，收入 \+([\d.]+)M，商业 \+([\d.]+)。$/)
+    return m ? [{ buyer: m[1], units: +m[2], model: m[3], cash: +m[4], points: +m[5] }] : []
+  })
+  if (entries.length !== sales.length || entries.some(x => x.model !== entries[0].model)) return sales
+  const buyers = entries.map(x => x.buyer + ' ' + x.units + ' 批').join('、')
+  const total = sum(entries.map(x => x.units)), income = round(sum(entries.map(x => x.cash)))
+  const points = round(sum(entries.map(x => x.points)))
+  return [{ ...sales[0], text: `售出 ${total} 批 ${entries[0].model}（${buyers}），收入 +${income}M，商业 +${points}。` }]
+}
+
 // 旧简报只有整句记录。只提取确定的结算结果，未识别的消息原样保留在动态里。
 function splitResults(g: Match, c: Company, lines: Line[]) {
-  const results: Line[] = [], details: Line[] = []
-  let sale: Line | undefined
+  const results: Line[] = [], details: Line[] = [], sales: Line[] = []
+  let stock: Line | undefined
   for (const line of lines) {
     const { text } = line
     const phase = text.includes('一期完成') && ROUTE_KEYS.find(k => text.startsWith('「' + projectName(c, k) + '」一期完成'))
+    const cloud = text.match(/^本轮挂牌 (\d+) 点云算力，成交 (\d+) 点，其中外部客户租用 (\d+) 点。扣除电费后收入 (.+)$/)
     if (phase) {
       const milestone = text.split('。')[0] + '。'
       const rule = focusedReview(g, phase, c).replace('本轮售卡', '验收当轮售卡')
       results.unshift({ ...line, text: milestone + (g.finish ? '' : '二期验收 · ' + rule + '。') })
     } else if (/^「[^」]+」验收未通过。/.test(text)) {
       results.unshift(line)
+    } else if (cloud) {
+      results.push({ ...line, text: `算力成交 ${cloud[2]} / ${cloud[1]} 点（外部客户 ${cloud[3]} 点），净收入 ${cloud[4]}。` })
+    } else if (text.startsWith('本轮挂牌的算力未售出。')) {
+      results.push({ ...line, text: '挂牌算力未成交。' })
     } else if (/^你向 .+ 售出 \d+ 批 /.test(text)) {
-      sale = { ...line }
-      results.push(sale)
+      sales.push(line)
     } else if (/ 剩余 \d+ 批。现价 /.test(text)) {
-      // 成交和余货来自同一批库存。不要把部分售出写成未成交。
-      const balance = text.split('，')[0].replace(/。$/, '')
-      if (sale) sale.text += balance.slice(balance.lastIndexOf('剩余')) + '。'
-      else results.push({ ...line, text: '本轮未售出 · ' + balance + '。' })
+      stock = line
     } else if (
       /^拿下.+的订单，实收 |将订单交给了 | 获批，预算 |获准在.+设立分部/.test(text) ||
       /^(签下|拍下 |你在.+的竞聘中)| 以 \d+M (签下|拍下 )|同价续约 \d+ 轮|转投 .+，新合约/.test(text) ||
-      /^(从 .+ 购入 |从库存中调取 |回收剩余 )| 已售罄。|备货 \d+ 批/.test(text)
+      /^(从 .+ 购入 |从库存中调取 |回收剩余 |本轮挂牌 )| 已售罄。|备货 \d+ 批/.test(text)
     ) results.push(line)
     else details.push(line)
   }
-  return { results, details }
+  const cards = cardReceipts(sales)
+  if (stock) {
+    const balance = stock.text.split('，')[0].replace(/。$/, '')
+    const last = cards.at(-1)
+    if (last) cards[cards.length - 1] = { ...last, text: last.text + balance.slice(balance.lastIndexOf('剩余')) + '。' }
+    else cards.push({ ...stock, text: '本轮未售出 · ' + balance + '。' })
+  }
+  return { results: results.concat(cards), details }
 }
 
 function ReportLine({ line }: { line: Line }) {
@@ -157,7 +179,7 @@ function MoneyReport() {
   )
 }
 
-export function RoundReport({ close }: { close: () => void }) {
+export function RoundReport({ close, challenge = false }: { close: () => void; challenge?: boolean }) {
   const ctx = useGame()
   const { g, original: c, net, go, lesson } = ctx
   const [tab, select] = useState('summary')
@@ -175,14 +197,15 @@ export function RoundReport({ close }: { close: () => void }) {
   const current = stories.at(index)
   const { lines, ownReview, advantages, news } = reportEvents(g, c)
   const { results, details } = splitResults(g, c, lines)
-  const fresh = g.turn === g.industry.start && g.turn > 0 && !g.finish
-  const rivals = projectRivals(g, c.id)
+  const continuing = !g.finish && !challenge
+  const fresh = g.turn === g.industry.start && g.turn > 0 && continuing
+  const rivals = challenge ? [] : projectRivals(g, c.id)
   const race = reviewRace(ctx, rivals)
   const danger = race?.rival ?? rivals.find((x) => x.started)
   const wave = fresh ? g.industry.waves.at(-1) : undefined
   const warning = details.find(x => x.kind === 'warn' && !(danger && x.text.startsWith(danger.c.name + ' 开建「')))
   const first = current || g.finish || results.length ? undefined : warning ?? details.find(x => x.kind === 'star')
-  const condensed = !g.finish && !warning && (!!results.length || !!current?.launched)
+  const condensed = continuing && !warning && (!!results.length || !!current?.launched)
   const amount = round(r.delta - r.profit)
   const task = lesson?.challenge
   const result = c.sales.find((s) => s.sector === task?.sector)
@@ -217,14 +240,14 @@ export function RoundReport({ close }: { close: () => void }) {
       </div>
     </section>
   )
-  const headline = !g.finish && tab === 'summary' && current?.launched
+  const headline = continuing && tab === 'summary' && current?.launched
     ? current.model.incident ? '新品发布 · 事故预警'
       : current.record ? '新品发布 · 刷新行业纪录'
       : current.qualityRank === 1 ? '新品发布 · 评测第一' : '新品发布'
     : undefined
   return (
     <Modal
-      title={g.finish ? '末轮简报' : headline ?? (fresh ? '进入' + eraName(g) + '时代' : '回合简报')}
+      title={challenge ? '挑战末轮简报' : g.finish ? '末轮简报' : headline ?? (fresh ? '进入' + eraName(g) + '时代' : '回合简报')}
       superTitle={turnLabel(g, r.turn) + '　/　' + c.name + (headline ? ' · 回合简报' : '')}
       controls={
         <Tabs
@@ -242,11 +265,9 @@ export function RoundReport({ close }: { close: () => void }) {
       wide="report-modal"
       footer={
         <>
-          <button className="link" onClick={() => go('industry', 'chronicle')}>
-            本局年表
-          </button>
+          {!challenge && <button className="link" onClick={() => go('industry', 'chronicle')}>本局年表</button>}
           <button className="primary push" data-focus onClick={close}>
-            {g.finish ? '关闭简报' : '进入' + turnLabel(g)} <ArrowRight size={17} />
+            {challenge ? '返回挑战结算' : g.finish ? '关闭简报' : '进入' + turnLabel(g)} <ArrowRight size={17} />
           </button>
         </>
       }
@@ -273,7 +294,7 @@ export function RoundReport({ close }: { close: () => void }) {
           <>
             {!!r.emergency && (
               <p className="note amber">
-                资金不足，紧急融资 {money(r.emergency)} 已计入资金净变化。{!g.finish && '下轮部分行动暂停。'}
+                资金不足，紧急融资 {money(r.emergency)} 已计入资金净变化。{continuing && '下轮部分行动暂停。'}
               </p>
             )}
             {danger && (
@@ -328,10 +349,10 @@ export function RoundReport({ close }: { close: () => void }) {
               <div className="note report-lead">
                 <h3>{first ? first.text : '本轮没有在售产品'}</h3>
                 <p>
-                  新增 {r.science} 点科研。{r.hardware > 0 && '显卡收入 ' + money(r.hardware) + '。'}
-                  {r.hosting > 0 && '出租算力净收入 ' + money(r.hosting) + '。'}
+                  新增 {r.science} 点科研。{!results.length && r.hardware > 0 && '显卡收入 ' + money(r.hardware) + '。'}
+                  {!results.length && r.hosting > 0 && '出租算力净收入 ' + money(r.hosting) + '。'}
                 </p>
-                {!g.finish && (
+                {continuing && (
                   <button className="link" onClick={() => go('model')}>
                     设计模型 <ArrowRight size={15} />
                   </button>
@@ -359,7 +380,7 @@ export function RoundReport({ close }: { close: () => void }) {
             )}
             <div id="report-events" className="brief-list" hidden={condensed && !expanded}>
               {details.map((line, i) => line === first ? null : <ReportLine line={line} key={i} />)}
-              {!g.finish && !condensed && (
+              {continuing && !condensed && (
                 <div className="inset next-news">
                   <span className="pill amber">新一轮</span> {NEWS[g.env.news].text}
                 </div>
@@ -367,7 +388,7 @@ export function RoundReport({ close }: { close: () => void }) {
             </div>
           </>
         )}
-        {tab === 'market' && current && <MarketRecap key={current.sale.id} story={current} />}
+        {tab === 'market' && current && <MarketRecap key={current.sale.id} story={current} readOnly={!continuing} />}
         {tab === 'money' && <MoneyReport />}
         {tab === 'competitors' && (
           <div>

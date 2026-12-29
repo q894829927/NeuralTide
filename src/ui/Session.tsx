@@ -826,7 +826,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
             <div className={'order ' + (!ap ? 'free' : '')} key={i + '-' + label}>
               {ap ? <ActionCost ap={ap} /> : <Check className="tick" size={14} />}
               <b title={label}>{label}</b>
-              {!!science && <span className="inline"><FlaskConical size={13} />{signed(science)}</span>}
+              {!!science && <span className="nowrap">{term('science')} {signed(science)}</span>}
               {!!cash && <span className={cash > 0 ? 'mint' : 'soft'}>{signed(cash)}M</span>}
               <button
                 onClick={() => undo(i)}

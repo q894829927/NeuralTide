@@ -14,6 +14,7 @@ export type Overlay =
   | 'relation'
   | 'hire'
   | 'episode'
+  | 'episodeRecap'
   | 'goal'
   | 'finance'
   | 'choice'

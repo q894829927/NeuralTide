@@ -271,6 +271,7 @@ async function run() {
     const firstModel = { kind: 'launch', design: template(practice, practice.companies[0], 4, 1, 0, 'api') }
     await save(practice, [firstModel, { kind: 'research', tech: '0.0' }, { kind: 'research', tech: '1.0' }])
     const challenge = l('.episode-goals')
+    assert.equal(await l('.agenda .order').filter({ hasText: /科研 [−-]\d+/ }).count(), 2)
     assert.match(await challenge.innerText(), /0 \/ 32[\s\S]*已安排 2 项研究，技术分待结算/)
     assert.doesNotMatch(await challenge.innerText(), /去研究院/)
     await challenge.click()
@@ -1116,6 +1117,27 @@ async function run() {
     assert.doesNotMatch(await outcomes.innerText(), /未售出/)
     await readReport(skip(stockGame))
     assert.match(await outcomes.innerText(), /本轮未售出.*剩余 2 批/)
+    // 多方分批购卡只列一条，同一笔回收、自用不能计作销售。云算力三种结果均直接显示。
+    const lots = skip(newMatch({ ...STANDARD, seed: 'company-controls', seats: 4 },
+      [3, 13, 1, 4].map((faction, id) => ({ faction, name: FACTIONS[faction].name, bot: !!id }))))
+    lots.companies[0].stock = { generation: 0, use: 'training', quantity: 3, to: -1, cost: 12, price: 28, turn: 0 }
+    const purchase = { kind: 'buyCard', vendor: 0, slot: 0 }
+    const split = resolve(lots, [[], [purchase], [purchase], []])
+    await readReport(split)
+    assert.equal(await outcomes.locator('.brief-line').filter({hasText: '售出'}).count(), 1)
+    assert.match(await outcomes.innerText(), /售出 2 批.*微软 1 批、谷歌 DeepMind 1 批.*收入 \+56M，商业 \+9。剩余 1 批/)
+    assert.deepEqual((await get()).game.reports[0].lines, split.reports[0].lines)
+    await shot('report-cards')
+    const hostGame = companyGame(0)
+    const rentOut = (game, rate) => resolve(game, [[{ kind: 'host', units: 7, rate }], []])
+    await readReport(rentOut(hostGame, 60))
+    assert.match(await outcomes.innerText(), /算力成交 7 \/ 7 点.*净收入 \+9\.1M/)
+    await readReport(rentOut(skip(hostGame), 60))
+    assert.match(await outcomes.innerText(), /算力成交 3 \/ 7 点.*净收入 \+4\.5M，商业 \+0\.6/)
+    assert.doesNotMatch(await l('#report-events').innerText(), /本轮挂牌/)
+    await shot('report-cloud')
+    await readReport(rentOut(skip(hostGame), 90))
+    assert.match(await outcomes.innerText(), /挂牌算力未成交/)
     await save(duel)
     const comparison = /OpenAI 商业 105\.3% · 智谱 AI 技术 105\.9%/
     const summary = l('.path-overview')

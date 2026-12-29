@@ -1810,6 +1810,11 @@
   .episode-hero small {
     line-height: 1.5;
   }
+  .episode-report .episode-hero { grid-template-columns: 26% minmax(0, 1fr) }
+  .episode-report .episode-hero .spread { flex-wrap: wrap; gap: 5px }
+  .episode-report .modal-actions { flex-wrap: wrap; gap: 6px }
+  .episode-report .modal-actions button { padding-inline: 7px; font-size: 13px }
+  .episode-report .modal-actions svg { display: none }
   .objectives > div {
     padding: 9px;
     gap: 8px;

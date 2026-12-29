@@ -304,12 +304,12 @@ function PricingTrial({ story: x, frame, price, set }: {
   )
 }
 
-export function MarketRecap({ story: x }: { story: MarketStory }) {
+export function MarketRecap({ story: x, readOnly }: { story: MarketStory; readOnly: boolean }) {
   const { g, original, go, me, locked } = useGame()
   const { sale, prior, model } = x
   const [price, set] = useState(model.price)
   const current = me.models.find((m) => m.id === sale.id)
-  const editable = sale.replay && current && !locked && !g.finish && !inStudio(g, current)
+  const editable = sale.replay && current && !locked && !readOnly && !inStudio(g, current)
   const draft = editable && price !== model.price ? price : undefined
   return (
     <section className="recap">
@@ -323,7 +323,7 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
             </small>
           </div>
         </div>
-        {!g.finish && (
+        {!readOnly && (
           <button className="link" onClick={() => go('market', 'sales', sale.sector, draft)}>
             {editable ? '去市场定价' : '查看行情'} <ArrowUpRight size={15} />
           </button>
@@ -345,7 +345,7 @@ export function MarketRecap({ story: x }: { story: MarketStory }) {
           </small>
         </>
       ) : (
-        <p className="note">这轮没有留存报价快照。{!g.finish && '下次结算后，可在此试算不同价格。'}</p>
+        <p className="note">这轮没有留存报价快照。{!readOnly && '下次结算后，可在此试算不同价格。'}</p>
       )}
     </section>
   )

@@ -242,14 +242,15 @@ export function EpisodeStrip({ episode: e }: { episode: Episode }) {
   const ctx = useGame()
   const { open, prefs } = ctx
   const x = EPISODES[e.id]
+  const complete = stars(e) === 3
   const { planned, hint } = challengeProgress(ctx, e)
   return (
     <button className="goal-strip episode-goals" style={mark('var(--amber)')} onClick={() => open('episode')}>
       <span className="spread">
-        <b className="amber">{stars(e) === 3 ? '三星已达成 · 可自由经营' : x.title}</b>
+        <b className={complete ? 'mint' : 'amber'}>{complete ? '三星已达成' : x.title}</b>
         <ChevronRight size={14} />
       </span>
-      {x.objectives.map((goal, i) => {
+      {!complete && x.objectives.map((goal, i) => {
         const { value, done, pending } = planned[i]
         return (
           <span className={done ? 'mint' : ''} key={goal.title}>
@@ -261,7 +262,7 @@ export function EpisodeStrip({ episode: e }: { episode: Episode }) {
           </span>
         )
       })}
-      {prefs.hints && hint && <small>{hint}</small>}
+      {!complete && prefs.hints && hint && <small>{hint}</small>}
     </button>
   )
 }
@@ -291,7 +292,7 @@ export function EpisodeReport({ close }: { close: () => void }) {
     <Modal
       title={done ? '挑战结算 · ' + score + ' 星' : '历史挑战 · ' + x.title}
       superTitle={period(e.id) + '　/　' + original.name}
-      wide="medium"
+      wide="medium episode-report"
       close={close}
       footer={
         <>
@@ -337,9 +338,12 @@ export function EpisodeReport({ close }: { close: () => void }) {
                   turnLabel(g, e.first + WINDOW - 1) +
                   '。结算后按实际结果计星。'}
             </p>
-            <small>
-              账上 {money(original.cash)}　·　上轮营业利润 {signed(r.profit)}M
-            </small>
+            <div className="flow tight">
+              <small>账上 {money(original.cash)}　·　上轮营业利润 {signed(r.profit)}M</small>
+              {done && r.turn === e.first + WINDOW - 1 && (
+                <button className="link nowrap" onClick={() => open('episodeRecap')}>末轮简报 <ChevronRight size={15} /></button>
+              )}
+            </div>
           </div>
         </div>
         <Objectives id={e.id} planned={planned} />

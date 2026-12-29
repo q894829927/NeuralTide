@@ -428,6 +428,7 @@ export function Studio() {
     if (submit(a)) {
       setDraft(undefined)
       if (tender) go('business', 'tenders', tender.id)
+      else if (teaching && !me.models.length) go('campus')
       else go('market', 'sales', d.sector)
     }
   }

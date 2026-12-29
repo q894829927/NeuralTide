@@ -405,7 +405,7 @@ export function LessonGoal({ initial, close }: { initial: Route; close: () => vo
   )
 }
 export function LessonResult({ close }: { close: () => void }) {
-  const { g, me, original, focusPath, teach, notify, inspect, fx, introChallenge } = useGame()
+  const { g, me, original, focusPath, teach, notify, inspect, fx, introChallenge, changePrefs } = useGame()
   const key = focusPath!
   const route = ROUTES[key]
   const m = me.models.find((m) => original.sales.some((x) => x.id === m.id))!
@@ -415,6 +415,7 @@ export function LessonResult({ close }: { close: () => void }) {
   const r = g.reports[me.id]
   const finish = () => {
     teach({ state: 'complete', challenge: { turn: g.turn, sector: s.sector, share: s.share } })
+    changePrefs({ coach: false })
     close()
     notify('新手指导完成　·　' + route.name + '胜利已追踪')
   }
