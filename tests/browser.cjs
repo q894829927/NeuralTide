@@ -304,6 +304,7 @@ const main = async () => {
       }
       if (g.turn === 13) {
         await nav(7, 1)
+        assert.equal(await l('.rank-row.mine > div > small').innerText(), g.companies[0].techs.length + ' 项技术')
         await shot('rank')
         await l('.rank-row:not(.mine):not(.label)').first().click()
         await l('.intel-entry').first().waitFor()
@@ -368,6 +369,7 @@ const main = async () => {
       }
     }
     await shot('result')
+    assert.equal(await l('dialog .rank-row.mine > div > small').innerText(), g.companies[0].techs.length + ' 项技术')
     assert((await l('dialog .rank-row button').count()) === 0)
     assert(
       (await l('dialog .rank-row:not(.label)').first().innerText()).includes(

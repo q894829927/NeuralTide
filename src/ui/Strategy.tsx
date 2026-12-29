@@ -709,7 +709,7 @@ export function RankTable() {
           <div>
             <CompanyLabel c={c} me={me.id} />
             <small>
-              {c.bot ? styles[c.style] : '真人'} · {c.techs.length} 项技术
+              {c.bot && styles[c.style] + ' · '}{c.techs.length} 项技术
             </small>
           </div>
           {ROUTE_KEYS.map((k) => (
