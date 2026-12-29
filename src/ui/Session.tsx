@@ -1173,10 +1173,10 @@ function Campaign(props: SessionProps & { advanced: boolean; adviceTurns: GameUI
   }, [plan, g, id])
   const body = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (view.page === 'business' && view.tab === 'tenders' && view.index !== undefined) {
-      const contract = body.current?.querySelector<HTMLElement>('.contract[aria-current]')
-      contract?.focus({ preventScroll: true })
-      contract?.scrollIntoView({ block: 'nearest' })
+    const target = body.current?.querySelector<HTMLElement>('.contract[aria-current], .path-card[aria-current]')
+    if (target) {
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: 'nearest' })
       return
     }
     body.current?.scrollTo(0, 0)

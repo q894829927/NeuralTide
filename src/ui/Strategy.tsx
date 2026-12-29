@@ -874,7 +874,7 @@ function Competitor() {
 }
 function VictoryPaths() {
   const ctx = useGame()
-  const { g, me, go, focusPath, orders, undo } = ctx
+  const { g, me, go, focusPath, orders, undo, view } = ctx
   const rivals = projectRivals(g, me.id)
   const race = reviewRace(ctx, rivals)
   return (
@@ -894,7 +894,7 @@ function VictoryPaths() {
         </Jump>
       </div>
       <div className="cols four path-cards">
-        {ROUTE_KEYS.map((k) => {
+        {ROUTE_KEYS.map((k, i) => {
           const r = ROUTES[k],
             grid = isComputeGrid(me, k),
             I = grid ? Server : pathIcons[k],
@@ -904,7 +904,8 @@ function VictoryPaths() {
             rival = rivals.find((x) => x.k === k && x.started),
             pending = orders.findIndex((a) => a.kind === 'project' && a.path === k)
           return (
-            <section key={k} className="panel path-card stack" style={mark(focusPath === k ? 'var(--mint)' : '#acc5d2')}>
+            <section key={k} className="panel path-card stack" style={mark(focusPath === k ? 'var(--mint)' : '#acc5d2')}
+              tabIndex={-1} aria-label={r.name + '胜利'} aria-current={view.index === i || undefined}>
               <div className="path-banner">
                 <I size={30} />
                 <div>
@@ -961,12 +962,14 @@ function VictoryPaths() {
       </div>
       <section className="panel">
         <div className="spread">
-          <h3>综合胜利</h3>
+          <h3 className="inline">综合胜利
+            <Tooltip title="胜利工程与综合胜利" label="验收与决胜规则">{REVIEW_RULE}{TIE_RULE}</Tooltip>
+          </h3>
           <button className="link" onClick={() => go('victory', 'rank')}>
             查看排名 <ArrowRight size={16} />
           </button>
         </div>
-        <p>{REVIEW_RULE}{TIE_RULE}</p>
+        <p>2035 年末无人完工时，依次比较综合分、声誉和资金。</p>
       </section>
     </>
   )

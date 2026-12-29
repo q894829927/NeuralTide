@@ -5,13 +5,15 @@ import { CLOUD_TARGET } from '../game/cloud'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Flag, Server } from 'lucide-react'
 import { useGame, type Page } from './game'
-import { Bar, Brand, Modal, Tabs, Term, Tooltip, mark, n1, signed } from './common'
+import { Bar, Brand, Modal, Tabs, Term, Tooltip, mark, money, n1, signed } from './common'
+import { reviewRace } from './victoryRace'
 import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import {
   COMPUTE_GRID,
   isComputeGrid,
   projectName,
   projectProgress,
+  projectRivals,
   projectCost,
   projectFee,
   prerequisites,
@@ -60,14 +62,20 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
   const hearing = path === 'civic' && orders.some((a) => a.kind === 'project' && a.hearing)
   const offer = path === 'civic' && !g.finish && canHear(g, me)
   const previous = !g.finish && (path === 'market' || path === 'eco')
+  // 一期完成前，上轮销量和采用情况不能用来判断能否开工。
+  const historyOnly = previous && !g.companies[me.id].project[path]
   return (
     <div className="review-status">
       <div className="spread goal-foot">
-        <b className="inline">二期验收
-          {path === 'market' && !compact && (
-            <Tooltip title="商业胜利验收" label="完整条件">
+        <b className="inline">二期验收{!compact && me.project[path] === 1 && ' · ' + projectCost[path] + 'M'}
+          {!compact && (
+            <Tooltip title={ROUTES[path].name + '胜利验收'} label="完整条件">
               {reviewText(g, path, false, me)}。
-              {me.hosted < CLOUD_TARGET && '已出租 ' + me.hosted + ' / ' + CLOUD_TARGET + ' 点。'}
+              {historyOnly && !selling && g.reports[me.id] && <><br />上轮 · {state.detail}。</>}
+              {path === 'market' && me.hosted < CLOUD_TARGET && '已出租 ' + me.hosted + ' / ' + CLOUD_TARGET + ' 点。'}
+              {path === 'civic' && HEARING_RULE}
+              <br />{REVIEW_RULE}
+              <br />每期 1 点行动，每轮限建一期。常规每期 {projectCost[path]}M。2028 年起可提前立项，一期加价 50%，二期恢复常规分数和费用。
             </Tooltip>
           )}
         </b>
@@ -79,13 +87,12 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
         )}
       </div>
       <p>{selling ? '累计售卡满 ' + CARD_TARGET + ' 批后，' + SUPPLY_RULE : focusedReview(g, path, me)}。</p>
-      {!selling && <small className={state.met || hearing ? 'mint' : 'amber'}>
+      {!selling && !historyOnly && <small>
         {hearing
-          ? '已安排听证 · 声誉 ' + me.rep + ' / 45'
-          : (previous ? '上轮' : '当前') + ' · ' + state.detail}
+          ? <span className="mint">已安排听证 · 声誉 {me.rep} / 45</span>
+          : <><span className={state.met ? 'mint' : 'amber'}>{previous ? '上轮' : '当前'}{state.met ? '达标' : '未达标'}</span> · {state.detail}</>}
       </small>}
-      {path === 'civic' && !compact && <small>{HEARING_RULE}</small>}
-      {offer && compact && (
+      {offer && !hearing && (
         <small className="amber">
           {sanctioned(g, me) ? '上轮受谴责' : '有降价争议'}，听证可解除验收限制。
         </small>
@@ -148,7 +155,9 @@ export function GoalStrip() {
         ? null
         : maxBy(items.slice(1), (t) => t.current / t.goal)
   const showCards = key === 'market' && cardsFirst(me, items)
-  const desc = me[key] < target || !next ? difference
+  const desc = me.project[key] === 2 ? '已申请'
+    : me.project[key] === 1 ? '还需 ' + projectCost[key] + 'M'
+    : me[key] < target || !next ? difference
     : showCards ? commercialGoal(me)
     : next.label + ' ' + next.current + ' / ' + next.goal
   return (
@@ -171,7 +180,8 @@ export function GoalStrip() {
   )
 }
 export function GoalGuide({ initial, close }: { initial: Route; close: () => void }) {
-  const { g, me, fx, focusPath, track, go, open, can } = useGame()
+  const ctx = useGame()
+  const { g, me, fx, focusPath, track, go, open, can } = ctx
   const [key, select] = useState<Route>(initial)
   const { target, difference, early, phase, alternative } = projectProgress(g, me, key)
   const r = ROUTES[key],
@@ -182,6 +192,8 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     left = lengthOf(g) - g.turn
   const reason = can({ kind: 'project', path: key })
   const finishable = left >= 2 - g.companies[me.id].project[key]
+  const ready = finishable && !reason
+  const race = reviewRace(ctx, projectRivals(g, me.id))
   const last = me.history.at(-1),
     old = me.history.at(-2)
   const latest = last
@@ -222,6 +234,10 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     go(page, tab, i !== undefined && i >= 0 ? i : undefined)
   }
   const achieved = finishedStage(me, key)
+  const explainScore = !achieved || me[key] < target
+  const rewards = key === 'eco' ? openRewards(me) : null
+  const scoring = sources[key] + (rewards ? `每次同行衍生 +${rewards.peer}，每次社区采用 +${rewards.community}。` : '')
+  const cardScoring = '显卡成交按批计分，同行采购 +4.5，外部采购 +3.3。'
   const supplier = key === 'market' && metCardTarget(me)
   const showCards = key === 'market' && cardsFirst(me, tasks)
   const completed = !showCards && tasks.slice(1).find((t) => t.current >= t.goal)
@@ -245,14 +261,14 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   const cards = (
     <div className="inset stack tight">
       <div className="spread">
-        <b>显卡供应商</b>
-        <b className={supplier ? 'mint' : ''}>{me.sold || 0} / {CARD_TARGET} 批</b>
+        <b>{supplier ? '显卡供应商已达标' : '显卡供应商'}</b>
+        <b className={supplier ? 'mint' : ''}>{me.sold || 0}{!supplier || me.sold === CARD_TARGET ? ' / ' + CARD_TARGET : ''} 批</b>
         <button className="link" onClick={() => go('resources', 'cards', me.id)}>
           显卡市场 <ArrowRight size={14} />
         </button>
       </div>
-      {supplier ? <span>售卡已满足前置成就，无需额外发布模型。</span> : !showCards && <small>二期需{SUPPLY_RULE}。</small>}
-      <small>显卡成交按批计分，同行采购 +4.5，外部采购 +3.3。</small>
+      {!showCards && <small>二期需{SUPPLY_RULE}。</small>}
+      {(explainScore || !showCards) && <small>{cardScoring}</small>}
     </div>
   )
   return (
@@ -263,11 +279,11 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
       close={close}
       footer={
         <>
-          <button className="subtle" onClick={() => go('victory')}>
-            工程总览
+          <button className={ready ? 'primary' : 'subtle'} onClick={() => go('victory', 'paths', ROUTE_KEYS.indexOf(key))}>
+            {ready ? stage ? '前往验收' : '前往建设' : '工程总览'}
           </button>
           <button
-            className="primary push"
+            className={ready ? 'subtle push' : 'primary push'}
             onClick={() => {
               track(key === focusPath ? undefined : key)
               close()
@@ -301,30 +317,28 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           </div>
           {early && <small>{alternative}。</small>}
           {isComputeGrid(me, key) && <p>{COMPUTE_GRID.stages}</p>}
-          {!showCards && <p>
-            {sources[key]}
-            {key === 'eco' &&
-              `每次同行衍生 +${openRewards(me).peer}，每次社区采用 +${openRewards(me).community}。`}
-          </p>}
+          {!showCards && explainScore && <p>{scoring}</p>}
         </div>
         <div className="stack tight">
-          <div className="spread">
-            <h4>前置成就{key === 'market' && !achieved && ' · 满足任一途径即可'}</h4>
-            <span className={'pill ' + (achieved ? 'mint' : '')}>
-              {achieved ? '已达成' : '追赶中'}
-            </span>
-          </div>
+          {achieved && !supplier && (
+            <b className="inline mint"><Check size={16} />
+              {key === 'market' ? '模型经营已达标，无需售卡' : '前置成就已达成'}
+            </b>
+          )}
+          {!achieved && <h4>前置成就{key === 'market' && ' · 满足任一途径即可'}</h4>}
           {showCards && cards}
-          {!showCards && key === 'market' && <b>{achieved ? '模型经营已达标，无需售卡' : '模型经营'}</b>}
-          {!showCards && requirements}
-          {(other || key === 'market') && (
+          {!achieved && !showCards && key === 'market' && <b>模型经营</b>}
+          {!achieved && !showCards && requirements}
+          {(achieved || other || key === 'market') && (
             <details key={key} className="goal-alternative">
-              <summary>其他达成方式{showCards && ' · 经营模型'}</summary>
+              <summary>{achieved && !showCards ? '查看成就明细' : '其他达成方式'}{showCards && ' · 经营模型'}</summary>
+              {achieved && !showCards && requirements}
               {other && requirement(other, 2)}
+              {!showCards && !explainScore && <small>{scoring}</small>}
               {showCards ? <>
                 {requirements}
-                <small>{sources.market}</small>
-                <small>二期需{focusedReview(g, 'market')}。预计<Term id="productBalance" /> {signed(productBalance(fx))}M</small>
+                <small>{!explainScore && cardScoring}{sources.market}</small>
+                <small>二期验收 · {focusedReview(g, 'market')}。预计<Term id="productBalance" /> {signed(productBalance(fx))}M</small>
               </> : key === 'market' && cards}
             </details>
           )}
@@ -332,33 +346,26 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
         <div className="note stack tight">
           <div className="spread">
             <b>胜利工程 · {stage} / 2</b>
-            <b className="amber">
-              {early
-                ? '两期合计 · 常规 ' + projectCost[key] * 2 + 'M / 提前 ' + (fee + projectCost[key]) + 'M'
-                : '还需 ' + (2 - stage) * projectCost[key] + 'M'}
-            </b>
+            <b className="amber">可用资金 {money(me.cash)}</b>
           </div>
-          <p>
-            {early && (
-              <>
-                2028 年起可提前立项，一期 {fee}M，二期恢复常规分数和费用。
-              </>
-            )}
-            常规费用为每期 {projectCost[key]}M。每期消耗 1 点行动，每轮限建一期。
-          </p>
+          {stage === 0 && <p>
+            {early ? <>两期合计 · 常规 {projectCost[key] * 2}M / 提前 {fee + projectCost[key]}M（一期 {fee}M）</>
+              : <>两期合计 {projectCost[key] * 2}M · 每期 {fee}M</>}
+          </p>}
+          {race?.project.path === key && (
+            <div className="stack tight">
+              <b className={race.gap > 0 ? 'mint' : 'amber'}>本轮验收竞争 · {race.lead}</b>
+              <small>{race.comparison}</small>
+            </div>
+          )}
           <ReviewStatus path={key} />
-          <p>{REVIEW_RULE}</p>
           {!finishable ? (
             <p className="amber">剩余 {left} 轮，来不及完成这项工程。可以争取综合分。</p>
           ) : stage === 2 ? (
             <p className="mint">已申请验收，等待本轮结算。</p>
           ) : stage === 1 && !g.companies[me.id].project[key] ? (
             <p className="mint">本轮已安排一期，最快下轮申请验收。</p>
-          ) : !reason ? (
-            <button className="primary" onClick={() => go('victory')}>
-              前往建设 <ArrowRight size={16} />
-            </button>
-          ) : (
+          ) : reason && (
             <small>
               {reason}　·　剩余 {left} 轮（含本轮）
             </small>

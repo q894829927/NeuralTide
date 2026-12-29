@@ -65,6 +65,20 @@
 .report-body .brief-line {
   padding-block: 7px;
 }
+.report-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 7px 12px;
+}
+.report-results .brief-line {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  gap: 6px;
+  color: var(--text);
+}
+.report-results .brief-line svg { flex: none }
 .report-body > .next-news {
   display: flex;
   align-items: center;
@@ -439,6 +453,8 @@
   .report-modal .modal-title, .report-modal .modal-actions { padding-block: 8px }
   .report-modal .modal-content { padding-block: 10px }
   .report-body.stack, .spotlight { gap: 9px }
+  .report-body.stack:has(.report-results) { gap: 7px }
+  .report-results { padding-block: 5px }
   .premiere-copy { padding-block: 12px }
   .premiere-model { margin-block: 8px 4px }
   .premiere-stats { margin-top: 6px }

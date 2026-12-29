@@ -795,7 +795,7 @@
   overflow-wrap: anywhere;
 }
 .tender-outlook { flex-wrap: wrap; gap: 4px }
-.contract[aria-current] { border-color: var(--mint) }
+.contract[aria-current], .path-card[aria-current] { border-color: var(--mint) }
 .tender-guide .hint-trigger { white-space: nowrap }
 @media (max-width: 850px), (max-height: 820px) {
   .contract.panel { gap: 9px; padding-block: 12px }
@@ -1993,6 +1993,13 @@ button.receipt:hover {
 .goal-item > button,
 .goal-item > svg {
   justify-self: end;
+}
+@media (max-height: 760px) and (min-width: 661px) {
+  .modal-content:has(.goal-details) { padding-block: 11px }
+  .goal-details.stack { gap: 10px }
+  .goal-details .stack.tight { gap: 6px }
+  .goal-details .note p { margin-top: 0 }
+  .goal-details .review-status { padding-top: 8px }
 }
 @media (max-width: 550px) {
   .goal-item {

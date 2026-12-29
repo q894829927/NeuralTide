@@ -9,7 +9,7 @@ const { WINDOW } = require('../src/game/episodes.ts')
 const { botOrders } = require('../src/game/bot.ts')
 const { cardInquiries, bounds, cardTerms, GPU_PREMIUM, GPU_RESEARCH } = require('../src/game/gpu.ts')
 const { createRound, DECISIONS } = require('../src/game/world.ts')
-const { FACTIONS, STANDARD } = require('../src/game/catalog.ts')
+const { FACTIONS, STANDARD, TALENTS } = require('../src/game/catalog.ts')
 const { fastTarget, projectFee, template, buildModel, forecast } = require('../src/game/economy.ts')
 const { feedback } = require('../src/game/products.ts')
 const { preview, tenderScore } = require('../src/game/plan.ts')
@@ -235,6 +235,36 @@ async function run() {
     await l('.sector-rail button').nth(1).click()
     assert.match(await l('.estimate').innerText(), /营业利润变化/)
     assert.match(await l('.payback').innerText(), /产品贡献/)
+    // 同轮有新品，投标和竞聘也须直接显示。结果来自真实结算，展开动态不能重复或改写记录。
+    const receipt = structuredClone(quick)
+    Object.assign(receipt.env.tenders[1], { sector: 1, threshold: 1, client: '明湖图书馆' })
+    receipt.companies[1].cash = 500
+    const specialist = receipt.env.talent[0]
+    const tenderActions = (id) => [
+      { kind: 'launch', design: template(receipt, receipt.companies[id], 1, id, 0, 'api') },
+      { kind: 'tender', id: 1, discount: id ? 30 : 0 },
+      { kind: 'bid', which: 'talent', target: specialist, amount: TALENTS[specialist].base + id * 5 },
+    ]
+    const outcomes = l('.report-results')
+    const readReport = async (game) => {
+      await save(game)
+      await btn(/上轮资金净变化/).click()
+      await l('.report-body').waitFor()
+    }
+    const hired = resolve(receipt, [tenderActions(0), []])
+    await readReport(hired)
+    assert.ok(await l('.premiere').isVisible())
+    assert.match(await outcomes.innerText(), /签下[\s\S]*拿下明湖图书馆的订单/)
+    await shot('report-wins')
+    await btn(/本轮动态/).click()
+    assert.doesNotMatch(await l('#report-events').innerText(), /签下|明湖图书馆/)
+    assert.deepEqual((await get()).game.reports[0].lines, hired.reports[0].lines)
+    await readReport(resolve(receipt, [tenderActions(0), tenderActions(1)]))
+    assert.match(await outcomes.innerText(), /你收回 [\d.]+M[\s\S]*将订单交给了 .*对方 .* 分，你方 .* 分/)
+    await p.setViewportSize({ width: 390, height: 844 })
+    await fit('.report-results', '手机竞标回执')
+    await shot('report-losses')
+    await p.setViewportSize({ width: 1280, height: 692 })
     // 当轮就有收入。正好两轮时保留数字，超出挑战或赛季时才收起回本期。
     const skip = game => resolve(game, game.companies.map(() => []))
     let practice = startEpisode(0)
@@ -830,7 +860,9 @@ async function run() {
     await civic.locator('.act').click()
     assert.equal((await get()).orders.at(-1).path, 'civic')
     await civic.locator('.goal-foot button').click()
-    assert.match(await l('dialog').innerText(), /80%/)
+    await btn('治理胜利验收').click()
+    assert.match(await l('.hint-panel:popover-open').innerText(), /80%/)
+    await p.keyboard.press('Escape')
     assert.match(await l('dialog').innerText(), /本轮已安排一期/)
     await p.keyboard.press('Escape')
     await civic.getByRole('button', { name: '撤回一期建设' }).click()
@@ -976,9 +1008,10 @@ async function run() {
     assert.ok((await l('dialog .review-status p').innerText()).startsWith(rule))
     assert.match(await l('dialog').innerText(), /模型经营已达标，无需售卡/)
     assert.ok(!(await l('dialog .goal-alternative button').first().isVisible()))
-    assert.doesNotMatch(await l('dialog').innerText(), /用户数领跑轮次|调整报价|累计售卡满/)
+    assert.doesNotMatch(await l('dialog').innerText(), /用户数领跑轮次|调整报价|累计售卡满|赢得采购合同|在售模型/)
     await l('dialog .goal-alternative summary').click()
     assert.match(await l('dialog').innerText(), /用户数领跑轮次/)
+    assert.match(await l('dialog').innerText(), /赢得采购合同/)
     await btn('追踪商业胜利').click()
     await nav('campus')
     const strip = l('.agenda .goal-strip')
@@ -1004,6 +1037,55 @@ async function run() {
       models: [{ ...mine.models[0], quality: 120 }],
     })
     challenger.project.tech = 1
+    // 双方同轮开建，简报面向下轮，回到胜局才是本轮。不能把已超额的前置当成剩余任务。
+    const both = structuredClone(duel)
+    const [cloudBuilder, rivalLab] = both.companies
+    Object.assign(cloudBuilder, { market: 317.5, tenders: 21 })
+    cloudBuilder.project.market = rivalLab.project.tech = 0
+    rivalLab.tech = 545
+    const projects = [[{ kind: 'project', path: 'market' }], [{ kind: 'project', path: 'tech' }], [], []]
+    const afterFirst = resolve(both, projects)
+    await readReport(afterFirst)
+    assert.match(await outcomes.innerText(), /全球云平台.*一期完成.*二期验收/)
+    assert.doesNotMatch(await outcomes.innerText(), /累计售卡|10 批/)
+    assert.match(await l('.report-body').innerText(), /下轮验收竞争/)
+    await shot('report-race')
+    await p.keyboard.press('Escape')
+    await nav('victory')
+    assert.match(await l('.path-overview').innerText(), /本轮验收竞争/)
+    await market.locator('.goal-foot button').click()
+    const overview = l('dialog .goal-details')
+    assert.match(await overview.innerText(), /可用资金[\s\S]*本轮验收竞争[\s\S]*二期验收 · 75M[\s\S]*上轮达标[\s\S]*产品结余/)
+    assert.doesNotMatch(await overview.innerText(), /21 \/ 3|80%|领跑轮次/)
+    await btn('商业胜利验收').click()
+    assert.match(await l('.hint-panel:popover-open').innerText(), /80%/)
+    await p.keyboard.press('Escape')
+    await p.setViewportSize({ width: 390, height: 844 })
+    await shot('goal-race')
+    await btn('前往验收').click()
+    assert.ok(await market.evaluate(el => document.activeElement === el))
+    assert.ok(await market.locator('.project-plain').evaluate(el =>
+      el.getBoundingClientRect().bottom <= document.querySelector('.dock').getBoundingClientRect().top))
+    await p.setViewportSize({ width: 1280, height: 692 })
+    const contested = resolve(afterFirst, projects)
+    await save(contested)
+    await btn('末轮简报').click()
+    assert.match(await l('.final-outcome').innerText(), /同轮完工.*%.*%/)
+    assert.doesNotMatch(await l('.report-body').innerText(), /下轮验收竞争/)
+    const deficit = structuredClone(afterFirst)
+    deficit.companies[0].cash = 75
+    const retry = resolve(deficit, [projects[0], [], [], []])
+    await readReport(retry)
+    assert.match(await outcomes.innerText(), /验收未通过.*退回 60M.*保留一期/)
+    const stockGame = structuredClone(both)
+    stockGame.companies[0].stock = { generation: 1, use: 'training', quantity: 2, to: 1, cost: 12, price: 20, turn: both.turn - 1 }
+    const city = { kind: 'city', index: 0, tier: 0 }
+    await readReport(resolve(stockGame, [[city], [{ kind: 'buyCard', vendor: 0, slot: 0 }], [], []]))
+    assert.match(await outcomes.innerText(), /获批，预算/)
+    assert.match(await outcomes.innerText(), /售出 1 批.*剩余 1 批/)
+    assert.doesNotMatch(await outcomes.innerText(), /未售出/)
+    await readReport(skip(stockGame))
+    assert.match(await outcomes.innerText(), /本轮未售出.*剩余 2 批/)
     await save(duel)
     const comparison = /OpenAI 商业 105\.3% · 智谱 AI 技术 105\.9%/
     const summary = l('.path-overview')
@@ -1084,7 +1166,12 @@ async function run() {
     assert.match(await guide.innerText(), /10 \/ 10 批/)
     assert.match(await guide.innerText(), /本轮售卡且营业利润不为负/)
     assert.match(await guide.innerText(), /不含售卡收入/)
-    assert.doesNotMatch(await guide.innerText(), /必须|在售模型|进入新领域/)
+    assert.doesNotMatch(await guide.innerText(), /必须|在售模型|进入新领域|上轮未达标/)
+    assert.ok(await guide.locator('.review-status').evaluate(el =>
+      el.getBoundingClientRect().bottom <= el.closest('.modal-content').getBoundingClientRect().bottom))
+    await btn('商业胜利验收').click()
+    assert.match(await l('.hint-panel:popover-open').innerText(), /上轮 · 未售卡/)
+    await p.keyboard.press('Escape')
     await shot('supplier-goal')
     await guide.locator('summary').click()
     assert.match(await guide.innerText(), /在售模型/)

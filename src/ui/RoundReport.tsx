@@ -5,7 +5,8 @@ import { ROUTES, ROUTE_KEYS, SECTORS } from '../game/catalog'
 import { projectName, projectRivals } from '../game/economy'
 import { turnLabel } from '../game/history'
 import { ending, winningProject } from '../game/legacy'
-import { review } from '../game/review'
+import { focusedReview, review } from '../game/review'
+import type { Company, Ledger, Match } from '../game/types'
 import { era, eraName, FRONTS } from '../game/industry'
 import { round } from '../game/math'
 import { NEWS } from '../game/world'
@@ -13,6 +14,44 @@ import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
 import { reviewRace } from './victoryRace'
+
+type Line = Ledger['lines'][number]
+
+// 旧简报只有整句记录。只提取确定的结算结果，未识别的消息原样保留在动态里。
+function splitResults(g: Match, c: Company, lines: Line[]) {
+  const results: Line[] = [], details: Line[] = []
+  let sale: Line | undefined
+  for (const line of lines) {
+    const { text } = line
+    const phase = text.includes('一期完成') && ROUTE_KEYS.find(k => text.startsWith('「' + projectName(c, k) + '」一期完成'))
+    if (phase) {
+      const milestone = text.split('。')[0] + '。'
+      const rule = focusedReview(g, phase, c).replace('本轮售卡', '验收当轮售卡')
+      results.unshift({ ...line, text: milestone + (g.finish ? '' : '二期验收 · ' + rule + '。') })
+    } else if (/^「[^」]+」验收未通过。/.test(text)) {
+      results.unshift(line)
+    } else if (/^你向 .+ 售出 \d+ 批 /.test(text)) {
+      sale = { ...line }
+      results.push(sale)
+    } else if (/ 剩余 \d+ 批。现价 /.test(text)) {
+      // 成交和余货来自同一批库存。不要把部分售出写成未成交。
+      const balance = text.split('，')[0].replace(/。$/, '')
+      if (sale) sale.text += balance.slice(balance.lastIndexOf('剩余')) + '。'
+      else results.push({ ...line, text: '本轮未售出 · ' + balance + '。' })
+    } else if (
+      /^拿下.+的订单，实收 |将订单交给了 | 获批，预算 |获准在.+设立分部/.test(text) ||
+      /^(签下|拍下 |你在.+的竞聘中)| 以 \d+M (签下|拍下 )|同价续约 \d+ 轮|转投 .+，新合约/.test(text) ||
+      /^(从 .+ 购入 |从库存中调取 |回收剩余 )| 已售罄。|备货 \d+ 批/.test(text)
+    ) results.push(line)
+    else details.push(line)
+  }
+  return { results, details }
+}
+
+function ReportLine({ line }: { line: Line }) {
+  const Icon = { star: Star, warn: TriangleAlert, good: CheckCircle2, info: RadioTower }[line.kind]
+  return <div className={'brief-line ' + line.kind}><Icon size={16} /><span>{line.text}</span></div>
+}
 
 function FinalOutcome({ ownReview }: { ownReview?: string }) {
   const { g, original } = useGame()
@@ -135,14 +174,15 @@ export function RoundReport({ close }: { close: () => void }) {
   const stories = marketStories(g, c)
   const current = stories.at(index)
   const { lines, ownReview, advantages, news } = reportEvents(g, c)
+  const { results, details } = splitResults(g, c, lines)
   const fresh = g.turn === g.industry.start && g.turn > 0 && !g.finish
   const rivals = projectRivals(g, c.id)
   const race = reviewRace(ctx, rivals)
   const danger = race?.rival ?? rivals.find((x) => x.started)
   const wave = fresh ? g.industry.waves.at(-1) : undefined
-  const lead = lines.find((x) => x.kind === 'warn') ?? lines.find((x) => x.kind === 'star')
-  const first = current || g.finish ? undefined : lead
-  const condensed = current?.launched && !g.finish && !lines.some((x) => x.kind === 'warn')
+  const warning = details.find(x => x.kind === 'warn' && !(danger && x.text.startsWith(danger.c.name + ' 开建「')))
+  const first = current || g.finish || results.length ? undefined : warning ?? details.find(x => x.kind === 'star')
+  const condensed = !g.finish && !warning && (!!results.length || !!current?.launched)
   const amount = round(r.delta - r.profit)
   const task = lesson?.challenge
   const result = c.sales.find((s) => s.sector === task?.sector)
@@ -213,6 +253,11 @@ export function RoundReport({ close }: { close: () => void }) {
     >
       <div ref={body} className="report-body stack">
         {g.finish && tab === 'summary' && <FinalOutcome ownReview={ownReview} />}
+        {tab === 'summary' && results.length > 0 && (
+          <div className="report-results inset" role="group" aria-label="行动结果">
+            {results.map((line, i) => <ReportLine line={line} key={i} />)}
+          </div>
+        )}
         {(tab === 'market' || tab === 'summary') && stories.length > 1 && (
           <div className="story-picker" aria-label="选择复盘领域">
             {stories.map((x, i) => (
@@ -236,7 +281,7 @@ export function RoundReport({ close }: { close: () => void }) {
                 <Star size={20} className="amber" />
                 <span>
                   <b className="amber">
-                    {race ? '本轮验收竞争 · ' + race.lead : danger.c.name + ' 距' + ROUTES[danger.k].name + '胜利只差一期'}
+                    {race ? '下轮验收竞争 · ' + race.lead : danger.c.name + ' 距' + ROUTES[danger.k].name + '胜利只差一期'}
                   </b>
                   <small>{race ? race.comparison : '查看对手的验收条件。同轮完工先比路线得分占常规门槛的百分比。'}</small>
                 </span>
@@ -304,31 +349,16 @@ export function RoundReport({ close }: { close: () => void }) {
               <div className="inset next-news">
                 <span className="pill amber">新一轮</span>
                 <span>{NEWS[g.env.news].text}</span>
-                {lines.length > 0 && (
+                {details.length > 0 && (
                   <button className="link" aria-expanded={expanded} aria-controls="report-events"
                     onClick={() => expand(!expanded)}>
-                    本轮动态 {lines.length} <ChevronDown size={15} />
+                    本轮动态 {details.length} <ChevronDown size={15} />
                   </button>
                 )}
               </div>
             )}
             <div id="report-events" className="brief-list" hidden={condensed && !expanded}>
-              {lines.map((x, i) =>
-                x === first ? null : (
-                  <div className={'brief-line ' + x.kind} key={i}>
-                    {x.kind === 'star' ? (
-                      <Star size={16} />
-                    ) : x.kind === 'warn' ? (
-                      <TriangleAlert size={16} />
-                    ) : x.kind === 'good' ? (
-                      <CheckCircle2 size={16} />
-                    ) : (
-                      <RadioTower size={16} />
-                    )}
-                    <span>{x.text}</span>
-                  </div>
-                )
-              )}
+              {details.map((line, i) => line === first ? null : <ReportLine line={line} key={i} />)}
               {!g.finish && !condensed && (
                 <div className="inset next-news">
                   <span className="pill amber">新一轮</span> {NEWS[g.env.news].text}
