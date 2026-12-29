@@ -1,16 +1,21 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { AlertTriangle, CircleCheck, Flag, Handshake, Megaphone } from 'lucide-react'
-import { Act, Jump, useGame } from './game'
+import { Act, useGame, type GameUI } from './game'
+import { activePacts } from '../game/plan'
 import { Brand, CompanyLabel, Field, signed, Tooltip } from './common'
 import { turnLabel } from '../game/history'
-import { MOVES, attitude, censureWait, dispute, estranged, friendly, friends, hasPromise, incoming, pactBetween, protectedRep, relation, stance } from '../game/relations'
+import { MOVES, attitude, canRenewPact, censureWait, dispute, estranged, friendly, friends, hasPromise, incoming, pactBetween, protectedRep, relation, stance } from '../game/relations'
 import { PACTS } from '../game/catalog'
 import {canSell} from '../game/gpu'
-import type {Position} from '../game/types'
+import type { Company, PactKind, Position } from '../game/types'
 
 const color={friend:'var(--mint)',conflict:'var(--danger)',pact:'var(--amber)',neutral:'var(--edge)'}
 const labels={friend:'友好',conflict:'争端',pact:'合作',neutral:'正常'}
 const headlines=['宣布友好','撕毁协议','达成和解','公开谴责','商业合作','合作续约']
+function hasInvite({deals,proposals}:GameUI['invites'],id:number){
+ return deals.some(o=>o.from===id)||proposals.some(r=>r.pending?.from===id)
+}
+
 function Network({id,pick}:{id:number;pick:(v:number)=>void}){
  const {g,me,invites}=useGame()
  const nodes=[me,...g.companies.filter(x=>x.id!==me.id)]
@@ -39,7 +44,7 @@ function Network({id,pick}:{id:number;pick:(v:number)=>void}){
  </svg>
  {points.map(({x,y,c})=>{
   const state=stance(g,me.id,c.id),own=me.id===c.id
-  const pending=invites.proposals.some(r=>r.pending?.from===c.id)
+  const pending=hasInvite(invites,c.id)
   return <button key={c.id} title={c.name+(own?' · 你':' · '+labels[state])} aria-pressed={c.id===id}
    className={'company-node '+(id===c.id?'active':'')} style={{left:x+'%',top:y+'%',borderColor:color[state]}}
    disabled={own} data-delegate={c.id} onClick={()=>pick(c.id)}>
@@ -51,12 +56,113 @@ function Network({id,pick}:{id:number;pick:(v:number)=>void}){
  <div className="flow network-key fine">
  <span><b className="mint">━</b> 友好</span><span><b className="amber">┅</b> 合作</span><span><b style={{color:'var(--danger)'}}>┄</b> 争端</span>
  </div>
- <p className="fine">选择一家公司查看往来。声明将在本轮结算时公开，其他公司也看得见。</p>
+ <p className="fine">橙点标出待答复的公司。外交声明在本轮结算时向各公司公开。</p>
  </section>
 }
 
+function Partner({ c }: { c: Company }) {
+  const { g, me, orders, view } = useGame()
+  const [deal, set] = useState<PactKind>(view.tab === 'sharing' ? 'cloud' : 'research')
+  const [bonus, setBonus] = useState(0)
+  const current = pactBetween(g, me.id, c.id),
+    offer = g.offers.find((p) => p.to === me.id && p.from === c.id)
+  const invitation = orders.find(a => a.kind === 'propose')
+  const proposed = invitation?.to === c.id
+  const answer = orders.find(a => a.kind === 'accept')
+  const accepted = answer?.from === c.id
+  const reply = accepted ? <span className="mint">已接受 · 待结算</span> : (
+    <>
+      {answer && <small className="amber">接受后将替换对 {g.companies[answer.from].name} 的答复。</small>}
+      <Act a={{ kind: 'accept', from: c.id }} primary>{current ? '同意续约' : '接受邀请'}</Act>
+    </>
+  )
+  return (
+    <div className="partnership stack tight">
+      <h4>战略伙伴　{activePacts(g, me.id).length} / 2{' '}
+        <Tooltip title="合作期限与名额">每轮可邀请和接受各 1 次，下一轮答复。最多同时签订两份协议。剩余 2 轮时任一方可邀请续约，沿用原席位和购卡优先权，不再收付签约金，不增加新合作次数或签约治理分。</Tooltip>
+      </h4>
+      {invitation && !proposed && !accepted && (!current || canRenewPact(g, current)) &&
+        <small className="amber">另发邀请将替换发给 {g.companies[invitation.to].name} 的邀请。</small>}
+      {current ? (
+        <>
+          <div className="note">
+            <h4>{PACTS[current.deal].name} · 剩余 {current.end - g.turn} 轮</h4>
+            <p>{PACTS[current.deal].desc}。</p>
+            {!!current.bonus && (
+              <small>
+                {g.companies[current.from].name} 向 {g.companies[current.to].name} 支付了 {current.bonus}M 签约金
+                {current.deal === 'cloud' ? ' · ' + g.companies[current.from].name + ' 优先购卡' : ''}
+              </small>
+            )}
+          </div>
+          {canRenewPact(g, current) && (proposed ? <span className="mint">续约邀请已列入计划</span> :
+            <Act a={{ kind: 'propose', deal: current.deal, to: c.id }}>邀请续约 3 轮</Act>)}
+          {offer && <><small>对方邀请按原条件续约 3 轮，本轮答复。</small>{reply}</>}
+        </>
+      ) : (
+        <>
+          {offer && (
+            <>
+              <div className="note">
+                <h4>
+                  {c.name} 邀你{PACTS[offer.deal].name}
+                </h4>
+                <p>签约后的 3 轮，{PACTS[offer.deal].desc}。</p>
+                {!!offer.bonus && (
+                  <b className="mint">
+                    签约后你将收到 {offer.bonus}M 签约金{offer.deal === 'cloud' ? '，对方可优先购买你公开出售的显卡' : ''}
+                  </b>
+                )}
+              </div>
+              {reply}
+            </>
+          )}
+          {proposed && invitation && (
+            <span className="mint">已邀请{PACTS[invitation.deal].name}{!!invitation.bonus && ' · 签约金 ' + invitation.bonus + 'M'} · 待结算</span>
+          )}
+          {!accepted && !proposed && (
+            <>
+              {offer && <small>也可暂不接受，向对方提出新条件。</small>}
+              <div className="cols two">
+                <Field
+                  label="合作方式"
+                  value={deal}
+                  set={set}
+                  options={Object.entries(PACTS).map(([k, x]) => [k as PactKind, x.name])}
+                />
+                <Field
+                  label="附带签约金"
+                  value={bonus}
+                  set={setBonus}
+                  options={[
+                    [0, '不附加资金'],
+                    [6, '支付 6M'],
+                    [12, '支付 12M'],
+                  ]}
+                />
+              </div>
+              <p>{PACTS[deal].desc}。下轮答复，签约后合作 3 轮。{deal === 'cloud' && '若你支付签约金，合作期间可优先购买对方公开出售的显卡，优先级高于友好公司。'}</p>
+              {!!bonus && (
+                <small>
+                  你发出邀请时需要预留签约金。双方签约后，对方收到这笔钱。若未签约，签约金会退给你。
+                </small>
+              )}
+              <Act a={{ kind: 'propose', deal, to: c.id, ...(bonus ? { bonus } : {}) }}>发起合作</Act>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
 function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  const {g,me,orders,go,invites}=useGame()
+ const selection=useRef<HTMLDivElement>(null)
+ // 小屏关系图位于交涉面板下方，点图换人后让选中的公司回到视口。
+ useLayoutEffect(()=>{
+   selection.current?.scrollIntoView({block:'nearest'})
+ },[id])
+ const waiting=[invites.deals.length&&'合作邀请 '+invites.deals.length+' 份',invites.proposals.length&&'外交提议 '+invites.proposals.length+' 份'].filter(Boolean).join(' · ')
  const c=g.companies[id],r=relation(g,me.id,id),promise=hasPromise(g,me.id,id)
  const other=attitude(g,id,me.id),pact=pactBetween(g,me.id,id)
  const state=stance(g,me.id,id)
@@ -76,17 +182,22 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
   </Tooltip>
  </>
  return <div className="panel stack contact">
- <Field label="交涉对象" value={id} set={pick} options={g.companies.filter(x=>x.id!==me.id).map(x=>[x.id,x.name+' · '+labels[stance(g,me.id,x.id)]+(invites.proposals.some(e=>e.pending?.from===x.id)?' · 待答复':'')])}/>
- <div className="spread">
-  <CompanyLabel c={c} size={38}/>
-  <b style={{color:color[state==='neutral'&&pact?'pact':state]==='var(--edge)'?'var(--soft)':color[state==='neutral'&&pact?'pact':state]}}>{labels[state]}{time?' · '+time+' 轮':''}</b>
+ <div ref={selection} className="stack tight">
+   <Field label="交涉对象" value={id} set={pick} options={g.companies.filter(x=>x.id!==me.id).map(x=>[
+     x.id, x.name+' · '+labels[stance(g,me.id,x.id)]+(pactBetween(g,me.id,x.id)?' · 合作中':'')+(hasInvite(invites,x.id)?' · 待答复':'')
+   ])}/>
+   {waiting&&<small>{waiting}，每类本轮可答复 1 份</small>}
+   <div className="spread">
+     <CompanyLabel c={c} size={38}/>
+     <b style={{color:state==='neutral'?(pact?color.pact:'var(--soft)'):color[state]}}>{labels[state]}{time?' · '+time+' 轮':''}</b>
+   </div>
  </div>
  {c.bot?<div>
   <b>对方态度 · {other.name}</b>
   <p className="fine">{other.reasons.map(x=>x.label+' '+signed(x.amount)).join('　')||'暂无直接利益往来。'}</p>
  </div>:<p className="fine">由玩家决策。可以在对战房间里商量条件。</p>}
- {pact&&<div className="inset"><b>{PACTS[pact.deal].name} · 剩余 {pact.end-g.turn} 轮</b><p>{PACTS[pact.deal].desc}。
- {pact.deal==='cloud'&&!!pact.bonus&&<>{g.companies[pact.from].name} 已支付签约金，可优先购买 {g.companies[pact.to].name} 公开出售的显卡。</>}</p></div>}
+ {!conflict&&<Partner key={id} c={c}/>}
+ {!conflict&&canSell(me,g)&&<button className="link" onClick={()=>go('resources','cards',id)}>定向供货</button>}
  {ours&&lastOrder?<div className="note"><h4 className="mint inline"><CircleCheck size={16}/>{MOVES[lastOrder.move]}已加入计划</h4><p>每轮限一项声明。</p></div>:<>
  {lastOrder&&<small className="amber">另选声明将替换你对 {g.companies[lastOrder.to].name} 的外交计划。</small>}
  {request&&<div className="note stack tight">
@@ -109,10 +220,6 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
  <small>降价抢客违约 · 声誉 −4</small>
  {act('friend','提议宣布友好',true)}
  </div>}
- <div className="flow">
- <Jump to="business" tab="partners" index={id}>洽谈合作</Jump>
- {canSell(me,g)&&<button className="link" onClick={()=>go('resources','cards',id)}>定向供货</button>}
- </div>
  <div className="boundary stack tight">
  <h4 className="inline"><AlertTriangle size={15}/> 公开谴责</h4>
  <p>{reason?'依据 · '+reason+'。'+(protectedNow?'对方近期已受谴责，本轮不重复扣分。':'对方声誉 −2 · 随后 3 轮投标评分 −6。本轮和下轮治理工程验收受限。'):'缺少依据 · 你的声誉 −3，对方不扣分。'}</p>
@@ -130,17 +237,19 @@ function Contact({id,pick}:{id:number;pick:(v:number)=>void}){
 export function Diplomacy(){
  const {g,me,view,orders,invites}=useGame()
  const start=view.index!==undefined&&view.index!==me.id&&g.companies[view.index]?view.index
-  :orders.find(a=>a.kind==='statement')?.to??invites.proposals[0]?.pending?.from??g.companies.find(x=>x.id!==me.id)!.id
+  :orders.find(a=>a.kind==='statement')?.to??invites.deals[0]?.from??invites.proposals[0]?.pending?.from??g.companies.find(x=>x.id!==me.id)!.id
  const [id,pick]=useState(start)
  const news=g.log.filter(x=>headlines.includes(x.title)).slice(-10).reverse()
  return <div className="stack diplomacy">
  <div className="relation-columns">
+ <div className="stack">
  <Network id={id} pick={pick}/>
- <Contact id={id} pick={pick}/>
- </div>
  <div className="panel stack">
  <div className="spread"><h3 className="inline"><Flag size={17}/> 外交动态</h3><span className="fine">全行业可见</span></div>
  {news.length?news.map((n,i)=><div key={i} className="spread relation-story"><span>{n.text}</span><small>{turnLabel(g,n.turn)}</small></div>):<p>暂时没有公开声明。向一家公司发出友好提议，下一轮由对方决定是否接受。</p>}
+ </div>
+ </div>
+ <Contact id={id} pick={pick}/>
  </div>
  </div>
 }

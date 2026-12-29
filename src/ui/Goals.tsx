@@ -222,12 +222,12 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
     ],
     tenders: ['参与投标', 'business', 'tenders'],
     lead: ['调整报价', 'market', 'sales'],
-    open: me.models.length ? ['查看项目', 'market', 'projects'] : ['发布模型', 'model', 'editor'],
+    open: me.models.length ? ['查看项目', 'business', 'community'] : ['发布模型', 'model', 'editor'],
     meetups: ['举办活动', 'business', 'community'],
-    forks: ['查看项目', 'market', 'projects'],
+    forks: ['查看项目', 'business', 'community'],
     audit: ['申请可靠性认证', 'market', 'portfolio'],
     votes: [g.env.ballot.length ? '参与表决' : '查看产业', 'industry', 'chronicle'],
-    deals: ['洽谈合作', 'business', 'partners'],
+    deals: ['洽谈合作', 'business', 'diplomacy'],
   }
   const jump = (t: Requirement) => {
     if (t.key === 'votes' && g.env.ballot.length) {

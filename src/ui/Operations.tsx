@@ -3,13 +3,13 @@ import { term } from '../text/terms'
 import { PriceRuler, ShareBar } from './MarketTools'
 import { discounts, tenderOutlook } from './tenders'
 import { contribution } from '../game/brief'
-import { AdvancedCenters, TalentMoves } from './Facilities'
+import { AdvancedCenters, ShortLease, TalentMoves } from './Facilities'
 import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare, deviceRetention } from '../game/products'
 import { knows } from '../game/research'
 import { Certificate } from './Frontier'
 import { Cities } from './Cities'
 import { CITIES_OPEN, cityLimit } from '../game/cities'
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -45,22 +45,22 @@ import {
   CompanyLabel,
   Trend,
 } from './common'
-import { Programs, Projects } from './Programs'
+import { Programs, ProductPrograms, Community } from './Programs'
 import { challengeFor, deliveryIncome, facingMeta, inStudio, industryModel, longText, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
 import { cloudClient, cloudServer, localDevice, PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from '../game/pivots'
-import { availableProgram, programTitle, openRewards, communityJobs, fitProject, developerApi, apiAdoptions, ecosystemCoverage, ecosystemUsers, proposal, apiDayBonus, API_DAY_RULE } from '../game/programs'
+import { programTitle, developerApi } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
-import { canRenewPact, estranged, friendly, pactBetween } from '../game/relations'
-import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
-import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts, MEETUP_SAVING, METRIC, meetupCost } from '../game/plan'
+import { friendly } from '../game/relations'
+import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS } from '../game/catalog'
+import { TENURE, LEASE, TENDER_RATE, tenderScore } from '../game/plan'
 import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE, customerMatch, flagshipPrice, flagshipOffer } from '../game/economy'
 import { customers } from '../game/demand'
 import { phaseInfo } from '../game/industry'
 import { range, round, sum } from '../game/math'
 import { turnLabel } from '../game/history'
-import type { Model, PactKind, Tender, Company, Sale, Pricing } from '../game/types'
+import type { Model, Tender, Company, Sale, Pricing } from '../game/types'
 
 function Auction({ idx }: { idx?: number }) {
   const { g, plan } = useGame()
@@ -326,8 +326,32 @@ export function Resources() {
               </p>
             </div>
           </div>
-          <AdvancedCenters />
           <div className="cols three resource-cards">
+            <Section
+              title={
+                <>
+                  <Cloud />
+                  本轮短租
+                </>
+              }
+              extra={<strong className="mint">+6 点算力</strong>}
+            >
+              <p>{current ? '已挂牌，无法补租或短租' : '训练超额自动补租 ' + g.env.spot + 'M / 点，不用行动点。'} <Tooltip title="临时算力租金">短租 6 点算力的费用相当于按当前租价补租 4 点算力。</Tooltip></p>
+              <ShortLease />
+            </Section>
+            <Section
+              title={
+                <>
+                  <Gavel />
+                  算力竞拍
+                </>
+              }
+              extra={<strong className="mint">+{g.env.lot} 点算力</strong>}
+            >
+              <p>下轮起连续 {LEASE} 轮 <Tooltip title="算力竞拍">各家公司秘密出价。若未拍到，你会收回全部出价并获得 2 点科研。</Tooltip></p>
+              <Jump to="business" tab="sharing">洽谈共享集群</Jump>
+              <Auction key={g.turn} />
+            </Section>
             <Section
               title={
                 <>
@@ -337,9 +361,10 @@ export function Resources() {
               }
               extra={<strong className="mint">+4 点算力</strong>}
             >
-              <p>维护 +2M / 轮 · 设备价格 {Math.round(g.env.hardware * 100)}%{' '}
+              <p>本轮起 · 维护 +2M / 轮 · 设备价格 {Math.round(g.env.hardware * 100)}%{' '}
                 <Tooltip title="永久扩建费用">每次扩建永久增加 4 点算力，每轮多付 2M 维护费。设备价格以基准价为 100%。</Tooltip>
               </p>
+              <Jump to="resources" tab="cards">选购显卡</Jump>
               <div className="stack tight">
                 <Act a={{ kind: 'expand' }} primary>
                   扩建 {fx.expand}M
@@ -354,31 +379,8 @@ export function Resources() {
                 )}
               </div>
             </Section>
-            <Section
-              title={
-                <>
-                  <Cloud />
-                  临时增配
-                </>
-              }
-              extra={<strong className="mint">+6 点算力</strong>}
-            >
-              <p>仅限本轮 <Tooltip title="临时算力租金">短租 6 点算力的费用相当于按当前租价补租 4 点算力。</Tooltip></p>
-              <Act a={{ kind: 'lease' }}>短租 {Math.round(4 * g.env.spot)}M</Act>
-            </Section>
-            <Section
-              title={
-                <>
-                  <Gavel />
-                  算力竞拍
-                </>
-              }
-              extra={<strong className="mint">+{g.env.lot} 点算力</strong>}
-            >
-              <p>下轮起 · {LEASE} 轮 <Tooltip title="算力竞拍">各家公司秘密出价。若未拍到，你会收回全部出价并获得 2 点科研。</Tooltip></p>
-              <Auction key={g.turn} />
-            </Section>
           </div>
+          <AdvancedCenters />
           <div className="cols two">
             <Section title="已签租约">
               {me.leased.length ? (
@@ -624,7 +626,22 @@ function PricingPolicy({ m }: { m: Model }) {
     </div>
   )
 }
-function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } }) {
+function ProductActions({ m }: { m: Model }) {
+  const { g, me } = useGame()
+  return (
+    <div className="product-actions">
+      <Act a={{ kind: 'promote', sector: m.sector }}>
+        {promotionPartner(me, m.sector) !== undefined ? (me.faction === 0 ? '联动' + SECTORS[promotionPartner(me,m.sector)!].short + '推广 3 轮' : '创意与办公同步推广 3 轮') : '推广 3 轮'}　7M
+      </Act>
+      {me.faction === 22 && m.license === 'private' && m.released < g.turn &&
+        (m.refreshed !== undefined ? <small className="mint">知识库已更新</small> :
+        <Act a={{kind:'refresh',sector:m.sector}}>更新知识库 4M</Act>)}
+      {m.provider === undefined && m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
+      {m.provider === undefined && <Certificate m={m} />}
+    </div>
+  )
+}
+function PriceEditor({ m, rival, children }: { m: Model; rival?: { c: Company; m: Model }; children?: ReactNode }) {
   const { g, me, fx, submit, can, lesson, teach, orders, original, view, setView } = useGame()
   const [edited, set] = useState(m.price)
   const practicing =
@@ -732,16 +749,7 @@ function PriceEditor({ m, rival }: { m: Model; rival?: { c: Company; m: Model } 
       </small>}
       {g.expansion?.sector===m.sector && g.expansion.turn+1===g.turn && <small className="mint">受公开体验带动，本轮该领域需求 +15%</small>}
       <PricingPolicy m={m} />
-      <div className="product-actions">
-        <Act a={{ kind: 'promote', sector: m.sector }}>
-          {promotionPartner(me, m.sector) !== undefined ? (me.faction === 0 ? '联动' + SECTORS[promotionPartner(me,m.sector)!].short + '推广 3 轮' : '创意与办公同步推广 3 轮') : '推广 3 轮'}　7M
-        </Act>
-        {me.faction === 22 && m.license === 'private' && m.released < g.turn &&
-          (m.refreshed !== undefined ? <small className="mint">知识库已更新</small> :
-          <Act a={{kind:'refresh',sector:m.sector}}>更新知识库 4M</Act>)}
-        {m.provider === undefined && m.license !== 'open' && <Act a={{ kind: 'release', sector: m.sector }}>转为开源托管</Act>}
-        {m.provider === undefined && <Certificate m={m} />}
-      </div>
+      {children}
     </section>
   )
 }
@@ -820,8 +828,13 @@ function PivotService({ m }: { m: Model }) {
 export function Market() {
   const { g, me, fx, go, view } = useGame()
   const [allProducts, expandProducts] = useState(false)
+  const [managed, manage] = useState(() => view.tab === 'portfolio' ? me.models.find(m => m.sector === view.index)?.id : undefined)
+  const management = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    management.current?.scrollIntoView({ block: 'start' })
+  }, [managed])
   const tab = view.tab === 'losses' ? 'portfolio' :
-    view.tab === 'portfolio' || view.tab === 'programs' || view.tab === 'projects' ? view.tab : 'sales'
+    view.tab === 'portfolio' || view.tab === 'programs' ? view.tab : 'sales'
   const portfolio = tab === 'portfolio' ? me.models.map(m => ({ m, sale: fx.sales.find(s => s.id === m.id)! })) : []
   if (view.tab === 'losses')
     portfolio.sort((a, b) => Math.min(0, contribution(a.sale)) - Math.min(0, contribution(b.sale)))
@@ -850,17 +863,15 @@ export function Market() {
             ['sales', '市场行情'],
             ['portfolio', '我的产品', me.models.length],
             ['programs', '专项计划'],
-            ['projects', '开发者项目'],
           ]}
-          muted={!me.models.length ? ['programs', 'projects'] : undefined}
+          muted={!me.models.length ? ['programs'] : undefined}
           value={tab}
           set={(k) => go('market', k === 'portfolio' && view.tab === 'loss-prices' ? 'losses' : k, sector)}
         />
+        <Jump to="business" tab="community">开发者社区</Jump>
       </Head>
       {tab === 'programs' ? (
         <Programs />
-      ) : tab === 'projects' ? (
-        <Projects />
       ) : tab === 'sales' ? (
         <>
           <div className="segments sector-rail">
@@ -924,7 +935,9 @@ export function Market() {
             </div>
             <div className="stack">
               {m ? (
-                <PriceEditor key={m.id + ':' + m.price} m={m} rival={competitors.find((x) => x.c.id !== me.id)} />
+                <PriceEditor key={m.id + ':' + m.price} m={m} rival={competitors.find((x) => x.c.id !== me.id)}>
+                  <ProductActions m={m} />
+                </PriceEditor>
               ) : (
                 <div className="panel stack">
                   <Scene id={3} />
@@ -952,7 +965,7 @@ export function Market() {
         </Empty>
       ) : (
         <>
-          <div className="cols three">
+          <div className="cols portfolio-totals">
             {[
               [g.finish ? '末轮营收' : '预计营收', money(fx.revenue)],
               [g.finish ? '末轮服务成本' : '预计服务成本', money(fx.service)],
@@ -966,7 +979,8 @@ export function Market() {
           </div>
           <section className="panel stack">
             {portfolio.map(({ m, sale }) => (
-                <div className="stack tight portfolio-product" data-sector={m.sector} key={m.id}>
+                <div className="stack tight portfolio-product" data-sector={m.sector} key={m.id}
+                  ref={managed === m.id ? management : undefined}>
                   <div className="spread">
                     <SectorName i={m.sector} />
                     <small>
@@ -985,22 +999,24 @@ export function Market() {
                         贡献 {signed(contribution(sale))}M
                       </b>
                       {inStudio(g, m) && <span className="amber">专业制作锁价中</span>}
+                      {me.program?.sector === m.sector && (
+                        <span className="pill mint">{programTitle(me, me.program.service, me.program.endpoint)}</span>
+                      )}
                       <span>累计 {m.reach} 万</span>
                       {m.certified && <span className="pill mint">已认证</span>}
                       {m.benchmark && <span className="pill mint">{m.benchmark} · {m.certified?'盘古标杆':'标杆待复审'}</span>}
                     </div>
                     <div className="flow">
-                      {view.tab === 'losses' && contribution(sale) < 0 && m.released < g.turn && !inStudio(g, m) && !g.finish && (
+                      <button className="minor" aria-expanded={managed === m.id}
+                        onClick={() => manage(managed === m.id ? undefined : m.id)}>
+                        {managed === m.id ? '收起管理' : '管理产品'}
+                      </button>
+                      <button className="link" onClick={() => go('market', view.tab === 'losses' ? 'loss-prices' : 'sales', m.sector)}>
+                        查看行情 <ChevronRight size={14} />
+                      </button>
+                      {m.released < g.turn && !inStudio(g, m) && !g.finish && (
                         <button className="link" onClick={() => design(m.sector)}>换代</button>
                       )}
-                      {availableProgram(me, m.sector) && (
-                        <Jump to="market" tab="programs" index={m.sector}>
-                          {me.program?.sector === m.sector ? programTitle(me,me.program.service,me.program.endpoint) : '专项计划'}
-                        </Jump>
-                      )}
-                      <button className="link" onClick={() => go('market', view.tab === 'losses' ? 'loss-prices' : 'sales', m.sector)}>
-                        调价与推广 <ChevronRight size={14} />
-                      </button>
                       {m.released < g.turn && (
                         <Act small a={{ kind: 'retire', sector: m.sector }}>
                           下架
@@ -1008,6 +1024,15 @@ export function Market() {
                       )}
                     </div>
                   </div>
+                  {managed === m.id && (
+                    <div className="cols portfolio-settings program-page">
+                      <div className="stack">
+                        <ProductActions m={m} />
+                        <ProductPrograms m={m} />
+                      </div>
+                      <PriceEditor key={m.id + ':' + m.price} m={m} />
+                    </div>
+                  )}
                 </div>
               ))}
           </section>
@@ -1133,171 +1158,22 @@ function Contract({ t }: { t: Tender }) {
     </section>
   )
 }
-function Partner({ c }: { c: Company }) {
-  const { g, me, orders } = useGame()
-  const [deal, set] = useState<PactKind>('research')
-  const [bonus, setBonus] = useState(0)
-  const current = pactBetween(g, me.id, c.id),
-    offer = g.offers.find((p) => p.to === me.id && p.from === c.id)
-  const proposed = orders.some(a => a.kind === 'propose' && a.to === c.id)
-  const accepted = orders.some(a => a.kind === 'accept' && a.from === c.id)
-  const reply = accepted ? <span className="mint">已接受 · 待结算</span> : (
-    <Act a={{ kind: 'accept', from: c.id }} primary>{current ? '同意续约' : '接受邀请'}</Act>
-  )
-  return (
-    <div className="panel stack">
-      <div className="spread">
-        <CompanyLabel c={c} size={40} />
-        <Jump to="business" tab="diplomacy" index={c.id}>
-          {estranged(g, me.id, c.id) ? '争端' : friendly(g, me.id, c.id) ? '友好' : '外交'}
-        </Jump>
-      </div>
-      {estranged(g, me.id, c.id) ? (
-        <div className="note">
-          <h4>争端期间暂停合作</h4>
-          <Jump to="business" tab="diplomacy" index={c.id}>
-            提议和解
-          </Jump>
-        </div>
-      ) : current ? (
-        <>
-          <div className="note">
-            <h4>{PACTS[current.deal].name} · 剩余 {current.end - g.turn} 轮</h4>
-            <p>{PACTS[current.deal].desc}。</p>
-            {!!current.bonus && (
-              <small>
-                {g.companies[current.from].name} 向 {g.companies[current.to].name} 支付了 {current.bonus}M 签约金
-                {current.deal === 'cloud' ? ' · ' + g.companies[current.from].name + ' 优先购卡' : ''}
-              </small>
-            )}
-          </div>
-          {canRenewPact(g, current) && (proposed ? <span className="mint">续约邀请已列入计划</span> :
-            <Act a={{ kind: 'propose', deal: current.deal, to: c.id }}>邀请续约 3 轮</Act>)}
-          {offer && <><small>对方邀请按原条件续约 3 轮，本轮答复。</small>{reply}</>}
-        </>
-      ) : (
-        <>
-          {offer && (
-            <>
-              <div className="note">
-                <h4>
-                  {c.name} 邀你{PACTS[offer.deal].name}
-                </h4>
-                <p>签约后的 3 轮，{PACTS[offer.deal].desc}。</p>
-                {!!offer.bonus && (
-                  <b className="mint">
-                    签约后你将收到 {offer.bonus}M 签约金{offer.deal === 'cloud' ? '，对方可优先购买你公开出售的显卡' : ''}
-                  </b>
-                )}
-              </div>
-              {reply}
-            </>
-          )}
-          {!accepted && (
-            <>
-              {offer && <small>也可暂不接受，向对方提出新条件。</small>}
-              <Field
-                label="合作方式"
-                value={deal}
-                set={set}
-                options={Object.entries(PACTS).map(([k, x]) => [k as PactKind, x.name])}
-              />
-              <p>{PACTS[deal].desc}，为期 3 轮。{deal === 'cloud' && '若你支付签约金，合作期间可优先购买对方公开出售的显卡，优先级高于友好公司。'}</p>
-              <Field
-                label="附带签约金"
-                value={bonus}
-                set={setBonus}
-                options={[
-                  [0, '不附加资金'],
-                  [6, '支付 6M'],
-                  [12, '支付 12M'],
-                ]}
-              />
-              {!!bonus && (
-                <small>
-                  你发出邀请时需要预留签约金。双方签约后，对方收到这笔钱。若未签约，签约金会退给你。
-                </small>
-              )}
-              {proposed ? (
-                <span className="mint">邀请已列入计划</span>
-              ) : (
-                <Act a={{ kind: 'propose', deal, to: c.id, ...(bonus ? { bonus } : {}) }}>发起合作</Act>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </div>
-  )
-}
-function Meetup() {
-  const { g, me, plan } = useGame()
-  const [choice, setChoice] = useState('')
-  const hub = me.faction === 15 && me.pivot === 0
-  const options = hub ? communityJobs(g).flatMap(job => g.companies.flatMap(c =>
-    c.opened.flatMap(m => {
-      const score = fitProject(g, c.id === me.id ? me : c, m, job, c.id === me.id, m.id)
-      return score ? [{ id: m.id, title: SECTORS[m.sector].short + ' · ' + c.name + ' / ' + m.name + ' · ' + score.value + ' 分' }] : []
-    }))) : []
-  const row = plan.rows.find(r => r.action.kind === 'meetup')
-  const pending = row?.action
-  const cost = row ? -row.cash : meetupCost(me)
-  const recommend = pending?.kind === 'meetup' ? pending.recommend : options.find(x => x.id === choice)?.id
-  const entrants = communityJobs(g).flatMap(job => {
-    const pick = proposal(g, me, job, true, recommend)
-    return pick && developerApi(pick.model) ? [SECTORS[job.sector].short] : []
-  })
-  return <>
-    <p>花费 {cost}M · 生态分 +2.5 · 声誉 +2 · 社区评分 +3 · 下轮不能举办{' '}
-      <Tooltip title="开发者日规则">开源模型从开放权重的下一轮起自动参选。自研商业 API 仅在活动当轮参选，入选后该版本的用户计入生态。换代后须重新接入。{API_DAY_RULE}</Tooltip>
-    </p>
-    {me.models.some(developerApi) && <small>
-      {entrants.length ? `本轮可送选 API · ${entrants.join('、')}。有 API 入选，本场另获 ${apiDayBonus(me)} 点生态分，只计一次。` : '本轮暂无可入围的自研 API'}
-      {' '}<Jump to="market" tab="projects">查看项目</Jump>
-    </small>}
-    {me.faction === 15 && me.pivot >= 0 && (
-      <small className={cost < METRIC.meetup ? 'mint' : ''}>
-        {cost < METRIC.meetup ? '本次抵扣 ' + (METRIC.meetup - cost) + 'M' : '社区采用或同行衍生后可省 ' + MEETUP_SAVING + 'M'}{' '}
-        <Tooltip title="开发者日优惠">社区采用你的开源模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。{hub && '推荐的同行模型入选也能获得优惠。'}优惠不叠加。</Tooltip>
-      </small>
-    )}
-    {hub && <>
-      <small>推荐同行模型入选 · 科研 +2 · 生态分 +1 · 下次省 {MEETUP_SAVING}M{' '}
-        <Tooltip title="开发者日推荐">推荐一个已开放权重的版本，评选时该版本因发布较早所扣的分数减半，设备上限放宽一档。推荐同行模型入选时，你获得推荐奖励，采用次数仍计给原作者。</Tooltip>
-      </small>
-      <select style={{minWidth:0,maxWidth:'100%'}} aria-label="开发者日推荐模型" value={recommend ?? ''} disabled={!!pending || !options.length}
-        onChange={e => setChoice(e.target.value)}>
-        <option value="">{options.length ? '本次不推荐' : '暂无符合项目要求的版本'}</option>
-        {options.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}
-      </select>
-    </>}
-    <Act primary a={{ kind: 'meetup', ...(recommend && { recommend }) }}>举办活动</Act>
-  </>
-}
+
 
 export function Business() {
   const { g, me, go, view, open, invites } = useGame()
   const cityUnlock = cityLimit(g) ? undefined : CITIES_OPEN[0] + ' 年开放'
-  const tab =
-    view.tab === 'diplomacy'
-      ? 'diplomacy'
-      : view.tab === 'cities'
-        ? 'cities'
-        : view.tab === 'partners'
-          ? 'partners'
-          : view.tab === 'community'
-            ? 'community'
-            : 'tenders'
+  const tab = view.tab === 'diplomacy' || view.tab === 'sharing' ? 'diplomacy'
+    : view.tab === 'cities' || view.tab === 'community' ? view.tab : 'tenders'
   return (
     <div className="page">
       <Head name="商务会馆" en="EXCHANGE" icon={Handshake}>
         <Tabs
           items={[
             ['tenders', '招标大厅'],
-            ['partners', '公司合作', Number(invites.deals.length > 0)],
+            ['diplomacy', '合作与外交', Number(invites.deals.length > 0) + Number(invites.proposals.length > 0)],
             ['community', '开发者社区'],
             ['cities', '城市网络'],
-            ['diplomacy', '外交', Number(invites.proposals.length > 0)],
           ]}
           locked={{ cities: cityUnlock }}
           value={tab}
@@ -1335,83 +1211,8 @@ export function Business() {
             ))}
           </div>
         </>
-      ) : tab === 'partners' ? (
-        <>
-          <div className="spread">
-            <h3>战略伙伴　{activePacts(g, me.id).length} / 2</h3>
-            <Tooltip title="合作期限与名额">最多同时签订两份协议。剩余 2 轮时任一方可邀请续约，下一轮答复。续约沿用原席位和购卡优先权，不再收付签约金，不增加新合作次数或签约治理分。</Tooltip>
-          </div>
-          <p>邀请与接受各限 1 次 / 轮 · 下轮答复 · 签约后合作 3 轮</p>
-          <div className="cols two">
-            {g.companies
-              .filter((c) => c.id !== me.id)
-              .sort((a, b) => Number(b.id === view.index) - Number(a.id === view.index))
-              .map((x) => (
-                <Partner key={x.id} c={x} />
-              ))}
-          </div>
-        </>
       ) : (
-        <div className="cols two">
-          <div className="panel stack">
-            <Scene id={4} />
-            <h3>开发者日</h3>
-            <Meetup />
-          </div>
-          <div className="stack">
-            <Section title="社区足迹">
-              <div className="spread rule">
-                <span><Term id="openWeights" /></span>
-                <b>{me.openCount}</b>
-              </div>
-              <div className="spread rule">
-                <span>同行衍生</span>
-                <b>{me.forks}</b>
-              </div>
-              <div className="spread rule">
-                <span>开源采用</span>
-                <b>{me.communityForks || 0}</b>
-              </div>
-              <div className="spread rule">
-                <span>API 接入次数</span>
-                <b>{apiAdoptions(me)}</b>
-              </div>
-              <div className="spread rule">
-                <span>生态覆盖领域</span>
-                <b>{ecosystemCoverage(me)} / 5</b>
-              </div>
-              <div className="spread rule">
-                <span>{g.finish ? '末轮' : '上轮'}生态用户</span>
-                <b>{n1(ecosystemUsers(g.companies[me.id]))} 万</b>
-              </div>
-              <div className="spread rule">
-                <span>采用外部权重</span>
-                <b>{me.licensed}</b>
-              </div>
-              <div className="spread rule">
-                <span>累计生态</span>
-                <b>{me.eco}</b>
-              </div>
-            </Section>
-            <Section title="开发者项目">
-              <div className="stack">
-                <p>
-                  每次同行衍生 · 生态分 +{openRewards(me).peer} · 声誉 +0.5{openRewards(me).peerResearch > 0 && ' · 科研 +1'}{' '}
-                  <Tooltip title="同行衍生奖励">你开放权重后，同行从下一轮起就能用它训练新模型。每当同行发布一款基于这些权重的衍生模型，你都会获得奖励。你的开源模型仍可收取托管费用。</Tooltip>
-                </p>
-                <Jump to="market" tab="projects">
-                  查看开发者项目
-                </Jump>
-                <Jump to="model" tab="library">
-                  浏览开放权重
-                </Jump>
-                <Jump to="market" tab="portfolio">
-                  管理在售产品
-                </Jump>
-              </div>
-            </Section>
-          </div>
-        </div>
+        <Community />
       )}
     </div>
   )

@@ -189,7 +189,7 @@ function Map() {
                 : action?.kind === 'price' ? SECTORS[action.sector].short + '调价 ¥' + action.value : last?.label
               const detail = [signals[i], alert, ...rows.map((r) => '已排程 · ' + r.label)].filter(Boolean).join('，')
               const destination = !alert ? tab : site === 'compute' ? 'cards'
-                : site === 'business' ? (status.invitation ? 'partners' : 'diplomacy') : tab
+                : site === 'business' ? 'diplomacy' : tab
               return (
                 <button
                   className={'landmark point-' + i}
@@ -571,8 +571,9 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       () => go('resources', 'cards'),
       true
     )
-  if (!here('business', 'partners') && invites.deals.some(o => !can({ kind: 'accept', from: o.from })))
-    add('收到合作邀请', '本轮可答复一份邀请。新签或续约后，从下轮起合作 3 轮。', () => go('business', 'partners'), true)
+  const offer = invites.deals.find(o => !can({ kind: 'accept', from: o.from }))
+  if (offer && !here('business', 'diplomacy') && !here('business', 'sharing'))
+    add('收到合作邀请', '本轮可答复一份邀请。新签或续约后，从下轮起合作 3 轮。', () => go('business', 'diplomacy', offer.from), true)
   if (out.length >= 2) return out
   if (me.faction === 3 && !here('resources', 'cards') && !me.stock && !has('supply') && plan.ap && !finishing && g.turn + 1 < lengthOf(g)) {
     const supply = (develop = false) => !can({
@@ -917,7 +918,7 @@ function PlanMenu({ close }: { close: () => void }) {
     ['resources', 'team', '招募人才', Users],
     ['resources', 'compute', '获取算力', Cpu],
     ['business', '', '竞标合同', ScrollText],
-    ['business', 'partners', '洽谈合作', Handshake],
+    ['business', 'diplomacy', '合作与外交', Handshake],
     ['industry', '', '产业攻关', Globe2],
     ['industry', 'standards', '标准竞争', Network],
   ]
@@ -1180,7 +1181,7 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
   }, [plan, g, id])
   const body = useRef<HTMLElement>(null)
   useEffect(() => {
-    const target = body.current?.querySelector<HTMLElement>('.contract[aria-current], .path-card[aria-current]')
+    const target = body.current?.querySelector<HTMLElement>('.contract[aria-current], .path-card[aria-current], .portfolio-actions [aria-expanded="true"]')
     if (target) {
       target.focus({ preventScroll: true })
       target.scrollIntoView({ block: 'nearest' })

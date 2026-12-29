@@ -72,7 +72,10 @@
 .company-node .invite-dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:100%;background:var(--orange)}
 .diplomacy .network-key{justify-content:center;column-gap:24px}
 .diplomacy .contact .note h4{margin:0}
-.diplomacy .boundary{border-top:1px solid var(--edge);padding-top:14px}
+.diplomacy .boundary,.diplomacy .partnership{border-top:1px solid var(--edge);padding-top:14px}
+.diplomacy .partnership{border-bottom:1px solid var(--edge);padding-bottom:14px}
+.diplomacy .partnership .cols{gap:10px}
+.diplomacy .partnership .field{min-width:0}
 .act-denounce,.act-sever,.diplomacy .boundary h4{color:var(--danger)}
 .diplomacy .contact .company-label{min-width:0;overflow-wrap:anywhere}
 .diplomacy .contact .company-label .brand{flex-shrink:0}

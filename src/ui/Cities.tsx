@@ -245,7 +245,7 @@ export function Cities() {
               <CompanyLabel c={owner} me={me.id} />
               <p>{label}</p>
               {!home && (
-                <Jump to="business" tab="partners">
+                <Jump to="business" tab="diplomacy">
                   查看合作机会
                 </Jump>
               )}

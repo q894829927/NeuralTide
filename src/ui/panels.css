@@ -1511,8 +1511,18 @@
 .path-card .display small {
   font-size: 13px;
 }
-.portfolio-actions {
-  flex-wrap: wrap;
+.portfolio-totals { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.portfolio-actions { flex-wrap: wrap }
+.price-editor .display { white-space: nowrap }
+.portfolio-settings {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+}
+@media (max-width: 620px) {
+  .portfolio-totals { gap: 6px }
+  .page .portfolio-totals .panel { padding: 9px }
+  .portfolio-totals small { font-size: 12px }
+  .portfolio-totals h2 { font-size: 17px }
 }
 button.receipt {
   width: 100%;
@@ -2513,7 +2523,7 @@ button.receipt:hover {
   .trading-floor .market-grid > .stack { gap: 12px }
   .market-grid .product-row { grid-template-columns: minmax(0, 1.65fr) auto minmax(45px, .5fr) 1fr .8fr }
   .market-products { max-height: 156px }
-  .price-editor .product-actions .certification {
+  .product-actions .certification {
     display: grid;
     align-items: center;
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -66,7 +66,7 @@ const steps: Record<Metric, [string, Page, string?, number?]> = {
   open: ['发布开源模型，或开放已有版本的权重。', 'model', 'versions'],
   techs: ['研究其他分支的技术，拓宽团队的知识面。', 'research', 'tree'],
   audits: ['为在售产品申请可靠性认证。', 'market', 'portfolio'],
-  deals: ['与其他公司达成合作，双方签约后计入。', 'business', 'partners'],
+  deals: ['与其他公司达成合作，双方签约后计入。', 'business', 'diplomacy'],
   teacher: ['自研一款高分模型，或选用同行开放权重的模型作为教师模型。', 'model', 'library'],
 }
 // 与指标一起显示纪录来自哪个版本。同分时优先显示自己的在售产品。

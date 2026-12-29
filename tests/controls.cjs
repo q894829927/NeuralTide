@@ -48,7 +48,8 @@ module.exports = function controls(p, id, shot = async () => {}) {
       case 'accept': {
         await nav(5, 1)
         const other = a.from ?? a.to
-        const el = l('.business-page .cols.two>.panel').nth(other > id ? other - 1 : other)
+        await select(p.getByLabel('交涉对象'), other)
+        const el = l('.partnership')
         const renewing = g.pacts.some(o => (o.from === id && o.to === other) || (o.from === other && o.to === id))
         if (a.kind === 'propose' && !renewing) {
           await select(el.getByLabel(/合作方式/), a.deal)
@@ -106,8 +107,8 @@ module.exports = function controls(p, id, shot = async () => {}) {
         break
       }
       case 'statement': {
-        await nav(5, 4)
-        await select('.diplomacy .contact select', a.to)
+        await nav(5, 1)
+        await select(p.getByLabel('交涉对象'), a.to)
         await shot('diplomacy')
         await c('.diplomacy .act-' + a.move)
         break

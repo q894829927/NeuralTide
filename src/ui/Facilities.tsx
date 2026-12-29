@@ -10,6 +10,11 @@ import { lengthOf } from '../game/history'
 import type { Center } from '../game/types'
 
 const icons = { grid: Cpu, review: ShieldCheck, lab: FlaskConical, hub: Users }
+export function ShortLease({ after }: { after?: () => void }) {
+  const { g } = useGame()
+  return <Act a={{ kind: 'lease' }} small={!!after} after={after}>短租 6 点 · {Math.round(4 * g.env.spot)}M</Act>
+}
+
 export function AdvancedCenters() {
   const { g, me } = useGame()
   const ready = centerReady(g, me)

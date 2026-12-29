@@ -27,6 +27,7 @@ import { BasePicker, launchForecast } from './BasePicker'
 import { activeEpisode } from './Episodes'
 import { WINDOW } from '../game/episodes'
 import { ResearchPreview } from './Research'
+import { ShortLease } from './Facilities'
 import {
   Head,
   Modal,
@@ -423,6 +424,9 @@ export function Studio() {
     line = auditLine(g),
     surcharge = g.rule === 'review' && d.size === 3 && model.stat[4] < line
   const extra = Math.max(0, model.compute - Math.max(0, fx.supply - plan.used))
+  // 同时试算短租和发布，避免短租花掉发布所需的最后一点行动或现金。
+  const leased = extra && tab === 'editor' && valid && !ctx.locked
+    ? preview(g, me.id, [...ctx.orders, { kind: 'lease' }, a]) : undefined
   // 换代要用相对保留旧款的增量，避免把旧款本来就能赚的钱算进回本期。
   const product = contribution(one)
   const gain = old ? diff : product
@@ -778,7 +782,8 @@ export function Studio() {
               </div>
               <div className="estimate">
                 <div>
-                  <small>{extra ? '含补租 ' + money(Math.ceil(extra * g.env.spot)) : '训练算力'}</small>
+                  <small>{extra ? ctx.orders.some(o => o.kind === 'host')
+                    ? '挂牌中，缺 ' + extra + ' 点' : '含补租 ' + money(Math.ceil(extra * g.env.spot)) : '训练算力'}</small>
                   <b className={extra ? 'amber' : ''}>{model.compute} 点</b>
                 </div>
                 <div><small>预计份额</small><b>{one.share}%</b></div>
@@ -804,6 +809,12 @@ export function Studio() {
                   </> : <>{old ? '换代后营业利润没有增加' : gain < 0 ? '预计产品贡献为负' : '预计收支持平'}，按当前收益无法收回训练成本。可调整报价或模型规模。</>}
                 </Tooltip>
               </div>
+              {leased && !leased.error && (
+                <div className="spread lease-choice">
+                  <small>缺 {extra} 点 · 短租加发布共 {money(round(me.cash - leased.me.cash))}</small>
+                  <ShortLease after={() => setDraft(d)} />
+                </div>
+              )}
               {ctx.watchId && valid && !error && <ResearchPreview design={a.design} />}
               <button data-silent className="primary launch" {...blocked} onClick={launch}>
                 <span>训练并发布</span>

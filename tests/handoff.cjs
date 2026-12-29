@@ -117,7 +117,7 @@ async function play() {
     const beginning = takeOver(g, seat, mode)
     same((await snap()).game, beginning, '接手席位与前史')
     assert.match(await el('.corp').innerText(), new RegExp(beginning.companies[seat].name))
-    await nav(4, 3)
+    await nav(5, 2)
     await shot('projects')
     if (!exe) {
       await p.setViewportSize({ width: 390, height: 844 })

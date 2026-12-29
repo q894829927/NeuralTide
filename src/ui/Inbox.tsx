@@ -261,7 +261,7 @@ function tasks(ctx: GameUI) {
         </p>
         <div className="flow">
           <Act a={{ kind: 'accept', from: o.from }}>{renewal ? '同意续约' : '接受邀请'}</Act>
-          <Jump to="business" tab="partners" index={o.from}>洽谈</Jump>
+          <Jump to="business" tab="diplomacy" index={o.from}>洽谈</Jump>
         </div>
       </>,
     }
