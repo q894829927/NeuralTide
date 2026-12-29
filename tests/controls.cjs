@@ -49,11 +49,12 @@ module.exports = function controls(p, id, shot = async () => {}) {
         await nav(5, 1)
         const other = a.from ?? a.to
         const el = l('.business-page .cols.two>.panel').nth(other > id ? other - 1 : other)
-        if (a.kind === 'propose') {
+        const renewing = g.pacts.some(o => (o.from === id && o.to === other) || (o.from === other && o.to === id))
+        if (a.kind === 'propose' && !renewing) {
           await select(el.getByLabel(/合作方式/), a.deal)
           await select(el.getByLabel(/附带签约金/), a.bonus ?? 0)
         }
-        await btn(a.kind === 'accept' ? /接受邀请/ : /发起合作/, el)
+        await btn(a.kind === 'accept' ? /接受邀请|同意续约/ : /发起合作|邀请续约/, el)
         break
       }
       case 'pivot':

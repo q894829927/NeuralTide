@@ -1,4 +1,4 @@
-import type {Action, Company, Match, Plan, Position, Relationship, Statement} from './types'
+import type {Action, Company, Match, Pact, Plan, Position, Relationship, Statement} from './types'
 import {lengthOf} from './history'
 import {SECTORS} from './catalog'
 import { maxBy, rng, round, shuffled } from './math'
@@ -19,6 +19,8 @@ export function stance(g:Match,a:number,b:number){
 export const estranged=(g:Match,a:number,b:number)=>stance(g,a,b)==='conflict'
 export const friendly=(g:Match,a:number,b:number)=>stance(g,a,b)==='friend'
 export const pactBetween=(g:Match,a:number,b:number)=>g.pacts.find(p=>(p.from===a&&p.to===b)||(p.from===b&&p.to===a))
+// 续约沿用邀请和答复。倒数第二轮发起，最后一轮答复，期满后至少还有一轮可履约。
+export const canRenewPact = (g: Match, p: Pact) => p.end === g.turn + 2 && p.end < lengthOf(g)
 export const friends=(g:Match,id:number)=>(g.relations||[]).filter(r=>r.until>g.turn&&r.status==='friend'&&(r.a===id||r.b===id)).map(r=>r.a===id?r.b:r.a)
 export const incoming=(g:Match,id:number)=>(g.relations||[]).filter(r=>r.pending&&r.pending.turn===g.turn-1&&r.pending.from!==id&&(r.a===id||r.b===id))
 export function isSeverGrievance(g: Relationship['grievance']) {

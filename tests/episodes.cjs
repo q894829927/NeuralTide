@@ -145,6 +145,7 @@ async function play() {
                 { kind: 'price', sector: 4, value: 13 },
                 { kind: 'expand' },
                 { kind: 'host', units: 15, rate: 75 },
+                { kind: 'promote', sector: 0 },
               ]
         for (const order of actions) {
           const { game, orders } = await snap()

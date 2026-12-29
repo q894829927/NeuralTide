@@ -262,6 +262,19 @@ test('苹果端云协同与 Hugging Face 高级托管由主机按席位和最近
     await advance([], [endpoint, { kind: 'meetup' }])
     assert.ok(g.reports[1].advantages?.some(line => line.includes('实收 82%')))
     assert.ok(g.reports[1].lines.some(line => line.text.includes('企业办公「高级托管」本轮维护费为 2M')))
+    const invite: Action = { kind: 'propose', to: 1, deal: 'research' }
+    const accept: Action = { kind: 'accept', from: 0 }
+    await advance([invite], [])
+    await advance([], [accept])
+    await advance([], [])
+    apple.send({ type: 'submit', turn: g.turn, orders: [{ ...invite, bonus: 6 }] })
+    assert.match((await apple.next('error')).message, /续约/)
+    await advance([invite], [])
+    assert.equal(g.pacts[0].end - g.turn, 1)
+    await advance([], [accept])
+    assert.equal(g.pacts.length, 1)
+    assert.equal(g.pacts[0].end - g.turn, 3)
+    assert.deepEqual(g.companies.map(c => c.deals), [1, 1])
     apple.socket.close()
     hub.socket.close()
   } finally {

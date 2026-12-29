@@ -115,12 +115,13 @@ export function settleCommunity(g:Match,old:Match,plans:Plan[]){
   if(hub&&recommend===model.id){
    const host=hub.me, report=g.reports[host.id]
    if(host.id!==c.id){
+    host.meetupCredit=true
     host.science+=2
     report.science+=2
     host.eco=round(host.eco+1)
    }
    report.lines.push({kind:'good',text:'开发者日推荐的「'+model.name+'」入选'+job.name+'。'+
-    (host.id===c.id?'推荐自家模型没有额外奖励。':'采用次数计入 '+c.name+' 名下。你因推荐获得 2 点科研和 1 点生态分。')})
+    (host.id===c.id?'推荐自家模型没有额外奖励。':'采用次数计入 '+c.name+' 名下。你因推荐获得 2 点科研和 1 点生态分，下次开发者日省 6M，优惠不叠加。')})
   }
   if (c.faction === 18 && model.sector === 2) c.brand[2] = Math.min(40, c.brand[2] + 4)
   c.communityForks=(c.communityForks||0)+1

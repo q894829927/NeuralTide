@@ -572,7 +572,7 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       true
     )
   if (!here('business', 'partners') && invites.deals.some(o => !can({ kind: 'accept', from: o.from })))
-    add('收到合作邀请', '若本轮签约，双方从下轮起合作 3 轮。', () => go('business', 'partners'), true)
+    add('收到合作邀请', '本轮可答复一份邀请。新签或续约后，从下轮起合作 3 轮。', () => go('business', 'partners'), true)
   if (out.length >= 2) return out
   if (me.faction === 3 && !here('resources', 'cards') && !me.stock && !has('supply') && plan.ap && !finishing && g.turn + 1 < lengthOf(g)) {
     const supply = (develop = false) => !can({

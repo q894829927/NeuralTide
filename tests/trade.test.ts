@@ -315,6 +315,65 @@ test('友好共享研究与同价优先购卡，缺货退款，公开冲突不�
  assert.equal(stance(g,0,1),'neutral')
  assert.ok(!preview(g,0,[supply(1,1)]).error)
 })
+test('三类合作都能反向续约。满席延长三轮，不重收签约金、奖励或成就，保留原付款方向', () => {
+ for (const deal of ['cloud', 'research', 'channel'] as const) {
+  const startOffer: Action = { kind: 'propose', deal, to: 1, bonus: 6 }
+  const renew: Action = { kind: 'propose', deal, to: 0 }
+  const agree: Action = { kind: 'accept', from: 1 }
+  const signed = next(next(start(), [startOffer]), [], [{ kind: 'accept', from: 0 }])
+  assert.equal(signed.pacts[0].end - signed.turn, 3)
+  hasError(signed, 1, renew)
+  const g = next(signed)
+  g.pacts.push({ from: 0, to: 2, deal: 'cloud', end: g.turn + 3 },
+               { from: 1, to: 3, deal: 'channel', end: g.turn + 3 })
+  hasError(g, 1, { ...renew, deal: deal === 'cloud' ? 'research' : 'cloud' })
+  hasError(g, 1, { ...renew, bonus: 6 })
+  hasError(g, 1, renew, say('sever', 0))
+  hasError(g, 1, say('sever', 0), renew)
+  const p = preview(g, 1, [renew])
+  assert.equal(p.error, undefined)
+  assert.deepEqual([p.rows[0].ap, p.rows[0].cash], [0, 0])
+  const sent: Match = JSON.parse(JSON.stringify(next(g, [], [renew])))
+  assert.equal(sent.offers.length, 1)
+  assert.equal(sent.offers[0].bonus, undefined)
+  hasError(sent, 1, renew)
+  const before = structuredClone(sent)
+  const renewed = next(sent, [agree])
+  assert.deepEqual(sent, before)
+  assert.equal(renewed.pacts.length, 3)
+  assert.deepEqual(renewed.pacts[0], { ...g.pacts[0], end: renewed.turn + 3 })
+  assert.equal(renewed.offers.length, 0)
+  const expired = next(sent)
+  assert.equal(expired.pacts.length, 2)
+  for (const id of [0, 1]) {
+   assert.equal(renewed.companies[id].deals, 1)
+   assert.equal(renewed.companies[id].civic, expired.companies[id].civic)
+   assert.equal(renewed.companies[id].cash, expired.companies[id].cash)
+   assert.ok(renewed.reports[id].lines.some(l => l.text.includes('续约')))
+  }
+  assert.equal(next(next(next(renewed))).pacts.length, 0)
+ }
+})
+
+test('双向续约只延长一次，破约与赛季截止都不能产生额外协议', () => {
+ const ask: Action = { kind: 'propose', deal: 'cloud', to: 1 }
+ const reply: Action = { kind: 'accept', from: 0 }
+ const g = next(next(next(start(2), [ask]), [], [reply]))
+ const last = next(g, [ask], [{ ...ask, to: 0 }])
+ const renewed = next(last, [{ ...reply, from: 1 }], [reply])
+ assert.equal(renewed.pacts.length, 1)
+ assert.equal(renewed.pacts[0].end, g.pacts[0].end + 3)
+ assert.equal(renewed.log.filter(l => l.title === '合作续约').length, 1)
+ assert.equal(next(last, [say('sever', 1)], [reply]).pacts.length, 0)
+ assert.equal(next(g, [ask], [say('sever', 0)]).offers.length, 0)
+ const again = next(next(next(renewed), [ask]), [], [reply])
+ assert.equal(again.pacts[0].end, g.pacts[0].end + 6)
+ assert.equal(again.companies[0].deals, 1)
+ g.turn = lengthOf(g) - 2
+ g.pacts[0].end = lengthOf(g)
+ hasError(g, 0, ask)
+})
+
 test('公开友好限制两家，合作协议可撕毁，谴责扣分不叠加，争端按时结束',()=>{
  let g=start(8)
  g=next(g,[say('friend',1),{kind:'propose',deal:'research',to:1}],[say('friend',0)])

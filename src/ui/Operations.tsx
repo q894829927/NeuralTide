@@ -4,7 +4,7 @@ import { PriceRuler, ShareBar } from './MarketTools'
 import { discounts, tenderOutlook } from './tenders'
 import { contribution } from '../game/brief'
 import { AdvancedCenters, TalentMoves } from './Facilities'
-import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare } from '../game/products'
+import { PRICING, promotionPartner, quoteFor, ratedQuality, retainedShare, deviceRetention } from '../game/products'
 import { knows } from '../game/research'
 import { Certificate } from './Frontier'
 import { Cities } from './Cities'
@@ -52,7 +52,7 @@ import { availableProgram, programTitle, openRewards, communityJobs, fitProject 
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
-import { estranged, friendly } from '../game/relations'
+import { canRenewPact, estranged, friendly, pactBetween } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
 import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts, MEETUP_SAVING, METRIC, meetupCost } from '../game/plan'
 import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE, customerMatch, flagshipPrice, flagshipOffer } from '../game/economy'
@@ -586,6 +586,7 @@ function PricingPolicy({ m }: { m: Model }) {
         <Tooltip title="自动定价规则" label={keep > 0 ? '续约保留 ' + keep + '%' : '定价规则'}>
           参考上轮报价与成本，最高 ¥28。自动定价会避让友好伙伴，跌破对方报价时每轮最多降 ¥1。
           手动报价只覆盖当轮。
+          {!!deviceRetention(original, m) && '同领域微型或端侧商业 API 额外留住上轮 10% 的客户。私密云支持时改为 15%，两者不叠加。'}
         </Tooltip>
       </div>
       {studio && <small className={inStudio(g,m) ? 'mint' : ''}>
@@ -786,7 +787,8 @@ function PivotService({ m }: { m: Model }) {
     return (
       <div className="spread">
         <small className={cloudClient(me)?.id === m.id ? 'mint' : ''}>
-          {server ? '由「' + server.name + '」协同，预留 ' + PRIVATE_CLOUD_LOAD + ' 点算力，额外留住上轮 15% 的客户。'
+          {server ? '由「' + server.name + '」协同，预留 ' + PRIVATE_CLOUD_LOAD + ' 点算力，额外留住上轮 15% 的客户。' +
+            (deviceRetention(g.companies[me.id], m) ? '替代端侧续约的 10%。' : '')
             : (selected ? '端云协同暂停。' : '') + '需要已认证的非端侧大型或旗舰商业 API。'}
         </small>
         {selected && pending >= 0 ? <button className="minor" onClick={() => undo(pending)}>撤销端云协同</button> :
@@ -1134,8 +1136,13 @@ function Partner({ c }: { c: Company }) {
   const { g, me, orders } = useGame()
   const [deal, set] = useState<PactKind>('research')
   const [bonus, setBonus] = useState(0)
-  const current = activePacts(g, me.id).find((p) => p.to === c.id || p.from === c.id),
+  const current = pactBetween(g, me.id, c.id),
     offer = g.offers.find((p) => p.to === me.id && p.from === c.id)
+  const proposed = orders.some(a => a.kind === 'propose' && a.to === c.id)
+  const accepted = orders.some(a => a.kind === 'accept' && a.from === c.id)
+  const reply = accepted ? <span className="mint">已接受 · 待结算</span> : (
+    <Act a={{ kind: 'accept', from: c.id }} primary>{current ? '同意续约' : '接受邀请'}</Act>
+  )
   return (
     <div className="panel stack">
       <div className="spread">
@@ -1152,18 +1159,21 @@ function Partner({ c }: { c: Company }) {
           </Jump>
         </div>
       ) : current ? (
-        <div className="note">
-          <h4>
-            {PACTS[current.deal].name} · 剩余 {current.end - g.turn} 轮
-          </h4>
-          <p>{PACTS[current.deal].desc}。</p>
-          {!!current.bonus && (
-            <small>
-              {g.companies[current.from].name} 向 {g.companies[current.to].name} 支付了 {current.bonus}M 签约金
-              {current.deal === 'cloud' ? ' · ' + g.companies[current.from].name + ' 优先购卡' : ''}
-            </small>
-          )}
-        </div>
+        <>
+          <div className="note">
+            <h4>{PACTS[current.deal].name} · 剩余 {current.end - g.turn} 轮</h4>
+            <p>{PACTS[current.deal].desc}。</p>
+            {!!current.bonus && (
+              <small>
+                {g.companies[current.from].name} 向 {g.companies[current.to].name} 支付了 {current.bonus}M 签约金
+                {current.deal === 'cloud' ? ' · ' + g.companies[current.from].name + ' 优先购卡' : ''}
+              </small>
+            )}
+          </div>
+          {canRenewPact(g, current) && (proposed ? <span className="mint">续约邀请已列入计划</span> :
+            <Act a={{ kind: 'propose', deal: current.deal, to: c.id }}>邀请续约 3 轮</Act>)}
+          {offer && <><small>对方邀请按原条件续约 3 轮，本轮答复。</small>{reply}</>}
+        </>
       ) : (
         <>
           {offer && (
@@ -1179,16 +1189,10 @@ function Partner({ c }: { c: Company }) {
                   </b>
                 )}
               </div>
-              {orders.some((x) => x.kind === 'accept' && x.from === c.id) ? (
-                <span className="mint">已接受 · 待结算</span>
-              ) : (
-                <Act a={{ kind: 'accept', from: c.id }} primary>
-                  接受邀请
-                </Act>
-              )}
+              {reply}
             </>
           )}
-          {(!offer || !orders.some((x) => x.kind === 'accept' && x.from === c.id)) && (
+          {!accepted && (
             <>
               {offer && <small>也可暂不接受，向对方提出新条件。</small>}
               <Field
@@ -1213,7 +1217,7 @@ function Partner({ c }: { c: Company }) {
                   你发出邀请时需要预留签约金。双方签约后，对方收到这笔钱。若未签约，签约金会退给你。
                 </small>
               )}
-              {orders.some((x) => x.kind === 'propose' && x.to === c.id) ? (
+              {proposed ? (
                 <span className="mint">邀请已列入计划</span>
               ) : (
                 <Act a={{ kind: 'propose', deal, to: c.id, ...(bonus ? { bonus } : {}) }}>发起合作</Act>
@@ -1245,11 +1249,11 @@ function Meetup() {
     {me.faction === 15 && me.pivot >= 0 && (
       <small className={cost < METRIC.meetup ? 'mint' : ''}>
         {cost < METRIC.meetup ? '本次抵扣 ' + (METRIC.meetup - cost) + 'M' : '社区采用或同行衍生后可省 ' + MEETUP_SAVING + 'M'}{' '}
-        <Tooltip title="开发者日优惠">社区采用你的模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。优惠不叠加。</Tooltip>
+        <Tooltip title="开发者日优惠">社区采用你的模型，或同行用它训练新模型，你下次办活动就能省 {MEETUP_SAVING}M。{hub && '推荐的同行模型入选也能获得优惠。'}优惠不叠加。</Tooltip>
       </small>
     )}
     {hub && <>
-      <small>推荐同行模型入选 · 科研 +2 · 生态分 +1{' '}
+      <small>推荐同行模型入选 · 科研 +2 · 生态分 +1 · 下次省 {MEETUP_SAVING}M{' '}
         <Tooltip title="开发者日推荐">推荐一个已开放权重的版本，评选时该版本因发布较早所扣的分数减半，设备上限放宽一档。推荐同行模型入选时，你获得推荐奖励，采用次数仍计给原作者。</Tooltip>
       </small>
       <select style={{minWidth:0,maxWidth:'100%'}} aria-label="开发者日推荐模型" value={recommend ?? ''} disabled={!!pending || !options.length}
@@ -1326,7 +1330,7 @@ export function Business() {
         <>
           <div className="spread">
             <h3>战略伙伴　{activePacts(g, me.id).length} / 2</h3>
-            <Tooltip title="合作期限与名额">最多同时签订两份协议。每轮可发出一份邀请，也可接受一份邀请。对方在下一轮答复，逾期邀请失效。合作从签约后的下一轮起生效。</Tooltip>
+            <Tooltip title="合作期限与名额">最多同时签订两份协议。剩余 2 轮时任一方可邀请续约，下一轮答复。续约沿用原席位和购卡优先权，不再收付签约金，不增加新合作次数或签约治理分。</Tooltip>
           </div>
           <p>邀请与接受各限 1 次 / 轮 · 下轮答复 · 签约后合作 3 轮</p>
           <div className="cols two">

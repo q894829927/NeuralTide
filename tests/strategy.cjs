@@ -454,6 +454,29 @@ async function run() {
         assert.deepEqual((await get()).orders, expected, a.kind)
         assert.equal(preview(game, 0, expected).error, undefined)
       }
+      const partnership = companyGame(3)
+      const ask = {kind:'propose',deal:'cloud',to:1}
+      const pending = resolve(partnership, [[ask], []])
+      const signed = resolve(pending, [[], [{kind:'accept',from:0}]])
+      const renew = skip(signed)
+      await p.setViewportSize({ width: 390, height: 844 })
+      await save(renew)
+      await place(renew, ask)
+      assert.match(await l('.business-page').innerText(), /续约邀请已列入计划/)
+      await fit('.business-page', '满期前续约')
+      await p.keyboard.press('Control+z')
+      assert.deepEqual((await get()).orders, [])
+      const request = resolve(renew, [[], [{...ask, to:0}]])
+      await save(request)
+      await l('.inbox-bell').click()
+      await fit('.inbox-panel', '待办中的续约')
+      await l('.inbox-panel').getByRole('button', {name:/同意续约/}).click()
+      assert.deepEqual((await get()).orders, [{kind:'accept', from:1}])
+      await save(request)
+      await place(request, {kind:'accept',from:1})
+      assert.match(await l('.business-page').innerText(), /已接受 · 待结算/)
+      await fit('.business-page', '伙伴页答复续约')
+      await p.setViewportSize({ width: 1280, height: 692 })
       const nvidia = companyGame(3)
       const stock = resolve(nvidia, [[{kind:'supply',use:'training',to:-1,quantity:2,price:18}], []])
       stock.companies[0].pivot = 1
@@ -474,7 +497,7 @@ async function run() {
       phone.count++
       await save(apple)
       await place(apple, {kind:'privateCloud',sector:1})
-      assert.match(await l('body').innerText(), /预留 1 点算力，额外留住上轮 15% 的客户/)
+      assert.match(await l('body').innerText(), /预留 1 点算力，额外留住上轮 15% 的客户。替代端侧续约的 10%/)
       await btn(/撤销端云协同/).click()
       assert.deepEqual((await get()).orders, [])
       phone.pivot = 0
@@ -517,7 +540,7 @@ async function run() {
       await place(hub, {kind:'meetup',recommend:hf.opened[0].id})
       const eventPanel = '.panel:has([aria-label="开发者日推荐模型"])'
       await fit(eventPanel, '开发者日推荐')
-      assert.match(await l(eventPanel).innerText(), /花费 3M[\s\S]*抵扣 6M/)
+      assert.match(await l(eventPanel).innerText(), /花费 3M[\s\S]*抵扣 6M[\s\S]*推荐同行模型入选.*下次省 6M/)
       hf.pivot = 1
       hf.endpointOffers = [hf.models[0].id]
       await save(hub)

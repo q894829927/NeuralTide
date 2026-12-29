@@ -19,12 +19,12 @@ import { decisionFor } from '../game/world'
 import { majorInvestment } from '../game/board'
 import { preview, queue } from '../game/plan'
 import { DOSSIERS } from '../game/dossiers'
-import { priceWarning, censureCases } from '../game/relations'
+import { priceWarning, censureCases, pactBetween } from '../game/relations'
 import { frozen, canHear, HEARING_RULE, sanctioned } from '../game/review'
 import { ourTiming, reviewRace, rivalProjects } from './victoryRace'
 import { QuoteWarning } from './MarketTools'
 import { dataCenterSaving, projectName } from '../game/economy'
-import { cardChange, cardName, cardSummary, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
+import { cardChange, cardName, cardSummary, dgxPreview, SLOTS, FOUNDRY_SAVING } from '../game/gpu'
 import { turnLabel } from '../game/history'
 import type { Company, Decision } from '../game/types'
 
@@ -85,6 +85,7 @@ function Reserved({ seller }: { seller: Company }) {
   const [slot, choose] = useState(Math.min(cards.length, SLOTS - 1))
   const lot = seller.stock!
   const delta = cardChange(me,lot,slot)
+  const dgx = dgxPreview(me, delta.dgx)
   return (
     <div className="stack tight">
       <p>
@@ -101,7 +102,7 @@ function Reserved({ seller }: { seller: Company }) {
           ]}
         />
       )}
-      {!!delta.dgx && <small>DGX 双卡组合算力 {delta.dgx > 0 ? '+' : ''}{delta.dgx}</small>}
+      {dgx && <small>{dgx}</small>}
       {!!delta.link && <small>{delta.link>0?'组成昇腾集群，额外增加':'解除昇腾互联，减少'} {Math.abs(delta.link)} 点算力</small>}
       {!!delta.industry && <small>{delta.industry>0?'启用':'失去'}行业适配 · 工业视觉和企业办公私有部署的单位服务成本优惠 {Math.abs(delta.industry)}%</small>}
       <Act a={{ kind: 'buyCard', vendor: seller.id, slot }}>购入一批　{lot.price}M</Act>
@@ -245,24 +246,26 @@ function tasks(ctx: GameUI) {
         ))}
       </div>
     )
-  group('deal', '合作邀请', Handshake, invites.deals.map((o) => ({
-    from: o.from,
-    label: g.companies[o.from].name + ' · ' + PACTS[o.deal].name,
-    body: <>
-      <p>
-        签约后的 3 轮，{PACTS[o.deal].desc}。
-        {o.bonus
-          ? '签约后你将收到 ' + o.bonus + 'M 签约金。' + (o.deal === 'cloud' ? '对方可优先购买你公开出售的显卡。' : '')
-          : ''}
-      </p>
-      <div className="flow">
-        <Act a={{ kind: 'accept', from: o.from }}>接受邀请</Act>
-        <Jump to="business" tab="partners" index={o.from}>
-          洽谈
-        </Jump>
-      </div>
-    </>,
-  })))
+  group('deal', '合作邀请', Handshake, invites.deals.map((o) => {
+    const renewal = pactBetween(g, me.id, o.from)
+    return {
+      from: o.from,
+      label: g.companies[o.from].name + ' · ' + PACTS[o.deal].name + (renewal ? '续约' : ''),
+      body: <>
+        <p>
+          {renewal ? '原协议延长 3 轮' : '签约后的 3 轮'}，{PACTS[o.deal].desc}。
+          {renewal && '沿用原条件，不再支付签约金或重复获得签约奖励。'}
+          {o.bonus
+            ? '签约后你将收到 ' + o.bonus + 'M 签约金。' + (o.deal === 'cloud' ? '对方可优先购买你公开出售的显卡。' : '')
+            : ''}
+        </p>
+        <div className="flow">
+          <Act a={{ kind: 'accept', from: o.from }}>{renewal ? '同意续约' : '接受邀请'}</Act>
+          <Jump to="business" tab="partners" index={o.from}>洽谈</Jump>
+        </div>
+      </>,
+    }
+  }))
   group('relation', '本轮外交', Handshake, invites.proposals.map((r) => {
     const { from, kind } = r.pending!
     return {

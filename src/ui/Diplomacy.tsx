@@ -10,7 +10,7 @@ import type {Position} from '../game/types'
 
 const color={friend:'var(--mint)',conflict:'var(--danger)',pact:'var(--amber)',neutral:'var(--edge)'}
 const labels={friend:'友好',conflict:'争端',pact:'合作',neutral:'正常'}
-const headlines=['宣布友好','撕毁协议','达成和解','公开谴责','商业合作']
+const headlines=['宣布友好','撕毁协议','达成和解','公开谴责','商业合作','合作续约']
 function Network({id,pick}:{id:number;pick:(v:number)=>void}){
  const {g,me,invites}=useGame()
  const nodes=[me,...g.companies.filter(x=>x.id!==me.id)]

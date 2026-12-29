@@ -1,4 +1,4 @@
-import { cloudClient } from './pivots'
+import { cloudClient, localDevice } from './pivots'
 import { term } from '../text/terms'
 import { dualLoss, industryModel, panguRenewal, professional } from './traits'
 import type { Center, Company, Match, Model, Plan, Pricing } from './types'
@@ -98,10 +98,9 @@ export const unitRate = (m: Model, b: Rates) =>
   (b.industrySaving && industryModel(m) ? 1 - b.industrySaving : 1)
 export function invoiceRate(c: Pick<Company, 'program' | 'faction'> & { pivot?: number }, m: Model, b: Rates) {
   const open = c.program?.endpoint && c.program.sector === m.sector ? 0.82 : 0.62
-  const apple = c.faction === 19 && (m.size === 0 || m.arch === 'edge') && m.license === 'api'
   return (
     programRate(c.program, m, c.faction, c.pivot) * (m.provider !== undefined ? 0.8 : 1) *
-    (m.license === 'open' ? open : m.license === 'private' ? 1.12 + b.license : apple ? 1.08 : 1)
+    (m.license === 'open' ? open : m.license === 'private' ? 1.12 + b.license : 1)
   )
 }
 export function quoteFor(g: Match, c: Company, m: Model, b: Rates, policy: Pricing) {
@@ -139,6 +138,15 @@ export function applyPricing(g: Match, p: Plan, b: Rates) {
   }
 }
 export const ratedQuality = (m: Model) => round(m.quality - dualLoss(m))
+// 续约认上轮实际成交的设备产品。同领域换代可延续，从云端或其他许可切入时先积累一轮客户。
+export const CLOUD_RETENTION = 0.15
+export function deviceRetention(old: Company, m: Model) {
+  if (old.faction !== 19 || m.license !== 'api' || !localDevice(m)) return 0
+  const prior = old.sales.find(s => s.sector === m.sector && s.units > 0)
+  const device = prior && old.models.find(x => x.id === prior.id)
+  return device?.license === 'api' && localDevice(device) ? 0.1 : 0
+}
+
 export function retainedShare(g: Match, c: Company, m: Model) {
   const old = g.companies[c.id]
   const prior = old.sales.find((s) => s.sector === m.sector)
@@ -156,7 +164,7 @@ export function retainedShare(g: Match, c: Company, m: Model) {
       (loyal ? 0.16 + panguRenewal(g,c,m) : 0) +
       (standard ? 0.07 : 0) +
       (subscription ? 0.12 : 0) +
-      (cloudClient(c)?.id === m.id ? 0.15 : 0) +
+      (cloudClient(c)?.id === m.id ? CLOUD_RETENTION : deviceRetention(old, m)) +
       (m.migrated && m.released === g.turn ? 0.16 : 0) +
       (professional(c, m) ? 0.15 : 0) +
       (c.faction === 27 && m.sector === 2 ? 0.16 : 0))

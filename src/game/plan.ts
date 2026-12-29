@@ -8,7 +8,7 @@ import { cloudServer, deviceAdaptation, dgxFree, localDevice, migrationSource, o
   PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from './pivots'
 import { ORIGINS, originStep } from './origins'
 import { cardReason, canSupplyAtlas, canDesignAtlas, ascendFactory, canSell, cardTerms, cardUses, factory, researchGeneration, GPU_RESEARCH, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, specs } from './gpu'
-import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
+import { MOVES, statementReason, estranged, hostileOrder, dispute, pactBetween, canRenewPact } from './relations'
 import { CLOUD_RATES, FREE_HOST_LIMIT, idleCompute } from './cloud'
 import { AGI_STAGE, lengthOf } from './history'
 import { CITIES, cityOffer } from './cities'
@@ -677,10 +677,16 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!legalInt(a.to, 0, g.companies.length - 1) || a.to === c.id || !validKey(a.deal, PACTS))
         return '合作内容不符'
       if(estranged(g,c.id,a.to)||done.some(o=>hostileOrder(o,a.to)))return '争端期间暂停合作'
-      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.to).length >= 2) return '合作席位已满'
-      if (activePacts(g, c.id).some((o) => o.from === a.to || o.to === a.to)) return '双方已在合作'
       if (done.some((o) => o.kind === 'accept' && o.from === a.to)) return '已接受该公司邀请'
       if (a.bonus !== undefined && ![0, 6, 12].includes(a.bonus)) return '签约金须为 0、6 或 12M'
+      const pact = pactBetween(g, c.id, a.to)
+      if (pact) {
+        if (!canRenewPact(g, pact)) return '仅在协议剩余 2 轮且到期后仍可合作时邀请续约'
+        if (a.deal !== pact.deal || a.bonus) return '续约沿用原协议，不再支付签约金'
+        label = '邀请 ' + g.companies[a.to].name + ' 续约「' + PACTS[pact.deal].name + '」3 轮'
+        break
+      }
+      if (activePacts(g, c.id).length >= 2 || activePacts(g, a.to).length >= 2) return '合作席位已满'
       cost = a.bonus ?? 0
       label =
         '邀请 ' +
@@ -695,6 +701,12 @@ function apply(g: Match, p: Plan, a: Action) {
       if (!offer) return '邀请已失效'
       if(estranged(g,c.id,a.from)||done.some(o=>hostileOrder(o,a.from)))return '争端期间暂停合作'
       if (done.some((o) => o.kind === 'propose' && o.to === a.from)) return '已向该公司发出邀请'
+      const pact = pactBetween(g, c.id, a.from)
+      if (pact) {
+        if (pact.end !== g.turn + 1 || pact.deal !== offer.deal || offer.bonus) return '续约邀请已失效'
+        label = '与 ' + g.companies[a.from].name + ' 续约「' + PACTS[pact.deal].name + '」3 轮'
+        break
+      }
       if (activePacts(g, c.id).length >= 2 || activePacts(g, a.from).length >= 2) return '合作席位已满'
       label = '接受 ' + g.companies[a.from].name + ' 的「' + PACTS[offer.deal].name + '」邀请'
       break

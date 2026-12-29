@@ -11,7 +11,7 @@ import {finishedStage,projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
  APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
- dgxPower,nextDgxGeneration,installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
+ dgxPower,dgxPreview,nextDgxGeneration,installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
  ASCEND,ASCEND_YEAR,ASCEND_FOCUS,LINK_POWER,INDUSTRY_SAVING,ascendFactory,canDesignAtlas,canSupplyAtlas,preferredBrand,dealer,linkPower,hasIndustry,
  sellerName,cardTerms,factory,canSell,supplyTarget,budgetFor,buyersMarket,bounds,recycle,cardScoreRule,cardInquiries,scoreCards,metCardTarget
 } from '../game/gpu'
@@ -79,6 +79,7 @@ function Shop(){
  const demand=buyersMarket(g)
  const old=carried[slot]
  const delta=cardChange(me,offer,slot)
+ const dgx=dgxPreview(me,delta.dgx)
  return <div className="hardware-columns">
  <section className="stack">
  <div className="spread"><h3>本轮在售</h3><span className="fine">每轮可购 1 批</span></div>
@@ -107,7 +108,7 @@ function Shop(){
  <div className="spread fine">
  <span>算力变化 <b className="mint">{signed(delta.power)}</b></span><span>通用服务成本变化 <b>{signed(-delta.saving)}%</b></span>
  </div>
- {!!delta.dgx&&<small>含 DGX 双卡组合变化 {signed(delta.dgx)} 点算力</small>}
+ {dgx&&<small>{dgx}</small>}
  {!!delta.link&&<small>含集群互联变化 {signed(delta.link)} 点算力</small>}
  {!!delta.industry&&<small>{delta.industry<0?'失去行业适配优惠':me.models.some(industryModel)?'行业适配将生效':'有工业视觉或企业办公私有部署在售时，行业适配生效'}</small>}
  <small>
@@ -367,7 +368,7 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
   DGX 整机平台 · {me.dgxRestock?.turn===g.turn ? '本轮备货省 1 点行动' :
     !me.dgxRestock ? '至少 2 批全部外售，下轮备货省 1 点行动' : GPUS[nextDgxGeneration(me)] ? '下次优惠从 '+GPUS[nextDgxGeneration(me)].name+' 起' : '本局补货优惠已用完'}{' '}
   <Tooltip title="DGX 整机平台">同一笔备货至少 2 批且全部对外售出，下轮备货可省 1 点行动，生产与研发费用照付。本代和下一代不能再次享受优惠。
-    <br />两个机位都装有 NVIDIA 卡且至少一批是增强卡时，装机公司额外获得 2 点常驻算力。
+    <br />两个机位都装有 NVIDIA 卡且至少一批是增强卡时，装机公司额外获得 2 点常驻算力。跨代换卡后仍满足条件即可保留。
   </Tooltip>
  </small>}
  {me.faction===3&&me.pivot===1&&<small>DGX Cloud · 同轮转自用并挂牌算力共 1 点行动</small>}

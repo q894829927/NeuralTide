@@ -41,6 +41,11 @@ export const linkPower=(cards:Card[])=>cards.length===SLOTS&&cards.every(x=>x.br
 export const hasIndustry=(cards:Card[])=>cards.some(x=>x.design==='industry')
 export const DGX_POWER=2
 export const dgxPower=(cards:Card[])=>cards.length===SLOTS&&cards.every(x=>x.brand!=='ascend')&&cards.some(x=>x.dgx&&x.enhanced)?DGX_POWER:0
+export function dgxPreview(c: Company, delta: number) {
+ if (delta > 0) return '组成 DGX 双卡组合，常驻算力 +' + delta
+ if (delta < 0) return '失去 DGX 双卡组合，常驻算力 −' + Math.abs(delta)
+ return dgxPower(c.cards ?? []) ? '保留 DGX 双卡组合，常驻算力仍加 ' + DGX_POWER + ' 点' : ''
+}
 const totalPower=(cards:Card[])=>sum(cards.map(cardPower))+linkPower(cards)+dgxPower(cards)
 export const installed=(c:Company)=>totalPower(c.cards||[])
 export const dataPower=(c:Company)=>c.capacityInvestment==='dataCenter'?DATA_POWER:0

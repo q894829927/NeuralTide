@@ -9,7 +9,7 @@ import { AP, meetupCost, preview, queue, tenderScore } from '../src/game/plan'
 import { cloudClient, nextPivotBenefits, serviceLoad } from '../src/game/pivots'
 import { invoiceRate, retainedShare, unitRate } from '../src/game/products'
 import { communityJobs, fitProject, programFee } from '../src/game/programs'
-import { buyersMarket, cardChange, cardPower, currentGen, dgxPower, installed, owned, scoreCards } from '../src/game/gpu'
+import { buyersMarket, cardChange, cardPower, currentGen, dgxPower, dgxPreview, installed, owned, scoreCards } from '../src/game/gpu'
 import { slotId } from '../src/game/research'
 import type { Action, Design, License, Match } from '../src/game/types'
 
@@ -76,12 +76,21 @@ test('DGX 对外售罄按同一笔备货跟踪。双卡组合随换卡生效或�
   const buyer = one.companies[1]
   assert.equal(dgxPower(buyer.cards!), 0)
   assert.equal(cardChange(buyer, one.companies[0].stock!, 1).dgx, 2)
+  assert.equal(dgxPreview(buyer, 0), '')
+  assert.match(dgxPreview(buyer, 2), /组成.*\+2/)
   const two = next(one, [], [buy(1)])
   const [vendor, client] = two.companies
   assert.equal(vendor.stock, undefined)
   assert.equal(vendor.dgxRestock?.turn, two.turn)
   assert.equal(installed(client), client.cards!.reduce((n, x) => n + cardPower(x), 2))
   assert.equal(owned(client) - owned({ ...client, cards: [] }), installed(client))
+  const upgrade = { generation: 1, use: 'service' as const }
+  const upgraded = { ...client, cards: [client.cards![0], { ...upgrade, vendor: -1, turn: two.turn }] }
+  assert.equal(cardChange(client, upgrade, 1).dgx, 0)
+  assert.match(dgxPreview(client, cardChange(client, upgrade, 1).dgx), /保留.*2 点/)
+  assert.equal(dgxPower(upgraded.cards), 2)
+  assert.equal(cardChange(upgraded, upgrade, 0).dgx, -2)
+  assert.match(dgxPreview(upgraded, cardChange(upgraded, upgrade, 0).dgx), /失去.*−2/)
   assert.equal(cardChange(client, { generation: 0, use: 'training', brand: 'ascend' }, 1).dgx, -2)
   const p = preview(two, 0, [lot(2)])
   assert.equal(p.ap, AP)
@@ -205,7 +214,29 @@ test('苹果免费适配每轮、每个独立基座各一次。免费版仍可�
   }
 })
 
-test('苹果私密云仅服务一个本地版本，保留按上轮客户计算，认证失效挂起，重审恢复并受算力约束', () => {
+test('苹果端侧商业 API 按老客户续约，跨版本沿用，首次发布、换掉端侧或改变许可不享受，收费无额外加成', () => {
+  const start = game(19)
+  const g = next(start, [launch(design(start, 1))])
+  const c = g.companies[0], m = c.models[0], share = c.sales[0].share / 100
+  assert.ok(share > 0)
+  assert.equal(invoiceRate(c, m, effects(g, c)), 1)
+  assert.equal(retainedShare(start, c, m), 0)
+  near(retainedShare(g, c, m), share * 0.18)
+  const unsold = { ...c, sales: [{ ...c.sales[0], units: 0 }] }
+  near(retainedShare({ ...g, companies: [unsold, g.companies[1]] }, c, m), share * 0.08)
+  const edge = { ...m, id: 'next', size: 1, arch: 'edge' }
+  near(retainedShare(g, c, edge), share * 0.18)
+  near(retainedShare(g, c, { ...m, size: 1 }), share * 0.08)
+  near(retainedShare(g, c, { ...m, license: 'open' }), share * 0.08)
+  const change = next(g, [launch(design(g, 1))])
+  assert.ok(change.reports[0].advantages?.some(s => s.includes('额外留住上轮 10%')))
+  for (const prior of [{ ...m, size: 1 }, { ...m, license: 'open' as const }]) {
+    const old = { ...g, companies: [{ ...c, models: [prior] }, g.companies[1]] }
+    near(retainedShare(old, c, m), share * 0.08)
+  }
+})
+
+test('苹果私密云仅服务一个本地版本，续约取高不叠加，认证失效挂起，重审恢复并受算力约束', () => {
   const start = game(19, 1)
   const g = next(start, [launch(design(start, 0)), launch(design(start, 1)), launch(design(start, 4, 2))])
   const c = g.companies[0]
@@ -221,7 +252,8 @@ test('苹果私密云仅服务一个本地版本，保留按上轮客户计算�
   assert.equal(p.error, undefined)
   assert.equal(p.ap, AP)
   assert.equal(effects(g, c).supply - effects(g, p.me).supply, 1)
-  near(retainedShare(g, p.me, c.models[0]) - retainedShare(g, c, c.models[0]), 0.15 * c.sales[0].share / 100)
+  near(retainedShare(g, p.me, c.models[0]), 0.23 * c.sales[0].share / 100)
+  near(retainedShare(g, c, c.models[0]), 0.18 * c.sales[0].share / 100)
   assert.equal(retainedShare(g, p.me, c.models[1]), retainedShare(g, c, c.models[1]))
   assert.equal(cloudClient(preview(g, 0, queue([on], { kind: 'privateCloud', sector: 1 })).me)?.sector, 1)
   invalid(g, host(effects(g, c).supply), on)
@@ -382,7 +414,14 @@ test('Hugging Face 推荐同行不转移作者和采用归属，设备上限与�
   assert.equal(w.community?.at(-1)?.owner, 1)
   assert.equal(w.companies[1].communityForks, 1)
   assert.equal(w.companies[0].communityForks ?? 0, 0)
-  assert.equal(meetupCost(w.companies[0]), 9)
+  assert.equal(meetupCost(regular.companies[0]), 9)
+  assert.equal(meetupCost(w.companies[0]), 3)
+  assert.equal(w.reports[0].spend, 9)
+  assert.equal(w.companies[0].forks, 0)
+  const later = next(w)
+  const used = preview(later, 0, [{ kind: 'meetup' }])
+  assert.equal(used.rows[0].cash, -3)
+  assert.equal(meetupCost(used.me), 9)
   near(w.companies[0].eco - regular.companies[0].eco, 1)
   near(w.companies[0].science - regular.companies[0].science, 2)
   assert.equal(w.companies[1].science, regular.companies[1].science)

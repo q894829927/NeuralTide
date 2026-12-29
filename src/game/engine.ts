@@ -5,7 +5,7 @@ import { cloudClient, nextPivotBenefits, pivotNote, serviceLoad } from './pivots
 import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, longText, panguProject, panguRenewal, professional, specialist, workflowLoad } from './traits'
 import { settleCommunity, openRewards, SERVICES, programTitle } from './programs'
 import {clearCards} from './gpu'
-import {settleRelations, estranged, hostileOrder} from './relations'
+import {settleRelations, estranged, hostileOrder, pactBetween} from './relations'
 import { FACTIONS, SEAT_COUNTS, TALENTS, SECTORS, PACTS, RULES, ROUTES, ROUTE_KEYS, SCENARIOS, medalName } from './catalog'
 import { freshIndustry, advanceIndustry, copyIndustry, standardFor, members } from './industry'
 import { ORIGINS, startOrigins, resolveOrigin } from './origins'
@@ -20,7 +20,7 @@ import { majorInvestment } from './board'
 import { paths, TECH, PAPERS } from './research'
 import { preview, tenderScore, TENURE, LEASE, activePacts, MEETUP_SAVING } from './plan'
 import { settleRecruitment } from './recruitment'
-import { industrialVision, settleRisk } from './products'
+import { deviceRetention, industrialVision, settleRisk } from './products'
 import { review, reviewText } from './review'
 import {
   effects,
@@ -617,7 +617,8 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       if (c.faction === 16 && c.pivot === 0 && m.cacheStreak && s.units > 0)
         advantage(g,c,pivotNote(c,m.name + (m.cacheStreak >= 2 ? ' · 单位服务成本比普通版低 10%' : ' · 免去长文附加成本')))
       if (c.faction === 19 && (m.size === 0 || m.arch === 'edge'))
-        advantage(g,c,'端侧计算 · 服务算力预留减少 65%' + (m.license === 'api' ? '，商业 API 收入提高 8%' : ''))
+        advantage(g,c,'端侧计算 · 服务算力预留减少 65%' +
+          (local?.id !== m.id && deviceRetention(old.companies[c.id], m) ? '，' + m.name + ' 额外留住上轮 10% 的老客户' : ''))
       if (old.companies[c.id].sales.some(s => s.sector === m.sector && s.units > 0)) {
         const renewal = panguRenewal(old,c,m)
         if (renewal) advantage(g,c,SECTORS[m.sector].name+' · 盘古标杆额外保留上轮 '+renewal*100+'% 的客户')
@@ -718,7 +719,7 @@ function operations(g: Match, old: Match, plans: Plan[]) {
     c.history.push(point)
   }
 }
-function diplomacy(g: Match, plans: Plan[]) {
+function diplomacy(g: Match, old: Match, plans: Plan[]) {
   const oldOffers = g.offers,
     offers: Pact[] = []
   const signed = new Set<Pact>()
@@ -728,17 +729,32 @@ function diplomacy(g: Match, plans: Plan[]) {
     g.reports[id].transfers = round((g.reports[id].transfers ?? 0) + amount)
     note(g, target, text + ' ' + amount + 'M。', 'good')
   }
-  const eligible = (i: number, j: number) =>
-    !estranged(g,i,j) && !plans[i].rows.some(r=>hostileOrder(r.action,j)) && !plans[j].rows.some(r=>hostileOrder(r.action,i)) &&
-    activePacts(g, i).length < 2 &&
-    activePacts(g, j).length < 2 &&
-    !activePacts(g, i).some((x) => x.from === j || x.to === j)
+  const eligible = (i: number, j: number, prior?: Pact) => {
+    if (estranged(g, i, j) || plans[i].rows.some(r => hostileOrder(r.action, j)) ||
+        plans[j].rows.some(r => hostileOrder(r.action, i))) return false
+    // 期初有约才是续约。本轮若因争端失去原约，不能当作一笔新签约。
+    if (prior) return !!pactBetween(g, i, j)
+    return activePacts(g, i).length < 2 && activePacts(g, j).length < 2 && !pactBetween(g, i, j)
+  }
   for (const p of shuffled(plans, rng(g.config.seed + '/diplomacy/' + g.turn)))
     for (const { action: a } of p.rows)
       if (a.kind === 'accept') {
         const c = p.me,
           o = oldOffers.find((o) => o.from === a.from && o.to === c.id)!
-        if (eligible(c.id, o.from)) {
+        const prior = pactBetween(old, c.id, o.from)
+        if (prior) {
+          if (!eligible(c.id, o.from, prior)) {
+            note(g, c, '原协议中止，续约未生效。', 'warn')
+            continue
+          }
+          // 双方互邀又同时接受时，只续一期。保留原付款方向和优先购卡权。
+          const index = g.pacts.indexOf(prior)
+          if (index < 0) continue
+          g.pacts[index] = { ...prior, end: prior.end + 3 }
+          const msg = g.companies[o.from].name + ' 与 ' + c.name + ' 续约「' + PACTS[prior.deal].name + '」3 轮。'
+          record(g, '合作续约', msg, c.id)
+          for (const id of [o.from, c.id]) note(g, g.companies[id], msg, 'good')
+        } else if (eligible(c.id, o.from)) {
           g.pacts.push({ ...o, end: g.turn + 4 })
           const partners = [c.faction,g.companies[o.from].faction]
           if (partners.includes(13) && ((partners.includes(0) && o.deal === 'cloud') ||
@@ -761,7 +777,8 @@ function diplomacy(g: Match, plans: Plan[]) {
     for (const { action: a } of p.rows)
       if (a.kind === 'propose') {
         const c = p.me
-        if (eligible(c.id, a.to)) {
+        const prior = pactBetween(old, c.id, a.to)
+        if (eligible(c.id, a.to, prior)) {
           offers.push({
             from: c.id,
             to: a.to,
@@ -773,14 +790,14 @@ function diplomacy(g: Match, plans: Plan[]) {
             g,
             g.companies[a.to],
             c.name +
-              ' 邀请你签订「' +
+              (prior ? ' 邀请你续约「' : ' 邀请你签订「') +
               PACTS[a.deal].name + '」协议' +
               (a.bonus ? '，签约后你将收到 ' + a.bonus + 'M 签约金' : '') +
               '，下轮可答复。'
           )
         } else {
           if (a.bonus) release(c.id, a.bonus, '合作未成立，退回签约金')
-          note(g, c, estranged(g, c.id, a.to) ? '争端期间暂停合作。' : '合作席位已满，邀请未生效。', 'warn')
+          note(g, c, prior ? '原协议中止，续约邀请未生效。' : estranged(g, c.id, a.to) ? '争端期间暂停合作。' : '合作席位已满，邀请未生效。', 'warn')
         }
       }
   g.offers = offers
@@ -956,7 +973,7 @@ export function resolve(old: Match, orders: Action[][]): Match {
       advantage(g,c,'创作社区 · 社区每采用一次你的创意内容模型，你在该领域的品牌值就提高 4 点')
   }
   settleRelations(g,old,plans)
-  diplomacy(g, plans)
+  diplomacy(g, old, plans)
   settleRecruitment(g, old, plans, TENURE)
   for (const award of awards) award()
   advanceIndustry(g, old, plans)

@@ -1,4 +1,4 @@
-import { feedback, centerReady, promotionPartner, CENTER_PRICE, riskFor, ratedQuality } from './products'
+import { feedback, centerReady, promotionPartner, CENTER_PRICE, riskFor, ratedQuality, deviceRetention, CLOUD_RETENTION } from './products'
 import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
 import { availableHosts, facingMeta, inStudio, signatureData } from './traits'
@@ -7,7 +7,7 @@ import { cloudServer, deviceAdaptation, localDevice, operationReady, PRIVATE_CLO
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, Model, PactKind, Plan, Policy, Route, Style } from './types'
 import { dealerPlan, hardwarePlans, factory, metCardTarget, FOUNDRY_SAVING, DATA_POWER } from './gpu'
-import { diplomaticOrder, estranged, attitude, hostileOrder, friendly, friendlyFloor } from './relations'
+import { diplomaticOrder, estranged, attitude, hostileOrder, friendly, friendlyFloor, pactBetween, canRenewPact } from './relations'
 import { originOrder } from './origins'
 import { ADJACENT, linked, offices, cityLimit, cityOffer, investmentCost } from './cities'
 import { idleCompute, cloudRate, FREE_HOST_LIMIT, CLOUD_TARGET } from './cloud'
@@ -337,8 +337,11 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
   const statement = diplomaticOrder(g, c.id)
   if (statement) list.push(statement)
   const allows = (other: number) => !estranged(g, c.id, other) && !list.some((a) => hostileOrder(a, other))
+  const pacts = activePacts(g, c.id)
+  const needNew = guard && c.deals < 3 && c.votes < 2
   const offers = g.offers.filter(
-    (o) => o.to === c.id && allows(o.from) && attitude(g, c.id, o.from).value >= -2
+    (o) => o.to === c.id && allows(o.from) && attitude(g, c.id, o.from).value >= -2 &&
+      !(needNew && pactBetween(g, c.id, o.from))
   )
   const borders = new Set(
     offices(g, c.id).flatMap((site) => ADJACENT[site.index].map((j) => g.cities[j].owner))
@@ -354,10 +357,19 @@ function administrative(g: Match, c: Company, route: Route, random: () => number
       0.001 * score(g, g.companies[o.from])
   )
   if (accept && random() < 0.93) list.push({ kind: 'accept', from: accept.from })
-  if (
-    activePacts(g, c.id).length + (accept ? 1 : 0) < 2 &&
-    random() < (guard ? 0.74 : [...borders].some((id) => id >= 0 && id !== c.id) ? 0.6 : high ? 0.58 : 0.32)
-  ) {
+  // 现有协议本身就提供 3 点好感。续约还要有供货、友好或技术复用等额外往来。
+  const renewal = !needNew && pacts.find(p => {
+    if (p.deal !== desired || !canRenewPact(g, p)) return false
+    const other = p.from === c.id ? p.to : p.from
+    return allows(other) && attitude(g, c.id, other).value >= 5
+  })
+  const vacancy = pacts.length + (accept && !pactBetween(g, c.id, accept.from) ? 1 : 0) < 2
+  const chance = guard ? 0.74 : [...borders].some(id => id >= 0 && id !== c.id) ? 0.6 : high ? 0.58 : 0.32
+  // 满席时原本不会抽取邀请意愿，额外的续约判断不能改变其他经营决策的随机序列。
+  const invite = vacancy && random() < chance
+  if (renewal && (invite || (!vacancy && rng(g.config.seed + '/renew/' + g.turn + '/' + c.id)() < chance))) {
+    list.push({ kind: 'propose', to: renewal.from === c.id ? renewal.to : renewal.from, deal: renewal.deal })
+  } else if (invite) {
     const possible = g.companies.filter(
       (o) =>
         o.id !== c.id &&
@@ -944,7 +956,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     // 先安排正常研发和认证。只用余量服务已有客户，不为凑齐端云组合降低新品规格。
     const available = effects(g, p.me).supply + serviceLoad(p.me) - p.used
     const clients = (m: Model) => p.me.sales.find(s => s.sector === m.sector)?.units ?? 0
-    const best = maxBy(p.me.models.filter(localDevice), clients)
+    const best = maxBy(p.me.models.filter(localDevice), m => clients(m) * (CLOUD_RETENTION - deviceRetention(start, m)))
     const sector = best && clients(best) >= 1 && available >= PRIVATE_CLOUD_LOAD ? best.sector : -1
     if (sector !== (p.me.privateCloud ?? -1)) submit({ kind: 'privateCloud', sector })
   }

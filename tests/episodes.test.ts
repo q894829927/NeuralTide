@@ -8,6 +8,7 @@ import { idleCompute } from '../src/game/cloud'
 import { slotId } from '../src/game/research'
 import { preview, queue, tenderScore } from '../src/game/plan'
 import { botOrders } from '../src/game/bot'
+import { pactBetween } from '../src/game/relations'
 import { resolve } from '../src/game/engine'
 import { yearOf } from '../src/game/history'
 
@@ -49,11 +50,13 @@ function play(g: Match) {
       break
     }
     case 2: {
-      follow('choice', 'accept', 'vote')
-      // 同行会争抢合作名额，先答复来信，再向仍有余位的公司发出邀请。
-      for (const o of g.offers) if (o.to === 0) tryActions({kind:'accept',from:o.from})
+      follow('choice', 'vote')
+      // 挑战只算新签。让原约到期，答复新伙伴，避免向等待答复的对象重复发邀请。
+      for (const o of g.offers)
+        if (o.to === 0 && !pactBetween(g, 0, o.from)) tryActions({ kind: 'accept', from: o.from })
       if (t < 5 && g.episode!.progress[0] < 2)
-        for (const to of [4,1,3,2]) {
+        for (const { id: to } of g.companies.slice(1)) {
+          if (g.offers.some(o => o.from === 0 && o.to === to)) continue
           tryActions({ kind: 'propose', to, deal: 'channel', bonus: 12 })
           if (orders.some(o => o.kind === 'propose')) break
         }
@@ -85,7 +88,8 @@ function play(g: Match) {
       // 先用小模型积累认证，保留后 2 轮的行动发布高可信旗舰。
       if (!t) tryActions({ kind: 'finance' }, study('1.0'), study('1.1'))
       if (t === 1 || t === 2) {
-        tryActions(study(t === 1 ? '1.2' : '4.4'), t === 1 ? { kind: 'study' } : { kind: 'audit', sector: 0 })
+        if (t === 1) tryActions({ kind: 'study' }, study('1.2'))
+        else tryActions(study('4.4'), { kind: 'audit', sector: 0 })
         tryActions(launch(t - 1, 0, 'private'))
       }
       if (t === 3) tryActions(study('4.5'), { kind: 'audit', sector: 1 }, { kind: 'study' })
@@ -122,8 +126,9 @@ function play(g: Match) {
           { kind: 'price', sector: 4, value: 13 },
           { kind: 'expand' }
         )
-        // 外部采购预算充足，也能按 75% 成交专属订单。
+        // 先按 75% 挂牌，再用余下的行动推广刚发布的工业旗舰。
         host(75)
+        tryActions(promote(0))
       }
       if (t === 2) tryActions({kind:'audit',sector:4}, launch(3, 0, 'private'))
       if (t === 3) tryActions(launch(1, 1, 'api'))
@@ -131,7 +136,7 @@ function play(g: Match) {
     case 7:
       if (!t) {
         // 先用大型模型冲击推理 110 分，再把同一版本蒸馏为低价 API。
-        tryActions({ kind: 'choice', index: 1 }, launch(4, 2, 'api'))
+        tryActions({ kind: 'choice', index: 1 }, launch(4, 2, 'api', { method: 'cot' }))
         host()
       }
       if (t === 1) {
