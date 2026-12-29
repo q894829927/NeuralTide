@@ -81,7 +81,7 @@ import { Resources, Market, Business } from './Operations'
 import { Industry, Victory } from './Strategy'
 import { Origins } from './Origins'
 import { GoalStrip, GoalGuide } from './Goals'
-import { commercialOptions, nextProject, reviewRace, rivalBrief, rivalProjects } from './victoryRace'
+import { commercialOptions, nextProject, reviewRace, reviewRisk, rivalBrief, rivalProjects } from './victoryRace'
 import { load, save } from '../storage'
 import { cityLimit, offices, CITIES_OPEN, cityOffer } from '../game/cities'
 import { Overlays } from './Overlays'
@@ -140,8 +140,8 @@ function Map() {
   const advice = useAdvice(ctx, true)
   const year = yearOf(g),
     campus = campusAt(year, era(g))
-  const decision = g.env.decision >= 0 && !orders.some((a) => a.kind === 'choice'),
-    vote = g.env.ballot.length > 0 && !orders.some((a) => a.kind === 'vote')
+  const decision = !g.finish && g.env.decision >= 0 && !orders.some((a) => a.kind === 'choice'),
+    vote = !g.finish && g.env.ballot.length > 0 && !orders.some((a) => a.kind === 'vote')
   const status = situation(ctx)
   const alerts: Record<string, string> = locked ? {} : {
     compute: status.reserved ? '定向留货' : '',
@@ -149,11 +149,11 @@ function Map() {
     business: status.invitation ? '合作邀约' : status.proposal ? '外交提议' : '',
   }
   const signals = [
-    status.research + ' 项可研究',
-    me.count ? me.models.length + ' 款在售' : '设计首款模型',
+    g.finish ? me.techs.length + ' 项技术' : status.research + ' 项可研究',
+    me.count || g.finish ? me.models.length + ' 款在售' : '设计首款模型',
     fx.supply + ' 点算力',
-    g.env.talent.length + ' 位候选',
-    g.env.tenders.length + ' 份招标',
+    g.finish ? me.team.length + ' 位专家' : g.env.talent.length + ' 位候选',
+    g.finish ? '中标 ' + me.tenders + ' 次' : g.env.tenders.length + ' 份招标',
     SECTORS[g.env.demand.indexOf(Math.max(...g.env.demand))].short + '需求领先',
   ]
   return (
@@ -286,7 +286,7 @@ function Map() {
         <div className="spread">
           <span className="inline">
             <Face id={0} size={27} />
-            经营建议
+            {g.finish ? '赛季回顾' : '经营建议'}
           </span>
           <button className="link" onClick={() => open('finance')}>
             {g.finish ? '末轮利润' : '预计利润'} {signed(fx.profit)}M <ChevronRight size={14} />
@@ -478,7 +478,7 @@ function Ticker({ expanded }: { expanded: boolean }) {
           简报
         </button>
       )}
-      {expanded && <PlanRibbon />}
+      {expanded && !g.finish && <PlanRibbon />}
     </div>
   )
 }
@@ -798,12 +798,12 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
     <aside className={'agenda' + (mobile ? ' on-mobile' : '')}>
       <div className="agenda-heading">
         <div className="spread">
-          <h3>回合计划</h3>
+          <h3>{g.finish ? (mobile ? me.name : '赛季回顾') : '回合计划'}</h3>
           <span className="mono">
             {episode ? '挑战第 ' : '第 '}<strong>{(episode?.elapsed ?? g.turn) + 1}</strong> / {episode ? WINDOW : lengthOf(g)} 轮
           </span>
         </div>
-        <div className="ap-row">
+        {!g.finish && <div className="ap-row">
           <div className="ap-blips">
             {range(AP).map((i) => (
               <i className={i >= empty ? 'spent' : ''} key={i}>
@@ -816,7 +816,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
             <Undo2 size={15} />
             撤销
           </button>
-        </div>
+        </div>}
       </div>
       <div className="agenda-list scroller">
         <div className="planned">
@@ -845,7 +845,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
             ))}
         </div>
         {guiding && <Coach />}
-        {ctx.watchId && <ResearchWatch />}
+        {!g.finish && ctx.watchId && <ResearchWatch />}
         {episode ? <EpisodeStrip episode={episode} /> : <GoalStrip />}
         {visible.length > 0 && !locked && (
           <div className="advisor">
@@ -871,7 +871,7 @@ function Orders({ mobile = false }: { mobile?: boolean }) {
           <button className="mini-report" onClick={() => open('report')}>
             <span className="inline">
               <ScrollText size={16} />
-              上轮{term('netCash')}
+              {g.finish ? '末轮' : '上轮'}{term('netCash')}
             </span>
             <strong className={g.reports[me.id].delta >= 0 ? 'mint' : 'danger'}>
               {signed(g.reports[me.id].delta)}M
@@ -992,8 +992,7 @@ function Navigation({ mobile }: { mobile: () => void }) {
         ))}
       </nav>
       <button className="plan-toggle" onClick={mobile}>
-        <Zap size={17} />
-        {plan.ap} 点行动
+        {g.finish ? '对局结束' : <><Zap size={17} />{plan.ap} 点行动</>}
       </button>
       <button
         data-silent
@@ -1273,7 +1272,8 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
   // 只在结束确认里略过零星亏损。市场仍展示每款产品的实际预估。
   const minorLoss = fx.profit > 0 && productBalance(fx) > 0 && plan.me.cash + fx.profit >= 0 &&
     round(sum(losses.map(contribution))) > -1
-  const reminder = noProduct ? 'empty' : losses.length && !minorLoss ? losses : undefined
+  const risk = useMemo(() => prefs.autoEnd ? undefined : reviewRisk(g, plan.me, fx, orders), [prefs.autoEnd, g, plan.me, fx, orders])
+  const reminder = risk ?? (noProduct ? 'empty' : losses.length && !minorLoss ? losses : undefined)
   function end() {
     if (g.finish) return open('result')
     if (net?.status) return open('session')
@@ -1379,7 +1379,7 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
           </button>
         )}
         {mobile && (
-          <Modal title="回合计划" close={() => showPlan(false)}>
+          <Modal title={g.finish ? '赛季回顾' : '回合计划'} close={() => showPlan(false)}>
             <Orders mobile />
           </Modal>
         )}

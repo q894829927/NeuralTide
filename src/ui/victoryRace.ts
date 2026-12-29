@@ -1,5 +1,7 @@
 import { ROUTES, ROUTE_KEYS } from '../game/catalog'
-import { CORE_LIMIT, projectRatio, projectReason, projectRivals } from '../game/economy'
+import { clearMarkets, CORE_LIMIT, finishedStage, projectFee, projectName, projectProgress, projectRatio, projectReason, projectRivals } from '../game/economy'
+import { metCardTarget } from '../game/gpu'
+import { CLOUD_TARGET } from '../game/cloud'
 import { lengthOf } from '../game/history'
 import { maxBy, round } from '../game/math'
 import { preview } from '../game/plan'
@@ -8,6 +10,57 @@ import { canHear, civicWait, productBalance, review, sanctioned } from '../game/
 import type { Action, Company, Match, Route } from '../game/types'
 import { activeEpisode } from './Episodes'
 import type { GameUI } from './game'
+
+// 只比较结算前后的实际立项资格。读档没有上轮快照时，只认可成绩表能证实的跨线。
+export function newProject({ g, original: c, previous, focusPath, adviceTurns }: GameUI) {
+  if (g.finish || activeEpisode(g) || g.turn + 1 >= lengthOf(g)) return
+  const before = previous?.turn === g.reports[c.id]?.turn ? previous : undefined
+  const past = c.history.at(-2)
+  const opened = ROUTE_KEYS.filter(k => {
+    const first = adviceTurns.get('project:' + k)
+    if (first !== undefined) return first === g.turn
+    if (c.project[k] || projectReason(g, c, k)) return false
+    return before ? !!projectReason(before, before.companies[c.id], k)
+      : past && past[k] < projectProgress(g, c, k).target
+  })
+  const path = opened.find(k => k === focusPath) ?? opened[0]
+  if (!path) return
+  const { target } = projectProgress(g, c, path)
+  const route = ROUTES[path].name
+  return { path, route, text: `${route} ${c[path]} / ${target} 分 · 可立项 · ${projectName(c, path)} ${projectFee(g, c, path)}M` }
+}
+
+// 仅在已排二期时预检。沿用工坊的公开竞品和验收函数，未知的成交、衍生不提前记账。
+export function reviewRisk(g: Match, me: Company, fx: GameUI['fx'], orders: Action[]) {
+  const action = orders.find(a => a.kind === 'project')
+  if (!action || me.project[action.path] !== 2 || g.finish) return
+  const { path, hearing } = action
+  if (me.cash + fx.profit < 0) return { path, detail: '预计期末资金为负，可能触发紧急融资' }
+  if (!finishedStage(me, path)) return { path, detail: '按当前计划，前置成就已失效' }
+
+  let projected = g
+  if (path === 'market' || path === 'eco') {
+    const roster = g.companies.map(c => c.id === me.id ? me : c)
+    const sales = clearMarkets(g, roster)
+    const companies = roster.map(c => ({ ...c, sales: sales[c.id] }))
+    const reports = g.reports.slice()
+    const { revenue, service, salary, upkeep } = fx
+    reports[me.id] = { ...reports[me.id], revenue, service, salary, upkeep, hosting: 0 }
+    projected = { ...g, companies, reports }
+  }
+  const state = review(projected, { ...me, sales: fx.sales }, path,
+    { profit: fx.profit, sold: 0, forks: 0, hearing })
+  if (state.met) return
+  if (path === 'market') {
+    if (metCardTarget(me) && g.companies[me.id].stock)
+      return { path, detail: fx.profit < 0 ? '预计营业利润 ' + fx.profit + 'M，售卡回款不计入营业利润'
+        : '按当前预估，还需本轮售出显卡' }
+    const host = orders.find(a => a.kind === 'host')
+    if (host && me.hosted + host.units >= CLOUD_TARGET)
+      return { path, detail: '预计产品结余 ' + productBalance(fx) + 'M，出租净收入待结算' }
+  }
+  return { path, detail: '按当前计划估算 · ' + state.detail }
+}
 
 // 沿用验收结果和排名，不因另一项指标亏损而掩盖已满足的条件。
 function marketEvidence(g: Match, c: Company, detail: string, period: string) {

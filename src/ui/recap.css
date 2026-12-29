@@ -79,6 +79,7 @@
   color: var(--text);
 }
 .report-results .brief-line svg { flex: none }
+.report-results .brief-line.star { color: var(--amber); font-weight: 700 }
 .report-body > .next-news {
   display: flex;
   align-items: center;

@@ -24,7 +24,7 @@ import { RankTable, Chronicle, Treasury } from './Strategy'
 import { MatchRoom } from './setup'
 import { Modal, money, n1, Tabs, Brand, BonusList, Face, Scene, Link } from './common'
 import { RoundReport } from './RoundReport'
-import { FACTIONS, POLICIES, SECTORS, ROUTES, SCENARIOS, RULES, medalName } from '../game/catalog'
+import { FACTIONS, POLICIES, SECTORS, ROUTES, ROUTE_KEYS, SCENARIOS, RULES, medalName } from '../game/catalog'
 import { yearEntry } from '../game/future'
 import { yearOf, turnLabel, lengthOf, eraAt } from '../game/history'
 import { NEWS, decisionFor } from '../game/world'
@@ -34,6 +34,7 @@ import { review, TIE_RULE } from '../game/review'
 import { COMPUTE_GRID, isComputeGrid, score, scoreParts, ranking } from '../game/economy'
 import { era, eraName, phaseInfo } from '../game/industry'
 import type { Policy, Sale } from '../game/types'
+import type { reviewRisk } from './victoryRace'
 
 function LossReminder({ losses }: { losses: Sale[] }) {
   const { go } = useGame()
@@ -50,7 +51,7 @@ function LossReminder({ losses }: { losses: Sale[] }) {
 }
 
 export function Overlays({ type, close, commit, reminder }: {
-  type: Overlay; close: () => void; commit: () => void; reminder?: 'empty' | Sale[]
+  type: Overlay; close: () => void; commit: () => void; reminder?: 'empty' | Sale[] | ReturnType<typeof reviewRisk>
 }) {
   const ctx = useGame(),
     { g, me, plan, fx, go, open, orders, archive, net, menu, guide, store, options, locked } = ctx
@@ -60,6 +61,8 @@ export function Overlays({ type, close, commit, reminder }: {
     voted = orders.find((a) => a.kind === 'vote')
   const yearRow = yearEntry(year)
   const episode = activeEpisode(g)
+  const shortfall = me.cash + fx.profit < 0
+  const risk = reminder && reminder !== 'empty' && !Array.isArray(reminder) ? reminder : undefined
 
   switch (type) {
     case 'menu': {
@@ -191,7 +194,17 @@ export function Overlays({ type, close, commit, reminder }: {
                 <b className="mint nowrap push">模型工坊</b>
                 <ChevronRight />
               </button>
-            ) : reminder && <LossReminder losses={reminder} />}
+            ) : Array.isArray(reminder) ? <LossReminder losses={reminder} /> : risk && (
+              <button className="tile-btn review-risk" onClick={() => shortfall
+                ? open('finance') : go('victory', 'paths', ROUTE_KEYS.indexOf(risk.path))}>
+                <span>
+                  <b className="amber">{ROUTES[risk.path].name}验收有风险</b>
+                  <small>{risk.detail}</small>
+                </span>
+                <b className="mint nowrap push">{shortfall ? '查看融资' : '查看验收'}</b>
+                <ChevronRight />
+              </button>
+            )}
             {d && !orders.some((o) => o.kind === 'choice') && (
               <button className="tile-btn" onClick={() => open('choice')}>
                 <FileText />
@@ -210,7 +223,7 @@ export function Overlays({ type, close, commit, reminder }: {
                 <ChevronRight />
               </button>
             )}
-            {me.cash + fx.profit < 0 && (
+            {shortfall && !risk && (
               <div className="note">
                 <h4 className="danger">预计出现资金缺口</h4>
                 <p>
@@ -484,8 +497,10 @@ export function Overlays({ type, close, commit, reminder }: {
       )
     case 'report':
       return <RoundReport close={close} />
+    case 'resultRecap':
+      return <RoundReport from="result" close={() => open('result')} />
     case 'episodeRecap':
-      return <RoundReport challenge close={() => open('episode')} />
+      return <RoundReport from="episode" close={() => open('episode')} />
     case 'session':
       return net?.room ? <MatchRoom net={net} close={close} menu={menu} /> : null
     case 'result': {
@@ -553,7 +568,7 @@ export function Overlays({ type, close, commit, reminder }: {
                   {gridRecord(company)}
                 </p>}
                 {(!grid || contested) && <p>{ending(g)}</p>}
-                <button className="link" onClick={() => open('report')}>末轮简报 <ArrowRight size={15} /></button>
+                <button className="link" onClick={() => open('resultRecap')}>末轮简报 <ArrowRight size={15} /></button>
                 {!grid && <p>
                   行业共经历了 {winters} 次寒冬。{g.episode ? me.name + ' ' : '你'}主导了 {changed} 次变革，率先掌握了{' '}
                   {me.firsts} 项技术，发布了 {me.count} 个模型版本。

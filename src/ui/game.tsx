@@ -22,6 +22,7 @@ export type Overlay =
   | 'heritage'
   | 'history'
   | 'report'
+  | 'resultRecap'
   | 'pause'
   | 'standings'
   | 'end'

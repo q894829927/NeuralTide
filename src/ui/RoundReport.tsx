@@ -14,7 +14,7 @@ import { NEWS } from '../game/world'
 import { Modal, Tabs, Term, SectorName, Scene, signed, money } from './common'
 import { useGame } from './game'
 import { MarketRecap, Spotlight } from './MarketRecap'
-import { reviewRace, rivalBrief, rivalProjects } from './victoryRace'
+import { newProject, reviewRace, rivalBrief, rivalProjects } from './victoryRace'
 
 type Line = Ledger['lines'][number]
 
@@ -183,9 +183,10 @@ function MoneyReport() {
   )
 }
 
-export function RoundReport({ close, challenge = false }: { close: () => void; challenge?: boolean }) {
+export function RoundReport({ close, from }: { close: () => void; from?: 'episode' | 'result' }) {
   const ctx = useGame()
-  const { g, original: c, net, go, lesson } = ctx
+  const challenge = from === 'episode'
+  const { g, original: c, net, go, lesson, adviceTurns } = ctx
   const [tab, select] = useState('summary')
   const [index, choose] = useState(0)
   const [expanded, expand] = useState(false)
@@ -194,6 +195,11 @@ export function RoundReport({ close, challenge = false }: { close: () => void; c
     body.current?.parentElement?.scrollTo(0, 0)
   }, [tab])
   const r = g.reports[c.id]
+  const opening = r && !challenge ? newProject(ctx) : undefined
+  const opened = opening?.path
+  useLayoutEffect(() => {
+    if (opened) adviceTurns.set('project:' + opened, g.turn)
+  }, [adviceTurns, opened, g.turn])
   if (!r) return null
   const latest = c.history.at(-1)!
   const past = c.history.at(-2)
@@ -209,7 +215,10 @@ export function RoundReport({ close, challenge = false }: { close: () => void; c
   // 同轮先成交再改价或备货。读档后只有该轮之前备下的余货可以佐证原成本。
   const lot = ctx.previous?.turn === r.turn ? ctx.previous.companies[c.id].stock :
     c.stock && c.stock.turn < r.turn ? c.stock : undefined
-  const { results, details } = splitResults(g, c, announcement ? lines.filter(l => !l.text.startsWith(announcement)) : lines, lot)
+  const { results, details } = splitResults(g, c, lines.filter(l =>
+    !(announcement && l.text.startsWith(announcement)) &&
+    !(opening && l.text.startsWith(opening.route + '胜利 · '))), lot)
+  if (opening) results.unshift({ kind: 'star', text: opening.text })
   const wave = fresh ? g.industry.waves.at(-1) : undefined
   const warning = details.find(x => x.kind === 'warn')
   const first = current || g.finish || results.length ? undefined : warning ?? details.find(x => x.kind === 'star')
@@ -275,7 +284,7 @@ export function RoundReport({ close, challenge = false }: { close: () => void; c
         <>
           {!challenge && <button className="link" onClick={() => go('industry', 'chronicle')}>本局年表</button>}
           <button className="primary push" data-focus onClick={close}>
-            {challenge ? '返回挑战结算' : g.finish ? '关闭简报' : '进入' + turnLabel(g)} <ArrowRight size={17} />
+            {challenge ? '返回挑战结算' : from === 'result' ? '返回结局' : g.finish ? '关闭简报' : '进入' + turnLabel(g)} <ArrowRight size={17} />
           </button>
         </>
       }

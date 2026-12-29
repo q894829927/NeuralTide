@@ -1108,6 +1108,60 @@ async function run() {
     assert.doesNotMatch(await market.innerText(), /317 分/)
     assert.ok(await market.locator('.project-plain').isEnabled())
 
+    // 只在本轮刚能开工时突出立项。越过分数线但资金不足、已达标多轮都不重复提示。
+    const sprint = structuredClone(race)
+    sprint.companies[0].market = sprint.companies[0].history.at(-1).market = 316.9
+    await save(sprint)
+    await l('.end-turn').click()
+    await btn('确认结束').click()
+    assert.match(await outcomes.innerText(), /商业 [\d.]+ \/ 317 分 · 可立项 · 全球云平台 113M/)
+    assert.doesNotMatch(await l('#report-events').textContent(), /商业胜利 · 提前立项/)
+    await shot('project-opening')
+    await btn(/^进入20/).click()
+    await l('.end-turn').click()
+    await btn('确认结束').click()
+    assert.doesNotMatch(await l('.report-body').innerText(), /可立项/)
+    const unfunded = structuredClone(sprint)
+    unfunded.companies[0].cash = 30
+    await readReport(skip(unfunded))
+    assert.doesNotMatch(await l('.report-body').innerText(), /可立项/)
+
+    // 商业验收看用户排名或产品结余。两条都不满足时，风险入口取代一般亏损提示。
+    const applying = structuredClone(race)
+    const applicant = applying.companies[0]
+    applicant.market = 320
+    applicant.project.market = 1
+    const reviewPlan = [{ kind: 'project', path: 'market' }]
+    const inspectEnd = async () => {
+      await save(applying, reviewPlan)
+      await l('.end-turn').click()
+      await btn('继续安排').waitFor()
+    }
+    await inspectEnd()
+    assert.equal(await l('.review-risk').count(), 0)
+    assert.ok(await l('.loss-reminder').isVisible())
+    for (const rival of applying.companies.slice(1)) {
+      rival.models = applicant.models.map(m => ({ ...m, id: rival.id + '-' + m.id, price: 9, quality: 80, stat: [80,80,80,80,80] }))
+    }
+    await inspectEnd()
+    assert.match(await l('.review-risk').innerText(), /商业验收有风险[\s\S]*用户数第 4 名 · 产品结余 -/)
+    assert.equal(await l('.loss-reminder').count(), 0)
+    await shot('review-risk')
+    await l('.review-risk').click()
+    assert.equal(await market.getAttribute('aria-current'), 'true')
+    assert.deepEqual((await get()).orders, reviewPlan)
+    applicant.cash = 75
+    await inspectEnd()
+    assert.match(await l('.review-risk').innerText(), /预计期末资金为负/)
+    assert.equal(await btn(/查看融资/).count(), 1)
+    applicant.cash = 1200
+    for (const m of applicant.models) Object.assign(m, { quality: 114, price: 25, stat: [114,114,114,114,114] })
+    await inspectEnd()
+    assert.equal(await l('.review-risk, .loss-reminder').count(), 0)
+    const approved = resolve(applying, [reviewPlan, [], [], []])
+    assert.equal(approved.finish.victory, 'market')
+    assert.ok(approved.companies[0].sales.some(s => s.revenue < s.service))
+
     // 两方都能申请二期时才比较达成率。不同路线使用各自的常规门槛。
     const duel = structuredClone(race)
     const [mine, challenger] = duel.companies
@@ -1697,6 +1751,22 @@ async function run() {
     assert.doesNotMatch(await l('dialog').innerText(), /去市场定价|下次结算|加入本轮计划/)
     await btn('经营明细').click()
     await l('.cash-breakdown').waitFor()
+    await btn('返回结局').click()
+    for (const method of ['Escape', '关闭']) {
+      await btn('末轮简报').click()
+      if (method === 'Escape') await p.keyboard.press('Escape')
+      else await l('dialog').getByRole('button', { name: '关闭', exact: true }).click()
+      await btn('查看棋盘').waitFor()
+    }
+    await btn('查看棋盘').click()
+    assert.equal(await l('.plan-toggle').innerText(), '对局结束')
+    assert.equal(await l('.ap-blips, .map-center.pending').count(), 0)
+    await shot('finished-campus')
+    await l('.mini-report').click()
+    await btn('关闭简报').click()
+    assert.equal(await l('dialog[open]').count(), 0)
+    await btn('查看结局').click()
+    await btn('末轮简报').waitFor()
     assert.deepEqual(errors, [])
     console.log('五家转型控件、黄金开局、免费体验比例、待办、董事会投资与改选、自动定价和手动调价、蒸馏、竞聘、共享数据、同行询价与定向采购、显卡代际研发、商业胜利双路径、全球算力网络、动态立项门槛、末轮简报、旧计划恢复与 7 种视口通过')
   } finally {
