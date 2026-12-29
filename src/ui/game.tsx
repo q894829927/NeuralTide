@@ -2,6 +2,7 @@ import { createContext, useContext, type PointerEvent, type ReactNode } from 're
 import { Zap, ArrowRight } from 'lucide-react'
 import type { Match, Action, Plan, Company, Design, Route } from '../game/types'
 import type { forecast } from '../game/economy'
+import type { commercialReview } from './victoryRace'
 import { actionCost } from '../game/plan'
 import type { Net } from '../network'
 import type { Prefs, Lesson } from '../storage'
@@ -63,6 +64,7 @@ export type GameUI = SessionProps & {
   plan: Plan
   orders: Action[]
   fx: ReturnType<typeof forecast>
+  commercial: ReturnType<typeof commercialReview>
   submit: (a: Action) => boolean
   can: (a: Action) => string
   undo: (i?: number) => void

@@ -937,7 +937,7 @@ function VictoryPaths() {
                 <div className={achieved ? 'met' : ''}>
                   {achieved ? <CheckCircle2 size={15} /> : <Circle size={15} />}
                   {!achieved ? (k === 'market' ? commercialGoal(me) : r.need) : k !== 'market' || g.finish ? '前置成就已完成'
-                    : metCardTarget(me) ? '显卡供应商已达标，无需额外发布模型' : '模型经营已达标，无需售卡'}
+                    : ctx.commercial.achievement}
                 </div>
                 {early && !g.finish && <small>{alternative}</small>}
                 {k === 'civic' && !g.finish && pending < 0 && canHear(g, me) && (

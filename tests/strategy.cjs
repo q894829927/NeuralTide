@@ -1383,6 +1383,47 @@ async function run() {
     assert.doesNotMatch(await l('.path-cards').innerText(), /当前达标|当前未达标|预计|申请验收|二期验收/)
     await shot('rival-finished')
 
+    const earlySteps = structuredClone(race)
+    Object.assign(earlySteps.companies[0], { models: company.models.slice(0, 2), tenders: 1 })
+    await save(earlySteps)
+    await nav('victory')
+    assert.match(await market.innerText(), /在售模型 2 \/ 4 · 中标 1 \/ 3 或用户领跑 0 \/ 4/)
+
+    // 两条前置途径都达成。上轮结余为负，本轮预计转正，零库存也可凭模型经营通过。
+    const hybrid = structuredClone(race)
+    const mixedBusiness = hybrid.companies[0]
+    Object.assign(mixedBusiness, { market: 320, sold: 12, tenders: 19 })
+    mixedBusiness.models.push(buildModel(hybrid, mixedBusiness, template(hybrid, mixedBusiness, 4, 1, 0, 'api')))
+    mixedBusiness.count++
+    for (const m of mixedBusiness.models) Object.assign(m, {
+      released: hybrid.turn - 1, price: 15, quality: 90, stat: [90,90,90,90,90],
+    })
+    for (const other of hybrid.companies.slice(1, 3))
+      other.models = mixedBusiness.models.map(m => ({ ...m, id: other.id + '-' + m.id, price: 11, quality: 97, stat: [97,97,97,97,97] }))
+    const hybridFirst = resolve(hybrid, [reviewPlan, [], [], []])
+    await readReport(hybridFirst)
+    assert.match(await outcomes.innerText(), /一期完成.*用户数排前二或产品结余为正/)
+    assert.doesNotMatch(await outcomes.innerText(), /当轮售卡/)
+    await p.keyboard.press('Escape')
+    assert.match(await advisor.innerText(), /可验收全球云平台[\s\S]*用户数排前二或产品结余为正/)
+    await nav('victory')
+    assert.match(await market.innerText(), /预计\s*产品结余\s*\+[\d.]+M/)
+    assert.doesNotMatch(await market.innerText(), /本轮售卡|未售卡/)
+    await market.locator('.goal-foot button').click()
+    assert.doesNotMatch(await l('.goal-details').innerText(), /本轮售卡|新货下轮/)
+    await shot('commercial-models')
+    await l('.goal-alternative summary').click()
+    assert.match(await l('.goal-details').innerText(), /本轮售卡且营业利润不为负/)
+    await p.keyboard.press('Escape')
+    await market.locator('.project-plain').click()
+    await l('.end-turn').click()
+    assert.equal(await l('.review-risk').count(), 0)
+    const hybridEnd = resolve(hybridFirst, [reviewPlan, [], [], []])
+    assert.equal(hybridEnd.finish.victory, 'market')
+    await save(hybridEnd)
+    await btn('末轮简报').click()
+    assert.match(await l('.final-outcome').innerText(), /产品结余达标 · 用户数第 3 名/)
+
     // 售卡和模型两条路径互相独立，不能把另一条路径显示为剩余待办。
     const supplier = structuredClone(race)
     const vendor = supplier.companies[0]

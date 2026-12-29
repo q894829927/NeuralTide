@@ -81,7 +81,7 @@ import { Resources, Market, Business } from './Operations'
 import { Industry, Victory } from './Strategy'
 import { Origins } from './Origins'
 import { GoalStrip, GoalGuide } from './Goals'
-import { commercialOptions, nextProject, reviewRace, reviewRisk, rivalBrief, rivalProjects } from './victoryRace'
+import { commercialOptions, commercialReview, nextProject, reviewRace, reviewRisk, rivalBrief, rivalProjects } from './victoryRace'
 import { load, save } from '../storage'
 import { cityLimit, offices, CITIES_OPEN, cityOffer } from '../game/cities'
 import { Overlays } from './Overlays'
@@ -544,7 +544,8 @@ function tips(ctx: GameUI, onMap = false): Advice[] {
       (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
       pendingProject === 'civic' && canHear(g, me) && plan.ap >= 2
         ? (sanctioned(g, me) ? '上轮受到谴责。' : '对手有降价抢客记录。') + '花 2 点行动可同时听证和验收。'
-        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') + focusedReview(g, pendingProject, me) + '。',
+        : (me.project[pendingProject] ? '本轮可申请验收。' : '最快下轮验收。') +
+          (pendingProject === 'market' ? ctx.commercial.rule : focusedReview(g, pendingProject)) + '。',
       () => go('victory'),
       true
     )
@@ -1272,7 +1273,8 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
   // 只在结束确认里略过零星亏损。市场仍展示每款产品的实际预估。
   const minorLoss = fx.profit > 0 && productBalance(fx) > 0 && plan.me.cash + fx.profit >= 0 &&
     round(sum(losses.map(contribution))) > -1
-  const risk = useMemo(() => prefs.autoEnd ? undefined : reviewRisk(g, plan.me, fx, orders), [prefs.autoEnd, g, plan.me, fx, orders])
+  const commercial = useMemo(() => commercialReview(g, plan.me, fx), [g, plan.me, fx])
+  const risk = useMemo(() => prefs.autoEnd ? undefined : reviewRisk(g, plan.me, fx, orders, commercial), [prefs.autoEnd, g, plan.me, fx, orders, commercial])
   const reminder = risk ?? (noProduct ? 'empty' : losses.length && !minorLoss ? losses : undefined)
   function end() {
     if (g.finish) return open('result')
@@ -1341,6 +1343,7 @@ function Campaign(props: SessionProps & { advanced: boolean; previous?: Match; a
     orders,
     plan,
     fx,
+    commercial,
     undo,
     clear,
     go,

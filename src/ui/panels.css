@@ -2001,7 +2001,7 @@ button.receipt:hover {
 .goal-item > svg {
   justify-self: end;
 }
-@media (max-height: 760px) and (min-width: 661px) {
+@media (max-height: 760px) {
   .modal-content:has(.goal-details) { padding-block: 11px }
   .goal-details.stack { gap: 10px }
   .goal-details .stack.tight { gap: 6px }
@@ -2024,6 +2024,7 @@ button.receipt:hover {
     flex: 1;
     padding-inline: 6px;
   }
+  .goal-details .note { padding: 10px }
   .goal-details .spread {
     flex-wrap: wrap;
   }

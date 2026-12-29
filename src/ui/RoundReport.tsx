@@ -36,7 +36,7 @@ function cardReceipts(sales: Line[], lot: Company['stock']) {
 }
 
 // 旧简报只有整句记录。只提取确定的结算结果，未识别的消息原样保留在动态里。
-function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']) {
+function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock'], commercialRule: string) {
   const results: Line[] = [], details: Line[] = [], sales: Line[] = []
   let stock: Line | undefined
   for (const line of lines) {
@@ -45,7 +45,7 @@ function splitResults(g: Match, c: Company, lines: Line[], lot: Company['stock']
     const cloud = text.match(/^本轮挂牌 (\d+) 点云算力，成交 (\d+) 点，其中外部客户租用 (\d+) 点。扣除电费后收入 (.+)$/)
     if (phase) {
       const milestone = text.split('。')[0] + '。'
-      const rule = focusedReview(g, phase, c).replace('本轮售卡', '验收当轮售卡')
+      const rule = phase === 'market' ? commercialRule.replace('本轮售卡', '验收当轮售卡') : focusedReview(g, phase)
       results.unshift({ ...line, text: milestone + (g.finish ? '' : '二期验收 · ' + rule + '。') })
     } else if (/^「[^」]+」验收未通过。/.test(text)) {
       results.unshift(line)
@@ -217,7 +217,7 @@ export function RoundReport({ close, from }: { close: () => void; from?: 'episod
     c.stock && c.stock.turn < r.turn ? c.stock : undefined
   const { results, details } = splitResults(g, c, lines.filter(l =>
     !(announcement && l.text.startsWith(announcement)) &&
-    !(opening && l.text.startsWith(opening.route + '胜利 · '))), lot)
+    !(opening && l.text.startsWith(opening.route + '胜利 · '))), lot, ctx.commercial.rule)
   if (opening) results.unshift({ kind: 'star', text: opening.text })
   const wave = fresh ? g.industry.waves.at(-1) : undefined
   const warning = details.find(x => x.kind === 'warn')

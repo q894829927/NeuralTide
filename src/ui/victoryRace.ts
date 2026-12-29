@@ -1,12 +1,12 @@
 import { ROUTES, ROUTE_KEYS } from '../game/catalog'
-import { clearMarkets, CORE_LIMIT, finishedStage, projectFee, projectName, projectProgress, projectRatio, projectReason, projectRivals } from '../game/economy'
+import { clearMarkets, CORE_LIMIT, finishedStage, prerequisites, projectFee, projectName, projectProgress, projectRatio, projectReason, projectRivals } from '../game/economy'
 import { metCardTarget } from '../game/gpu'
 import { CLOUD_TARGET } from '../game/cloud'
 import { lengthOf } from '../game/history'
 import { maxBy, round } from '../game/math'
 import { preview } from '../game/plan'
 import { ratedQuality } from '../game/products'
-import { canHear, civicWait, productBalance, review, sanctioned } from '../game/review'
+import { canHear, civicWait, focusedReview, productBalance, review, sanctioned, SUPPLY_RULE } from '../game/review'
 import type { Action, Company, Match, Route } from '../game/types'
 import { activeEpisode } from './Episodes'
 import type { GameUI } from './game'
@@ -30,14 +30,8 @@ export function newProject({ g, original: c, previous, focusPath, adviceTurns }:
   return { path, route, text: `${route} ${c[path]} / ${target} 分 · 可立项 · ${projectName(c, path)} ${projectFee(g, c, path)}M` }
 }
 
-// 仅在已排二期时预检。沿用工坊的公开竞品和验收函数，未知的成交、衍生不提前记账。
-export function reviewRisk(g: Match, me: Company, fx: GameUI['fx'], orders: Action[]) {
-  const action = orders.find(a => a.kind === 'project')
-  if (!action || me.project[action.path] !== 2 || g.finish) return
-  const { path, hearing } = action
-  if (me.cash + fx.profit < 0) return { path, detail: '预计期末资金为负，可能触发紧急融资' }
-  if (!finishedStage(me, path)) return { path, detail: '按当前计划，前置成就已失效' }
-
+// 规划和结束确认都只代入公开竞品。未知的售卡、出租与衍生不提前记账。
+function projectedReview(g: Match, me: Company, fx: GameUI['fx'], path: Route, hearing?: boolean) {
   let projected = g
   if (path === 'market' || path === 'eco') {
     const roster = g.companies.map(c => c.id === me.id ? me : c)
@@ -48,11 +42,34 @@ export function reviewRisk(g: Match, me: Company, fx: GameUI['fx'], orders: Acti
     reports[me.id] = { ...reports[me.id], revenue, service, salary, upkeep, hosting: 0 }
     projected = { ...g, companies, reports }
   }
-  const state = review(projected, { ...me, sales: fx.sales }, path,
+  return review(projected, { ...me, sales: fx.sales }, path,
     { profit: fx.profit, sold: 0, forks: 0, hearing })
+}
+
+// 售满 10 批只解锁另一种途径。按模型经营就能通过时，不要求再售卡。
+export function commercialReview(g: Match, me: Company, fx: GameUI['fx']) {
+  const supplier = metCardTarget(me)
+  const [products, ...options] = prerequisites(me, 'market')
+  const modelsReady = products.current >= products.goal && options.some(t => t.current >= t.goal)
+  const estimate = !g.finish && (supplier || me.project.market)
+    ? projectedReview(g, me, fx, 'market') : undefined
+  const cards = supplier && !estimate?.met && (!me.models.length || (!!me.stock && fx.profit >= 0))
+  const achievement = !supplier ? '模型经营已达标，无需售卡'
+    : modelsReady ? '模型经营与显卡供应均已达标' : '显卡供应商已达标，无需额外发布模型'
+  return { estimate, cards, modelsReady, achievement, rule: cards ? SUPPLY_RULE : focusedReview(g, 'market') }
+}
+
+export function reviewRisk(g: Match, me: Company, fx: GameUI['fx'], orders: Action[], commercial: GameUI['commercial']) {
+  const action = orders.find(a => a.kind === 'project')
+  if (!action || me.project[action.path] !== 2 || g.finish) return
+  const { path, hearing } = action
+  if (me.cash + fx.profit < 0) return { path, detail: '预计期末资金为负，可能触发紧急融资' }
+  if (!finishedStage(me, path)) return { path, detail: '按当前计划，前置成就已失效' }
+
+  const state = path === 'market' && commercial.estimate ? commercial.estimate : projectedReview(g, me, fx, path, hearing)
   if (state.met) return
   if (path === 'market') {
-    if (metCardTarget(me) && g.companies[me.id].stock)
+    if (commercial.cards && g.companies[me.id].stock)
       return { path, detail: fx.profit < 0 ? '预计营业利润 ' + fx.profit + 'M，售卡回款不计入营业利润'
         : '按当前预估，还需本轮售出显卡' }
     const host = orders.find(a => a.kind === 'host')

@@ -40,8 +40,8 @@ export function commercialGoal(c: Company) {
   const [products, tenders, lead] = tasks
   const stock = products.label + ' ' + products.current + ' / ' + products.goal
   if (tenders.current >= tenders.goal || lead.current >= lead.goal) return stock
-  if (products.current < products.goal) return stock + '，另需中标 ' + tenders.goal + ' 次或用户领跑 ' + lead.goal + ' 轮'
-  return '采购中标 ' + tenders.current + ' / ' + tenders.goal + ' 或用户领跑 ' + lead.current + ' / ' + lead.goal + ' 轮'
+  const progress = '中标 ' + tenders.current + ' / ' + tenders.goal + ' 或用户领跑 ' + lead.current + ' / ' + lead.goal + ' 轮'
+  return products.current < products.goal ? stock + ' · ' + progress : '采购' + progress
 }
 
 // 只跟踪玩家选择的目标，不自动替玩家安排行动。
@@ -54,7 +54,7 @@ const sources: Record<Route, string> = {
     '每个领域首次通过认证得 4 点治理分，后续版本复审得 3 点。已认证产品的用户每轮最多贡献 4.1 点。你支持的议案通过时，你得 3 点。每签订一份合作协议，双方各得 1.5 点。持续合作、提升可靠性的技术与 AGI 试验也有贡献。',
 }
 export function ReviewStatus({ path, compact = false }: { path: Route; compact?: boolean }) {
-  const { g, me, fx, orders, inspect, focusPath } = useGame()
+  const { g, me, fx, commercial, orders, inspect, focusPath } = useGame()
   if (g.finish) {
     if (me.project[path] === 2) return <small className="mint">{review(g, me, path).detail}</small>
     if (!me.project[path]) return null
@@ -62,13 +62,15 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
     return failure ? <small className="amber">验收未通过 · {failure.text.split('。')[1]}</small> : null
   }
   const state = review(g, me, path)
-  const supplier = path === 'market' && metCardTarget(me)
-  const selling = path === 'market' && !supplier && cardsFirst(me)
+  const selling = path === 'market' && !metCardTarget(me) && cardsFirst(me)
+  const cardReview = path === 'market' && (commercial.cards || selling)
+  const rule = path !== 'market' ? focusedReview(g, path)
+    : selling ? '累计售卡满 ' + CARD_TARGET + ' 批后，' + SUPPLY_RULE : commercial.rule
   const hearing = path === 'civic' && orders.some((a) => a.kind === 'project' && a.hearing)
   const offer = path === 'civic' && canHear(g, me)
   const previous = path === 'market' || path === 'eco'
   // 一期完成前，验收指标只供查阅，不给出容易与立项条件混淆的达标结论。
-  const historyOnly = !g.companies[me.id].project[path]
+  const historyOnly = !g.companies[me.id].project[path] || (path === 'market' && metCardTarget(me) && !cardReview)
   return (
     <div className="review-status">
       <div className="spread goal-foot">
@@ -91,7 +93,7 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
           </button>
         )}
       </div>
-      <p>{selling ? '累计售卡满 ' + CARD_TARGET + ' 批后，' + SUPPLY_RULE : focusedReview(g, path, me)}。</p>
+      <p>{rule}。</p>
       {!selling && !historyOnly && <small>
         {hearing
           ? <span className="mint">已安排听证 · 声誉 {me.rep} / 45</span>
@@ -102,14 +104,16 @@ export function ReviewStatus({ path, compact = false }: { path: Route; compact?:
           {sanctioned(g, me) ? '上轮受谴责' : '有降价争议'}，听证可解除验收限制。
         </small>
       )}
-      {supplier || selling ? (
+      {cardReview ? (
         <small>
           预计<Term id="operatingProfit" /> <span className={fx.profit >= 0 ? 'mint' : 'amber'}>{signed(fx.profit)}M</span>（不含售卡收入）
           {!compact && !me.stock && g.turn + 1 < lengthOf(g) && '。本轮没有在售库存，新货下轮才能成交。'}
         </small>
       ) : path === 'market' && (
-        <small className={productBalance(fx) > 0 ? 'mint' : ''}>
-          预计<Term id="productBalance" /> {signed(productBalance(fx))}M
+        <small className={commercial.estimate?.met || productBalance(fx) > 0 ? 'mint' : ''}>
+          {commercial.estimate?.met && productBalance(fx) <= 0
+            ? '预计用户排名达标'
+            : <>预计<Term id="productBalance" /> {signed(productBalance(fx))}M</>}
         </small>
       )}
     </div>
@@ -186,7 +190,7 @@ export function GoalStrip() {
 }
 export function GoalGuide({ initial, close }: { initial: Route; close: () => void }) {
   const ctx = useGame()
-  const { g, me, fx, focusPath, track, go, open, can } = ctx
+  const { g, me, fx, commercial, focusPath, track, go, open, can } = ctx
   const [key, select] = useState<Route>(initial)
   const { target, difference, early, phase, alternative } = projectProgress(g, me, key)
   const r = ROUTES[key],
@@ -244,9 +248,9 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
   const scoring = sources[key] + (rewards ? `同行每用你的权重训练一款新模型，你得 ${rewards.peer} 点。社区每采用一次你的模型，你得 ${rewards.community} 点。每 4 次社区采用折算 1 次衍生成就。` : '')
   const cardScoring = cardScoreRule(me)
   const supplier = key === 'market' && metCardTarget(me)
-  const showCards = key === 'market' && cardsFirst(me, tasks)
-  const completed = !showCards && tasks.slice(1).find((t) => t.current >= t.goal)
-  const other = completed && tasks.slice(1).find((t) => t !== completed)
+  const completed = tasks.slice(1).find((t) => t.current >= t.goal)
+  const showCards = key === 'market' && (commercial.modelsReady ? commercial.cards : cardsFirst(me, tasks))
+  const other = !showCards && completed && tasks.slice(1).find((t) => t !== completed)
   const requirement = (t: Requirement, i: number) => {
     const done = t.current >= t.goal
     return (
@@ -254,7 +258,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
         <span className="fine">{i === 2 ? '或' : i === 1 ? '并且' : key === 'market' ? '持有' : '必须'}</span>
         <b>{t.label}</b>
         <span className={done ? 'mint' : 'soft'}>{t.current} / {t.goal}</span>
-        {done ? <Check className="mint" size={18} /> : (
+        {done ? <Check className="mint" size={18} /> : !(achieved && key === 'market') && (
           <button className="link" onClick={() => jump(t)}>
             {choices[t.key][0]} <ArrowRight size={13} />
           </button>
@@ -272,8 +276,37 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           显卡市场 <ArrowRight size={14} />
         </button>
       </div>
-      {!showCards && <small>二期需{SUPPLY_RULE}。</small>}
+      {supplier && !commercial.cards && <small>也可通过售卡验收 · {SUPPLY_RULE}（不含售卡收入）。</small>}
+      {!supplier && !showCards && <small>累计售满 {CARD_TARGET} 批后，也可凭售卡验收 · {SUPPLY_RULE}。</small>}
       {(explainScore || !showCards) && <small>{cardScoring}</small>}
+    </div>
+  )
+  const reviewFirst = key === 'market' && stage > 0 && achieved
+  const milestones = (
+    <div className="stack tight">
+      {achieved && !showCards && (
+        <b className="inline mint"><Check size={16} />
+          {key === 'market' ? commercial.achievement : '前置成就已达成'}
+        </b>
+      )}
+      {!achieved && <h4>前置成就{key === 'market' && ' · 满足任一途径即可'}</h4>}
+      {showCards && cards}
+      {!achieved && !showCards && key === 'market' && <b>模型经营</b>}
+      {!achieved && !showCards && requirements}
+      {(achieved || other || key === 'market') && (
+        <details key={key} className="goal-alternative">
+          <summary>{supplier && !showCards ? '其他验收方式 · 售卡'
+            : showCards ? '其他达成方式 · 经营模型' : achieved ? '查看成就明细' : '其他达成方式'}</summary>
+          {achieved && !showCards && requirements}
+          {other && requirement(other, 2)}
+          {!showCards && !explainScore && <small>{scoring}</small>}
+          {showCards ? <>
+            {requirements}
+            <small>{!explainScore && cardScoring}{sources.market}</small>
+            {(!supplier || commercial.cards) && <small>二期验收 · {focusedReview(g, 'market')}。预计<Term id="productBalance" /> {signed(productBalance(fx))}M</small>}
+          </> : key === 'market' && cards}
+        </details>
+      )}
     </div>
   )
   return (
@@ -324,30 +357,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
           {isComputeGrid(me, key) && <p>{COMPUTE_GRID.stages}</p>}
           {!showCards && explainScore && <p>{scoring}</p>}
         </div>
-        <div className="stack tight">
-          {achieved && !supplier && (
-            <b className="inline mint"><Check size={16} />
-              {key === 'market' ? '模型经营已达标，无需售卡' : '前置成就已达成'}
-            </b>
-          )}
-          {!achieved && <h4>前置成就{key === 'market' && ' · 满足任一途径即可'}</h4>}
-          {showCards && cards}
-          {!achieved && !showCards && key === 'market' && <b>模型经营</b>}
-          {!achieved && !showCards && requirements}
-          {(achieved || other || key === 'market') && (
-            <details key={key} className="goal-alternative">
-              <summary>{achieved && !showCards ? '查看成就明细' : '其他达成方式'}{showCards && ' · 经营模型'}</summary>
-              {achieved && !showCards && requirements}
-              {other && requirement(other, 2)}
-              {!showCards && !explainScore && <small>{scoring}</small>}
-              {showCards ? <>
-                {requirements}
-                <small>{!explainScore && cardScoring}{sources.market}</small>
-                <small>二期验收 · {focusedReview(g, 'market')}。预计<Term id="productBalance" /> {signed(productBalance(fx))}M</small>
-              </> : key === 'market' && cards}
-            </details>
-          )}
-        </div>
+        {!reviewFirst && milestones}
         <div className="note stack tight">
           <div className="spread">
             <b>胜利工程 · {stage} / 2</b>
@@ -376,6 +386,7 @@ export function GoalGuide({ initial, close }: { initial: Route; close: () => voi
             </small>
           )}
         </div>
+        {reviewFirst && milestones}
       </div>
     </Modal>
   )
