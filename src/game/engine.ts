@@ -1,7 +1,7 @@
 import type { Action, Bid, Company, Config, Match, Player, Ledger, Plan, Pact, SectorSnapshot } from './types'
 import { term } from '../text/terms'
 import { rng, shuffled, range, round, sum, clamp, maxBy, safeName } from './math'
-import { cloudClient, nextPivotBenefits, pivotNote } from './pivots'
+import { cloudClient, nextPivotBenefits, pivotNote, serviceLoad } from './pivots'
 import { challengeFor, deliveryIncome, deploymentLimit, facingMeta, inStudio, longText, panguProject, panguRenewal, professional, specialist, workflowLoad } from './traits'
 import { settleCommunity, openRewards, SERVICES, programTitle } from './programs'
 import {clearCards} from './gpu'
@@ -18,7 +18,7 @@ import { yearOf, eraAt, lengthOf, ERAS, firstTurnOf, yearsAfter } from './histor
 import { createRound, barAt, decisionFor } from './world'
 import { majorInvestment } from './board'
 import { paths, TECH, PAPERS } from './research'
-import { preview, tenderScore, TENURE, LEASE, activePacts } from './plan'
+import { preview, tenderScore, TENURE, LEASE, activePacts, MEETUP_SAVING } from './plan'
 import { settleRecruitment } from './recruitment'
 import { industrialVision, settleRisk } from './products'
 import { review, reviewText } from './review'
@@ -597,7 +597,7 @@ function operations(g: Match, old: Match, plans: Plan[]) {
       b = effects(g.rule === 'balance' ? old : g, c)
     c.sales = sales[c.id]
     const local = cloudClient(c)
-    if (local) advantage(g,c,pivotNote(c,local.name + ' · 预留 3 点算力，额外留住上轮 15% 的客户'))
+    if (local) advantage(g,c,pivotNote(c,local.name + ' · 预留 ' + serviceLoad(c) + ' 点算力，额外留住上轮 15% 的客户'))
     if (c.program?.endpoint) advantage(g,c,pivotNote(c,SECTORS[c.program.sector].name + ' · 预留 2 点算力，实收 82%'))
     if (c.faction === 14 && c.cluster) advantage(g,c,'集群研究 · 额外科研 +1，研究消耗 −' + (c.cluster >= 3 ? 12 : 8) + '%')
     if (c.faction === 17) {
@@ -947,8 +947,11 @@ export function resolve(old: Match, orders: Action[][]): Match {
     }
     if (c.faction === 7 && g.community?.some(w => w.turn === g.turn && w.owner === c.id && w.limit === 0 &&
         c.opened.some(m => m.id === w.model && m.size === 1))) advantage(g,c,'轻量部署 · 标准模型进入微型社区项目')
-    if (c.faction === 15 && ((c.communityForks ?? 0) > (old.companies[c.id].communityForks ?? 0) || c.forks > old.companies[c.id].forks))
-      advantage(g,c,'开放社区 · 每次社区采用或同行衍生额外获得 1 点科研')
+    if (c.faction === 15 && ((c.communityForks ?? 0) > (old.companies[c.id].communityForks ?? 0) || c.forks > old.companies[c.id].forks)) {
+      if (c.pivot >= 0) c.meetupCredit = true
+      advantage(g, c, '开放社区 · 每次社区采用或同行衍生额外获得 1 点科研' +
+        (c.meetupCredit ? '，下次开发者日省 ' + MEETUP_SAVING + 'M，优惠不叠加' : ''))
+    }
     if (c.faction===18 && g.community?.some(w=>w.turn===g.turn && w.owner===c.id && w.sector===2))
       advantage(g,c,'创作社区 · 创意内容模型每被社区采用一次，该领域品牌 +4')
   }

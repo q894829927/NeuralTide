@@ -25,7 +25,7 @@ export function programOptions(c: Company, sector: number): Service[] {
 }
 export function programReason(c:Company,sector:number,service:Service|'off',endpoint?:true){
  if(endpoint!==undefined&&(endpoint!==true||service!=='support'||!c.models.some(m=>m.sector===sector&&endpointEligible(c,m))))
-  return '高级托管需要上轮被社区采用或同行衍生的在售开源版'
+  return '高级托管需要过去两轮内被社区采用或同行衍生的在售开源版'
  if(!Number.isInteger(sector)||!SECTORS[sector])return '请选择领域'
  if(service==='off')return c.program?.sector===sector?'':'本领域还没有专项计划'
  if(!serviceKeys.includes(service))return '请选择有效方案'

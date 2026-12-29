@@ -3,7 +3,7 @@ import { review, productBalance, canHear } from './review'
 import { reserveBid } from './recruitment'
 import { availableHosts, facingMeta, inStudio, signatureData } from './traits'
 import { communityJobs, fitProject, recommendProgram, proposal } from './programs'
-import { cloudServer, deviceAdaptation, localDevice, operationReady, SWARM_COST, swarmReason, swarmUsed } from './pivots'
+import { cloudServer, deviceAdaptation, localDevice, operationReady, PRIVATE_CLOUD_LOAD, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from './pivots'
 import { suggestedName } from './modelNames'
 import type { Action, Company, Design, License, Match, Model, PactKind, Plan, Policy, Route, Style } from './types'
 import { dealerPlan, hardwarePlans, factory, metCardTarget, FOUNDRY_SAVING, DATA_POWER } from './gpu'
@@ -11,7 +11,7 @@ import { diplomaticOrder, estranged, attitude, hostileOrder, friendly, friendlyF
 import { originOrder } from './origins'
 import { ADJACENT, linked, offices, cityLimit, cityOffer, investmentCost } from './cities'
 import { idleCompute, cloudRate, FREE_HOST_LIMIT, CLOUD_TARGET } from './cloud'
-import { AP, MAX_ORDERS, METRIC, actionCost, preview, queue, tenderScore, activePacts } from './plan'
+import { AP, MAX_ORDERS, METRIC, meetupCost, actionCost, preview, queue, tenderScore, activePacts } from './plan'
 import { ROUTE_KEYS, FACTIONS, SECTORS, TALENTS } from './catalog'
 import { BRIDGES, TECH, techInfo, researchRecords, knows, slotId, PAPERS, paperInfo } from './research'
 import {
@@ -202,12 +202,7 @@ function selectLaunch(g: Match, p: Plan, route: Route, random: () => number): De
   const oldLocal = c.faction === 11 && c.pivot === 1 && !open
     ? c.models.find(m => m.sector === sector && m.license === 'private' && m.released < g.turn) : undefined
   if (oldLocal && (oldLocal.certified || customers(g)[sector].buyer.license !== 'private')) license = 'api'
-  const appleCloud = c.faction === 19 && c.pivot === 1
-  const keepDevice = appleCloud && !c.models.some(m => m.sector !== sector && localDevice(m)) &&
-    c.models.some(m => m.sector !== sector && cloudServer(m))
-  if (appleCloud && scale >= 2 && !c.models.some(cloudServer) &&
-      c.models.some(m => m.sector !== sector && localDevice(m))) license = 'api'
-  const d = template(g, c, sector, localBase || keepDevice ? 0 : scale, p.used, license)
+  const d = template(g, c, sector, localBase ? 0 : scale, p.used, license)
   const data = feedback(g, c).available
   if (data > 0) {
     const priority = customers(g)[sector].buyer.priority
@@ -435,6 +430,10 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     return true
   }
   for (const a of administrative(g, start, route, random)) submit(a)
+  // 算力紧张时先释放预留，避免排完训练才关闭服务，已经支付了补租费用。
+  if (start.faction === 19 && start.pivot === 1 && start.privateCloud !== undefined &&
+      (effects(g, start).supply <= 2 || (start.sales.find(s => s.sector === start.privateCloud)?.units ?? 0) < 1))
+    submit({ kind: 'privateCloud', sector: -1 })
   const n = easy && random() < 0.72 ? 2 : 3
   const used = (k: Action['kind']) => orders.some((a) => a.kind === k)
   const target = goals(g)
@@ -675,11 +674,9 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
       for (const m of c.models) {
         if (!auditInfo(g, c, m).reason) {
           const novel = !c.sectorsAudited.includes(m.sector)
-          const server = c.faction === 19 && c.pivot === 1 && cloudServer({ ...m, certified: true }) &&
-            c.models.some(localDevice) && !c.models.some(cloudServer)
           option(
             { kind: 'audit', sector: m.sector },
-            (guard || m.benchmark || server ? 10.2 : 6.1) +
+            (guard || m.benchmark ? 10.2 : 6.1) +
               (m.released === g.turn && riskFor(g, c, m) > 0 ? 4 : 0) +
               (novel ? 0.9 : 0) +
               (customers(g)[m.sector].buyer.priority === 4 ? 0.75 : 0)
@@ -827,7 +824,7 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
         }
       }
     }
-    if (!used('meetup') && c.nextMeet <= g.turn && c.openCount && c.cash >= 9) {
+    if (!used('meetup') && c.nextMeet <= g.turn && c.openCount && c.cash >= meetupCost(c)) {
       const pick = meetupPick(g, c)
       option({ kind: 'meetup', ...(pick && { recommend: pick.id }) }, Math.max(pick?.weight ?? 0, eco ? 9.2 : 3.2))
     }
@@ -943,9 +940,13 @@ export function botOrders(g: Match, id: number, fixed?: Route): Action[] {
     const best = maxBy(p.me.models.filter(m=>!swarmReason(p.me,m.sector)),m=>g.env.demand[m.sector])
     if (best) submit({kind:'swarm',sector:best.sector})
   }
-  if (p.me.faction === 19 && p.me.pivot === 1 && p.me.models.some(cloudServer)) {
-    const best = maxBy(p.me.models.filter(localDevice),m=>p.me.sales.find(s=>s.sector===m.sector)?.units ?? 0)
-    if (best && best.sector !== p.me.privateCloud) submit({kind:'privateCloud',sector:best.sector})
+  if (p.me.faction === 19 && p.me.pivot === 1 && !used('privateCloud') && p.me.models.some(cloudServer)) {
+    // 先安排正常研发和认证。只用余量服务已有客户，不为凑齐端云组合降低新品规格。
+    const available = effects(g, p.me).supply + serviceLoad(p.me) - p.used
+    const clients = (m: Model) => p.me.sales.find(s => s.sector === m.sector)?.units ?? 0
+    const best = maxBy(p.me.models.filter(localDevice), clients)
+    const sector = best && clients(best) >= 1 && available >= PRIVATE_CLOUD_LOAD ? best.sector : -1
+    if (sector !== (p.me.privateCloud ?? -1)) submit({ kind: 'privateCloud', sector })
   }
   const ops = recommendProgram(g, p.me, route)
   if (ops) submit(ops)

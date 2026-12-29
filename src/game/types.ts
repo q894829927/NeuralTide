@@ -267,6 +267,7 @@ export type Company = Player & {
   proofs: { test: number; model: string; turn: number; value: number }[]
   program?:Program
   privateCloud?: number
+  meetupCredit?: true
   endpointOffers?: string[]
   operationBonus?: 3 | 6
   dgxRestock?: { generation: number; turn: number }

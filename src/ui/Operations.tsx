@@ -47,14 +47,14 @@ import {
 } from './common'
 import { Programs, Projects } from './Programs'
 import { challengeFor, deliveryIncome, inStudio, industryModel, longText, PANGU_KEEP, panguProject, platformLoad, smallPartner, workflowLoad } from '../game/traits'
-import { cloudClient, cloudServer, localDevice, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from '../game/pivots'
+import { cloudClient, cloudServer, localDevice, PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from '../game/pivots'
 import { availableProgram, programTitle, openRewards, communityJobs, fitProject } from '../game/programs'
 import { Equipment } from './Equipment'
 import { Diplomacy } from './Diplomacy'
 import { installed, cardUpkeep, cardInquiries, dataPower, DATA_SAVING } from '../game/gpu'
 import { estranged, friendly } from '../game/relations'
 import { FACTIONS, TALENTS, LICENSE, STATS, COLORS, SECTORS, PACTS } from '../game/catalog'
-import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts } from '../game/plan'
+import { TENURE, LEASE, TENDER_RATE, tenderScore, activePacts, MEETUP_SAVING, METRIC, meetupCost } from '../game/plan'
 import { ARCH, operatingFee, priceRate, serviceRate, forecast, SCALE, customerMatch, flagshipPrice, flagshipOffer } from '../game/economy'
 import { customers } from '../game/demand'
 import { phaseInfo } from '../game/industry'
@@ -792,7 +792,7 @@ function PivotService({ m }: { m: Model }) {
     return (
       <div className="spread">
         <small className={cloudClient(me)?.id === m.id ? 'mint' : ''}>
-          {server ? '由「' + server.name + '」协同，预留 3 点算力，额外留住上轮 15% 的客户。'
+          {server ? '由「' + server.name + '」协同，预留 ' + PRIVATE_CLOUD_LOAD + ' 点算力，额外留住上轮 15% 的客户。'
             : (selected ? '端云协同暂停。' : '') + '需要已认证的非端侧大型或旗舰商业 API。'}
         </small>
         {selected && pending >= 0 ? <button className="minor" onClick={() => undo(pending)}>撤销端云协同</button> :
@@ -1235,9 +1235,18 @@ function Meetup() {
       const score = fitProject(g, c.id === me.id ? me : c, m, job, c.id === me.id, m.id)
       return score ? [{ id: m.id, title: SECTORS[m.sector].short + ' · ' + c.name + ' / ' + m.name + ' · ' + score.value + ' 分' }] : []
     }))) : []
-  const pending = plan.rows.find(r => r.action.kind === 'meetup')?.action
+  const row = plan.rows.find(r => r.action.kind === 'meetup')
+  const pending = row?.action
+  const cost = row ? -row.cash : meetupCost(me)
   const recommend = pending?.kind === 'meetup' ? pending.recommend : options.find(x => x.id === choice)?.id
   return <>
+    <p>集中维护开源文档并举行技术分享。花费 {cost}M，获得 2.5 点生态分和 2 点声誉。本轮开发者项目选用评分 +3，下轮为筹备期。</p>
+    {me.faction === 15 && me.pivot >= 0 && (
+      <small className={cost < METRIC.meetup ? 'mint' : ''}>
+        {cost < METRIC.meetup ? '本次已抵扣 ' + (METRIC.meetup - cost) + 'M。' : ''}
+        自家权重被社区采用或同行衍生，下次开发者日省 {MEETUP_SAVING}M，优惠不叠加。
+      </small>
+    )}
     {hub && <>
       <small>推荐一个已开放版本，社区评选时年龄扣分减半，设备上限放宽一档。推荐同行入选可获 2 点科研和 1 点生态分，采用归原作者。</small>
       <select style={{minWidth:0,maxWidth:'100%'}} aria-label="开发者日推荐模型" value={recommend ?? ''} disabled={!!pending || !options.length}
@@ -1334,10 +1343,6 @@ export function Business() {
           <div className="panel stack">
             <Scene id={4} />
             <h3>开发者日</h3>
-            <p>
-              集中维护开源文档并举行技术分享。花费 9M，获得 2.5 点生态分和 2 点声誉。本轮开发者项目选用评分
-              +3，下轮为筹备期。
-            </p>
             <Meetup />
           </div>
           <div className="stack">

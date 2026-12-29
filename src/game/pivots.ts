@@ -17,14 +17,16 @@ export function dgxFree(g: Match, c: Company, a: Action, rows: Plan['rows']) {
 }
 
 export const localDevice = (m: Design) => m.size === 0 || m.arch === 'edge'
+// 免费适配版仍能作为普通训练的基座，但不能继续传递免费资格。
 export function deviceAdaptation(g: Match, c: Company, d: Design) {
   if (c.faction !== 19 || c.pivot !== 0 || !d?.base || !localDevice(d)) return false
   const versions = [...c.models, ...c.retired]
   return versions.some(m => m.id === d.base && m.released < g.turn && m.owner === c.id &&
-    m.provider === undefined && m.sector !== d.sector && localDevice(m)) &&
+    m.provider === undefined && m.sector !== d.sector && localDevice(m) && !m.adapted) &&
     !versions.some(m => m.adapted && (m.base === d.base || m.released === g.turn))
 }
 
+export const PRIVATE_CLOUD_LOAD = 1
 export const cloudServer = (m: Model) =>
   m.license === 'api' && m.size >= 2 && !localDevice(m) && m.certified
 export function cloudClient(c: Company) {
@@ -55,9 +57,15 @@ export function migrationSource(c: Company, d: Design) {
   return c.models.find(m => m.id === d.base && m.sector === d.sector && m.license === 'private')
 }
 
+// 用结算时的在售版本核对衍生。下一轮同行即使换代，也不会抹掉上轮的真实使用记录。
+export function endpointUsed(g: Match, m: Model, turn: number) {
+  return g.community?.some(w => w.turn === turn && w.model === m.id) ||
+    g.companies.some(o => o.id !== m.owner && o.models.some(x => x.released === turn && x.base === m.id))
+}
+
 export const endpointEligible = (c: Company, m: Model) =>
   c.faction === 15 && c.pivot === 1 && m.license === 'open' && !!c.endpointOffers?.includes(m.id)
-export const serviceLoad = (c: Company) => cloudClient(c) ? 3 : c.program?.endpoint ? 2 : 0
+export const serviceLoad = (c: Company) => cloudClient(c) ? PRIVATE_CLOUD_LOAD : c.program?.endpoint ? 2 : 0
 
 // 在本轮市场、采购和工程都结算完后再更换次轮权益，不改旧快照或开放权重副本。
 export function nextPivotBenefits(g: Match, old: Match, plan: Plan) {
@@ -72,10 +80,8 @@ export function nextPivotBenefits(g: Match, old: Match, plan: Plan) {
       else delete c.operationBonus
       break
     case 15: {
-      const offers = c.models.filter(m => m.license === 'open' && (
-        g.community?.some(w => w.turn === g.turn && w.model === m.id) ||
-        g.companies.some(o => o.id !== c.id && o.models.some(x => x.released === g.turn && x.base === m.id))
-      )).map(m => m.id)
+      const offers = c.models.filter(m => m.license === 'open' &&
+        (endpointUsed(g, m, g.turn) || endpointUsed(old, m, g.turn - 1))).map(m => m.id)
       if (offers.length) c.endpointOffers = offers
       else delete c.endpointOffers
       if (c.program?.endpoint && !c.models.some(m => m.sector === c.program!.sector && endpointEligible(c, m)))

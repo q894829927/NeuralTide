@@ -10,8 +10,8 @@ import {TECH} from '../game/research'
 import {projectName} from '../game/economy'
 import {friendly,estranged} from '../game/relations'
 import {
- APPLICATIONS,GPUS,SLOTS,CARD_TARGET,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
- dgxPower,installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
+ APPLICATIONS,GPUS,SLOTS,CARD_TARGET,NVIDIA_ORDER_SCORE,GPU_GAIN,GPU_PREMIUM,GPU_RESEARCH,FOUNDRY_SAVING,researchGeneration,
+ dgxPower,nextDgxGeneration,installed,currentGen,generation,chip,vendors,listing,cardReason,cardName,cardSummary,cardChange,cardSaving,
  ASCEND,ASCEND_YEAR,ASCEND_FOCUS,LINK_POWER,INDUSTRY_SAVING,ascendFactory,canDesignAtlas,canSupplyAtlas,preferredBrand,dealer,linkPower,hasIndustry,
  sellerName,cardTerms,factory,canSell,supplyTarget,budgetFor,buyersMarket,bounds,recycle,scoreCards,cardInquiries
 } from '../game/gpu'
@@ -240,7 +240,9 @@ function Supply({inquiries:baseInquiries}:{inquiries:Inquiries}){
  <div className="spread"><b className="inline"><Truck size={16}/> 下轮外部采购 · {forecast.client}</b><b>{budget}M / 批</b></div>
  <small>{APPLICATIONS[forecast.use]}卡优先 · 采购 {forecast.quantity} 批 · {to>=0?'定向供货不参加外部采购':price>budget?'报价超出预算，仅可向同行供货':'优先采购低于预算幅度更大的显卡'}</small>
  </div>
- <small>每批商业分 · 同行 +{scoreCards(1,true)} 点　外部 +{scoreCards(1,false)} 点　自用或回收不计分</small>
+ {factory(me)?
+  <small>同行每批商业 +{scoreCards(me,1,true)}。外部订单成交前累计售出不足 {CARD_TARGET} 批，每批 +3.3。达到 {CARD_TARGET} 批后每笔外部订单 +{NVIDIA_ORDER_SCORE}，收入和销量照计。自用或回收不计分。</small>:
+  <small>每批商业分 · 同行 +{scoreCards(me,1,true)} 点　外部 +{scoreCards(me,1,false)} 点　自用或回收不计分</small>}
  </section>
  <section className="panel stack">
  {first?<div className="gpu-design" role="group" aria-label="昇腾代际研发">
@@ -356,8 +358,10 @@ export function Equipment({inquiries}:{inquiries:Inquiries}){
  </div>
  </div>
  {me.faction===3&&me.pivot===0&&<small className={me.dgxRestock?.turn===g.turn?'mint':''}>
-   {me.dgxRestock?.turn===g.turn?'本轮备货省 1 点行动，生产与研发费用照付。':
-    '每代首次对外售完一笔至少 2 批的库存，下轮备货省 1 点行动。'}两批 NVIDIA 卡中含增强卡，装机方常驻算力 +2。
+   {me.dgxRestock?.turn===g.turn&&'本轮备货省 1 点行动，生产与研发费用照付。'}
+   {me.dgxRestock&&!GPUS[nextDgxGeneration(me)]?'本局已无下一次补货优惠。':
+    (me.dgxRestock?'从 '+GPUS[nextDgxGeneration(me)].name+' 起，':'')+'对外售完一笔至少 2 批的库存，下轮备货省 1 点行动。触发后跳过下一代。'}
+   两批 NVIDIA 卡中含增强卡，装机方常驻算力 +2。
  </small>}
  {me.faction===3&&me.pivot===1&&<small>DGX Cloud · 库存转自用与算力挂牌在同一轮安排，合计只用 1 点行动。</small>}
  <div key={tab}>{tab==='shop'?<Shop/>:tab==='stock'?<Stockbook/>:

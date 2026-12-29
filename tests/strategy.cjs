@@ -425,6 +425,7 @@ async function run() {
       phone.count++
       await save(apple)
       await place(apple, {kind:'privateCloud',sector:1})
+      assert.match(await l('body').innerText(), /预留 1 点算力，额外留住上轮 15% 的客户/)
       await btn(/撤销端云协同/).click()
       assert.deepEqual((await get()).orders, [])
       phone.pivot = 0
@@ -460,17 +461,20 @@ async function run() {
       const hub = product(15, sector, 'open')
       const hf = hub.companies[0]
       hf.pivot = 0
+      hf.meetupCredit = true
       hf.opened[0].size = 0
       await p.setViewportSize({width:390,height:844})
       await save(hub)
       await place(hub, {kind:'meetup',recommend:hf.opened[0].id})
-      await fit('.panel:has([aria-label="开发者日推荐模型"])', '开发者日推荐')
+      const eventPanel = '.panel:has([aria-label="开发者日推荐模型"])'
+      await fit(eventPanel, '开发者日推荐')
+      assert.match(await l(eventPanel).innerText(), /花费 3M[\s\S]*抵扣 6M/)
       hf.pivot = 1
       hf.endpointOffers = [hf.models[0].id]
       await save(hub)
       await place(hub, {kind:'program',service:'support',sector,endpoint:true})
       await fit('.program-page', '高级托管')
-      assert.match(await l('.program-page').innerText(), /82%/)
+      assert.match(await l('.program-page').innerText(), /含本轮还可用 1 轮[\s\S]*82%/)
       await p.setViewportSize({width:1280,height:692})
     }
     // 集群页与交易页共用自有额度。长期租约可训练但不能转售，短租和补租都会阻止挂牌。

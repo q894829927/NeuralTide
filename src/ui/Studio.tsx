@@ -363,6 +363,7 @@ export function Studio() {
   const first = !expert && options[0]?.d
   const d: Design = { ...(draft ?? (first ? { ...first, name: suggestedName(g, me, first) } : initial)) }
   const operation = operationReady(g, me, d)
+  const adaptedBase = bases.some(m => m.id === d.base && m.adapted)
   if (!operation || d.data[2] < 2) delete d.operation
   const sector = SECTORS[d.sector]
   const buyer = customersBy[d.sector],
@@ -709,8 +710,9 @@ export function Studio() {
               )}
               {me.faction === 19 && me.pivot === 0 && localDevice(d) && (
                 <small className={model.adapted ? 'mint' : ''}>{model.adapted ?
-                  '设备智能生态 · 适配省 1 点行动，免去 2 点可靠性扣减。' :
-                  '自有微型或端侧基础模型跨领域适配，每个基础版本和每轮各限一次。可在专家微调中选择。'}</small>
+                  '设备智能生态 · 省 1 点行动，免去 2 点可靠性扣减。该适配版再用于训练时按普通规则结算。' :
+                  adaptedBase ? '所选基座是免费适配版，可用于普通训练，不能再次免费适配。' :
+                  '选择自研微型或端侧基座跨领域适配可省 1 点行动。每轮、每个基座各一次，免费适配版不能继续带来优惠。'}</small>
               )}
               {me.faction === 19 && me.pivot === 1 && old && cloudServer(old) && me.privateCloud !== undefined &&
                 !me.models.some(m => m.id !== old.id && cloudServer(m)) &&

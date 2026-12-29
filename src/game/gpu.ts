@@ -132,7 +132,14 @@ export function quoteReason(g:Match,c:Company,params:Pick<CardOffer,'generation'
  return ''
 }
 export const supplyTarget=(g:Match,id:number)=>id<0?'公开出售':'仅向 '+g.companies[id].name+' 供货'
-export const scoreCards=(quantity:number,peer:boolean)=>round(quantity*(peer?4.5:3.3))
+// 先结算同行，再看外部客户下单前是否已达成供应商成就。跨过门槛的订单不拆分。
+export const NVIDIA_ORDER_SCORE=1.5
+export function scoreCards(seller:Company,quantity:number,peer:boolean){
+ if(peer)return round(quantity*4.5)
+ if(factory(seller)&&metCardTarget(seller))return NVIDIA_ORDER_SCORE
+ return round(quantity*3.3)
+}
+export const nextDgxGeneration=(c:Company)=>c.dgxRestock?c.dgxRestock.generation+2:0
 export const recycle=(o:CardOffer)=>Math.floor(o.cost*0.55)
 
 // 比较整组机位。换掉一批卡可能拆散互联，或使保留的另一批卡生效。
@@ -240,7 +247,7 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
   const cash=price*qty
   if(vendor>=0&&!own){
    const c=g.companies[vendor]
-   const gain=scoreCards(qty,buyer>=0)
+   const gain=scoreCards(c,qty,buyer>=0)
    c.cash=round(c.cash+cash)
    c.sold=(c.sold||0)+qty
    c.cardRevenue=(c.cardRevenue||0)+cash
@@ -302,7 +309,7 @@ export function clearCards(g:Match,old:Match,plans:Plan[]){
   if(stock){
    // 在回收余货之前判定，避免把自用、回收或两笔不同订单合并为售罄。
    if(factory(c)&&c.pivot===0&&!stock.quantity&&typeof stock.soldFromLot==='number'&&stock.soldFromLot>=2&&
-      c.dgxRestock?.generation!==stock.generation){
+      stock.generation>=nextDgxGeneration(c)){
     c.dgxRestock={generation:stock.generation,turn:g.turn+1}
     report(c.id,'DGX 整机平台 · 本单全部售出，下轮备货省 1 点行动。','good')
    }

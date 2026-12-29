@@ -214,7 +214,7 @@ test('黄金时代两席同轮转型后定向供货，主机拒绝经销商研�
     await host.close()
   }
 })
-test('苹果端云协同与 Hugging Face 高级托管由主机按席位和上轮实际衍生校验', async () => {
+test('苹果端云协同与 Hugging Face 高级托管由主机按席位和最近两轮实际衍生校验', async () => {
   const host = await serve({ root: resolve('dist/site'), port: 0 })
   try {
     const apple = await client(host.url), hub = await client(host.url)
@@ -245,7 +245,7 @@ test('苹果端云协同与 Hugging Face 高级托管由主机按席位和上轮
     const endpoint: Action = { kind: 'program', service: 'support', sector: 3, endpoint: true }
     const connect: Action = { kind: 'privateCloud', sector: 0 }
     hub.send({ type: 'submit', turn: g.turn, orders: [endpoint] })
-    assert.match((await hub.next('error')).message, /上轮/)
+    assert.match((await hub.next('error')).message, /过去两轮/)
     hub.send({ type: 'submit', turn: g.turn, orders: [connect] })
     assert.match((await hub.next('error')).message, /私密云计算/)
     const base = g.companies[1].opened[0].id
@@ -256,7 +256,10 @@ test('苹果端云协同与 Hugging Face 高级托管由主机按席位和上轮
     assert.equal(g.companies[0].privateCloud, 0)
     assert.equal(g.companies[1].forks, 1)
     assert.deepEqual(g.companies[1].endpointOffers, [base])
-    await advance([], [endpoint])
+    assert.equal(g.companies[1].meetupCredit, true)
+    await advance([], [])
+    assert.deepEqual(g.companies[1].endpointOffers, [base])
+    await advance([], [endpoint, { kind: 'meetup' }])
     assert.ok(g.reports[1].advantages?.some(line => line.includes('实收 82%')))
     assert.ok(g.reports[1].lines.some(line => line.text.includes('企业办公「高级托管」本轮维护费为 2M')))
     apple.socket.close()

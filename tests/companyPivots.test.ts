@@ -1,14 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FACTIONS, STANDARD } from '../src/game/catalog'
+import { botOrders } from '../src/game/bot'
 import { newMatch, resolve } from '../src/game/engine'
 import { buildModel, customerMatch, effects, forecast, template } from '../src/game/economy'
 import { DOSSIERS } from '../src/game/dossiers'
-import { AP, preview, queue, tenderScore } from '../src/game/plan'
+import { AP, meetupCost, preview, queue, tenderScore } from '../src/game/plan'
 import { cloudClient, nextPivotBenefits, serviceLoad } from '../src/game/pivots'
 import { invoiceRate, retainedShare, unitRate } from '../src/game/products'
 import { communityJobs, fitProject, programFee } from '../src/game/programs'
-import { cardChange, cardPower, dgxPower, installed, owned } from '../src/game/gpu'
+import { buyersMarket, cardChange, cardPower, currentGen, dgxPower, installed, owned, scoreCards } from '../src/game/gpu'
 import { slotId } from '../src/game/research'
 import type { Action, Design, License, Match } from '../src/game/types'
 
@@ -68,7 +69,7 @@ test('五家转型以经营实绩解锁，保留互斥和 1 点行动，原有�
 const lot = (quantity: number, to = 1): Action => ({ kind: 'supply', quantity, to, use: 'training', price: 18 })
 const buy = (slot: number): Action => ({ kind: 'buyCard', vendor: 0, slot })
 const host = (units: number): Action => ({ kind: 'host', units, rate: 60 })
-test('DGX 对外售罄按同一笔备货跟踪，每代一次。双卡组合随换卡生效或消失', () => {
+test('DGX 对外售罄按同一笔备货跟踪。双卡组合随换卡生效或消失', () => {
   const g = next(game(3, 0), [{ kind: 'supply', use: 'training', quantity: 2, to: 1, price: 18, develop: true }])
   const one = next(g, [], [buy(0)])
   assert.equal(one.companies[0].stock?.soldFromLot, 1)
@@ -88,6 +89,49 @@ test('DGX 对外售罄按同一笔备货跟踪，每代一次。双卡组合随�
   assert.equal(preview(next(two), 0, [lot(2)]).ap, AP - 1)
   const again = next(next(next(two, [lot(2)]), [], [buy(0)]), [], [buy(1)])
   assert.equal(preview(again, 0, [lot(2)]).ap, AP - 1)
+})
+test('整机平台售罄后跳过一代。英伟达售满十批后才按外部订单计分，收入、批数和同行照旧', () => {
+  let g = next(next(next(game(3, 0), [lot(2)]), [], [buy(0)]), [], [buy(1)])
+  const earned = g.companies[0].dgxRestock!
+  assert.equal(earned.generation, 0)
+  while (currentGen(g) < 1) g = next(g)
+  const listed = next(g, [lot(2, -1)])
+  const order = buyersMarket(listed)
+  assert.equal(order.quantity, 2)
+  assert.equal(order.use, 'training')
+  assert.ok(order.budget >= 18)
+  assert.equal(listed.companies[0].stock?.generation, 1)
+  const sold = next(listed)
+  const [vendor, dealer] = sold.companies
+  assert.equal(sold.reports[0].hardware, 36)
+  assert.equal(vendor.sold, 4)
+  near(vendor.market - listed.companies[0].market, 6.6)
+  const early = structuredClone(listed)
+  early.companies[0].sold = 9
+  const crossed = next(early)
+  near(crossed.companies[0].market - early.companies[0].market, 6.6)
+  const split = next(early, [], [buy(0)])
+  assert.equal(split.companies[0].sold, 11)
+  assert.equal(split.reports[0].hardware, 36)
+  near(split.companies[0].market - early.companies[0].market, 4.5 + 1.5)
+  const late = structuredClone(listed)
+  late.companies[0].sold = 10
+  const mature = next(late)
+  assert.equal(mature.reports[0].hardware, 36)
+  assert.equal(mature.companies[0].sold, 12)
+  near(mature.companies[0].market - late.companies[0].market, 1.5)
+  assert.equal(scoreCards(mature.companies[0], 3, false), 1.5)
+  assert.equal(scoreCards(mature.companies[0], 1, true), 4.5)
+  assert.equal(scoreCards({ ...dealer, sold: 10 }, 2, false), 6.6)
+  assert.equal(scoreCards(dealer, 2, false), 6.6)
+  assert.equal(scoreCards(vendor, 1, true), 4.5)
+  assert.equal(scoreCards(dealer, 1, true), 4.5)
+  assert.deepEqual(vendor.dgxRestock, earned)
+  assert.equal(preview(sold, 0, [lot(2)]).ap, AP - 1)
+  assert.equal(currentGen(sold), 2)
+  const eligible = next(next(next(sold, [lot(2)]), [], [buy(0)]), [], [buy(1)])
+  assert.deepEqual(eligible.companies[0].dgxRestock, { generation: 2, turn: eligible.turn })
+  assert.equal(preview(eligible, 0, [lot(2)]).ap, AP)
 })
 test('DGX 回收、自用或拆成两笔单批供货都不能获得售罄返还', () => {
   const single = next(next(game(3, 0), [lot(1)]), [], [buy(0)])
@@ -128,7 +172,7 @@ test('DGX Cloud 合办不受顺序影响。只按实际出租和已装机续期�
   assert.equal(preview(short, 0, [host(1)]).ap, AP - 1)
 })
 
-test('苹果适配只免自研跨领域小模型的行动和可靠性扣减，同轮、同源、非本地与同行基座均受限', () => {
+test('苹果免费适配每轮、每个独立基座各一次。免费版仍可普通衍生，下架后也不能接力免费适配', () => {
   const start = game(19, 0)
   const g = next(start, [launch(design(start, 0)), launch(design(start, 1))], [launch(design(start, 1, 0, 'open', 1))])
   const c = g.companies[0]
@@ -147,8 +191,18 @@ test('苹果适配只免自研跨领域小模型的行动和可靠性扣减，�
   }
   const w = next(g, [adapt])
   const retired = next(w, [{ kind: 'retire', sector: 2 }])
-  assert.equal(preview(retired, 0, [launch({ ...design(retired, 4), base: a.id })]).ap, AP - 1)
-  assert.equal(preview(retired, 0, [launch({ ...design(retired, 4), base: b.id })]).ap, AP)
+  const reuse = (g: Match, base: string) => preview(g, 0, [launch({ ...design(g, 4), base })])
+  for (const h of [w, retired]) {
+    assert.equal(reuse(h, b.id).ap, AP)
+    for (const base of [a.id, m.id]) {
+      const paid = reuse(h, base)
+      assert.equal(paid.error, undefined)
+      assert.equal(paid.ap, AP - 1)
+      assert.equal(paid.me.models.find(v => v.sector === 4)?.adapted, undefined)
+      const normal = buildModel(h, { ...h.companies[0], pivot: -1 }, { ...design(h, 4), base })
+      assert.equal(paid.me.models.find(v => v.sector === 4)?.stat[4], normal.stat[4])
+    }
+  }
 })
 
 test('苹果私密云仅服务一个本地版本，保留按上轮客户计算，认证失效挂起，重审恢复并受算力约束', () => {
@@ -166,7 +220,7 @@ test('苹果私密云仅服务一个本地版本，保留按上轮客户计算�
   const p = preview(g, 0, [on])
   assert.equal(p.error, undefined)
   assert.equal(p.ap, AP)
-  assert.equal(effects(g, c).supply - effects(g, p.me).supply, 3)
+  assert.equal(effects(g, c).supply - effects(g, p.me).supply, 1)
   near(retainedShare(g, p.me, c.models[0]) - retainedShare(g, c, c.models[0]), 0.15 * c.sales[0].share / 100)
   assert.equal(retainedShare(g, p.me, c.models[1]), retainedShare(g, c, c.models[1]))
   assert.equal(cloudClient(preview(g, 0, queue([on], { kind: 'privateCloud', sector: 1 })).me)?.sector, 1)
@@ -178,9 +232,27 @@ test('苹果私密云仅服务一个本地版本，保留按上轮客户计算�
   renewed.companies[0].models.find(m => m.sector === 4)!.stat[4] = 99
   const audit = preview(renewed, 0, [{ kind: 'audit', sector: 4 }])
   assert.equal(audit.error, undefined)
-  assert.equal(serviceLoad(audit.me), 3)
+  assert.equal(serviceLoad(audit.me), 1)
   const retired = next(active, [{ kind: 'retire', sector: 0 }])
   assert.equal(retired.companies[0].privateCloud, undefined)
+})
+
+test('苹果电脑在训练余量不足或本地老客太少时，先关端云协同再安排本轮行动', () => {
+  const start = game(19, 1)
+  const g = next(start, [launch(design(start, 0)), launch(design(start, 4, 2))])
+  const apple = g.companies[0]
+  apple.models[1].certified = true
+  apple.privateCloud = 0
+  const client = apple.sales.find(s => s.sector === 0)!
+  for (const [inference, units] of [[30, 5], [0, 0.5]]) {
+    g.env.inference[0] = inference
+    client.units = units
+    const orders = botOrders(g, 0)
+    assert.equal(preview(g, 0, orders).error, undefined)
+    assert.deepEqual(orders.filter(a => a.kind === 'privateCloud'), [{ kind: 'privateCloud', sector: -1 }])
+    const train = orders.findIndex(a => a.kind === 'launch')
+    assert.ok(train < 0 || orders.findIndex(a => a.kind === 'privateCloud') < train)
+  }
 })
 
 const long = (g: Match, sector: number): Action => launch({ ...design(g, sector), data: [0, 6, 2, 0] })
@@ -310,6 +382,7 @@ test('Hugging Face 推荐同行不转移作者和采用归属，设备上限与�
   assert.equal(w.community?.at(-1)?.owner, 1)
   assert.equal(w.companies[1].communityForks, 1)
   assert.equal(w.companies[0].communityForks ?? 0, 0)
+  assert.equal(meetupCost(w.companies[0]), 9)
   near(w.companies[0].eco - regular.companies[0].eco, 1)
   near(w.companies[0].science - regular.companies[0].science, 2)
   assert.equal(w.companies[1].science, regular.companies[1].science)
@@ -318,6 +391,75 @@ test('Hugging Face 推荐同行不转移作者和采用归属，设备上限与�
   const notPicked = next(own, [{ kind: 'meetup' }])
   assert.equal(picked.companies[0].science, notPicked.companies[0].science)
   assert.equal(picked.companies[0].eco, notPicked.companies[0].eco)
+})
+
+test('两条转型都能凭真实采用抵扣一场开发者日。多次采用只抵一次，未转型与其他公司保持原价', () => {
+  const meet: Action = { kind: 'meetup' }
+  for (const [f, pivot] of [[15, 0], [15, 1], [15, -1], [0, 0]]) {
+    const start = game(f, pivot)
+    const sector = communityJobs({ ...start, turn: 1 })[0].sector
+    const g = next(start, [launch(design(start, sector, 0, 'open'))])
+    const base = g.companies[0].models[0].id
+    const fork = launch({ ...design(g, (sector + 1) % 5, 0, 'api', 1), base })
+    const claimed = next(g, [], [fork])
+    const c = claimed.companies[0]
+    assert.equal(c.forks, 1)
+    assert.equal(c.communityForks, 1)
+    const price = f === 15 && pivot >= 0 ? 3 : 9
+    assert.equal(meetupCost(c), price)
+    const trial = preview(claimed, 0, [meet])
+    assert.equal(trial.error, undefined)
+    assert.equal(trial.rows[0].cash, -price)
+    assert.equal(trial.rows[0].ap, 1)
+    assert.equal(meetupCost(trial.me), 9)
+    assert.equal(meetupCost(c), price)
+    assert.equal(trial.me.meetups, 1)
+    assert.equal(trial.me.nextMeet, claimed.turn + 2)
+  }
+})
+
+test('开发者日优惠能跨筹备期保存，使用当轮有新衍生则再得一次，旧存档缺少标记仍按原价', () => {
+  const start = game(15, 1)
+  const sector = communityJobs({ ...start, turn: 1 })[0].sector
+  const meet: Action = { kind: 'meetup' }
+  const g = next(start, [launch(design(start, sector, 0, 'open'))])
+  const adopted = next(g, [meet])
+  assert.equal(adopted.reports[0].spend, 9)
+  invalid(adopted, meet)
+  const later = next(adopted)
+  const saved: Match = JSON.parse(JSON.stringify(later))
+  const c = saved.companies[0]
+  assert.equal(meetupCost(c), 3)
+  assert.equal(meetupCost({ ...c, meetupCredit: undefined }), 9)
+  const fork = launch({ ...design(saved, (sector + 1) % 5, 0, 'api', 1), base: c.opened[0].id })
+  const renewed = next(saved, [meet], [fork])
+  assert.equal(renewed.reports[0].spend, 3)
+  assert.equal(renewed.companies[0].forks, 1)
+  assert.equal(meetupCost(renewed.companies[0]), 3)
+})
+
+test('同行衍生后两轮都能高级托管。同行撤下衍生版不缩短资格，期满仍在售也不自行续期', () => {
+  const start = game(15, 1)
+  const quiet = [1, 2, 3].map(turn => communityJobs({ ...start, turn })[0].sector)
+  const sector = [0, 1, 2, 3, 4].find(i => !quiet.includes(i))!
+  const g = next(start, [launch(design(start, sector, 0, 'open'))])
+  const base = g.companies[0].models[0].id
+  const target = (sector + 1) % 5
+  const fork = launch({ ...design(g, target, 0, 'api', 1), base })
+  const entitled = next(g, [], [fork])
+  const upgrade: Action = { kind: 'program', service: 'support', sector, endpoint: true }
+  const last = next(entitled, [upgrade], [{ kind: 'retire', sector: target }])
+  assert.deepEqual(last.companies[0].endpointOffers, [base])
+  assert.equal(last.companies[0].program?.endpoint, true)
+  assert.equal(serviceLoad(last.companies[0]), 2)
+  assert.equal(meetupCost(last.companies[0]), 3)
+  const expired = next(last, [{ kind: 'meetup' }])
+  assert.equal(expired.companies[0].endpointOffers, undefined)
+  assert.equal(expired.companies[0].program?.service, 'support')
+  assert.equal(expired.companies[0].program?.endpoint, undefined)
+  assert.equal(serviceLoad(expired.companies[0]), 0)
+  assert.equal(meetupCost(expired.companies[0]), 9)
+  invalid(expired, upgrade)
 })
 
 test('高级托管由真实采用或衍生解锁。仅指定版本实收 82%，换代或到期回退普通维护', () => {

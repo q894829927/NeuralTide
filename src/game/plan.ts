@@ -5,7 +5,7 @@ import {openSeats,recruitReason} from './recruitment'
 import { frozen } from './review'
 import {programTitle,programReason,reconcile,recommendedModel,communityJobs} from './programs'
 import { cloudServer, deviceAdaptation, dgxFree, localDevice, migrationSource, operationReady, pivotNote,
-  PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from './pivots'
+  PRIVATE_CLOUD_LOAD, PROJECT_BONUS, RESEARCH_MATCH, serviceLoad, SWARM_COST, swarmReason, swarmUsed } from './pivots'
 import { ORIGINS, originStep } from './origins'
 import { cardReason, canSupplyAtlas, canDesignAtlas, ascendFactory, canSell, cardTerms, cardUses, factory, researchGeneration, GPU_RESEARCH, listing, quoteReason, cardName, supplyTarget, SLOTS, sellerName, specs } from './gpu'
 import { MOVES, statementReason, estranged, hostileOrder, dispute } from './relations'
@@ -27,6 +27,9 @@ export const MAX_ORDERS = 18
 export const TENURE = 5
 export const LEASE = 3
 export const METRIC = { consult: 13, study: 10, studyCost: 7, meetup: 9, promo: 7 }
+export const MEETUP_SAVING = 6
+export const meetupCost = (c: Company) =>
+  METRIC.meetup - (c.faction === 15 && c.pivot >= 0 && c.meetupCredit ? MEETUP_SAVING : 0)
 const FREE = new Set([
   'pricing',
   'privateCloud',
@@ -484,7 +487,7 @@ function apply(g: Match, p: Plan, a: Action) {
       if (a.sector === c.privateCloud) return '该产品已选端云协同'
       if (!c.models.some(cloudServer)) return '需要已认证且非端侧的大型或旗舰商业 API'
       c.privateCloud = a.sector
-      label = '端云协同 · ' + SECTORS[a.sector].short + ' · 预留 3 点算力'
+      label = '端云协同 · ' + SECTORS[a.sector].short + ' · 预留 ' + PRIVATE_CLOUD_LOAD + ' 点算力'
       break
     }
     case 'swarm': {
@@ -594,7 +597,8 @@ function apply(g: Match, p: Plan, a: Action) {
       if (c.nextMeet > g.turn) return '还需 ' + (c.nextMeet - g.turn) + ' 轮筹备'
       c.nextMeet = g.turn + 2
       if (!c.openCount) return '需要先发布开源模型'
-      cost = METRIC.meetup
+      cost = meetupCost(c)
+      if (cost < METRIC.meetup) delete c.meetupCredit
       c.meetups++
       label = '举办开发者日'
       if (a.recommend !== undefined) {

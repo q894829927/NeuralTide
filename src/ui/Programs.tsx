@@ -1,6 +1,6 @@
 import { BriefcaseBusiness, Check, ChevronRight, CodeXml, Globe2, Network, Users } from 'lucide-react'
 import { COLORS,FACTIONS,SECTORS,LICENSE } from '../game/catalog'
-import { endpointEligible } from '../game/pivots'
+import { endpointEligible, endpointUsed } from '../game/pivots'
 import { SCALE, forecast } from '../game/economy'
 import {
   availableProgram,
@@ -38,7 +38,7 @@ function Option({m,service,endpoint}:{m:Model;service:Service;endpoint?:true}){
    <div className="stack tight">
     <div className="flow"><SectorName i={m.sector} short/><b>{m.name}{endpoint&&' · 高级托管'}</b>{current&&<em className="pill mint"><Check size={12}/> 执行中</em>}</div>
     <small>{LICENSE[m.license].name}　¥{m.price}　{service==='free'?'平均实收 ¥'+n1(m.price*trialRate(me.faction, me.pivot)):service==='priority'?'专享价 ¥'+n1(m.price*(pro?1.25:1.15)):'维护 '+me.opened.filter(x=>x.sector===m.sector).length+' 个版本'}</small>
-    {endpoint&&<small className="mint">本轮预留 2 点算力，实收 ¥{n1(m.price*0.82)}（82%）。到期后恢复普通维护。</small>}
+    {endpoint&&<small className="mint">含本轮还可用 {endpointUsed(g,m,g.turn-1)?2:1} 轮。预留 2 点算力，实收 ¥{n1(m.price*0.82)}（82%）。到期恢复普通维护。</small>}
     {pro&&<small className="mint"><Term id="proWorkflow" /> · 单价 +25%，额外保留 15% 客户，多预留 {me.pivot===1&&m.sector===4?1:2} 点算力</small>}
    </div>
    {!g.finish&&<>
@@ -65,7 +65,7 @@ export function Programs(){
      return <section className="panel stack tight" key={service}>
        <div className="spread"><h3 className="inline"><Icon size={19} className="mint"/>{programTitle(me,service)}</h3><small>{service==='support' && <><Term id="openHosting" /> · </>}{terms.cost}M / 轮</small></div>
        <p>{service === 'free' ? (me.faction===0 ? '所有领域的商业 API 均可开启，用来吸引更多用户，平均按原价的 '+Math.round(trialRate(0,me.pivot)*100)+'% 收费（服务成本照付）。若该产品独自拿到该领域销量第一，该领域品牌 +6，下轮需求 +15%（每阶段限 1 次）。' : terms.description.replace('55%', n1(trialRate(me.faction, me.pivot) * 100) + '%')) : terms.description}</p>
-       {service==='support'&&me.faction===15&&me.pivot===1&&<small>上轮被社区采用或同行衍生的在售开源版，可以改用高级托管。连续入选可自动续期，仍占用同一个专项名额。</small>}
+       {service==='support'&&me.faction===15&&me.pivot===1&&<small>在售开源版被社区采用或同行衍生后，接下来两轮可用高级托管。再次被使用可续期，仍占用同一个专项名额。</small>}
        {service==='support'&&fits.filter(m=>endpointEligible(me,m)).map(m=><Option m={m} service={service} key={'host-'+m.id} endpoint/>)}
        {fits.length?fits.map(m=><Option m={m} service={service} key={m.id}/>):<button className="link program-start" onClick={()=>go('model','editor',service==='priority'?3:1)}>{service==='free' && me.faction===0?'所有领域 · 商业 API':audience[service]} <ChevronRight size={15}/></button>}
        {service==='support'&&fits.length>0&&<Jump to="market" tab="projects">查看社区需求</Jump>}
