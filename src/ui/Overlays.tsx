@@ -18,7 +18,7 @@ import {
 import { Heritage } from './Origins'
 import { activeEpisode } from './Episodes'
 import { WINDOW } from '../game/episodes'
-import { BoardChoices } from './Inbox'
+import { BoardChoices, boardQuestion } from './Inbox'
 import { Act, Jump, useGame, type Overlay } from './game'
 import { RankTable, Chronicle, Treasury } from './Strategy'
 import { MatchRoom } from './setup'
@@ -374,7 +374,7 @@ export function Overlays({ type, close, commit, reminder }: {
             )}
             <div className="feature-title">
               <Face id={0} size={46} />
-              <p>{d.text}</p>
+              <p>{boardQuestion(d, ctx.original)}</p>
             </div>
             <BoardChoices event={d} />
           </div>

@@ -1,4 +1,4 @@
-import { CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
+import { CLOUD_LIMIT, CLOUD_RATES, FREE_HOST_LIMIT, cloudScore, cloudRate, gridPressure, idleCompute } from '../game/cloud'
 import { term } from '../text/terms'
 import { PriceRuler, ShareBar } from './MarketTools'
 import { contribution } from '../game/brief'
@@ -84,12 +84,11 @@ function Auction({ idx }: { idx?: number }) {
     </div>
   )
 }
-function CloudExchange() {
-  const { g, me, fx, plan, orders, undo, locked } = useGame()
+function CloudExchange({ left, cap, blocked }: { left: number; cap: number; blocked: string }) {
+  const { g, me, plan, orders, undo, locked } = useGame()
   const contract = g.env.infrastructure
-  const last = g.industry.grid.at(-1),
-    cap = idleCompute(me, plan.used, fx.supply)
-  const [size, setSize] = useState(16)
+  const last = g.industry.grid.at(-1)
+  const [size, setSize] = useState(CLOUD_LIMIT)
   const [rate, choose] = useState<60 | 75 | 90>(75)
   const units = Math.min(cap, size),
     price = cloudRate(g, rate)
@@ -105,7 +104,15 @@ function CloudExchange() {
               {g.env.spot}M <small>{term('spotPrice')} / 点</small>
             </strong>
           </div>
-          <p>训练算力不足时，系统按{term('spotPrice')}预留资金。结算时优先向报价较低的同行补租，差价自动退还。卖家需将成交额的 20% 用于支付电费。</p>
+          <div className="flow compute-available">
+            <b>可训练 {left} 点</b>
+            <b>{current ? '已挂牌 ' + current.units : '自有可挂牌 ' + cap} 点</b>
+            <Tooltip title="算力挂牌与补租" label="交易规则">
+              只可挂牌自有闲置算力，每轮最多 {CLOUD_LIMIT} 点。挂牌后不能补租、短租或回售集群。
+              训练算力不足时按{term('spotPrice')}预留资金，优先向低价同行补租，差价退回。同价抽签，卖家支付成交额的 20% 作为电费。
+              每售出 1 点获得 {cloudScore(me, 1)} 点商业分，每轮最多 {cloudScore(me, CLOUD_LIMIT)} 分。未成交也不返还已用的行动点。
+            </Tooltip>
+          </div>
           <div className="flow fine">
             <span>本轮补租 {plan.overflow} 点</span>
             <span>历次供货 {me.hosted} 点</span>
@@ -149,11 +156,16 @@ function CloudExchange() {
                 </button>
               )}
             </div>
+          ) : !cap ? (
+            <div className="note stack tight">
+              <p>{blocked || (left ? '剩余额度可用于训练，自有算力已用完。' : '本轮已无闲置算力。')}</p>
+              <Jump to="resources" tab="compute">查看算力明细</Jump>
+            </div>
           ) : (
             <>
               <div className="spread">
                 <span>挂牌量 · 上限 {cap}</span>
-                <Numeric min={cap ? 1 : 0} max={cap} set={setSize} value={units} label="挂牌量" />
+                <Numeric min={1} max={cap} set={setSize} value={units} label="挂牌量" />
               </div>
               <div className="segments cloud-rates">
                 {CLOUD_RATES.map((p) => (
@@ -184,11 +196,6 @@ function CloudExchange() {
               </Act>
             </>
           )}
-          <small>
-            只可出售自有闲置额度，每轮最多 16
-            点。低价优先，同价抽签。挂牌后无法同时补租、短租或回售集群。每售出 1 点算力可获得 {cloudScore(me, 1)}{' '}
-            点商业分，每轮最多 {cloudScore(me, 16)} 分。未成交也不返还已用的行动点。
-          </small>
         </section>
         <section className="panel stack">
           <h3>全行业供需</h3>
@@ -246,6 +253,13 @@ export function Resources() {
             ? 'cloud'
             : 'compute',
     left = Math.max(0, fx.supply - plan.used)
+  const current = orders.find((o) => o.kind === 'host')
+  const blocked = plan.overflow ? '本轮已补租，不能同时挂牌。'
+    : orders.some((o) => o.kind === 'lease') ? '本轮已短租，不能同时挂牌。' : ''
+  const cap = blocked || current ? 0 : idleCompute(me, plan.used, fx.supply)
+  const built = 7 + 4 * me.cluster
+  const rented = sum(me.leased.map((x) => x.units))
+  const extra = fx.supply + fx.reserved - built - dataPower(me) - installed(me) - rented
   return (
     <div className="page">
       <Head
@@ -267,17 +281,18 @@ export function Resources() {
       {tab === 'cards' ? (
         <Equipment key={view.index ?? -1} inquiries={inquiries} />
       ) : tab === 'cloud' ? (
-        <CloudExchange />
+        <CloudExchange left={left} cap={cap} blocked={blocked} />
       ) : tab === 'compute' ? (
         <>
           <div className="resource-summary panel">
             <Scene id={1} />
             <div className="stack tight">
-              <div className="spread">
+              <div className="spread compute-available">
                 <h3>自建集群 {me.cluster + 1} 级</h3>
-                <strong className="display">
-                  {left} <small>/ {fx.supply} 点可用</small>
-                </strong>
+                <b>可训练 {left} / {fx.supply} 点</b>
+                <button className="link" onClick={() => go('resources', 'cloud')}>
+                  {current ? '已挂牌 ' + current.units : '自有可挂牌 ' + cap} 点 <ArrowRight size={14} />
+                </button>
               </div>
               <div className="server-blips">
                 {range(fx.supply).map((_, i) => (
@@ -285,37 +300,26 @@ export function Resources() {
                 ))}
               </div>
               <div className="flow fine">
-                <span>自建 {7 + 4 * me.cluster}</span>
+                <span>自建 {built}</span>
                 {me.capacityInvestment === 'dataCenter' && (
                   <span className="mint">共建数据中心 +{dataPower(me)} · 单位服务成本 −{DATA_SAVING}%</span>
                 )}
-                <span>租约 {sum(me.leased.map((x) => x.units))}</span>
+                {rented > 0 && <span>租约 {rented}</span>}
                 {!!me.cards?.length && (
                   <span>
                     显卡 +{installed(me)} · 维护 {cardUpkeep(me)}M
                   </span>
                 )}
-                <span>
-                  其他加成{' '}
-                  {fx.supply +
-                    fx.reserved -
-                    7 -
-                    4 * me.cluster -
-                    dataPower(me) -
-                    installed(me) -
-                    sum(me.leased.map((x) => x.units))}
-                </span>
-                <span><Term id="serviceReserve" /> −{fx.reserved}</span>
-                <span>已用及挂牌 {plan.used}</span>
+                {extra !== 0 && <span>其他加成 {extra}</span>}
+                <span><Term id="serviceReserve" /> {fx.reserved ? '−' + fx.reserved : 0}</span>
+                {plan.used > 0 && <span>{current ? '已用及挂牌' : '训练已用'} {plan.used}</span>}
               </div>
               <p>
                 {!!platformLoad(me) && <b className="mint">含<Term id="modelHosting" />预留 {platformLoad(me)} 点。 </b>}
                 {!!workflowLoad(me) && <b className="mint">含<Term id="proWorkflow" />预留 {workflowLoad(me)} 点。 </b>}
-                剩余算力可用于训练，超额自动补租。当前{term('spotPrice')}{' '}
-                <b className="amber">{g.env.spot}M / 点</b>。集群维护 {me.cluster * 2}M / 轮。{' '}
-                <button className="link" onClick={() => go('resources', 'cloud')}>
-                  出售闲置算力 <ArrowRight size={14} />
-                </button>
+                {current ? '已挂牌，本轮不能补租。' : '训练超额自动补租。'}当前{term('spotPrice')}{' '}
+                <b className="amber">{g.env.spot}M / 点</b>。
+                {me.cluster > 0 && <>集群维护 {me.cluster * 2}M / 轮。</>}
                 {!!inquiries.length && (
                   <button className="link" onClick={() => go('resources', 'cards', me.id)}>
                     {inquiries.length} 家同行询价显卡 <ArrowRight size={14} />

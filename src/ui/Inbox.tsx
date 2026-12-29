@@ -26,6 +26,20 @@ import { cardChange, cardName, cardSummary, SLOTS, FOUNDRY_SAVING } from '../gam
 import { turnLabel } from '../game/history'
 import type { Company, Decision } from '../game/types'
 
+// 只调整董事会的提问，史实和选项仍使用原事件。按期初局面措辞，改选计划时不会跳变。
+export function boardQuestion(event: Decision, c: Company) {
+  if (event.year === 2017 && (c.cards?.length || c.leased.length || c.faction === 3))
+    return '云端也能用专用芯片训练模型了。团队要怎样调整现有工具？'
+  if (event.year === 2020) {
+    const count = c.models.filter((m) => m.license === 'api').length
+    if (count) return '已有 ' + count + ' 款商业 API 在售。怎样吸引更多开发者？'
+    if (c.retired.some((m) => m.license === 'api')) return '如果重新提供 API，怎样吸引开发者回来？'
+    if (c.count || c.sold) return '开发者希望通过 API 接入模型。团队准备怎样争取这批客户？'
+  }
+  if (event.year === 2024 && !c.models.length)
+    return '同行下调了 API 价格。下一步要先争取客户、降低成本，还是加强服务保障？'
+  return event.text
+}
 export function BoardChoices({ event, compact = false }: { event: Decision; compact?: boolean }) {
   const { g, original, orders, can, submit } = useGame()
   return event.options.map((o, index) => {
@@ -85,7 +99,7 @@ function Reserved({ seller }: { seller: Company }) {
 }
 type Task = { id: string; title: string; icon: typeof Inbox; body: ReactNode; urgent?: boolean; notice?: boolean }
 const pendingCount = (list: Task[]) => list.filter(t => !t.notice).length
-function tasks({ g, me, orders, go, open, invites }: GameUI) {
+function tasks({ g, me, original, orders, go, open, invites }: GameUI) {
   const todo: Task[] = []
   const has = (kind: string) => orders.some((a) => a.kind === kind)
   const add = (id: string, title: string, icon: typeof Inbox, body: ReactNode, flags?: Pick<Task, 'urgent' | 'notice'>) =>
@@ -195,7 +209,7 @@ function tasks({ g, me, orders, go, open, invites }: GameUI) {
       decision.title,
       FileText,
       <>
-        <p>{decision.text}</p>
+        <p>{boardQuestion(decision, original)}</p>
         <div className="inbox-choices" data-investment={majorInvestment(decision.options[0]) || undefined}>
           <BoardChoices event={decision} compact />
         </div>

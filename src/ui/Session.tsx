@@ -482,7 +482,7 @@ function Ticker({ expanded }: { expanded: boolean }) {
   )
 }
 type Advice = { title: string; text: string; click: () => void; priority?: boolean }
-function tips({ g, me, fx, orders, plan, go, open, lesson, invites }: GameUI, onMap = false): Advice[] {
+function tips({ g, me, fx, orders, plan, go, open, lesson, invites, focusPath }: GameUI, onMap = false): Advice[] {
   const out: Advice[] = [],
     add = (title: string, text: string, click: () => void, priority = false) =>
       out.push({ title, text, click, priority })
@@ -508,7 +508,9 @@ function tips({ g, me, fx, orders, plan, go, open, lesson, invites }: GameUI, on
       () => go('victory'),
       true
     )
-  const pendingProject = !challenge && ROUTE_KEYS.find((k) => !projectReason(g, me, k, k === 'civic' && canHear(g, me)))
+  const buildable = (k: Route) => !projectReason(g, me, k, k === 'civic' && canHear(g, me))
+  const pendingProject = !challenge && (focusPath && buildable(focusPath) ? focusPath : ROUTE_KEYS.find(buildable))
+  const finishing = pendingProject || has('project') || (focusPath && me.project[focusPath])
   if (pendingProject && !has('project'))
     add(
       (me.project[pendingProject] ? '可验收' : '可建造') + projectName(me, pendingProject),
@@ -553,7 +555,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson, invites }: GameUI, on
   if (invites.deals.length)
     add('收到合作邀请', '本轮接受邀请，签约后双方从下轮起共享增益。', () => go('business', 'partners'), true)
   if (
-    era(g) >= AGI_STAGE - 1 &&
+    !finishing && era(g) >= AGI_STAGE - 1 &&
     plan.ap &&
     !has('trial') &&
     TRIALS.some((_, test) => me.models.some((m) => !trialInfo(g, me, test, m).reason))
@@ -569,7 +571,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson, invites }: GameUI, on
     return out
   }
   const paper = PAPERS.find((_, i) => !paperInfo(g, me, i).reason)
-  if (paper && !has('paper'))
+  if (!finishing && paper && !has('paper'))
     add(
       '前沿研究 · ' + paper.name,
       '试验已通过，可选择内部应用或公开成果。',
@@ -585,7 +587,7 @@ function tips({ g, me, fx, orders, plan, go, open, lesson, invites }: GameUI, on
     )
   if (!me.techs.length && !me.models.length)
     add('选定技术方向', '先研究一项基础技术，为首款产品做准备。', () => go('research'))
-  if (!me.models.length) add('发布首款模型', '选好领域和方案，看看预计能赚多少。', () => go('model'))
+  if (!me.models.length) add(me.count ? '推出新模型' : '发布首款模型', '选好领域和方案，看看预计能赚多少。', () => go('model'))
   const company = DOSSIERS[me.faction]
   if (me.pivot < 0 && company.ready(me))
     add('可进行战略转型', '花 1 点行动选择一项专长，结算后不能改选。', () => open('profile'))

@@ -677,6 +677,13 @@
 .resource-summary .fine {
   gap: 14px;
 }
+.compute-available {
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+.compute-available > b {
+  color: var(--mint);
+}
 .server-blips {
   display: flex;
   gap: 4px;
@@ -1384,18 +1391,31 @@
   font-size: 12px;
 }
 
+.trial-heading, .trial-score {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
 .test-cards .panel {
   border-top: 2px solid var(--mark);
-  gap: 12px;
+  gap: clamp(8px, 1.2vh, 12px);
 }
-.test-formula {
-  padding: 10px;
-  background: var(--bg);
-  border-radius: 6px;
-  font-size: 13px;
-  color: var(--soft);
-  min-height: 62px;
-  flex: 1;
+/* 小窗口仅裁掉插画上下边缘，保留像素比例和完整操作区。 */
+.test-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+@media (max-height: 640px) {
+  .test-art { max-height: clamp(52px, 100dvh - 490px, 140px) }
+}
+@media (max-width: 660px) {
+  .test-art { max-height: clamp(60px, 100dvh - 680px, 175px) }
+}
+@media (max-width: 660px) and (max-height: 715px) {
+  .test-art { display: none }
+  .trial-page { gap: 8px }
 }
 .test-cards .note {
   min-height: 110px;
