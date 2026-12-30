@@ -1,0 +1,68 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def web = file('../dist/site')
+def game = new JsonSlurper().parse(file('../package.json'))
+def buildNumber = providers.environmentVariable('GITHUB_RUN_NUMBER').getOrElse('1').toInteger()
+
+android {
+    namespace 'io.github.q894829927.neuraltide'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.q894829927.neuraltide.test'
+        minSdk 26
+        targetSdk 36
+        versionCode buildNumber
+        versionName "${game.version}-test.${buildNumber}"
+        testApplicationId 'io.github.q894829927.neuraltide.uitest'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    buildTypes {
+        beta {
+            // 本机构建使用本机调试证书。Actions 在独立的签名步骤中改用固定测试证书。
+            signingConfig signingConfigs.debug
+            debuggable false
+            matchingFallbacks = ['release']
+        }
+    }
+    testBuildType 'beta'
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('web'))
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// 仅打包网页客户端和许可，不带桌面主机、存档或本机依赖目录。
+def prepareWeb = tasks.register('prepareWeb', Sync) {
+    into layout.buildDirectory.dir('web')
+    from(web) {
+        include 'index.html', 'app.js', 'app.css', 'logo.svg', 'art/**', 'fonts/**', 'sound/**'
+    }
+    ['react', 'react-dom', 'scheduler', 'lucide-react', 'qrcode.react',
+     '@fontsource-variable/space-grotesk', '@fontsource/ibm-plex-mono',
+     '@fontsource/fusion-pixel-12px-proportional-sc'].each { pkg ->
+        from("../node_modules/${pkg}/LICENSE") {
+            into "licenses/${pkg}"
+        }
+    }
+    doFirst {
+        ['app.js', 'app.css', 'index.html', 'logo.svg'].each { name ->
+            if (!new File(web, name).isFile()) throw new GradleException('请先在源码根目录执行 npm run build')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn prepareWeb }
+
+dependencies {
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'androidx.webkit:webkit:1.15.0'
+    implementation 'com.squareup.okhttp3:okhttp:5.3.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+}

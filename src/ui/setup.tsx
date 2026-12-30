@@ -27,6 +27,7 @@ import type { Config, Player, Scenario, Difficulty } from '../game/types'
 import { safeName, range } from '../game/math'
 import { seed, copyText } from '../storage'
 import { defaultAddress, type Net } from '../network'
+import { android } from '../android'
 import { Modal, Field, Brand, BonusList, IconButton, Tooltip, mark } from './common'
 export const DIFFICULTY: Record<Difficulty, string> = { easy: '新锐', normal: '标准', hard: '专家' }
 export const SPEED = ['', '快速 · 24 轮', '标准 · 48 轮', '长局 · 72 轮']
@@ -487,14 +488,14 @@ export function OnlineMenu({ net, host, close }: { net: Net; host: () => void; c
             </div>
           </details>
         )}
-        <button className="tile-btn" onClick={host} disabled={net.busy}>
+        {!android && <button className="tile-btn" onClick={host} disabled={net.busy}>
           <RadioTower size={24} />
           <span>
             <b>创建房间</b>
             <small>创建局域网房间</small>
           </span>
           <ArrowRight size={19} />
-        </button>
+        </button>}
         <div className="subhead">加入现有房间</div>
         <div className="cols two">
           <label className="field">
@@ -528,7 +529,9 @@ export function OnlineMenu({ net, host, close }: { net: Net; host: () => void; c
           </label>
         </div>
         <p className="fine">
-          在同一局域网内，可以直接用浏览器打开房主的邀请链接。若首选的公司原型已被占用，系统会另行分配。进入房间后可以调整。
+          {android
+            ? '与电脑房主连接同一局域网，粘贴邀请链接即可填入房间码。'
+            : '在同一局域网内，可以直接用浏览器打开房主的邀请链接。'}若首选的公司原型已被占用，系统会另行分配。进入房间后可以调整。
         </p>
         {net.error && (
           <p className="danger" role="alert">

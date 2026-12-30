@@ -89,6 +89,10 @@
 
 载入旧局会采用当前版本的门槛和验收规则。旧单人局读取时会重新检查当轮计划。若某一步失效，确认后保留此前有效的步骤。联机房间重启时单独退回失效计划。存档仍沿用原目录。
 
+## 安卓测试版
+
+在 [Android APK](https://github.com/q894829927/NeuralTide/actions/workflows/android.yml) 选择成功的构建，下载页面底部的安装包压缩档，解压后安装 APK。支持 Android 8.0 及以上，请保持系统 WebView 为新版。单机可离线玩，存档保存在应用内。更新时直接覆盖安装，卸载会删除本机存档。联机由电脑开房，手机加入。
+
 ## 从源码启动
 
 本项目用 TypeScript、React、esbuild、WebSocket 和 Electron。开发环境为 Node.js 24，依赖版本见 `package-lock.json`。在项目根目录运行下列命令。

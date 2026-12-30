@@ -29,6 +29,7 @@ import { SCENARIOS } from './game/catalog'
 import { turnLabel, LAST_REAL, yearOf } from './game/history'
 import { play, volume } from './sound'
 import { useNetwork } from './network'
+import { android } from './android'
 import { Setup, OnlineMenu, Lobby } from './ui/setup'
 import { Guide, Archive } from './ui/library'
 import { Modal, IconButton, Brand, Toggle } from './ui/common'
@@ -65,6 +66,7 @@ import './ui/recap.css'
 const desktop = window.desktop
 function fullscreen() {
   if (desktop) return desktop.fullscreen()
+  if (android) return android.postMessage('fullscreen')
   if (document.fullscreenElement) void document.exitFullscreen()
   else void document.documentElement.requestFullscreen?.()
 }

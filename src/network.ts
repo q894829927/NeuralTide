@@ -3,10 +3,11 @@ import type { Command, RoomSnapshot, ServerMessage, SessionInfo } from './protoc
 import { NET_PORT, mergePresence } from './protocol'
 import { keepSeats, sessions } from './storage'
 import { turnLabel } from './game/history'
+import { android, gameSocket, type GameSocket } from './android'
 type Join = Extract<Command, { type: 'enter' | 'create' | 'resume' }>
 type Connect = { address: string; packet: Join; host: boolean; name: string }
 export type Net = ReturnType<typeof useNetwork>
-export const defaultAddress = () => (location.protocol === 'file:' ? '' : location.origin)
+export const defaultAddress = () => (android || location.protocol === 'file:' ? '' : location.origin)
 function parseAddress(value: string) {
   const raw = value.trim().replace(/^(ws|http)s?:\/\//, '')
   if (!raw) throw Error('请输入房主给出的地址')
@@ -36,7 +37,7 @@ export function useNetwork() {
     setRecent(next)
     if (!ok) setError('无法在本机保存重连信息，请检查存储空间。')
   }
-  const ref = useRef<WebSocket | null>(null),
+  const ref = useRef<GameSocket | null>(null),
     info = useRef<SessionInfo | null>(null)
   const timer = useRef<number>(0),
     retries = useRef(0)
@@ -91,7 +92,7 @@ export function useNetwork() {
       let joined = false,
         initial = true
       let latest: RoomSnapshot | undefined
-      const socket = new WebSocket(address.replace(/^http/, 'ws') + '/match')
+      const socket = gameSocket(address)
       ref.current = socket
       const timeout = setTimeout(() => {
         if (ref.current === socket && socket.readyState !== 1) socket.close()
@@ -140,6 +141,11 @@ export function useNetwork() {
         if (ref.current !== socket) return
         clearTimeout(timeout)
         setBusy(false)
+        if (android && e.code === 1008) {
+          setStatus('')
+          setError('请填写电脑房主的局域网 IP 地址或邀请链接。')
+          return
+        }
         if (e.code === 4001) {
           setStatus('已在其他窗口重连')
           return
